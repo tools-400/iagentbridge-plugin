@@ -1142,8 +1142,8 @@
         <setEntry value="org.eclipse.xsd.mapping@default:default"/>
         <setEntry value="org.eclipse.xsd.nl1@default:false"/>
         <setEntry value="org.eclipse.xsd@default:default"/>
+        <setEntry value="org.hamcrest*3.0.0@default:default"/>
         <setEntry value="org.hamcrest.core@default:default"/>
-        <setEntry value="org.hamcrest@default:default"/>
         <setEntry value="org.jcodings@default:default"/>
         <setEntry value="org.jdom2@default:default"/>
         <setEntry value="org.jdom@default:default"/>
@@ -1231,6 +1231,10 @@
         <setEntry value="biz.isphere.tn5250j.core@default:default"/>
         <setEntry value="biz.isphere.tn5250j.help@default:default"/>
         <setEntry value="biz.isphere.tn5250j.rse@default:default"/>
+        <setEntry value="biz.rapidfire.core@default:default"/>
+        <setEntry value="biz.rapidfire.help@default:default"/>
+        <setEntry value="biz.rapidfire.rse@default:default"/>
+        <setEntry value="biz.rapidfire.rsebase@default:default"/>
         <setEntry value="de.tools400.iagentbridge.core.plugin@default:default"/>
         <setEntry value="de.tools400.iagentbridge.junit@default:false"/>
         <setEntry value="de.tools400.iagentbridge.ui.junit@default:false"/>
@@ -1251,7 +1255,6 @@
         <setEntry value="de.tools400.lpex.irpgformatter.iagentbridge.junit@default:false"/>
         <setEntry value="de.tools400.lpex.irpgformatter.iagentbridge.plugin@default:default"/>
         <setEntry value="de.tools400.lpex.menuextension.plugin@default:default"/>
-        <setEntry value="de.tools400.removecolorcodes.plugin@default:default"/>
         <setEntry value="de.tools400.rpgunit.cmone@default:default"/>
         <setEntry value="de.tools400.rpgunit.core.help@default:default"/>
         <setEntry value="de.tools400.rpgunit.core@default:default"/>
