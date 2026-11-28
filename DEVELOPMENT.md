@@ -53,7 +53,8 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
   writes the arguments into a file, and the command line, from which the forwarding reads port and
   token, has no `-Diagentbridge...` any more. Each project also has `iAgentBridge UI Tests (de)`, a
   *JUnit Plug-in Test* of `UiScriptsTest` with the plug-ins of `iAgentBridge (de)` plus the runner
-  and the UI test project, see [UI tools](#ui-tools).
+  and the UI test project, which clears its workspace and its configuration area at every run, see
+  [UI tools](#ui-tools).
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
   iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: no manual, no
   Eclipse Marketplace). Update site and home page go to `docs/` of the repository
@@ -557,14 +558,21 @@ no access to the internal package), else all plug-in and feature projects; a *JU
 checks all plug-ins of its configuration, too. A workspace, that another process has locked, cannot
 be used; `WorkspaceLock` tries the file lock on `.metadata/.lock`, that a running Eclipse holds, and
 releases it at once. `LaunchStarter` sets `automaticValidate=false` in a working copy, so that the
-validation of PDE opens no dialog, and appends `-nosplash` to its program arguments, unless they
-contain it: the splash screen takes the focus from the window of the developer. The attribute
-`showSplash` of the configuration does not help, because PDE of RDi 9.6 and 9.9 takes the splash
-screen from `config.ini` and adds `-showsplash`, unless the program arguments contain `-nosplash`.
-It launches a working copy of that copy: PDE saves the configuration, that it launches, e.g. when it
-sets a missing `SOURCE_PATH_PROVIDER`, and a copy of a copy saves into the outer copy in memory,
-never into the `.launch` file. A plug-in, that does not resolve, is missing in the test instance
-then.
+validation of PDE opens no dialog, and `clearConfig=true`: the extension registry keeps the names of
+`plugin.xml`, translated with `plugin*.properties`, in a cache in the configuration area, which a
+change of the properties alone does not renew: the test instance would show the old names (tried
+with `-clean`, `-Declipse.noRegistryCache=true`, `clearConfig` and deleting the cache files:
+`-clean` takes longest, `noRegistryCache` does not write the cache, and a later start by hand shows
+names of an older state). It sets `clearConfig` only, if the configuration uses the configuration
+area of PDE (`useDefaultConfigArea`, `true` if missing): PDE deletes the content of an area, that
+the developer chose, too (tried with a marker file). It appends `-nosplash` to the program
+arguments, unless they contain it: the splash screen takes the focus from the window of the
+developer. The attribute `showSplash` of the configuration does not help, because PDE of RDi 9.6 and
+9.9 takes the splash screen from `config.ini` and adds `-showsplash`, unless the program arguments
+contain `-nosplash`. It launches a working copy of that copy: PDE saves the configuration, that it
+launches, e.g. when it sets a missing `SOURCE_PATH_PROVIDER`, and a copy of a copy saves into the
+outer copy in memory, never into the `.launch` file. A plug-in, that does not resolve, is missing in
+the test instance then.
 
 The launch runs in a job without a scheduling rule (`Job.create`), named after
 `Messages.Task_Starting_A`, which the server thread joins until the deadline of the call. RDi

@@ -28,13 +28,18 @@ import de.tools400.iagentbridge.ui.model.Hints;
 /**
  * Launches a configuration in a job without build, like run_tests. A
  * configuration of PDE starts as a copy of a working copy without the check of
- * the plug-ins of PDE: no dialog, and what PDE saves, stays in memory; the
- * .launch file is not written. A launch, that still waits after the deadline,
- * e.g. for an answer in a dialog, is remembered, until its job ends.
+ * the plug-ins of PDE and with the configuration area of PDE cleared: no
+ * dialog, and what PDE saves, stays in memory; the .launch file is not written.
+ * A launch, that still waits after the deadline, e.g. for an answer in a
+ * dialog, is remembered, until its job ends.
  */
 public final class LaunchStarter {
 
     private static final String ATTR_AUTOMATIC_VALIDATE = "automaticValidate"; //$NON-NLS-1$
+
+    private static final String ATTR_CLEAR_CONFIGURATION = "clearConfig"; //$NON-NLS-1$
+
+    private static final String ATTR_USE_DEFAULT_CONFIGURATION_AREA = "useDefaultConfigArea"; //$NON-NLS-1$
 
     private static final String NO_SPLASH = "-nosplash"; //$NON-NLS-1$
 
@@ -46,15 +51,24 @@ public final class LaunchStarter {
     /**
      * Returns the boolean attributes, that the working copy of a configuration
      * gets before its start: PDE does not check the plug-ins, which shows a
-     * dialog in this RDi, if it finds a problem. The program arguments come
-     * from {@link #programArguments(String)}.
+     * dialog in this RDi, if it finds a problem; PDE clears its own
+     * configuration area, because the extension registry keeps the names of
+     * plugin.xml, translated with plugin*.properties, in a cache there, which a
+     * change of the properties alone does not renew. A configuration area, that
+     * the developer chose, stays as it is: PDE would delete its content, too.
+     * The program arguments come from {@link #programArguments(String)}.
      *
+     * @param aDefaultConfigurationArea - <code>true</code>, if the
+     *        configuration uses the configuration area of PDE
      * @return names and values of the attributes
      */
-    static Map<String, Boolean> workingCopyAttributes() {
+    static Map<String, Boolean> workingCopyAttributes(boolean aDefaultConfigurationArea) {
 
         Map<String, Boolean> attributes = new LinkedHashMap<String, Boolean>();
         attributes.put(ATTR_AUTOMATIC_VALIDATE, Boolean.FALSE);
+        if (aDefaultConfigurationArea) {
+            attributes.put(ATTR_CLEAR_CONFIGURATION, Boolean.TRUE);
+        }
 
         return attributes;
     }
@@ -107,7 +121,9 @@ public final class LaunchStarter {
 
         String name = aConfiguration.getName();
         ILaunchConfigurationWorkingCopy copy = aConfiguration.getWorkingCopy();
-        for (Map.Entry<String, Boolean> attribute : workingCopyAttributes().entrySet()) {
+        // PDE uses its own configuration area, if the attribute is missing.
+        boolean defaultConfigurationArea = copy.getAttribute(ATTR_USE_DEFAULT_CONFIGURATION_AREA, true);
+        for (Map.Entry<String, Boolean> attribute : workingCopyAttributes(defaultConfigurationArea).entrySet()) {
             copy.setAttribute(attribute.getKey(), attribute.getValue().booleanValue());
         }
         copy.setAttribute(Launches.ATTR_PROGRAM_ARGUMENTS, programArguments(copy.getAttribute(Launches.ATTR_PROGRAM_ARGUMENTS, (String)null)));

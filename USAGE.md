@@ -325,12 +325,16 @@ When you tell it to test, it does not ask, and it saves a script only, if you sa
 
 The scripts of a plug-in lie in the folder `ui-scripts` of its UI test project: a project of the
 repository of the plug-in, that holds its UI tests and is not shipped. If the plug-in has none, the
-agent asks you, where to save a script. The [JUnit runner](#scripts-as-junit-tests) plays them, too.
+agent asks you, where to save a script. The [JUnit runner](#scripts-as-junit-tests) plays them, too:
+when you ask the agent to run the scripts, it runs their launch configuration with `run_tests`, in
+the background and without taking the focus.
 
 * A test instance, that runs already, keeps running. The agent asks you first in one question,
   whether to restart it and play the scripts, to use it as it is (it may lack the change) with or
   without the scripts, or to skip the test.
 * A failing script the agent reports; it changes the script only, when you agree.
+* In a script the agent closes dialogs with ENTER (the default button) or ESC, not with the text of
+  a button, see *A good script* in [Scripts](#scripts).
 * You answer the sign-on to the IBM i, native dialogs and password prompts yourself. When nobody can
   answer, e.g. in `claude -p`, the agent does not test.
 * `workspace_info` lists only Java projects: for a plug-in project without Java code, e.g. one with
@@ -596,6 +600,9 @@ projects *iAgentBridge Launches (RDi 9.6)*, *(RDi 9.8)* and *(RDi 9.9)*:
 * A workspace of its own, cleared at every run without a question: a script cannot rely on a
   connection to the IBM i, and nobody signs on there. A script with `"requires": "host"` is
   skipped; play it with `ui_replay` in a test instance.
+* *Clear the configuration area before launching* on the tab *Configuration*: else a change of
+  `plugin*.properties` alone shows the old names of `plugin.xml`, which the extension registry keeps
+  in a cache there.
 * `-nl de` for scripts in German: a script of another language is skipped.
 * `-nosplash`, because `run_tests` does not add it, and `-Diagentbridge.serverEnabled=false`, so
   that the server of the test does not take the port of the RDi, in which you work.
@@ -631,7 +638,7 @@ tools run in the test instance, like the other UI tools.
 | Tool | Arguments | Content |
 |---|---|---|
 | `list_launches` | – | the running launches of the two types with type, mode, port of iAgentBridge, *UI tools* and start time, in debug mode also *stopped in the debugger* and the last result of hot code replace; a start, that still waits for a dialog of RDi; the launch configurations, that `start_launch` can start, test instances with the UI tools marked |
-| `start_launch` | `name`, `mode` (`run` or `debug`, default `run`), `timeoutSeconds` (180, at most 600) | starts the launch configuration `name`, e.g. `iAgentBridge (de)`, as it is saved, but without a splash screen, which would take the focus from your work: it adds `-nosplash` to the program arguments, unless they contain it. With `-Diagentbridge.port` in its VM arguments (also with a variable) it waits, until that port answers, checks, that the instance at the port has the workspace of the launch configuration, and names a modal dialog, that the test instance shows, e.g. the sign-on to the IBM i, which you answer yourself; without the port it checks, that the process runs. The time counts from the call |
+| `start_launch` | `name`, `mode` (`run` or `debug`, default `run`), `timeoutSeconds` (180, at most 600) | starts the launch configuration `name`, e.g. `iAgentBridge (de)`, as it is saved, but without a splash screen, which would take the focus from your work: it adds `-nosplash` to the program arguments, unless they contain it. It clears the configuration area of the launch, if it is the one of PDE (the default), because the extension registry keeps the names of `plugin.xml`, translated with `plugin*.properties`, in a cache there, which a change of the properties alone does not renew: the test instance would show the old names. A configuration area of your own stays as it is. With `-Diagentbridge.port` in its VM arguments (also with a variable) it waits, until that port answers, checks, that the instance at the port has the workspace of the launch configuration, and names a modal dialog, that the test instance shows, e.g. the sign-on to the IBM i, which you answer yourself; without the port it checks, that the process runs. The time counts from the call |
 | `stop_launch` | `name` (default: the only running test instance with the UI tools), `force` (false), `timeoutSeconds` (60, at most 600) | a test instance with the UI tools closes its workbench with `ui_close`, and the tool waits for its end; with unsaved changes it rejects and names them. Everything else ends with *Terminate*: without the UI tools, with `force: true`, stopped in the debugger, when its server does not answer or its port belongs to another process, and after `timeoutSeconds` |
 | `ui_close` | – | in the test instance: closes its workbench without a question. Open dialogs, e.g. the sign-on to the IBM i, it closes first like with *Cancel*. With unsaved changes in an editor or a view it rejects and names them. `stop_launch` calls it and waits for the end |
 | `ui_error_log` | `since` (`session` or a time like `2026-11-26T08:00:00`), `severity` (`error`, `warning` or `info`, default `warning`), `maxEntries` (20, at most 100) | in the test instance: the newest entries of its error log (`.metadata/.log`) since its start or since the time in the time zone of the computer, with their child entries (at most 20 per entry) and stack traces (at most 30 lines; messages at most 2000 characters), e.g. exceptions, that the user interface does not show. It answers also, while the UI thread is busy. It reads the current log only; the first line says, when earlier entries of the session are in a backup `.bak_*.log`. Failures of earlier actions come at the top of the result, like with the other UI tools, which put them after the number of the journal, if the call is recorded |

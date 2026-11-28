@@ -5,6 +5,8 @@ Rules: the developer handles sign-on, native dialogs and passwords - say what to
 Never confirm "New Token"/"Neues Token" (no Yes, no ENTER). Ask before deleting or changing data on
 the IBM i. Follow the hints of error messages. After a code change restart the test instance; do
 not rely on hot code replace. SWTBot tests take the focus: run them only when the developer says so.
+The JUnit Plug-in Test launch of a UI test project plays its scripts in the background, without the
+focus (not SWTBot): asked to run the scripts, run_tests it.
 After a UI change of such a plug-in ask, in the developer's language (not when told to test):
 test? "Yes, this time" / "Yes, this session" / "No, not this time" / "No, not this session";
 screenshots? "Per checked dialog" / "None" / "After every step" (first is default, same scope);
@@ -19,7 +21,8 @@ Nobody can answer (no human, no question tool): do not test, say so.
    latest snapshot; snapshot:false in chains.
 4. Check texts and states in the snapshot and ui_error_log (severity error) - no error only means
    it ran. Script: first ui_expect the state it starts from, then what must stay true; leave the
-   state as found.
+   state as found; close dialogs with ui_key ENTER (default button) or ESC, not by the text of a
+   button (it differs between versions).
 5. ui_replay the folder ui-scripts of the changed plug-in's UI test project, if it has scripts of
    the instance's language. A failing script: report it; change it only when the developer agrees.
 6. Script: before stop_launch, ui_journal with since (number of the first step of the flow) and

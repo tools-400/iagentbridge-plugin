@@ -96,6 +96,36 @@ public class UiInstructionsTest {
         }
     }
 
+    /**
+     * The JUnit Plug-in Test launch of a UI test project plays the scripts in
+     * the background, without the focus, unlike SWTBot tests; asked to run the
+     * scripts, the AI runs it with run_tests.
+     */
+    @Test
+    public void testScriptRunner() throws IOException {
+
+        String text = words();
+        for (String rule : new String[] { "The JUnit Plug-in Test launch of a UI test project plays its scripts", //$NON-NLS-1$
+            "in the background, without the focus (not SWTBot)", "asked to run the scripts, run_tests it" }) { //$NON-NLS-1$ //$NON-NLS-2$
+            assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
+        }
+        assertTrue("The runner must be a rule, that old clients read.", text.indexOf("plays its scripts") < text.indexOf("After a UI change")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * A script closes a dialog with ENTER or ESC, because the texts of the
+     * buttons differ between the versions of RDi, e.g. the default button of
+     * the preferences is "OK" in 9.6, but has another text in 9.8 and 9.9.
+     */
+    @Test
+    public void testScriptClosesDialogsWithKeys() throws IOException {
+
+        String text = words();
+        String rule = "close dialogs with ui_key ENTER (default button) or ESC, not by the text of a button"; //$NON-NLS-1$
+
+        assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
+    }
+
     @Test
     public void testLineLength() throws IOException {
 
