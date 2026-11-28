@@ -16,7 +16,8 @@ import de.tools400.iagentbridge.ui.testrunner.UiScriptRunner;
 /**
  * Plays the scripts of the folder ui-scripts, one test per script. Run it as
  * JUnit Plug-in Test with the launch configuration 'iAgentBridge UI Tests (de)'
- * of the project 'iAgentBridge Launches' of the RDi.
+ * of the project 'iAgentBridge Launches (RDi 9.6)', '(RDi 9.8)' or '(RDi 9.9)'
+ * of the version of RDi, that runs the test.
  */
 @RunWith(UiScriptRunner.class)
 @UiScriptFolder("ui-scripts")

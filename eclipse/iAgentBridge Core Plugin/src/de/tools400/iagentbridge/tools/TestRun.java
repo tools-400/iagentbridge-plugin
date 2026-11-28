@@ -79,7 +79,8 @@ final class TestRun {
      *
      * @param aConfiguration - JUnit launch configuration
      * @param aTimeoutSeconds - maximum duration of the test run in seconds
-     * @param aMaxFailures - maximum number of failed tests in the report
+     * @param aMaxFailures - maximum number of failed tests and of ignored tests
+     *        with a reason in the report
      */
     TestRun(ILaunchConfiguration aConfiguration, int aTimeoutSeconds, int aMaxFailures) {
         configuration = aConfiguration;

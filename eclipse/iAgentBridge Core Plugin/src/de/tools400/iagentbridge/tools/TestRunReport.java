@@ -72,7 +72,8 @@ public final class TestRunReport {
      * Creates an empty report of a test run, that has not ended yet.
      *
      * @param aLaunch - name of the launch configuration
-     * @param aMaxFailures - maximum number of failed tests in the report
+     * @param aMaxFailures - maximum number of failed tests and of ignored tests
+     *        with a reason in the report
      */
     public TestRunReport(String aLaunch, int aMaxFailures) {
         launch = aLaunch;
