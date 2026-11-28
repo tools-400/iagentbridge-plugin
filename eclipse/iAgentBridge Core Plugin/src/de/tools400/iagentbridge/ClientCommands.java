@@ -19,6 +19,13 @@ public final class ClientCommands {
     /** Name of the server, if the version of RDi is not known */
     public static final String DEFAULT_SERVER_NAME = "iagentbridge"; //$NON-NLS-1$
 
+    /**
+     * Time, that Claude Code waits for a tool of the server: 15 minutes, for
+     * long tools like run_tests. Without it, Claude Code ends a call after 60 s
+     * (tried with Claude Code 2.1.332).
+     */
+    public static final int TIMEOUT_MILLIS = 900000;
+
     private ClientCommands() {
     }
 
@@ -41,8 +48,13 @@ public final class ClientCommands {
 
     /**
      * Creates the PowerShell command, that registers the server in Claude Code
-     * for all projects of the user. The command reads the token from the token
-     * file, so that the token itself is not shown.
+     * for all projects of the user, with the time limit
+     * {@link #TIMEOUT_MILLIS}, which 'claude mcp add' cannot set. PowerShell
+     * builds the JSON of the server and passes it on stdin to 'claude mcp
+     * add-json', so that no quotes of the JSON get lost on the command line of
+     * Windows PowerShell 5.1. The command reads the token from the token file,
+     * so that the token itself is not shown. Claude Code refuses stdin inside a
+     * Claude Code session: the command runs in a PowerShell of its own.
      *
      * @param aServerName - name of the server in Claude Code
      * @param aUrl - URL of the server
@@ -52,14 +64,21 @@ public final class ClientCommands {
      */
     public static String createClaudeCodeCommand(String aServerName, String aUrl, String aTokenFile) {
 
-        String token;
+        String authorization;
         if (aTokenFile == null) {
-            token = "<token>"; //$NON-NLS-1$
+            authorization = "'Bearer <token>'"; //$NON-NLS-1$
         } else {
-            token = "$(Get-Content '" + aTokenFile.replace("'", "''") + "')"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            authorization = "'Bearer ' + (Get-Content " + quote(aTokenFile) + ")"; //$NON-NLS-1$ //$NON-NLS-2$
         }
 
-        return "claude mcp add --scope user --transport http " + aServerName + " " + aUrl //$NON-NLS-1$ //$NON-NLS-2$
-            + " --header \"Authorization: Bearer " + token + "\""; //$NON-NLS-1$ //$NON-NLS-2$
+        return "@{type='http'; url=" + quote(aUrl) + "; headers=@{Authorization=" + authorization + "}; timeout=" + TIMEOUT_MILLIS //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + "} | ConvertTo-Json -Compress | claude mcp add-json --scope user " + aServerName + " -"; //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Returns a text as a string of PowerShell in single quotes.
+     */
+    private static String quote(String aText) {
+        return "'" + aText.replace("'", "''") + "'"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 }

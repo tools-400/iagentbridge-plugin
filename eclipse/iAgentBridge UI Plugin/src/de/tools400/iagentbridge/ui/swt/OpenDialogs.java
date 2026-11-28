@@ -8,15 +8,29 @@
 
 package de.tools400.iagentbridge.ui.swt;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 
+import de.tools400.iagentbridge.ui.model.ClosedDialogs;
+
 /**
- * Closes the open dialogs, before the workbench closes: IWorkbench.close()
- * waits in an event loop for the operation of a dialog, e.g. the connect of RSE
- * with its progress dialog, which waits for the sign-on, so the test instance
- * would not end.
+ * Closes open dialogs like Cancel: for ui_close all of them, before the
+ * workbench closes - IWorkbench.close() waits in an event loop for the
+ * operation of a dialog, e.g. the connect of RSE with its progress dialog,
+ * which waits for the sign-on, so the test instance would not end -, and for
+ * ui_replay those, that a script opened, after it failed or stopped, so that
+ * the next script begins in a clean state.
  */
 public final class OpenDialogs {
 
@@ -25,6 +39,15 @@ public final class OpenDialogs {
      * own
      */
     private static final int MODAL = SWT.APPLICATION_MODAL | SWT.PRIMARY_MODAL | SWT.SYSTEM_MODAL;
+
+    /**
+     * Pause between two looks for a question, that a dialog asks, while it
+     * closes
+     */
+    private static final int QUESTION_POLL_MILLIS = 100;
+
+    /** Looks for questions while one dialog closes: 5 s */
+    private static final int MAX_QUESTION_POLLS = 50;
 
     private OpenDialogs() {
     }
@@ -51,6 +74,86 @@ public final class OpenDialogs {
         }
     }
 
+    /**
+     * Closes the modal shells, that were opened after a moment, like
+     * {@link #close(Display)}: e.g. the dialogs of a script of ui_replay, that
+     * failed. A question, that a dialog asks, while it closes, e.g. a wizard in
+     * its performCancel(), is closed like ESC, so it answers No or Cancel: the
+     * event loop of the question would wait for the user else. It looks for
+     * questions for 5 s after the start of the closing of each dialog; a later
+     * question waits for the user. A dialog, whose closing throws an exception,
+     * e.g. a listener of the plug-in under test or a question, that it asks,
+     * counts as still open, and the closing goes on with the other dialogs.
+     * Runs in the UI thread.
+     *
+     * @param aDisplay - the display
+     * @param aBefore - the shells of the display at that moment
+     * @return the titles of the closed shells, questions included, and of
+     *         those, that refused the event Close and stayed open, e.g. a
+     *         wizard, whose performCancel() returns false, and the dialogs,
+     *         whose closing threw an exception, with it
+     */
+    public static ClosedDialogs closeOpenedSince(Display aDisplay, Collection<Shell> aBefore) {
+
+        List<Shell> shells = new ArrayList<Shell>();
+        List<String> titles = new ArrayList<String>();
+        // Shell does not override equals(): the keys are compared by identity.
+        Map<Shell, ClosedDialogs.Failure> failures = new LinkedHashMap<Shell, ClosedDialogs.Failure>();
+        if (!aDisplay.isDisposed()) {
+            for (Shell shell : aDisplay.getShells()) {
+                if (!shell.isDisposed() && shell.getParent() == null) {
+                    closeOpenedSince(shell, aBefore, shells, titles, failures);
+                }
+            }
+        }
+
+        // Checked after all shells: a child, that refused the event Close, is
+        // disposed together with its parent.
+        List<String> closed = new ArrayList<String>();
+        List<String> stillOpen = new ArrayList<String>();
+        for (int i = 0; i < shells.size(); i++) {
+            if (shells.get(i).isDisposed() && !failures.containsKey(shells.get(i))) {
+                closed.add(titles.get(i));
+            } else {
+                stillOpen.add(titles.get(i));
+            }
+        }
+
+        return new ClosedDialogs(closed, stillOpen, new ArrayList<ClosedDialogs.Failure>(failures.values()));
+    }
+
+    private static void closeOpenedSince(Shell aShell, Collection<Shell> aBefore, List<Shell> aShells, List<String> aTitles,
+        Map<Shell, ClosedDialogs.Failure> aFailures) {
+
+        for (Shell child : aShell.getShells()) {
+            if (!child.isDisposed() && child.getParent() == aShell) {
+                closeOpenedSince(child, aBefore, aShells, aTitles, aFailures);
+            }
+        }
+
+        if (!aShell.isDisposed() && isModal(aShell) && !aBefore.contains(aShell)) {
+            // The title is read before: a disposed shell has none.
+            String title = aShell.getText();
+            aShells.add(aShell);
+            aTitles.add(title);
+            QuestionCloser questions = new QuestionCloser(aShell.getDisplay(), aShells, aTitles);
+            questions.start();
+            try {
+                aShell.close();
+            } catch (RuntimeException | LinkageError e) {
+                // E.g. performCancel() of a wizard of the plug-in under test:
+                // the other dialogs are closed all the same.
+                aFailures.put(aShell, new ClosedDialogs.Failure(title, e));
+            } finally {
+                questions.stop();
+            }
+        }
+    }
+
+    private static boolean isModal(Shell aShell) {
+        return (aShell.getStyle() & MODAL) != 0;
+    }
+
     private static void close(Shell aShell) {
 
         // getShells() returns all descendants: visit the direct children only.
@@ -60,8 +163,71 @@ public final class OpenDialogs {
             }
         }
 
-        if (!aShell.isDisposed() && (aShell.getStyle() & MODAL) != 0) {
+        if (!aShell.isDisposed() && isModal(aShell)) {
             aShell.close();
+        }
+    }
+
+    /**
+     * Closes the modal shells, that open, while a dialog closes, like ESC: the
+     * questions, that the dialog asks in an event loop of their own. It looks
+     * with a timer, which runs only in such an event loop, and closes each
+     * shell once.
+     */
+    private static final class QuestionCloser implements Runnable {
+
+        private final Display display;
+        private final List<Shell> shells;
+        private final List<String> titles;
+        private final Set<Shell> known = Collections.newSetFromMap(new IdentityHashMap<Shell, Boolean>());
+        private boolean active;
+        private int polls;
+
+        QuestionCloser(Display aDisplay, List<Shell> aShells, List<String> aTitles) {
+            display = aDisplay;
+            shells = aShells;
+            titles = aTitles;
+        }
+
+        /**
+         * Notes the shells before the dialog closes and starts to look.
+         */
+        void start() {
+            known.addAll(Arrays.asList(display.getShells()));
+            active = true;
+            display.timerExec(QUESTION_POLL_MILLIS, this);
+        }
+
+        /**
+         * Stops to look, after the dialog has closed or refused it.
+         */
+        void stop() {
+            active = false;
+            if (!display.isDisposed()) {
+                display.timerExec(-1, this);
+            }
+        }
+
+        @Override
+        public void run() {
+
+            if (!active || display.isDisposed()) {
+                return;
+            }
+
+            // Again first: a question may ask a question in its turn.
+            polls++;
+            if (polls < MAX_QUESTION_POLLS) {
+                display.timerExec(QUESTION_POLL_MILLIS, this);
+            }
+
+            for (Shell shell : display.getShells()) {
+                if (!shell.isDisposed() && isModal(shell) && known.add(shell)) {
+                    shells.add(shell);
+                    titles.add(shell.getText());
+                    shell.close();
+                }
+            }
         }
     }
 }

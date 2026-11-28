@@ -18,6 +18,7 @@ import org.junit.Test;
 
 import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
+import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.PendingFailures;
 
 public class JournalTest {
@@ -26,16 +27,18 @@ public class JournalTest {
     public void testAdd() {
         Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
 
-        JournalEntry click = journal.add("ui_click", "{\"ref\":\"w20\"}", "Preferences", "button", "Apply and Close", "button(\"Apply and Close\")",
-            null);
-        JournalEntry select = journal.add("ui_select", "{\"ref\":\"w2\",\"values\":[\"General > Editors\"]}", "Preferences", "item", "Editors",
-            "tree()", Arrays.asList("General", "Editors"));
+        JournalEntry click = journal.add("ui_click", "{\"ref\":\"w20\"}", JournalTarget.of("button", "Apply and Close").inShell("Preferences")
+            .inScope("shell(\"Preferences\").bot()").withLocator("button(\"Apply and Close\")"));
+        JournalEntry select = journal.add("ui_select", "{\"ref\":\"w2\",\"values\":[\"General > Editors\"]}", JournalTarget.of("item", "Editors")
+            .inShell("Preferences").inScope("shell(\"Preferences\").bot()").withLocator("tree()").withPath(Arrays.asList("General", "Editors")));
 
         List<JournalEntry> entries = journal.getEntries();
         assertEquals(2, entries.size());
         assertEquals(1, click.getNumber());
         assertEquals(2, select.getNumber());
         assertEquals("button(\"Apply and Close\")", click.getLocator());
+        assertEquals("shell(\"Preferences\").bot()", click.getScope());
+        assertEquals("Preferences", click.getShell());
         assertTrue(click.getPath().isEmpty());
         assertEquals(Arrays.asList("General", "Editors"), select.getPath());
         assertTrue(click.getTime() > 0);
@@ -49,8 +52,10 @@ public class JournalTest {
     public void testResult() {
         Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
 
-        JournalEntry entry = journal.add("ui_command", "{}", "RDi", "command", "org.eclipse.ui.window.preferences", null, null);
+        JournalEntry entry = journal.add("ui_command", "{}",
+            JournalTarget.of("command", "org.eclipse.ui.window.preferences").inShell("RDi").inScope("workbench()"));
         assertEquals(JournalEntry.PENDING, entry.getResult());
+        assertEquals("workbench()", entry.getScope());
 
         entry.setResult(JournalEntry.OK);
         assertEquals(JournalEntry.OK, entry.getResult());
@@ -64,7 +69,7 @@ public class JournalTest {
         Journal journal = new Journal(3);
 
         for (int i = 0; i < 5; i++) {
-            journal.add("ui_click", "{}", "s", "button", "b" + i, null, null);
+            journal.add("ui_click", "{}", JournalTarget.of("button", "b" + i).inShell("s").inScope("shell(\"s\").bot()"));
         }
 
         List<JournalEntry> entries = journal.getEntries();

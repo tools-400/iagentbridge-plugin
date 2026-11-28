@@ -64,6 +64,18 @@
             class="de.tools400.iagentbridge.ui.tools.UiCloseTool">
       </tool>
       <tool
+            id="de.tools400.iagentbridge.ui.expect"
+            class="de.tools400.iagentbridge.ui.tools.UiExpectTool">
+      </tool>
+      <tool
+            id="de.tools400.iagentbridge.ui.replay"
+            class="de.tools400.iagentbridge.ui.tools.UiReplayTool">
+      </tool>
+      <tool
+            id="de.tools400.iagentbridge.ui.journal"
+            class="de.tools400.iagentbridge.ui.tools.UiJournalTool">
+      </tool>
+      <tool
             id="de.tools400.iagentbridge.ui.launch.start"
             class="de.tools400.iagentbridge.ui.tools.StartLaunchTool">
       </tool>

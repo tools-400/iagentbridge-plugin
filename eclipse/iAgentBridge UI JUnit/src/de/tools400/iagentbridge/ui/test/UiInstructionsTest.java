@@ -65,6 +65,45 @@ public class UiInstructionsTest {
         }
     }
 
+    /**
+     * After a UI change the AI asks three questions: test, screenshots and save
+     * as script.
+     */
+    @Test
+    public void testThreeQuestions() throws IOException {
+
+        String text = words();
+        for (String question : new String[] { "test? \"Yes, this time\" / \"Yes, this session\" / \"No, not this time\" / \"No, not this session\"", //$NON-NLS-1$
+            "screenshots? \"Per checked dialog\" / \"None\" / \"After every step\"", "save as script? \"Yes\" / \"No\"" }) { //$NON-NLS-1$ //$NON-NLS-2$
+            assertTrue("The instructions do not ask: " + question, text.contains(question)); //$NON-NLS-1$
+        }
+    }
+
+    /**
+     * A script checks its precondition first and leaves the state as found; a
+     * failing script is not changed without the developer; scripts in a test
+     * instance, that the AI did not start, only after one question; the journal
+     * is read before the test instance ends.
+     */
+    @Test
+    public void testScripts() throws IOException {
+
+        String text = words();
+        for (String rule : new String[] { "first ui_expect the state it starts from", "leave the state as found", //$NON-NLS-1$ //$NON-NLS-2$
+            "change it only when the developer agrees", "ask in one question", "before stop_launch, ui_journal", "then ui_replay it once", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            "SWTBot tests take the focus: run them only when the developer says so" }) { //$NON-NLS-1$
+            assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
+        }
+    }
+
+    @Test
+    public void testLineLength() throws IOException {
+
+        for (String line : read().split("\n")) { //$NON-NLS-1$
+            assertTrue("The line is longer than 100 characters: " + line, line.length() <= 100); //$NON-NLS-1$
+        }
+    }
+
     @Test
     public void testAscii() throws IOException {
 
@@ -74,6 +113,14 @@ public class UiInstructionsTest {
             char c = text.charAt(i);
             assertTrue("Character " + (int)c + " at " + i + " is not ASCII.", c == '\n' || c >= ' ' && c < 127); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         }
+    }
+
+    /**
+     * Returns the instructions with one blank for every run of white space, so
+     * that a sentence is found across a line break.
+     */
+    private static String words() throws IOException {
+        return read().replaceAll("\\s+", " "); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**

@@ -8,8 +8,6 @@
 
 package de.tools400.iagentbridge.ui.model;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -28,24 +26,15 @@ public final class JournalEntry {
     private final long time;
     private final String tool;
     private final String arguments;
-    private final String shell;
-    private final String targetType;
-    private final String targetText;
-    private final String locator;
-    private final List<String> path;
+    private final JournalTarget target;
     private String result;
 
-    JournalEntry(int aNumber, long aTime, String aTool, String anArguments, String aShell, String aTargetType, String aTargetText, String aLocator,
-        List<String> aPath) {
+    JournalEntry(int aNumber, long aTime, String aTool, String anArguments, JournalTarget aTarget) {
         number = aNumber;
         time = aTime;
         tool = aTool;
         arguments = anArguments;
-        shell = aShell;
-        targetType = aTargetType;
-        targetText = aTargetText;
-        locator = aLocator;
-        path = aPath == null ? Collections.<String> emptyList() : Collections.unmodifiableList(new ArrayList<String>(aPath));
+        target = aTarget;
         result = PENDING;
     }
 
@@ -82,15 +71,30 @@ public final class JournalEntry {
      * @return title or <code>null</code>
      */
     public String getShell() {
-        return shell;
+        return target.getShell();
+    }
+
+    /**
+     * Returns the scope of the locator, e.g.
+     * <code>shell("Preferences").bot()</code>.
+     *
+     * @return scope or <code>null</code>
+     */
+    public String getScope() {
+        return target.getScope();
     }
 
     public String getTargetType() {
-        return targetType;
+        return target.getType();
     }
 
+    /**
+     * Returns the text of the target.
+     *
+     * @return text or <code>null</code>
+     */
     public String getTargetText() {
-        return targetText;
+        return target.getText();
     }
 
     /**
@@ -99,7 +103,7 @@ public final class JournalEntry {
      * @return locator or <code>null</code>
      */
     public String getLocator() {
-        return locator;
+        return target.getLocator();
     }
 
     /**
@@ -108,7 +112,7 @@ public final class JournalEntry {
      * @return path, empty for a widget
      */
     public List<String> getPath() {
-        return path;
+        return target.getPath();
     }
 
     /**

@@ -22,6 +22,7 @@ import de.tools400.iagentbridge.ui.model.WorkbenchState;
 import de.tools400.iagentbridge.ui.swt.ShellPicker;
 import de.tools400.iagentbridge.ui.swt.WidgetModelBuilder;
 import de.tools400.iagentbridge.ui.swt.WidgetRefs;
+import de.tools400.iagentbridge.ui.swt.WorkbenchScopeFinder;
 import de.tools400.iagentbridge.ui.swt.WorkbenchStateBuilder;
 
 /**
@@ -50,7 +51,7 @@ public final class Snapshots {
 
         WidgetRefs.purge();
         WorkbenchState state = WorkbenchStateBuilder.build(aDisplay);
-        WidgetModelBuilder builder = new WidgetModelBuilder(aDisplay.getFocusControl());
+        WidgetModelBuilder builder = new WidgetModelBuilder(aDisplay.getFocusControl(), new WorkbenchScopeFinder());
 
         List<WidgetNode> roots = new ArrayList<WidgetNode>();
         if (aRef != null) {

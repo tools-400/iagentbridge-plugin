@@ -133,7 +133,7 @@ public class UiErrorLogTool extends AbstractUiTool {
         return false;
     }
 
-    private static List<String> read(File aFile) throws IOException {
+    static List<String> read(File aFile) throws IOException {
         if (!aFile.isFile()) {
             return Collections.emptyList();
         }

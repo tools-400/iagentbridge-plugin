@@ -28,6 +28,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
+import de.tools400.iagentbridge.ui.model.JournalEntry;
+import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 
 /**
  * The flow of an action without RDi: failures of earlier actions, a failing
@@ -228,8 +231,9 @@ public class AbstractActionToolTest {
         McpToolResult result = new UiWaitTool().execute(arguments("{\"shell\":\"Preferences\",\"timeoutSeconds\":1}"), null, ended); //$NON-NLS-1$
 
         assertTrue(result.isError());
-        assertEquals("Waiting for the shell \"Preferences\" stopped. The workbench of the test instance has ended. " + INSTANCE_RUNS, //$NON-NLS-1$
-            result.getText());
+        assertEquals("journal #" + lastEntry().getNumber() + "\nWaiting for the shell \"Preferences\" stopped. The workbench of the test " //$NON-NLS-1$ //$NON-NLS-2$
+            + "instance has ended. " + INSTANCE_RUNS, result.getText()); //$NON-NLS-1$
+        assertWaitEntry("Waiting for the shell \"Preferences\" stopped."); //$NON-NLS-1$
     }
 
     /**
@@ -245,23 +249,50 @@ public class AbstractActionToolTest {
         McpToolResult result = new UiWaitTool().execute(arguments("{\"shell\":\"Preferences\",\"timeoutSeconds\":1}"), null, busy); //$NON-NLS-1$
 
         assertTrue(result.isError());
-        assertEquals("Waiting for the shell \"Preferences\": UI thread busy for 11 s. Try again later; ui_error_log answers also, while the " //$NON-NLS-1$
-            + "UI thread is busy.", result.getText()); //$NON-NLS-1$
+        assertEquals("journal #" + lastEntry().getNumber() + "\nWaiting for the shell \"Preferences\": UI thread busy for 11 s. Try again " //$NON-NLS-1$ //$NON-NLS-2$
+            + "later; ui_error_log answers also, while the UI thread is busy.", result.getText()); //$NON-NLS-1$
+        assertWaitEntry("Waiting for the shell \"Preferences\": UI thread busy for 11 s."); //$NON-NLS-1$
     }
 
+    /**
+     * A wait, that is not recorded, here a step of ui_replay, throws an
+     * unexpected exception of its check on: the failures of earlier actions
+     * stay for the next tool.
+     */
     @Test
     public void testFailingWaitKeepsEarlierFailures() throws Exception {
 
         addEarlierFailure();
         try {
             // Without a display the check fails.
-            new UiWaitTool().execute(arguments("{\"shell\":\"Preferences\",\"timeoutSeconds\":1}"), null, Runnable::run); //$NON-NLS-1$
+            new UiWaitTool().execute(arguments("{\"shell\":\"Preferences\",\"timeoutSeconds\":1,\"replay\":true}"), null, Runnable::run); //$NON-NLS-1$
             fail("The exception of the check is expected."); //$NON-NLS-1$
         } catch (Exception e) {
             // Expected.
         }
 
         assertEquals(EARLIER, AbstractUiTool.takePendingFailures());
+    }
+
+    /**
+     * An unexpected exception of the check of a recorded wait ends its entry,
+     * and the result names the number of the entry, the failures of earlier
+     * actions and the exception.
+     */
+    @Test
+    public void testWaitExceptionNamesTheNumber() throws Exception {
+
+        addEarlierFailure();
+        McpToolResult result = new UiWaitTool().execute(arguments("{\"shell\":\"Preferences\",\"timeoutSeconds\":1}"), Runnable::run, //$NON-NLS-1$
+            aCondition -> {
+                throw new IllegalStateException("Widget is disposed"); //$NON-NLS-1$
+            }, () -> SNAPSHOT);
+
+        JournalEntry entry = lastEntry();
+        assertTrue(result.isError());
+        assertEquals("journal #" + entry.getNumber() + "\n" + EARLIER + "java.lang.IllegalStateException: Widget is disposed", result.getText()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals("ui_wait", entry.getTool()); //$NON-NLS-1$
+        assertEquals("java.lang.IllegalStateException: Widget is disposed", entry.getResult()); //$NON-NLS-1$
     }
 
     /**
@@ -275,7 +306,40 @@ public class AbstractActionToolTest {
             aCondition -> Boolean.TRUE, () -> SNAPSHOT);
 
         assertFalse(result.isError());
-        assertTrue(result.getText(), result.getText().matches("Waited [0-9.]+ s for the shell \"Preferences\"\\.\n" + SNAPSHOT)); //$NON-NLS-1$
+        assertTrue(result.getText(), result.getText().matches("journal #[0-9]+\nWaited [0-9.]+ s for the shell \"Preferences\"\\.\n" + SNAPSHOT)); //$NON-NLS-1$
+        assertEquals(JournalEntry.OK, lastEntry().getResult());
+        assertEquals("ui_wait", lastEntry().getTool()); //$NON-NLS-1$
+        assertEquals("{\"shell\":\"Preferences\",\"timeoutSeconds\":1}", lastEntry().getArguments()); //$NON-NLS-1$
+        assertEquals("the shell \"Preferences\"", lastEntry().getTargetText()); //$NON-NLS-1$
+    }
+
+    /**
+     * ui_replay tells a wait, whose condition was not met in time, from other
+     * failures of ui_wait by the text of its result.
+     */
+    @Test
+    public void testWaitTimedOut() {
+        String timeout = UiWaitTool.timedOut("1.0", "the shell \"P\"", true); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue(UiWaitTool.isTimedOut(timeout + "\nshell \"Q\" [w1]")); //$NON-NLS-1$
+        assertTrue("after the failure of an earlier action", UiWaitTool.isTimedOut("The earlier action failed.\n" + timeout)); //$NON-NLS-1$ //$NON-NLS-2$
+        assertFalse(UiWaitTool.isTimedOut("UI thread busy for 10 s - the snapshot could not be taken.")); //$NON-NLS-1$
+        assertFalse(UiWaitTool.isTimedOut("Argument 'timeoutSeconds' must be at most 60.")); //$NON-NLS-1$
+    }
+
+    /**
+     * ui_replay tells a wait, whose checks the busy UI thread did not take in
+     * time, from other failures of ui_wait by the text of its result: like a
+     * timeout, it is no failure of the script, if the time cut the wait.
+     */
+    @Test
+    public void testWaitBusy() {
+        String busy = UiWaitTool.busy("the shell \"P\"", "UI thread busy for 12 s"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("Waiting for the shell \"P\": UI thread busy for 12 s. Try again later; ui_error_log answers also, while the UI thread is busy.", //$NON-NLS-1$
+            busy);
+        assertTrue(UiWaitTool.isBusy(busy));
+        assertTrue("after the failure of an earlier action", UiWaitTool.isBusy("The earlier action failed.\n" + busy)); //$NON-NLS-1$ //$NON-NLS-2$
+        assertFalse(UiWaitTool.isBusy(UiWaitTool.timedOut("1.0", "the shell \"P\"", true))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertFalse(UiWaitTool.isBusy("Waiting for the shell \"P\" stopped.")); //$NON-NLS-1$
     }
 
     @Test
@@ -285,8 +349,11 @@ public class AbstractActionToolTest {
             aCondition -> Boolean.FALSE, () -> SNAPSHOT);
 
         assertTrue(result.isError());
-        assertTrue(result.getText(), result.getText().matches("Timeout after [0-9.]+ s waiting for the shell \"Preferences\"\\. See the snapshot; " //$NON-NLS-1$
-            + "ui_error_log may show, why nothing happened\\.\n" + SNAPSHOT)); //$NON-NLS-1$
+        assertTrue(result.getText(), result.getText().matches("journal #[0-9]+\nTimeout after [0-9.]+ s waiting for the shell \"Preferences\"\\. See " //$NON-NLS-1$
+            + "the snapshot; ui_error_log may show, why nothing happened\\.\n" + SNAPSHOT)); //$NON-NLS-1$
+        assertWaitEntry("Timeout after "); //$NON-NLS-1$
+        // ui_journal shows the result of the entry without the snapshot.
+        assertFalse(lastEntry().getResult(), lastEntry().getResult().contains("snapshot")); //$NON-NLS-1$
     }
 
     /**
@@ -304,9 +371,109 @@ public class AbstractActionToolTest {
         assertTrue(result.isError());
         assertTrue(result.getText(),
             result.getText()
-                .matches("Timeout after [0-9.]+ s waiting for the shell \"Preferences\"\\. ui_error_log may " //$NON-NLS-1$
+                .matches("journal #[0-9]+\nTimeout after [0-9.]+ s waiting for the shell \"Preferences\"\\. ui_error_log may " //$NON-NLS-1$
                     + "show, why nothing happened\\.\nNo snapshot: java\\.lang\\.IllegalStateException: Widget is disposed\\. Take one with " //$NON-NLS-1$
                     + "ui_snapshot\\.")); //$NON-NLS-1$
+    }
+
+    /**
+     * The first line of an action, that was recorded, names its number in the
+     * journal, also when it failed after it was recorded; an action, that was
+     * not recorded, has no number.
+     */
+    @Test
+    public void testResultNamesTheNumberInTheJournal() throws Exception {
+
+        McpToolResult result = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("command", "org.eclipse.ui.window.preferences").inShell("RDi").inScope("workbench()")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            return "Executed the command 'org.eclipse.ui.window.preferences'."; //$NON-NLS-1$
+        }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+
+        JournalEntry entry = lastEntry();
+        assertFalse(result.getText(), result.isError());
+        assertEquals("journal #" + entry.getNumber() + "\nExecuted the command 'org.eclipse.ui.window.preferences'.", result.getText()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(JournalEntry.OK, entry.getResult());
+        assertEquals("workbench()", entry.getScope()); //$NON-NLS-1$
+
+        McpToolResult rejected = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("command", "org.eclipse.ui.edit.delete").inShell("RDi").inScope("workbench()")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            throw new ActionRejectedException("The command 'org.eclipse.ui.edit.delete' is not enabled."); //$NON-NLS-1$
+        }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+
+        entry = lastEntry();
+        assertTrue(rejected.isError());
+        assertEquals("journal #" + entry.getNumber() + "\nThe command 'org.eclipse.ui.edit.delete' is not enabled.", rejected.getText()); //$NON-NLS-1$ //$NON-NLS-2$
+
+        McpToolResult notRecorded = new TestTool(aContext -> "Clicked").execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), //$NON-NLS-1$ //$NON-NLS-2$
+            null, Runnable::run, () -> null);
+        assertEquals("Clicked", notRecorded.getText()); //$NON-NLS-1$
+    }
+
+    /**
+     * An unexpected exception or a LinkageError of an action after it was
+     * recorded, e.g. of a listener in RDi 9.6, ends its entry, and the result
+     * names the number of the entry, the failures of earlier actions and the
+     * exception with its causes.
+     */
+    @Test
+    public void testExceptionAfterTheRecordNamesTheNumber() throws Exception {
+
+        addEarlierFailure();
+        McpToolResult result = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("command", "org.eclipse.ui.window.preferences").inShell("RDi").inScope("workbench()")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            throw new IllegalStateException("Widget is disposed", new NullPointerException("listener")); //$NON-NLS-1$ //$NON-NLS-2$
+        }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+
+        JournalEntry entry = lastEntry();
+        assertTrue(result.isError());
+        assertEquals("journal #" + entry.getNumber() + "\n" + EARLIER //$NON-NLS-1$ //$NON-NLS-2$
+            + "java.lang.IllegalStateException: Widget is disposed\nCaused by: java.lang.NullPointerException: listener", result.getText()); //$NON-NLS-1$
+        assertEquals("java.lang.IllegalStateException: Widget is disposed", entry.getResult()); //$NON-NLS-1$
+
+        McpToolResult linkage = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("command", "org.eclipse.ui.edit.delete").inShell("RDi").inScope("workbench()")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            throw new NoClassDefFoundError("de/example/Gone"); //$NON-NLS-1$
+        }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+
+        entry = lastEntry();
+        assertTrue(linkage.isError());
+        assertEquals("journal #" + entry.getNumber() + "\njava.lang.NoClassDefFoundError: de/example/Gone", linkage.getText()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("java.lang.NoClassDefFoundError: de/example/Gone", entry.getResult()); //$NON-NLS-1$
+    }
+
+    /**
+     * ui_replay calls the tools with 'replay': true. Its steps are not
+     * recorded: the journal shows, what the AI operated.
+     */
+    @Test
+    public void testReplayIsNotRecorded() throws Exception {
+
+        int entries = AbstractUiTool.getJournal().getEntries().size();
+        McpToolResult action = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("command", "org.eclipse.ui.window.preferences").inShell("RDi").inScope("workbench()")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            return "Executed the command 'org.eclipse.ui.window.preferences'."; //$NON-NLS-1$
+        }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false,\"replay\":true}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+        McpToolResult wait = new UiWaitTool().execute(arguments("{\"shell\":\"Preferences\",\"timeoutSeconds\":1,\"replay\":true}"), Runnable::run, //$NON-NLS-1$
+            aCondition -> Boolean.TRUE, () -> SNAPSHOT);
+
+        assertEquals("Executed the command 'org.eclipse.ui.window.preferences'.", action.getText()); //$NON-NLS-1$
+        assertTrue(wait.getText(), wait.getText().matches("Waited [0-9.]+ s for the shell \"Preferences\"\\.\n" + SNAPSHOT)); //$NON-NLS-1$
+        assertEquals(entries, AbstractUiTool.getJournal().getEntries().size());
+    }
+
+    /**
+     * A wait, that was not met, is a failed entry of the journal: its result is
+     * the text of the failure.
+     */
+    private static void assertWaitEntry(String aResultStart) {
+        JournalEntry entry = lastEntry();
+        assertEquals("ui_wait", entry.getTool()); //$NON-NLS-1$
+        assertTrue(entry.getResult(), entry.getResult().startsWith(aResultStart));
+    }
+
+    private static JournalEntry lastEntry() {
+        java.util.List<JournalEntry> entries = AbstractUiTool.getJournal().getEntries();
+        return entries.get(entries.size() - 1);
     }
 
     private static void addEarlierFailure() {

@@ -43,18 +43,12 @@ public final class Journal {
      * @param aTool - name of the tool
      * @param anArguments - arguments as JSON, without those, that do not
      *        describe the action
-     * @param aShell - title of the shell of the target
-     * @param aTargetType - type of the target, e.g. 'button' or 'item'
-     * @param aTargetText - text of the target
-     * @param aLocator - locator of the target or of the control of an item
-     * @param aPath - texts of an item and its parents, or <code>null</code>
+     * @param aTarget - the target of the action, not <code>null</code>
      * @return the entry
      */
-    public synchronized JournalEntry add(String aTool, String anArguments, String aShell, String aTargetType, String aTargetText, String aLocator,
-        List<String> aPath) {
+    public synchronized JournalEntry add(String aTool, String anArguments, JournalTarget aTarget) {
 
-        JournalEntry entry = new JournalEntry(next++, System.currentTimeMillis(), aTool, anArguments, aShell, aTargetType, aTargetText, aLocator,
-            aPath);
+        JournalEntry entry = new JournalEntry(next++, System.currentTimeMillis(), aTool, anArguments, aTarget);
         entries.addLast(entry);
         while (entries.size() > capacity) {
             entries.removeFirst();

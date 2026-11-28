@@ -15,14 +15,16 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Shell;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.Deadline;
-import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
+import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.preferences.UiPreferences;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
@@ -32,6 +34,7 @@ import de.tools400.iagentbridge.ui.swt.ListenerFailures;
 import de.tools400.iagentbridge.ui.swt.UiThread;
 import de.tools400.iagentbridge.ui.swt.UiThread.Outcome;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
+import de.tools400.iagentbridge.ui.swt.WorkbenchScopeFinder;
 
 /**
  * A UI tool, that acts in the test instance: it checks its target, records the
@@ -65,8 +68,6 @@ public abstract class AbstractActionTool extends AbstractUiTool {
 
     private static final long ACTION_WAIT_MILLIS = 1000;
 
-    private static final Journal JOURNAL = new Journal(Journal.DEFAULT_CAPACITY);
-
     @Override
     protected final McpToolResult executeInTestInstance(JsonObject anArguments) throws Exception {
 
@@ -95,7 +96,9 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      *        the dialogs of actions are kept behind the other windows, and
      *        returns the code, that stops it, or <code>null</code>
      * @return result of the tool
-     * @throws Exception exception of the action
+     * @throws Exception if an action, that is not recorded, fails unexpectedly,
+     *         or the thread is interrupted; a recorded one, that fails
+     *         otherwise, returns an error with the number of its entry
      */
     McpToolResult execute(JsonObject anArguments, Display aDisplay, Executor anUi, Supplier<Runnable> aGuard) throws Exception {
 
@@ -122,7 +125,8 @@ public abstract class AbstractActionTool extends AbstractUiTool {
 
         GuardSlot guard = new GuardSlot(anUi);
         try {
-            return act(action, new ActionContext(getName(), UiArguments.forJournal(anArguments)), guard, snapshot, environment);
+            return act(action, new ActionContext(getName(), UiArguments.forJournal(anArguments), !UiArguments.isReplay(anArguments)), guard, snapshot,
+                environment);
         } finally {
             guard.end();
         }
@@ -146,7 +150,9 @@ public abstract class AbstractActionTool extends AbstractUiTool {
     /**
      * Runs the action and returns its result with the snapshot. If the dialogs
      * of actions are kept behind the other windows, the guard starts in the
-     * runnable of the action; the caller stops it. The failures of earlier
+     * runnable of the action; the caller stops it. An unexpected exception of a
+     * recorded action is an error with the number of its entry; that of an
+     * action, that was not recorded, ends the call. The failures of earlier
      * actions are taken only for a result, so that they stay for the next tool,
      * if this one ends with an exception, and before the snapshot, so that the
      * failure of this action, that ends during the snapshot, is reported by the
@@ -168,17 +174,24 @@ public abstract class AbstractActionTool extends AbstractUiTool {
             aContext.failed(e.getCause());
             StringBuilder text = new StringBuilder(e.getMessage());
             appendSnapshot(text, aSnapshot, display, ui, deadline);
-            return error(text.toString());
+            return error(aContext, text.toString());
         } catch (ActionRejectedException | IllegalArgumentException e) {
             // Thrown before the action is recorded: nothing was done. Thrown
             // after it - ESC, that did not close its shell, a missing item of a
             // context menu, a command, that is not enabled - the journal shows
             // the error.
             aContext.failed(e);
-            return error(e.getMessage());
-        } catch (Exception | LinkageError e) {
+            return error(aContext, e.getMessage());
+        } catch (InterruptedException e) {
+            // The server stops: the exception ends the call.
             aContext.failed(e);
             throw e;
+        } catch (Exception | LinkageError e) {
+            if (aContext.getEntry() == null) {
+                // Not recorded: the server reports and logs the exception.
+                throw e;
+            }
+            return failedAfterRecord(aContext.getTool(), aContext.getEntry(), e);
         }
 
         StringBuilder text = new StringBuilder();
@@ -192,16 +205,17 @@ public abstract class AbstractActionTool extends AbstractUiTool {
                 + "failure of the action."); //$NON-NLS-1$
             break;
         case STILL_RUNNING:
-            return error("UI thread busy for " + outcome.getSeconds() + " s - the action is still running. Do not repeat it; take a snapshot later."); //$NON-NLS-1$ //$NON-NLS-2$
+            return error(aContext,
+                "UI thread busy for " + outcome.getSeconds() + " s - the action is still running. Do not repeat it; take a snapshot later."); //$NON-NLS-1$ //$NON-NLS-2$
         default:
-            return error("Not executed - UI thread busy for " + outcome.getSeconds() //$NON-NLS-1$
+            return error(aContext, "Not executed - UI thread busy for " + outcome.getSeconds() //$NON-NLS-1$
                 + " s. The action will not run; repeat it, when the test instance answers again."); //$NON-NLS-1$
         }
 
         String pending = takePendingFailures();
         appendSnapshot(text, aSnapshot, display, ui, deadline);
 
-        return McpToolResult.success(pending + text);
+        return McpToolResult.success(aContext.journalLine() + pending + text);
     }
 
     /**
@@ -209,6 +223,14 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      */
     private static McpToolResult error(String aText) {
         return McpToolResult.error(takePendingFailures() + aText);
+    }
+
+    /**
+     * Returns an error of an action with its number in the journal, if it was
+     * recorded, and the failures of earlier actions in front.
+     */
+    private static McpToolResult error(ActionContext aContext, String aText) {
+        return McpToolResult.error(aContext.journalLine() + takePendingFailures() + aText);
     }
 
     /**
@@ -452,12 +474,14 @@ public abstract class AbstractActionTool extends AbstractUiTool {
 
         private final String tool;
         private final String arguments;
+        private final boolean recorded;
         private volatile JournalEntry entry;
         private volatile String description;
 
-        ActionContext(String aTool, String anArguments) {
+        ActionContext(String aTool, String anArguments, boolean aRecorded) {
             tool = aTool;
             arguments = anArguments;
+            recorded = aRecorded;
             description = aTool;
         }
 
@@ -469,7 +493,9 @@ public abstract class AbstractActionTool extends AbstractUiTool {
          * @param aTarget - the target
          */
         public void record(ActionTarget aTarget) {
-            entry = aTarget.record(JOURNAL, tool, arguments);
+            if (recorded) {
+                entry = aTarget.record(getJournal(), new WorkbenchScopeFinder(), tool, arguments);
+            }
             description = tool + " " + aTarget.describe(); //$NON-NLS-1$
             aTarget.activatePart();
         }
@@ -477,13 +503,56 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         /**
          * Records an action without a widget, e.g. a command, in the journal.
          *
-         * @param aShell - title of the active shell
+         * @param aShell - the shell, in which the action runs: a window of the
+         *        workbench for a command, the shell of a menu bar
          * @param aType - type of the target, e.g. 'command'
          * @param aText - text of the target, e.g. the ID of the command
          */
-        public void record(String aShell, String aType, String aText) {
-            entry = JOURNAL.add(tool, arguments, aShell, aType, aText, null, null);
-            description = tool + " " + aText; //$NON-NLS-1$
+        public void record(Shell aShell, String aType, String aText) {
+            Scope scope = new WorkbenchScopeFinder().scopeOf(aShell);
+            record(JournalTarget.of(aType, aText).inShell(aShell.getText()).inScope(scope == null ? null : scope.getText()));
+        }
+
+        /**
+         * Records an action without a widget in the journal.
+         *
+         * @param aTarget - the target, e.g. a command with the shell and the
+         *        scope, in which it runs
+         */
+        void record(JournalTarget aTarget) {
+            if (recorded) {
+                entry = getJournal().add(tool, arguments, aTarget);
+            }
+            description = tool + " " + aTarget.getText(); //$NON-NLS-1$
+        }
+
+        /**
+         * Returns the first line of the result of a recorded action: its number
+         * in the journal, from which ui_journal can start.
+         *
+         * @return line with a line feed, or an empty text, if the action was
+         *         not recorded
+         */
+        String journalLine() {
+            return AbstractUiTool.journalLine(entry);
+        }
+
+        /**
+         * Returns the entry of the action in the journal.
+         *
+         * @return entry or <code>null</code>, if the action was not recorded
+         */
+        JournalEntry getEntry() {
+            return entry;
+        }
+
+        /**
+         * Returns the name of the tool of the action.
+         *
+         * @return name, e.g. 'ui_click'
+         */
+        String getTool() {
+            return tool;
         }
 
         void done() {
@@ -508,10 +577,7 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         }
 
         private void setResult(String aResult) {
-            JournalEntry current = entry;
-            if (current != null) {
-                current.setResult(aResult);
-            }
+            AbstractUiTool.setResult(entry, aResult);
         }
     }
 }

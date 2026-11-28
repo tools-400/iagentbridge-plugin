@@ -13,8 +13,9 @@ import java.util.List;
 
 /**
  * Failures of actions, that ended after their tool had returned, e.g. after a
- * dialog, that the action opened, was closed. The next UI tool reports them in
- * its first lines.
+ * dialog, that the action opened, was closed. The next UI tool reports them at
+ * the top of its result, after the number of the journal, if the call is
+ * recorded.
  */
 public final class PendingFailures {
 

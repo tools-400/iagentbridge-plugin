@@ -1,0 +1,497 @@
+/*******************************************************************************
+ * Copyright (c) 2026 Thomas Raddatz
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Common Public License v1.0
+ * which accompanies this distribution, and is available at
+ * http://www.eclipse.org/legal/cpl-v10.html
+ *******************************************************************************/
+
+package de.tools400.iagentbridge.ui.tools;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.RejectedExecutionException;
+
+import org.eclipse.core.runtime.IStatus;
+import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Table;
+import org.eclipse.swt.widgets.TableItem;
+import org.eclipse.swt.widgets.ToolItem;
+import org.eclipse.swt.widgets.Tree;
+import org.eclipse.swt.widgets.TreeItem;
+import org.eclipse.swt.widgets.Widget;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import de.tools400.iagentbridge.mcp.McpToolResult;
+import de.tools400.iagentbridge.ui.model.ClosedDialogs;
+import de.tools400.iagentbridge.ui.model.ErrorLogEntry;
+import de.tools400.iagentbridge.ui.model.ErrorLogParser;
+import de.tools400.iagentbridge.ui.model.ReplayRunner;
+import de.tools400.iagentbridge.ui.model.ReplayStep;
+import de.tools400.iagentbridge.ui.model.Scope;
+import de.tools400.iagentbridge.ui.swt.AbstractScopeFinder;
+import de.tools400.iagentbridge.ui.swt.OpenDialogs;
+import de.tools400.iagentbridge.ui.swt.ScopeScanner;
+import de.tools400.iagentbridge.ui.swt.ShellPicker;
+import de.tools400.iagentbridge.ui.swt.UiThread;
+import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
+import de.tools400.iagentbridge.ui.swt.WidgetRefs;
+import de.tools400.iagentbridge.ui.swt.WorkbenchScopeFinder;
+
+/**
+ * The test instance, in which ui_replay plays the steps of scripts: a step
+ * waits for its target - its scope and its locator, visible, for an action also
+ * enabled - and calls its tool with the reference of the target. Runs in the
+ * thread of the server; it reads the widgets in the UI thread.
+ */
+final class ReplayEnvironment implements ReplayRunner.Environment {
+
+    /**
+     * Time, that a look for a target, the snapshot and the closing of the
+     * dialogs wait at least for the UI thread, also if the time for them is
+     * over
+     */
+    static final int MIN_UI_SECONDS = 1;
+
+    /** Pause between two looks for a target */
+    private static final long POLL_MILLIS = 200;
+
+    private static final String UI_EXPECT = "ui_expect"; //$NON-NLS-1$
+    private static final String UI_WAIT = "ui_wait"; //$NON-NLS-1$
+
+    private final Display display;
+    private final File log;
+    private final String language;
+    private final Map<String, AbstractUiTool> tools = new HashMap<String, AbstractUiTool>();
+    private final UiScreenshotTool screenshotTool = new UiScreenshotTool();
+    private Set<Shell> shellsBefore = Collections.emptySet();
+    private long scriptStart;
+    private String hint;
+    private boolean waitFailure;
+
+    /**
+     * Creates the environment.
+     *
+     * @param aDisplay - display of the test instance
+     * @param aLog - the error log of the test instance
+     * @param aLanguage - language of the test instance
+     */
+    ReplayEnvironment(Display aDisplay, File aLog, String aLanguage) {
+        display = aDisplay;
+        log = aLog;
+        language = aLanguage;
+        for (AbstractUiTool tool : Arrays.asList(new UiClickTool(), new UiTypeTool(), new UiSelectTool(), new UiCheckTool(), new UiKeyTool(),
+            new UiMenuTool(), new UiLpexTool(), new UiCommandTool(), new UiWaitTool(), new UiExpectTool(), screenshotTool)) {
+            tools.put(tool.getName(), tool);
+        }
+    }
+
+    @Override
+    public String getLanguage() {
+        return language;
+    }
+
+    @Override
+    public long currentMillis() {
+        return System.currentTimeMillis();
+    }
+
+    @Override
+    public void beginScript() {
+        scriptStart = System.currentTimeMillis();
+        shellsBefore = ui(AbstractUiTool.UI_TIMEOUT_SECONDS, () -> {
+            Set<Shell> shells = Collections.newSetFromMap(new IdentityHashMap<Shell, Boolean>());
+            shells.addAll(Arrays.asList(display.getShells()));
+            return shells;
+        });
+        // The late failures stay: the runner names those, that ended after the
+        // script before, under that script, and a step of this script those,
+        // that end, while it runs.
+    }
+
+    @Override
+    public String runStep(ReplayStep aStep, long aWaitMillis) throws Exception {
+        hint = null;
+        waitFailure = false;
+        try {
+            return play(aStep, aWaitMillis);
+        } catch (IllegalArgumentException | InterruptedException | UiThreadBusyException | RejectedExecutionException e) {
+            // An argument error, the end of the run, a busy UI thread or the
+            // end of the workbench: the result of the step tells it.
+            throw e;
+        } catch (Exception | LinkageError e) {
+            // The runner reports it as the failure of the step; the error log
+            // keeps its stack trace, as for a tool, that is called directly.
+            AbstractUiTool.logError("The step " + aStep.describe() + " of ui_replay failed unexpectedly.", e); //$NON-NLS-1$ //$NON-NLS-2$
+            throw e;
+        }
+    }
+
+    private String play(ReplayStep aStep, long aWaitMillis) throws Exception {
+
+        long deadline = System.currentTimeMillis() + aWaitMillis;
+        String ref = null;
+        boolean shellMissing = false;
+        if (aStep.getLocator() != null) {
+            Look look = poll(deadline, () -> locate(aStep));
+            if (!look.found) {
+                waitFailure = !look.fatal;
+                return look.reason + (look.fatal ? "" : " after " + seconds(aWaitMillis) + " s."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            }
+            ref = look.ref;
+        } else if (aStep.getScope() != null) {
+            Look look = poll(deadline, () -> activeShell(aStep.getScope()));
+            if (!look.found) {
+                waitFailure = true;
+                return look.reason + " after " + seconds(aWaitMillis) + " s."; //$NON-NLS-1$ //$NON-NLS-2$
+            }
+        } else if (UI_EXPECT.equals(aStep.getTool())) {
+            // A check of a shell waits for it like a step for its target; then
+            // ui_expect reports, whether it is met.
+            shellMissing = !poll(deadline, () -> shellCondition(aStep)).found;
+        }
+
+        // A late failure of the action of the step before.
+        String earlier = AbstractUiTool.takePendingFailures();
+        if (!earlier.isEmpty()) {
+            return earlier.trim();
+        }
+
+        JsonObject arguments = aStep.toArguments(ref);
+        McpToolResult result;
+        if (aStep.isScreenshot()) {
+            // E.g. that the screen limits the size of the shell: no failure,
+            // but the report names it.
+            result = screenshotTool.execute(arguments, aHint -> hint = aHint);
+        } else {
+            result = tools.get(aStep.getTool()).executeInTestInstance(arguments);
+        }
+        if (!result.isError()) {
+            return null;
+        }
+        // A check, whose shell did not come, or a wait, whose condition was
+        // not met in time or whose checks the busy UI thread did not take,
+        // failed, because the wait ended.
+        waitFailure = shellMissing
+            || UI_WAIT.equals(aStep.getTool()) && (UiWaitTool.isTimedOut(result.getText()) || UiWaitTool.isBusy(result.getText()));
+
+        return result.getText();
+    }
+
+    @Override
+    public boolean isWaitFailure() {
+        return waitFailure;
+    }
+
+    @Override
+    public String takeHint() {
+        String taken = hint;
+        hint = null;
+        return taken;
+    }
+
+    @Override
+    public List<String> newErrors() {
+
+        List<String> errors = new ArrayList<String>();
+        try {
+            for (ErrorLogEntry entry : ErrorLogParser.parse(UiErrorLogTool.read(log))) {
+                if (entry.getSeverity() == IStatus.ERROR && entry.getTime() >= scriptStart) {
+                    errors.add(entry.getPlugin() + ": " + entry.getMessage()); //$NON-NLS-1$
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+
+        String earlier = AbstractUiTool.takePendingFailures();
+        for (String line : earlier.split("\n")) { //$NON-NLS-1$
+            if (!line.trim().isEmpty()) {
+                errors.add(line.trim());
+            }
+        }
+
+        return errors;
+    }
+
+    @Override
+    public String takePendingFailures() {
+        return AbstractUiTool.takePendingFailures();
+    }
+
+    @Override
+    public ClosedDialogs closeDialogs(long aTimeoutMillis) {
+
+        Set<Shell> before = shellsBefore;
+        ClosedDialogs dialogs;
+        try {
+            dialogs = ui(uiSeconds(aTimeoutMillis), () -> OpenDialogs.closeOpenedSince(display, before));
+        } catch (RuntimeException | LinkageError e) {
+            logUnexpected("The dialogs of a script of ui_replay could not be closed.", e); //$NON-NLS-1$
+            throw e;
+        }
+        // The result names the exception, the error log keeps its stack trace.
+        for (ClosedDialogs.Failure failure : dialogs.getFailures()) {
+            AbstractUiTool.logError("The dialog \"" + failure.getTitle() + "\" could not be closed after a script of ui_replay.", //$NON-NLS-1$ //$NON-NLS-2$
+                failure.getException());
+        }
+
+        return dialogs;
+    }
+
+    @Override
+    public String snapshot(long aTimeoutMillis) {
+        try {
+            return ui(uiSeconds(aTimeoutMillis), () -> Snapshots.take(display, null, null).write(Snapshots.DEFAULT_MAX_NODES, false));
+        } catch (RuntimeException | LinkageError e) {
+            logUnexpected("The snapshot after a failed step of ui_replay could not be taken.", e); //$NON-NLS-1$
+            throw e;
+        }
+    }
+
+    /**
+     * Writes an unexpected exception of the closing of the dialogs or of the
+     * snapshot with its stack trace to the error log; the runner names it in
+     * the result. A busy UI thread, an interrupt and the end of the workbench
+     * are states, that the result names, no errors.
+     */
+    private static void logUnexpected(String aMessage, Throwable aThrowable) {
+
+        Throwable cause = aThrowable.getCause();
+        if (aThrowable instanceof RejectedExecutionException || cause instanceof UiThreadBusyException || cause instanceof InterruptedException) {
+            return;
+        }
+
+        AbstractUiTool.logError(aMessage, aThrowable);
+    }
+
+    /**
+     * Returns the time, that a look for a target, the snapshot or the closing
+     * of the dialogs waits for the UI thread: the time, that is left for it, in
+     * whole seconds, rounded up, at least {@link #MIN_UI_SECONDS}, at most
+     * {@link AbstractUiTool#UI_TIMEOUT_SECONDS}.
+     *
+     * @param aMillis - the time, that is left
+     * @return seconds
+     */
+    static int uiSeconds(long aMillis) {
+        long seconds = (Math.max(0, aMillis) + 999) / 1000;
+        return (int)Math.min(AbstractUiTool.UI_TIMEOUT_SECONDS, Math.max(MIN_UI_SECONDS, seconds));
+    }
+
+    /**
+     * Looks for the target of a step: the root of its scope, the widget of its
+     * locator, the tree item or the row. Runs in the UI thread.
+     */
+    private static Look locate(ReplayStep aStep) {
+
+        Scope scope = aStep.getScope();
+        String locator = aStep.getLocator();
+        Control root = new WorkbenchScopeFinder().findRoot(scope);
+        if (root == null || !root.isVisible()) {
+            return Look.notYet(scope.getText() + " is not open"); //$NON-NLS-1$
+        }
+
+        Widget widget;
+        try {
+            widget = ScopeScanner.scan(scope, root).find(locator);
+        } catch (IllegalArgumentException e) {
+            return Look.fatal(e.getMessage());
+        }
+        if (widget == null) {
+            return Look.notYet(locator + " not found in " + scope.getText()); //$NON-NLS-1$
+        }
+
+        Widget target = widget;
+        if (aStep.getItem() != null) {
+            if (!(widget instanceof Tree)) {
+                return Look.fatal(locator + " in " + scope.getText() + " is no tree, but the step names an item."); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+            target = findItem((Tree)widget, aStep.getItem());
+            if (target == null) {
+                return Look.notYet("item " + aStep.getItem() + " not found in " + locator + " in " + scope.getText()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            }
+        } else if (aStep.getRow() != null) {
+            if (!(widget instanceof Table)) {
+                return Look.fatal(locator + " in " + scope.getText() + " is no table, but the step names a row."); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+            target = findRow((Table)widget, aStep.getRow());
+            if (target == null) {
+                return Look.notYet("row \"" + aStep.getRow() + "\" not found in " + locator + " in " + scope.getText()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            }
+        }
+
+        if (aStep.isActing() && !isEnabled(target)) {
+            return Look.notYet(locator + " in " + scope.getText() + " is not enabled"); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        return Look.found(WidgetRefs.of(target));
+    }
+
+    /**
+     * Looks, whether the shell of a scope is the active shell: a step without
+     * target, e.g. ESC or a menu of the menu bar, acts on it. Runs in the UI
+     * thread.
+     */
+    private Look activeShell(Scope aScope) {
+
+        WorkbenchScopeFinder finder = new WorkbenchScopeFinder();
+        Shell active = ShellPicker.activeShell(display);
+        if (aScope.getKind() == Scope.Kind.SHELL) {
+            if (active != null && !finder.isWindow(active) && aScope.getArgument().equals(active.getText())) {
+                return Look.found(null);
+            }
+            return Look.notYet("the shell \"" + aScope.getArgument() + "\" is not active" + activeText(active)); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        if (active != null && finder.isWindow(active)) {
+            return Look.found(null);
+        }
+        return Look.notYet("the window of the workbench is not active" + activeText(active)); //$NON-NLS-1$
+    }
+
+    /**
+     * Looks, whether the shell of a step of ui_expect is open or gone. Runs in
+     * the UI thread.
+     */
+    private Look shellCondition(ReplayStep aStep) {
+
+        JsonElement shell = aStep.toArguments(null).get("shell"); //$NON-NLS-1$
+        JsonElement gone = aStep.toArguments(null).get("gone"); //$NON-NLS-1$
+        if (shell != null && shell.isJsonPrimitive()) {
+            return UiWaitTool.findShell(display, shell.getAsString().trim()) != null ? Look.found(null) : Look.notYet(null);
+        }
+        if (gone != null && gone.isJsonPrimitive()) {
+            return UiWaitTool.findShell(display, gone.getAsString().trim()) == null ? Look.found(null) : Look.notYet(null);
+        }
+        return Look.found(null);
+    }
+
+    private static String activeText(Shell anActive) {
+        return anActive == null ? " (no shell is active)" : " (active: \"" + anActive.getText() + "\")"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    private static TreeItem findItem(Tree aTree, List<String> aPath) {
+
+        TreeItem[] items = aTree.getItems();
+        TreeItem current = null;
+        for (String text : aPath) {
+            current = null;
+            for (TreeItem item : items) {
+                if (text.equals(item.getText())) {
+                    current = item;
+                    break;
+                }
+            }
+            if (current == null) {
+                return null;
+            }
+            items = current.getItems();
+        }
+
+        return current;
+    }
+
+    private static TableItem findRow(Table aTable, String aText) {
+        for (TableItem item : aTable.getItems()) {
+            if (aText.equals(item.getText())) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isEnabled(Widget aTarget) {
+        if (aTarget instanceof ToolItem) {
+            return ((ToolItem)aTarget).isEnabled() && ((ToolItem)aTarget).getParent().isEnabled();
+        }
+        Control control = AbstractScopeFinder.controlOf(aTarget);
+        return control != null && control.isEnabled();
+    }
+
+    /**
+     * Looks in the UI thread until found, a fatal reason or the deadline, with
+     * a pause between the looks outside of the UI thread. A look waits for the
+     * UI thread no longer than the time, that is left until the deadline, but
+     * at least {@link #MIN_UI_SECONDS}; a look, that the busy UI thread does
+     * not take in that time, found nothing yet, so that the wait ends at the
+     * deadline like any other wait for a target.
+     */
+    private Look poll(long aDeadline, Callable<Look> aLook) throws Exception {
+
+        while (true) {
+            Look look;
+            try {
+                look = UiThread.read(display, uiSeconds(aDeadline - System.currentTimeMillis()), aLook);
+            } catch (UiThreadBusyException e) {
+                look = Look.notYet(e.getMessage());
+            }
+            long remaining = aDeadline - System.currentTimeMillis();
+            if (look.found || look.fatal || remaining <= 0) {
+                return look;
+            }
+            Thread.sleep(Math.min(POLL_MILLIS, remaining));
+        }
+    }
+
+    private <T> T ui(int aSeconds, Callable<T> aCallable) {
+        try {
+            return UiThread.read(display, aSeconds, aCallable);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (InterruptedException e) {
+            // The runner ends the run, when the thread is interrupted.
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e.getMessage(), e);
+        } catch (Exception e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        }
+    }
+
+    private static String seconds(long aMillis) {
+        return String.format(Locale.ROOT, "%.1f", Double.valueOf(aMillis / 1000.0)); //$NON-NLS-1$
+    }
+
+    /**
+     * The result of one look for a target.
+     */
+    private static final class Look {
+
+        private final boolean found;
+        private final boolean fatal;
+        private final String ref;
+        private final String reason;
+
+        private Look(boolean aFound, boolean aFatal, String aRef, String aReason) {
+            found = aFound;
+            fatal = aFatal;
+            ref = aRef;
+            reason = aReason;
+        }
+
+        static Look found(String aRef) {
+            return new Look(true, false, aRef, null);
+        }
+
+        static Look notYet(String aReason) {
+            return new Look(false, false, null, aReason);
+        }
+
+        static Look fatal(String aReason) {
+            return new Look(false, true, null, aReason);
+        }
+    }
+}

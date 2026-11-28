@@ -1,0 +1,149 @@
+/*******************************************************************************
+ * Copyright (c) 2026 Thomas Raddatz
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Common Public License v1.0
+ * which accompanies this distribution, and is available at
+ * http://www.eclipse.org/legal/cpl-v10.html
+ *******************************************************************************/
+
+package de.tools400.iagentbridge.ui.tools;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import de.tools400.iagentbridge.ui.model.ReplayRunner;
+
+/**
+ * The arguments of ui_replay and the scripts, that it reads: one file, or all
+ * files *.json of a folder by name. The test lies in the package of the tools,
+ * because the request is package visible.
+ */
+public class UiReplayToolTest {
+
+    @Rule
+    public TemporaryFolder folder = new TemporaryFolder();
+
+    @Test
+    public void testArguments() {
+        UiReplayTool.Request request = UiReplayTool.Request.parse(arguments("{\"file\":" + quote(folder.getRoot().getPath()) + "}")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(folder.getRoot(), request.getFile());
+        assertEquals(10, request.getWaitSeconds());
+        assertEquals(50, request.getTimeoutSeconds());
+        assertEquals("images only on request", false, request.isScreenshots()); //$NON-NLS-1$
+        assertEquals(true, UiReplayTool.Request.parse(arguments("{\"file\":" + quote(folder.getRoot().getPath()) + ",\"screenshots\":true}")) //$NON-NLS-1$ //$NON-NLS-2$
+            .isScreenshots());
+
+        request = UiReplayTool.Request
+            .parse(arguments("{\"file\":" + quote(folder.getRoot().getPath()) + ",\"waitSeconds\":60,\"timeoutSeconds\":600}")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(60, request.getWaitSeconds());
+        assertEquals(600, request.getTimeoutSeconds());
+        // A step, that begins at the end of the time: its look 1 s, its action
+        // 20 s, after its failure the snapshot and the closing 5 s, the
+        // closing at least 2 s; 2 s for the network.
+        assertEquals("the forwarding waits 30 s longer", 630000, new UiReplayTool().getForwardingTimeoutMillis( //$NON-NLS-1$
+            arguments("{\"file\":" + quote(folder.getRoot().getPath()) + ",\"timeoutSeconds\":600}"))); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * A look for a target, the snapshot and the closing of the dialogs wait for
+     * the UI thread in whole seconds, rounded up, at least 1 s, at most 10 s.
+     */
+    @Test
+    public void testUiSeconds() {
+        long[][] cases = { { -500, 1 }, { 0, 1 }, { 1, 1 }, { 1000, 1 }, { 1001, 2 }, { 4800, 5 }, { 10000, 10 }, { 49000, 10 } };
+        for (long[] millis : cases) {
+            assertEquals(String.valueOf(millis[0]), millis[1], ReplayEnvironment.uiSeconds(millis[0]));
+        }
+    }
+
+    /**
+     * Outside of a running platform, e.g. in this test, the error log is not
+     * written, and logging does not fail.
+     */
+    @Test
+    public void testLogErrorWithoutPlatform() {
+        AbstractUiTool.logError("A step of ui_replay failed unexpectedly.", new IllegalStateException("test")); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @Test
+    public void testInvalidArguments() {
+        String path = quote(folder.getRoot().getPath());
+        String[][] cases = { { "{}", "Argument 'file' is missing." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"file\":\"ui-scripts\"}", "Argument 'file' must be an absolute path." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"file\":" + path + ",\"waitSeconds\":61}", "Argument 'waitSeconds' must be at most 60." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + path + ",\"waitSeconds\":0}", "Argument 'waitSeconds' must be at least 1." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + path + ",\"timeoutSeconds\":601}", "Argument 'timeoutSeconds' must be at most 600." } }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        for (String[] invalid : cases) {
+            try {
+                UiReplayTool.Request.parse(arguments(invalid[0]));
+                fail("accepted: " + invalid[0]); //$NON-NLS-1$
+            } catch (IllegalArgumentException e) {
+                assertEquals(invalid[0], invalid[1], e.getMessage());
+            }
+        }
+    }
+
+    @Test
+    public void testSources_folder() throws Exception {
+        write("b-second.json", "{\"b\":1}"); //$NON-NLS-1$ //$NON-NLS-2$
+        write("A-first.json", "{\"a\":1}"); //$NON-NLS-1$ //$NON-NLS-2$
+        write("notes.txt", "x"); //$NON-NLS-1$ //$NON-NLS-2$
+        new File(folder.getRoot(), "sub.json").mkdir(); //$NON-NLS-1$
+
+        List<ReplayRunner.Source> sources = UiReplayTool.sources(folder.getRoot());
+        assertEquals(2, sources.size());
+        assertEquals("by name, ignoring case", new File(folder.getRoot(), "A-first.json").getPath(), sources.get(0).getName()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"a\":1}", sources.get(0).getText()); //$NON-NLS-1$
+        assertEquals(new File(folder.getRoot(), "b-second.json").getPath(), sources.get(1).getName()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testSources_fileAndErrors() throws Exception {
+        File file = write("ümlaut.json", "{\"description\":\"Größe\"}"); //$NON-NLS-1$ //$NON-NLS-2$
+        List<ReplayRunner.Source> sources = UiReplayTool.sources(file);
+        assertEquals(1, sources.size());
+        assertEquals("UTF-8", "{\"description\":\"Größe\"}", sources.get(0).getText()); //$NON-NLS-1$ //$NON-NLS-2$
+
+        File missing = new File(folder.getRoot(), "missing.json"); //$NON-NLS-1$
+        try {
+            UiReplayTool.sources(missing);
+            fail("missing file accepted"); //$NON-NLS-1$
+        } catch (IllegalArgumentException e) {
+            assertEquals("There is no file or folder " + missing.getPath() + ".", e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        File empty = folder.newFolder("empty"); //$NON-NLS-1$
+        try {
+            UiReplayTool.sources(empty);
+            fail("empty folder accepted"); //$NON-NLS-1$
+        } catch (IllegalArgumentException e) {
+            assertEquals("The folder " + empty.getPath() + " has no scripts (*.json).", e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+    }
+
+    private File write(String aName, String aText) throws Exception {
+        File file = new File(folder.getRoot(), aName);
+        Files.write(file.toPath(), aText.getBytes(StandardCharsets.UTF_8));
+        return file;
+    }
+
+    private static JsonObject arguments(String aJson) {
+        return new JsonParser().parse(aJson).getAsJsonObject();
+    }
+
+    private static String quote(String aText) {
+        return "\"" + aText.replace("\\", "\\\\") + "\""; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+    }
+}

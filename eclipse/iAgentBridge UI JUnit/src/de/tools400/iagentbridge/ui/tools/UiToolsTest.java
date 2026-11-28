@@ -91,7 +91,7 @@ public class UiToolsTest {
         McpToolResult result = new UiWaitTool().execute(arguments("{\"gone\":\"w99999\",\"timeoutSeconds\":1}"), null, Runnable::run); //$NON-NLS-1$
 
         assertTrue(result.getText(), result.isError());
-        assertTrue(result.getText(), result.getText().startsWith("Ref w99999 is unknown")); //$NON-NLS-1$
+        assertTrue("a failed entry of the journal: " + result.getText(), result.getText().matches("journal #[0-9]+\nRef w99999 is unknown.*")); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     @Test

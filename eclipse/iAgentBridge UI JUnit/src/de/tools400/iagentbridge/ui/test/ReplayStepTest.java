@@ -1,0 +1,200 @@
+/*******************************************************************************
+ * Copyright (c) 2026 Thomas Raddatz
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Common Public License v1.0
+ * which accompanies this distribution, and is available at
+ * http://www.eclipse.org/legal/cpl-v10.html
+ *******************************************************************************/
+
+package de.tools400.iagentbridge.ui.test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import java.util.Arrays;
+
+import org.junit.Test;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import de.tools400.iagentbridge.ui.model.ReplayStep;
+import de.tools400.iagentbridge.ui.model.Scope;
+
+/**
+ * A step of a script becomes the arguments of its tool: 'scope', 'locator',
+ * 'item' and 'row' name the target, which ui_replay finds and passes as 'ref';
+ * an action returns no snapshot and is not recorded in the journal.
+ */
+public class ReplayStepTest {
+
+    /**
+     * ui_wait has no target: its condition says, what it waits for; ui_journal
+     * never writes a scope or a locator for it.
+     */
+    private static final String WAIT_WITH_TARGET = "A step of ui_wait names its condition with 'shell', 'text', 'gone' or 'jobsIdle', " //$NON-NLS-1$
+        + "not with 'scope' or 'locator'."; //$NON-NLS-1$
+
+    @Test
+    public void testClick() {
+        ReplayStep step = ReplayStep.of(json("{\"tool\":\"ui_click\",\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"button(\\\"OK\\\")\"}")); //$NON-NLS-1$
+        assertEquals("ui_click", step.getTool()); //$NON-NLS-1$
+        assertEquals(Scope.shell("P"), step.getScope()); //$NON-NLS-1$
+        assertEquals("button(\"OK\")", step.getLocator()); //$NON-NLS-1$
+        assertNull(step.getItem());
+        assertNull(step.getRow());
+        assertTrue(step.isActing());
+        assertEquals("{\"ref\":\"w5\",\"snapshot\":false,\"replay\":true}", step.toArguments("w5").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @Test
+    public void testItemAndRow() {
+        ReplayStep step = ReplayStep
+            .of(json("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\",\"item\":[\"A\",\"B\"],\"double\":true}")); //$NON-NLS-1$
+        assertEquals(Arrays.asList("A", "B"), step.getItem()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"double\":true,\"ref\":\"w9\",\"snapshot\":false,\"replay\":true}", step.toArguments("w9").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+
+        step = ReplayStep.of(json("{\"tool\":\"ui_check\",\"scope\":\"workbench()\",\"locator\":\"table()\",\"row\":\"Zeile 1\",\"checked\":true}")); //$NON-NLS-1$
+        assertEquals("Zeile 1", step.getRow()); //$NON-NLS-1$
+        assertEquals("{\"checked\":true,\"ref\":\"w3\",\"snapshot\":false,\"replay\":true}", step.toArguments("w3").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @Test
+    public void testWithoutTarget() {
+        ReplayStep command = ReplayStep.of(json("{\"tool\":\"ui_command\",\"scope\":\"workbench()\",\"id\":\"x\"}")); //$NON-NLS-1$
+        assertNull(command.getLocator());
+        assertEquals(Scope.workbench(), command.getScope());
+        assertFalse(command.isActing());
+        assertEquals("{\"id\":\"x\",\"snapshot\":false,\"replay\":true}", command.toArguments(null).toString()); //$NON-NLS-1$
+
+        ReplayStep key = ReplayStep.of(json("{\"tool\":\"ui_key\",\"scope\":\"shell(\\\"P\\\").bot()\",\"keys\":\"ESC\"}")); //$NON-NLS-1$
+        assertFalse("ESC without a target waits for its shell, not for 'enabled'", key.isActing()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testChecksDoNotWaitForEnabled() {
+        ReplayStep expect = ReplayStep
+            .of(json("{\"tool\":\"ui_expect\",\"scope\":\"workbench()\",\"locator\":\"button(\\\"OK\\\")\",\"state\":[\"disabled\"]}")); //$NON-NLS-1$
+        assertFalse(expect.isActing());
+        assertEquals("checks return no snapshot argument", "{\"state\":[\"disabled\"],\"ref\":\"w1\",\"replay\":true}", //$NON-NLS-1$ //$NON-NLS-2$
+            expect.toArguments("w1").toString()); //$NON-NLS-1$
+
+        ReplayStep wait = ReplayStep.of(json("{\"tool\":\"ui_wait\",\"shell\":\"P\",\"timeoutSeconds\":5}")); //$NON-NLS-1$
+        assertNull(wait.getScope());
+        assertEquals("{\"shell\":\"P\",\"timeoutSeconds\":5,\"replay\":true}", wait.toArguments(null).toString()); //$NON-NLS-1$
+    }
+
+    /**
+     * An image for the documentation: no snapshot, no image in the result; a
+     * path relative to the script is resolved against its folder.
+     */
+    @Test
+    public void testScreenshot() {
+        ReplayStep step = ReplayStep
+            .of(json("{\"tool\":\"ui_screenshot\",\"scope\":\"shell(\\\"P\\\").bot()\",\"file\":\"images/p.png\",\"width\":800," //$NON-NLS-1$
+                + "\"height\":600}")); //$NON-NLS-1$
+        assertTrue(step.isScreenshot());
+        assertFalse(step.isActing());
+        assertEquals("{\"file\":\"images/p.png\",\"width\":800,\"height\":600,\"returnImage\":false,\"replay\":true}", //$NON-NLS-1$
+            step.toArguments(null).toString());
+
+        String resolved = new java.io.File("scripts", "images/p.png").getPath(); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(resolved, step.resolveFile(new java.io.File("scripts")).toArguments(null).get("file").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$
+        String absolute = new java.io.File("C:/docs/p.png").getPath(); //$NON-NLS-1$
+        ReplayStep absoluteStep = ReplayStep.of(json("{\"tool\":\"ui_screenshot\",\"file\":" + new com.google.gson.JsonPrimitive(absolute) + "}")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("an absolute path stays", absolute, //$NON-NLS-1$
+            absoluteStep.resolveFile(new java.io.File("scripts")).toArguments(null).get("file").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertFalse(ReplayStep.of(json("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\"}")).isScreenshot()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testDescribe() {
+        assertEquals("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\",\"item\":[\"A\"]}", //$NON-NLS-1$
+            ReplayStep.of(json("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\",\"item\":[\"A\"]}")).describe()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testInvalid() {
+        String[][] cases = { { "{\"tool\":\"ui_foo\"}", "Unknown tool 'ui_foo'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"tool\":\"ui_click\",\"ref\":\"w5\"}", "A step names its target with 'scope' and 'locator', not with 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"tool\":\"ui_click\",\"locator\":\"button(\\\"OK\\\")\"}", "A step with 'locator' needs a 'scope'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"tool\":\"ui_click\",\"scope\":\"shell(\\\"P\\\")\",\"locator\":\"button(\\\"OK\\\")\"}", //$NON-NLS-1$
+                "'shell(\"P\")' is no scope of the UI tools." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\",\"item\":\"A\"}", //$NON-NLS-1$
+                "Field 'item' must be an array of strings." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\",\"item\":[\"A\"],\"row\":\"B\"}", //$NON-NLS-1$
+                "Give 'item' or 'row', not both." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"item\":[\"A\"]}", "'item' and 'row' need a 'locator'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"tool\":\"ui_snapshot\"}", "Unknown tool 'ui_snapshot'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"tool\":\"ui_click\",\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"button(\\\"OK\\\"\"}", //$NON-NLS-1$
+                "'button(\"OK\"' is no locator of the UI tools." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_click\",\"scope\":\"viewById(\\\"v\\\")\",\"locator\":\"button(\\\"OK\\\")\"}", //$NON-NLS-1$
+                "'button(\"OK\")' is no locator of the UI tools." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_click\",\"scope\":\"viewById(\\\"v\\\").bot()\",\"locator\":\"toolbarPushButton(\\\"Refresh\\\")\"}", //$NON-NLS-1$
+                "'toolbarPushButton(\"Refresh\")' is no locator of the UI tools." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_wait\",\"gone\":\"w12\"}", "'gone' names the reference w12, which a script cannot use: name the shell by its title." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"tool\":\"ui_wait\",\"scope\":\"shell(\\\"P\\\").bot()\",\"shell\":\"P\",\"timeoutSeconds\":2}", WAIT_WITH_TARGET }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_wait\",\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"button(\\\"OK\\\")\",\"jobsIdle\":true}", //$NON-NLS-1$
+                WAIT_WITH_TARGET },
+            { "{\"tool\":\"ui_wait\",\"locator\":\"button(\\\"OK\\\")\",\"shell\":\"P\"}", WAIT_WITH_TARGET }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_expect\",\"shell\":\" w3 \"}", //$NON-NLS-1$
+                "'shell' names the reference w3, which a script cannot use: name the shell by its title." } }; //$NON-NLS-1$
+        for (String[] invalid : cases) {
+            try {
+                ReplayStep.of(json(invalid[0]));
+                fail("accepted: " + invalid[0]); //$NON-NLS-1$
+            } catch (IllegalArgumentException e) {
+                assertEquals(invalid[0], invalid[1], e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * The checks before the run accept the locators of the tool bar of a view
+     * and a shell, whose title only looks like a reference.
+     */
+    @Test
+    public void testValidTargets() {
+        ReplayStep toolBar = ReplayStep
+            .of(json("{\"tool\":\"ui_click\",\"scope\":\"viewById(\\\"v\\\")\",\"locator\":\"toolbarPushButton(\\\"Refresh\\\")\"}")); //$NON-NLS-1$
+        assertEquals(Scope.viewToolBar("v"), toolBar.getScope()); //$NON-NLS-1$
+        assertEquals("tree(1)", ReplayStep.of(json("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree(1)\"}")).getLocator()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("w12x", ReplayStep.of(json("{\"tool\":\"ui_wait\",\"shell\":\"w12x\"}")).toArguments(null).get("shell").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals("w5", ReplayStep.of(json("{\"tool\":\"ui_type\",\"scope\":\"workbench()\",\"locator\":\"text()\",\"text\":\"w5\"}")) //$NON-NLS-1$ //$NON-NLS-2$
+            .toArguments(null).get("text").getAsString()); //$NON-NLS-1$
+    }
+
+    /**
+     * A step of ui_wait gets at most the time, that is left of all scripts: its
+     * timeout, or the default of ui_wait, is cut; the step is described as in
+     * the script.
+     */
+    @Test
+    public void testLimitTimeout() {
+        String wait30 = "{\"tool\":\"ui_wait\",\"jobsIdle\":true,\"timeoutSeconds\":30}"; //$NON-NLS-1$
+        ReplayStep step = ReplayStep.of(json(wait30));
+        assertTrue(step.isWait());
+        ReplayStep limited = step.limitTimeout(5);
+        assertEquals("{\"jobsIdle\":true,\"timeoutSeconds\":5,\"replay\":true}", limited.toArguments(null).toString()); //$NON-NLS-1$
+        assertEquals(wait30, limited.describe());
+        assertTrue("enough time: the same step", step.limitTimeout(30) == step); //$NON-NLS-1$
+
+        ReplayStep withDefault = ReplayStep.of(json("{\"tool\":\"ui_wait\",\"shell\":\"P\"}")); //$NON-NLS-1$
+        assertEquals("{\"shell\":\"P\",\"timeoutSeconds\":3,\"replay\":true}", withDefault.limitTimeout(3).toArguments(null).toString()); //$NON-NLS-1$
+        assertTrue("the default of 10 s is shorter", withDefault.limitTimeout(11) == withDefault); //$NON-NLS-1$
+
+        ReplayStep invalid = ReplayStep.of(json("{\"tool\":\"ui_wait\",\"shell\":\"P\",\"timeoutSeconds\":\"x\"}")); //$NON-NLS-1$
+        assertTrue("ui_wait reports the wrong argument", invalid.limitTimeout(3) == invalid); //$NON-NLS-1$
+
+        ReplayStep click = ReplayStep.of(json("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\",\"timeoutSeconds\":30}")); //$NON-NLS-1$
+        assertFalse(click.isWait());
+        assertTrue("only ui_wait has a timeout of its own", click.limitTimeout(3) == click); //$NON-NLS-1$
+    }
+
+    private static JsonObject json(String aJson) {
+        return new JsonParser().parse(aJson).getAsJsonObject();
+    }
+}

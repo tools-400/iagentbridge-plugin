@@ -69,12 +69,12 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
+| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for `ui_close` `OpenDialogs` |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `LocatorBuilder`, `Mnemonics`) and the actions (`Deadline`, `Journal`, `JournalEntry`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs` |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
 
 The packages `model` and `forwarding` except `TestInstanceFinder`, the classes `LaunchInfo`,
 `RunningLaunch`, `StartChecks`, `StopDecision`, `CloseResult`, `PortProbe`, `Identity` and
@@ -277,8 +277,36 @@ visible rows, because other rows would make its content provider load data. When
 foreground, `Display.getActiveShell()` is `null`; `ShellPicker` then takes the deepest visible
 shell, modal ones first. `WidgetRefs` keeps the references in a `WeakHashMap` and forgets disposed
 widgets at each snapshot. `Mnemonics` removes the mnemonic from texts as SWT shows them: `&&` is
-one `&`. `LocatorBuilder` writes locators in the style of SWTBot for the SWTBot tests, that are
-built from snapshots.
+one `&`.
+
+**Locators and scopes.** A locator means exactly the widget, that SWTBot 3.1.0 finds with it in its
+scope, so that a script of `ui_replay` and a SWTBot test use the same text. `ScopeScanner` collects
+the widgets of a scope like the finder of SWTBot (its classes `ControlFinder`, `Resolvable` and
+`DefaultChildrenResolver`, read in its sources): in pre-order, a control, whose `getVisible()` is
+false, skipped with its sub tree, the root counted as visible; for each widget only the first
+resolver, that fits its class: a `CTabFolder` gives its items and its top right control, a
+`TabFolder`, an `ExpandBar` and a `ToolBar` their items, an item its control, a composite but a
+`DateTime` its children. `LocatorBuilder` gives each widget its locator - the ID of the data
+`org.eclipse.swtbot.widget.key`, the text (CR LF read as LF like SWTBot reads it, all `&` removed,
+on the side of the widget cut at a tab; a `Link` with its `<a>`), the tooltip as it is, the nearest
+label in front of it, if only containers, empty labels and labels `*` lie between them, or its type
+- and the index among the widgets, that SWTBot finds with the same method and argument before it.
+`resolve()` finds the widget of a locator again. The items of the tool bar of a view have the
+methods of the view in SWTBot (`SWTBotWorkbenchPart`): by the tooltip only, the first item with it,
+without index and ID (`buildPartToolBar`, `resolvePartToolBar`). `WorkbenchScopeFinder` finds the
+scope of a widget: a shell, that is no window of the workbench, is `shell("...").bot()`; in a window
+the nearest composite (the control itself included), whose data `modelElement` is an `MPart`, is the
+root of a view or an editor - the control of `getPane()`, from which SWTBot searches -, and
+`getSite().getService(MPart.class)` of the views and editors of the pages names it:
+`viewById(getId()).bot()` or `editorByTitle(getPartName()).bot()`; the `ToolBar` of the
+`ToolBarManager` of a view is `viewById(getId())`, because it lies outside the root; the rest is
+`workbench()`. Only the first view or editor of a scope in the order of SWTBot - the references of
+the pages, also those of parts, that are not created yet - gets it, because SWTBot takes the first
+match; the widgets of a later one with the same scope are `workbench()`, the items of its tool bar
+have no scope. The `MPart` of a view has its ID, the one of an editor a common ID, so the names come
+from the references. `ShellScopeFinder` takes the shell only: for texts without locators and for
+checks outside of RDi, where `WorkbenchScopeFinder` with `PlatformUI` and `MPart` cannot be
+compiled. `WidgetModelBuilder` and `ActionTarget.record()` take the finder as an argument.
 
 **Native dialogs.** SWT has no API for an open native dialog. `FileDialog`, `MessageBox` and the
 other native dialogs of SWT register themselves in `open()`; `NativeDialogs` reads them with the
@@ -309,9 +337,49 @@ through `PendingFailures` to the next UI tool. All work of a call in the UI thre
 `Deadline` of 20 s, below the 30 s of the forwarding. The snapshot after an action runs after all
 code, that the action passed with `asyncExec`. A path in a tree (`ui_select`) is a prelude of steps,
 one runnable for each level, because a viewer like the one of *Remote Systems* creates the children
-only, when the UI thread is free; between the steps the server thread waits for the next item. The
-journal keeps the last 1000 actions with the locator of their widget for SWTBot tests; no tool
-returns it yet.
+only, when the UI thread is free; between the steps the server thread waits for the next item.
+
+**Journal and scripts.** `Journal` keeps the last 1000 entries - actions, waits (`ui_wait` records
+its condition before it waits), checks (`ui_expect`) and images (`ui_screenshot` with `file`) -
+with the scope and the locator of the widget, for a tree item or a row the locator of its control
+and the texts of its path; the first line of the result of a recorded call names its number. A call
+with the argument `replay: true`, with which `ui_replay` calls the tools, is not recorded.
+`JournalExport` turns entries into a script (`UiScript`, JSON with one step per line, written and
+read with Gson) or into text: a step has the arguments of its tool with `scope` and `locator`
+instead of `ref`, and `item` or `row` for a tree item or a row - not `path`, which is an argument
+of `ui_menu`; only entries with the result `ok` and pending ones become steps, not an action on a
+widget without a locator and not `gone` with a reference, also with blanks around it, by the rule
+`ReplayStep.isReference()`, by which `ReplayStep` rejects such a step; with `file` the path of an
+image is written relative to the folder of the script, if both lie on the same drive.
+`Expectation` compares the node, that `WidgetModelBuilder.describeTarget()` builds for a widget or
+an item, with the expected text, value and state words.
+
+**Replay.** `ReplayRunner` plays scripts without SWT types: it reads each script and all its steps
+(`ReplayStep`, locators included) before it runs one, skips a script of another language, runs the
+steps until the first failure, takes then the snapshot and the new errors of the error log, closes
+the dialogs of the script, and keeps the time of `timeoutSeconds` for all scripts: a step of
+`ui_wait` gets at most the time, that is left, a step, whose cut wait ended without its target
+(`Environment.isWaitFailure()`), is *stopped* with the new errors of the error log, a failure of its
+action after the target was found stays *failed*, and the snapshot and the closing after a failure
+get together 5 s or the rest of the time, the closing at least 2 s; the reserve of the forwarding in
+`UiReplayTool` is the sum of these bounds and of an action. An interrupt of the thread ends the run;
+the test instance is behind its interface `Environment`, so that a test runs it with a clock of its
+own. `ReplayEnvironment` is the test instance: a step waits in looks of the UI thread with pauses of
+200 ms outside of it, until `WorkbenchScopeFinder.findRoot()` finds the root of its scope and
+`ScopeScanner.find()` the widget, visible and, for an action, enabled, and calls the tool with the
+reference of the widget; `OpenDialogs.closeOpenedSince()` closes the modal shells, that were not
+there before the script, like *Cancel*, and names those, that stay open (`ClosedDialogs`); a
+question, that a dialog asks in an event loop of its own, while it closes, e.g. in `performCancel()`
+of a wizard, is closed like ESC by a timer, that runs only in that event loop, else the closing
+would wait for the user. A dialog, whose closing throws an exception, also a `LinkageError`, e.g. in
+a listener of the plug-in under test, counts as still open and is named with the exception; the
+closing goes on with the other dialogs. If the closing or the snapshot fails as a whole, also with a
+`LinkageError`, the runner names the reason instead. A late failure of an action fails the next
+step of its script; one, that ends after the last step, e.g. because the closing of the dialogs
+lets the action go on, is taken before the next script and after the last one and named under the
+script, that played last; those before `ui_replay` come first in the result. An unexpected exception
+of a step and the exception of a dialog, whose closing failed, go with their stack trace to the
+error log (`AbstractUiTool.logError`).
 
 **Events.** `WidgetEvents` sends the events of a user with `notifyListeners`, in the order of SWTBot
 3.1.0 (its sources are in the jar `org.eclipse.swtbot.swt.finder`), but all events of an action in
@@ -387,9 +455,10 @@ the UI tools cannot reach. A launch, that the agent did not start, belongs to th
 hints never tell the agent to stop it. A text, that is built in code with widgets, a display or
 launches, lies in a package visible static method next to it, so that a test checks it without them.
 
-**Instructions.** The workflow for the agent - when to test, the question to the developer, the
-steps from `get_problems` to `stop_launch` - is the file `instructions/ui-tools.txt` of the UI
-plug-in, contributed with the element `instructions` of the extension, see [Tools](#tools). It names
+**Instructions.** The workflow for the agent - when to test, the questions to the developer, the
+steps from `get_problems` to `stop_launch` with the scripts - is the file
+`instructions/ui-tools.txt` of the UI plug-in, contributed with the element `instructions` of the
+extension, see [Tools](#tools). It names
 no product and no port, because it serves the development of any plug-in, and it says nothing, that
 the descriptions of the tools or the hints of the error texts say already. Whoever changes a UI tool
 or a launch tool checks the instructions in the same commit.
@@ -565,6 +634,17 @@ for Claude Code, `CleanUpProfileNamesTest` the description of the clean-up profi
 
 The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either. `SnapshotWriterTest`,
 `LocatorBuilderTest` and `MnemonicsTest` check the text of a snapshot from a model,
+`LocatorBuilderTest` also the locators by the rules of SWTBot and their resolution, `ScopeTest` the
+scopes, `WorkbenchScopeFinderTest` the rule, that only the first of several parts with the same
+scope gets it, `JournalExportTest`, `UiScriptTest` and `UiJournalToolTest` the journal as a script
+and as text and the files of `ui_journal`, `ExpectationTest` and `UiExpectToolTest` the checks of
+`ui_expect`, `ReplayStepTest`, `ReplayRunnerTest` and `UiReplayToolTest` the steps, the flow of
+`ui_replay` with an environment of the test and its arguments and files, `UiReplayToolTest` also the
+time, that a look, the snapshot and the closing wait for the UI thread, and that writing to the
+error log outside of a platform does not fail, `UiScreenshotToolTest` the arguments of
+`ui_screenshot`, what the journal records of them, a path of Git Bash from the journal to the
+replay, the text of a size, that Windows limited, and the result, when the copy of an image could
+not be saved,
 `CommandLineTest` the command line of a test instance, `ForwardedResultTest` and `ForwardingTest`
 the result and the decisions of the forwarding, `ForwardingClientTest` the forwarding against a real
 `McpHttpServer` (image, wrong token, closed port, timeout, a call to itself, a POST sent only once
@@ -576,7 +656,8 @@ place of the UI thread (an action, that ends, opens a dialog, runs too long, or 
 `WaitConditionTest` and `LpexLinesTest` the keys, paths, conditions and the lines of `ui_lpex`,
 `AbstractActionToolTest` the flow of an action without a display (failures of earlier actions, a
 failing snapshot, the guard for the foreground, an action or a wait, after which the display has
-ended) and of `ui_wait` with a check and a snapshot of the test in place of the display,
+ended, the number of the journal in the first line, calls of `ui_replay`, that are not recorded) and
+of `ui_wait` with a check and a snapshot of the test in place of the display,
 `UiToolsTest` single tools without a widget (among them the arguments of the launch tools,
 their rejection in a test instance, the error log of a file and the result of `ui_screenshot`
 without the image), and `UiMessagesTest`, that both
@@ -589,14 +670,16 @@ stack trace), `LaunchRulesTest` the checks before a start, the lock of a workspa
 checks `Hints.after()`, `SwtHintsTest` and `LaunchHintsTest` the error texts with their hints, that
 are built in code with widgets or launches. `UiInstructionsTest` checks the file of the
 instructions: at most 3000 characters, the rules before the question and the steps and within the
-first 2048 characters after the text of the core, no product name and no port, ASCII only. The
-widgets themselves, the events of the actions, the forwarding from the RDi, in which you work, the
-screenshots, and the start and end of launches with hot code replace are tested by hand with a test
-instance.
-`AbstractActionToolTest` and `UiToolsTest` lie in the package `de.tools400.iagentbridge.ui.tools` of
+first 2048 characters after the text of the core, the three questions and the rules of the
+scripts, lines of at most 100 characters, no product name and no port, ASCII only. The widgets
+themselves, the events of the actions, the scopes of views and editors, the replay, the forwarding
+from the RDi, in which you work, the screenshots, and the start and end of launches with hot code
+replace are tested by hand with a test instance.
+`AbstractActionToolTest`, `UiToolsTest` and the tests of the tools `ui_expect`, `ui_journal`,
+`ui_replay` and `ui_screenshot` lie in the package `de.tools400.iagentbridge.ui.tools` of
 the plug-in, `HotCodeReplaceTest`, `LaunchStarterTest` and `LaunchHintsTest` in
-`de.tools400.iagentbridge.ui.launches`, `SwtHintsTest` in `de.tools400.iagentbridge.ui.swt`, because
-they call package visible methods.
+`de.tools400.iagentbridge.ui.launches`, `SwtHintsTest` and `WorkbenchScopeFinderTest` in
+`de.tools400.iagentbridge.ui.swt`, because they call package visible methods and classes.
 
 Outside of RDi, compile with the ECJ of RDi 9.6 against all bundles of
 `C:\IBM\RDi_096\configuration\org.eclipse.equinox.simpleconfigurator\bundles.info`, copy the

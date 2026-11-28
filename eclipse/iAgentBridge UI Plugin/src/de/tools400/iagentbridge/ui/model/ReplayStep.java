@@ -1,0 +1,361 @@
+/*******************************************************************************
+ * Copyright (c) 2026 Thomas Raddatz
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Common Public License v1.0
+ * which accompanies this distribution, and is available at
+ * http://www.eclipse.org/legal/cpl-v10.html
+ *******************************************************************************/
+
+package de.tools400.iagentbridge.ui.model;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+/**
+ * A step of a script, as ui_replay plays it: its tool, the scope and the
+ * locator of its target, the texts of a tree item ('item') or of a row ('row')
+ * and the other arguments of the tool. ui_replay finds the target and passes it
+ * as 'ref'; an action returns no snapshot, and no step is recorded in the
+ * journal.
+ */
+public final class ReplayStep {
+
+    /**
+     * Argument, with which ui_replay calls a tool: not recorded in the journal
+     */
+    public static final String ARGUMENT_REPLAY = "replay"; //$NON-NLS-1$
+
+    /** The actions, that take the argument 'snapshot' */
+    private static final Set<String> ACTIONS = new HashSet<String>(Arrays.asList("ui_click", "ui_type", "ui_select", "ui_check", "ui_key", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        "ui_menu", "ui_lpex", "ui_command")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+    /** The check, that waits with a timeout of its own */
+    private static final String WAIT = "ui_wait"; //$NON-NLS-1$
+
+    /** The checks, that do not act */
+    private static final Set<String> CHECKS = new HashSet<String>(Arrays.asList("ui_expect", WAIT)); //$NON-NLS-1$
+
+    /** The tool of an image for the documentation */
+    private static final String SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$
+
+    /** The arguments of the checks, that name a shell */
+    private static final List<String> SHELL_FIELDS = Collections.unmodifiableList(Arrays.asList("shell", "gone")); //$NON-NLS-1$ //$NON-NLS-2$
+
+    /** A reference of a snapshot, valid in one session only */
+    private static final String REFERENCE = "w[0-9]+"; //$NON-NLS-1$
+
+    private static final String FIELD_REF = "ref"; //$NON-NLS-1$
+    private static final String FIELD_SNAPSHOT = "snapshot"; //$NON-NLS-1$
+    private static final String FIELD_FILE = "file"; //$NON-NLS-1$
+    private static final String FIELD_RETURN_IMAGE = "returnImage"; //$NON-NLS-1$
+    private static final String FIELD_TIMEOUT_SECONDS = "timeoutSeconds"; //$NON-NLS-1$
+
+    private final JsonObject step;
+    private final String tool;
+    private final Scope scope;
+    private final String locator;
+    private final List<String> item;
+    private final String row;
+    private final JsonObject arguments;
+
+    private ReplayStep(JsonObject aStep, String aTool, Scope aScope, String aLocator, List<String> anItem, String aRow, JsonObject anArguments) {
+        step = aStep;
+        tool = aTool;
+        scope = aScope;
+        locator = aLocator;
+        item = anItem;
+        row = aRow;
+        arguments = anArguments;
+    }
+
+    /**
+     * Reads a step of a script.
+     *
+     * @param aStep - the step
+     * @return the step
+     * @throws IllegalArgumentException if the step is no step, that ui_replay
+     *         can play
+     */
+    public static ReplayStep of(JsonObject aStep) {
+
+        String tool = string(aStep, UiScript.FIELD_TOOL);
+        if (tool == null) {
+            throw new IllegalArgumentException("A step has no field '" + UiScript.FIELD_TOOL + "'."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        if (!ACTIONS.contains(tool) && !CHECKS.contains(tool) && !SCREENSHOT.equals(tool)) {
+            throw new IllegalArgumentException("Unknown tool '" + tool + "'."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        if (aStep.has(FIELD_REF)) {
+            throw new IllegalArgumentException("A step names its target with 'scope' and 'locator', not with 'ref'."); //$NON-NLS-1$
+        }
+        // ui_wait has no target, its condition says, what it waits for: a
+        // scope would be a second wait outside of its timeout.
+        if (WAIT.equals(tool) && (aStep.has(JournalExport.FIELD_SCOPE) || aStep.has(JournalExport.FIELD_LOCATOR))) {
+            throw new IllegalArgumentException(
+                "A step of ui_wait names its condition with 'shell', 'text', 'gone' or 'jobsIdle', not with 'scope' or 'locator'."); //$NON-NLS-1$
+        }
+
+        String scopeText = string(aStep, JournalExport.FIELD_SCOPE);
+        Scope scope = scopeText == null ? null : Scope.parse(scopeText);
+        String locator = string(aStep, JournalExport.FIELD_LOCATOR);
+        if (locator != null && scope == null) {
+            throw new IllegalArgumentException("A step with 'locator' needs a 'scope'."); //$NON-NLS-1$
+        }
+        if (locator != null) {
+            checkLocator(scope, locator);
+        }
+        if (CHECKS.contains(tool)) {
+            checkShellTitles(aStep);
+        }
+
+        List<String> item = null;
+        JsonElement itemElement = aStep.get(JournalExport.FIELD_ITEM);
+        if (itemElement != null && !itemElement.isJsonNull()) {
+            if (!itemElement.isJsonArray()) {
+                throw itemNoArray();
+            }
+            item = new ArrayList<String>();
+            for (JsonElement text : itemElement.getAsJsonArray()) {
+                if (!text.isJsonPrimitive() || !text.getAsJsonPrimitive().isString()) {
+                    throw itemNoArray();
+                }
+                item.add(text.getAsString());
+            }
+            item = Collections.unmodifiableList(item);
+        }
+        String row = string(aStep, JournalExport.FIELD_ROW);
+        if (item != null && row != null) {
+            throw new IllegalArgumentException("Give 'item' or 'row', not both."); //$NON-NLS-1$
+        }
+        if ((item != null || row != null) && locator == null) {
+            throw new IllegalArgumentException("'item' and 'row' need a 'locator'."); //$NON-NLS-1$
+        }
+
+        JsonObject arguments = new JsonObject();
+        for (Map.Entry<String, JsonElement> field : aStep.entrySet()) {
+            String name = field.getKey();
+            if (!UiScript.FIELD_TOOL.equals(name) && !JournalExport.FIELD_SCOPE.equals(name) && !JournalExport.FIELD_LOCATOR.equals(name)
+                && !JournalExport.FIELD_ITEM.equals(name) && !JournalExport.FIELD_ROW.equals(name)) {
+                arguments.add(name, field.getValue());
+            }
+        }
+
+        return new ReplayStep(aStep, tool, scope, locator, item, row, arguments);
+    }
+
+    public String getTool() {
+        return tool;
+    }
+
+    /**
+     * Returns whether the step waits with a timeout of its own instead of
+     * waiting for a target.
+     *
+     * @return <code>true</code> for ui_wait
+     */
+    public boolean isWait() {
+        return WAIT.equals(tool);
+    }
+
+    /**
+     * Limits the timeout of a step of ui_wait to the time, that is left of all
+     * scripts.
+     *
+     * @param aSeconds - the most seconds, that the step may wait
+     * @return the step with 'timeoutSeconds' set to the limit, if its timeout,
+     *         or the default of ui_wait, is longer; else this step, also for a
+     *         wrong timeout, which ui_wait reports
+     */
+    public ReplayStep limitTimeout(int aSeconds) {
+
+        if (!isWait()) {
+            return this;
+        }
+        int timeout;
+        try {
+            timeout = WaitCondition.timeoutSeconds(arguments);
+        } catch (IllegalArgumentException e) {
+            return this;
+        }
+        if (timeout <= aSeconds) {
+            return this;
+        }
+
+        JsonObject limited = copy(arguments);
+        limited.addProperty(FIELD_TIMEOUT_SECONDS, Integer.valueOf(aSeconds));
+
+        return new ReplayStep(step, tool, scope, locator, item, row, limited);
+    }
+
+    /**
+     * Returns whether the step writes an image for the documentation, which
+     * ui_replay writes only on request.
+     *
+     * @return <code>true</code> for ui_screenshot
+     */
+    public boolean isScreenshot() {
+        return SCREENSHOT.equals(tool);
+    }
+
+    /**
+     * Resolves the path of the image of a step of ui_screenshot, that is
+     * relative to the script, against the folder of the script.
+     *
+     * @param aFolder - folder of the script, or <code>null</code>
+     * @return the step with an absolute path, or this step
+     */
+    public ReplayStep resolveFile(File aFolder) {
+
+        JsonElement file = arguments.get(FIELD_FILE);
+        if (!isScreenshot() || aFolder == null || file == null || !file.isJsonPrimitive() || new File(file.getAsString()).isAbsolute()) {
+            return this;
+        }
+
+        JsonObject resolved = copy(arguments);
+        resolved.addProperty(FIELD_FILE, new File(aFolder, file.getAsString()).getPath());
+
+        return new ReplayStep(step, tool, scope, locator, item, row, resolved);
+    }
+
+    /**
+     * Returns the scope of the target or of the shell, in which the step runs.
+     *
+     * @return scope or <code>null</code>
+     */
+    public Scope getScope() {
+        return scope;
+    }
+
+    public String getLocator() {
+        return locator;
+    }
+
+    /**
+     * Returns the texts of the tree item, that the step acts on, from the root.
+     *
+     * @return texts or <code>null</code>
+     */
+    public List<String> getItem() {
+        return item;
+    }
+
+    /**
+     * Returns the text of the first column of the row, that the step acts on.
+     *
+     * @return text or <code>null</code>
+     */
+    public String getRow() {
+        return row;
+    }
+
+    /**
+     * Returns whether the step acts on a target, which must be enabled, like
+     * SWTBot waits for it; a check does not wait for it, so that it can check
+     * 'disabled'.
+     *
+     * @return <code>true</code> for an action with a locator
+     */
+    public boolean isActing() {
+        return ACTIONS.contains(tool) && locator != null;
+    }
+
+    /**
+     * Returns the arguments of the tool for this step.
+     *
+     * @param aRef - reference of the target, or <code>null</code>
+     * @return arguments: those of the step, 'ref', for an action 'snapshot':
+     *         false, and 'replay': true
+     */
+    public JsonObject toArguments(String aRef) {
+
+        JsonObject toolArguments = copy(arguments);
+        if (aRef != null) {
+            toolArguments.addProperty(FIELD_REF, aRef);
+        }
+        if (ACTIONS.contains(tool)) {
+            toolArguments.addProperty(FIELD_SNAPSHOT, Boolean.FALSE);
+        }
+        if (isScreenshot()) {
+            toolArguments.addProperty(FIELD_RETURN_IMAGE, Boolean.FALSE);
+        }
+        toolArguments.addProperty(ARGUMENT_REPLAY, Boolean.TRUE);
+
+        return toolArguments;
+    }
+
+    /**
+     * Describes the step for a result: as in the script.
+     *
+     * @return JSON in one line
+     */
+    public String describe() {
+        return new GsonBuilder().disableHtmlEscaping().create().toJson(step);
+    }
+
+    /**
+     * Checks a locator before the run, so that a script with a locator, that is
+     * none, runs no step: without entries both methods only read it.
+     */
+    private static void checkLocator(Scope aScope, String aLocator) {
+        if (aScope.getKind() == Scope.Kind.VIEW_TOOLBAR) {
+            LocatorBuilder.resolvePartToolBar(Collections.<ScopeEntry> emptyList(), aLocator);
+        } else {
+            LocatorBuilder.resolve(Collections.<ScopeEntry> emptyList(), aLocator);
+        }
+    }
+
+    /**
+     * Returns whether a value names a reference of a snapshot, e.g. 'w12',
+     * which a script cannot use, because it is valid in one session only. The
+     * tools take a reference with blanks around it, too. ui_journal leaves out
+     * a step with such a value, ui_replay rejects it.
+     *
+     * @param aValue - the value, e.g. of 'gone', or <code>null</code>
+     * @return <code>true</code> for a reference
+     */
+    public static boolean isReference(String aValue) {
+        return aValue != null && aValue.trim().matches(REFERENCE);
+    }
+
+    /**
+     * Rejects a reference in the arguments of a check, that name a shell: a
+     * reference is valid in one session only, so a script names a shell by its
+     * title.
+     */
+    private static void checkShellTitles(JsonObject aStep) {
+        for (String field : SHELL_FIELDS) {
+            String value = string(aStep, field);
+            if (isReference(value)) {
+                throw new IllegalArgumentException("'" + field + "' names the reference " + value.trim() //$NON-NLS-1$ //$NON-NLS-2$
+                    + ", which a script cannot use: name the shell by its title."); //$NON-NLS-1$
+            }
+        }
+    }
+
+    private static JsonObject copy(JsonObject anArguments) {
+        JsonObject copy = new JsonObject();
+        for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
+            copy.add(argument.getKey(), argument.getValue());
+        }
+        return copy;
+    }
+
+    private static IllegalArgumentException itemNoArray() {
+        return new IllegalArgumentException("Field '" + JournalExport.FIELD_ITEM + "' must be an array of strings."); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    private static String string(JsonObject anObject, String aName) {
+        JsonElement value = anObject.get(aName);
+        return value == null || !value.isJsonPrimitive() ? null : value.getAsString();
+    }
+}

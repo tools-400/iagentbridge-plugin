@@ -26,8 +26,9 @@ import org.eclipse.swt.widgets.Widget;
 
 import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
+import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.Mnemonics;
-import de.tools400.iagentbridge.ui.model.WidgetNode;
+import de.tools400.iagentbridge.ui.model.ScopeEntry;
 
 /**
  * The widget of an action: a control, or an item of a tree, a table, a tab
@@ -256,18 +257,26 @@ public final class ActionTarget {
     }
 
     /**
-     * Adds the action to the journal, with the locator of the control and - for
-     * an item - the path of its texts.
+     * Adds the action to the journal, with the scope and the locator of the
+     * widget - of the control for a row or a tree item, with the path of its
+     * texts.
      *
      * @param aJournal - the journal
+     * @param aScopes - finds the scope of the widget
      * @param aTool - name of the tool
      * @param anArguments - arguments for the journal
      * @return the entry, whose result is pending
      */
-    public JournalEntry record(Journal aJournal, String aTool, String anArguments) {
+    public JournalEntry record(Journal aJournal, AbstractScopeFinder aScopes, String aTool, String anArguments) {
 
-        WidgetNode node = new WidgetModelBuilder(null).describeOnly(control);
-        return aJournal.add(aTool, anArguments, getShell().getText(), getType(), getText(), node.getLocator(), getPath());
+        Widget located = widget instanceof TreeItem || widget instanceof TableItem ? control : widget;
+        ScopeScanner scanner = aScopes.scannerOf(located);
+        ScopeEntry entry = scanner == null ? null : scanner.entryOf(located);
+        String scope = scanner == null ? null : scanner.getScope().getText();
+        String locator = entry == null ? null : entry.getLocator();
+
+        return aJournal.add(aTool, anArguments,
+            JournalTarget.of(getType(), getText()).inShell(getShell().getText()).inScope(scope).withLocator(locator).withPath(getPath()));
     }
 
     /**

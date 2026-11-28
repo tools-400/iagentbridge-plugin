@@ -446,7 +446,14 @@ public class McpDispatcher {
         return arguments.getAsJsonObject();
     }
 
-    private static String describe(Throwable aThrowable) {
+    /**
+     * Describes an exception for the result of a tool: its class and its
+     * message, then each cause in a line "Caused by: ...".
+     *
+     * @param aThrowable - the exception
+     * @return the description
+     */
+    public static String describe(Throwable aThrowable) {
 
         StringBuilder text = new StringBuilder();
         Throwable throwable = aThrowable;

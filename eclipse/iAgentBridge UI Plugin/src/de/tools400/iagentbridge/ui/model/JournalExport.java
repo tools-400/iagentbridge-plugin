@@ -1,0 +1,298 @@
+/*******************************************************************************
+ * Copyright (c) 2026 Thomas Raddatz
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Common Public License v1.0
+ * which accompanies this distribution, and is available at
+ * http://www.eclipse.org/legal/cpl-v10.html
+ *******************************************************************************/
+
+package de.tools400.iagentbridge.ui.model;
+
+import java.io.File;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+
+/**
+ * Turns the entries of the journal into a script or into lines of text for
+ * ui_journal. A step has the arguments of its tool, with 'scope' and 'locator'
+ * instead of 'ref'; for an action on a tree item or a row, whose locator means
+ * its tree or table, also 'item' (the texts from the root) or 'row' (the text
+ * of the first column). Only actions, that ended without an error, become
+ * steps; a pending one comes with a note.
+ */
+public final class JournalExport {
+
+    /** Field of a step with the scope of its locator */
+    public static final String FIELD_SCOPE = "scope"; //$NON-NLS-1$
+
+    /** Field of a step with the locator of its target */
+    public static final String FIELD_LOCATOR = "locator"; //$NON-NLS-1$
+
+    /** Field of a step with the texts of a tree item from the root */
+    public static final String FIELD_ITEM = "item"; //$NON-NLS-1$
+
+    /** Field of a step with the text of the first column of a row */
+    public static final String FIELD_ROW = "row"; //$NON-NLS-1$
+
+    private static final String ARGUMENT_REF = "ref"; //$NON-NLS-1$
+    private static final String ARGUMENT_VALUES = "values"; //$NON-NLS-1$
+    private static final String ARGUMENT_GONE = "gone"; //$NON-NLS-1$
+    private static final String ARGUMENT_FILE = "file"; //$NON-NLS-1$
+    private static final String TOOL_SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$
+
+    private static final String TYPE_ITEM = "item"; //$NON-NLS-1$
+    private static final String TYPE_ROW = "row"; //$NON-NLS-1$
+
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+
+    private JournalExport() {
+    }
+
+    /**
+     * Returns the entries with a number from one number to another.
+     *
+     * @param anEntries - the entries of the journal
+     * @param aSince - first number
+     * @param aTo - last number
+     * @return entries
+     */
+    public static List<JournalEntry> range(List<JournalEntry> anEntries, int aSince, int aTo) {
+        List<JournalEntry> range = new ArrayList<JournalEntry>();
+        for (JournalEntry entry : anEntries) {
+            if (entry.getNumber() >= aSince && entry.getNumber() <= aTo) {
+                range.add(entry);
+            }
+        }
+        return range;
+    }
+
+    /**
+     * Turns entries into a script, that is not written to a file.
+     *
+     * @param anEntries - the entries
+     * @param aDescription - description of the script, or <code>null</code>
+     * @param aLanguage - language of the test instance
+     * @return the script and the notes about entries, that were left out or are
+     *         pending
+     */
+    public static Script toScript(List<JournalEntry> anEntries, String aDescription, String aLanguage) {
+        return toScript(anEntries, aDescription, aLanguage, null);
+    }
+
+    /**
+     * Turns entries into a script. The paths of the images of ui_screenshot
+     * become relative to the folder of the script, so that the folder with the
+     * script and its images can be moved; a path on another drive stays.
+     *
+     * @param anEntries - the entries
+     * @param aDescription - description of the script, or <code>null</code>
+     * @param aLanguage - language of the test instance
+     * @param aScriptFolder - absolute folder of the script file, or
+     *        <code>null</code>
+     * @return the script and the notes about entries, that were left out or are
+     *         pending
+     */
+    public static Script toScript(List<JournalEntry> anEntries, String aDescription, String aLanguage, File aScriptFolder) {
+
+        List<JsonObject> steps = new ArrayList<JsonObject>();
+        List<String> notes = new ArrayList<String>();
+        for (JournalEntry entry : anEntries) {
+            String number = "#" + entry.getNumber() + " " + entry.getTool(); //$NON-NLS-1$ //$NON-NLS-2$
+            String result = entry.getResult();
+            if (isFailed(result)) {
+                notes.add(number + " failed - left out: " + result); //$NON-NLS-1$
+                continue;
+            }
+
+            JsonObject arguments = arguments(entry);
+            JsonElement gone = arguments.get(ARGUMENT_GONE);
+            if (gone != null && gone.isJsonPrimitive() && ReplayStep.isReference(gone.getAsString())) {
+                notes.add(number + ": '" + ARGUMENT_GONE + "' names the reference " + gone.getAsString().trim() //$NON-NLS-1$ //$NON-NLS-2$
+                    + ", which a script cannot use - left out."); //$NON-NLS-1$
+                continue;
+            }
+            boolean widget = arguments.has(ARGUMENT_REF);
+            if (widget && entry.getLocator() == null) {
+                notes.add(number + ": " + target(entry) + " has no locator - left out."); //$NON-NLS-1$ //$NON-NLS-2$
+                continue;
+            }
+
+            JsonObject step = new JsonObject();
+            step.addProperty(UiScript.FIELD_TOOL, entry.getTool());
+            if (entry.getScope() != null) {
+                step.addProperty(FIELD_SCOPE, entry.getScope());
+            }
+            if (widget) {
+                step.addProperty(FIELD_LOCATOR, entry.getLocator());
+                addEntry(step, entry, arguments);
+            }
+            addOtherArguments(step, arguments);
+            if (TOOL_SCREENSHOT.equals(entry.getTool()) && aScriptFolder != null) {
+                relativizeFile(step, aScriptFolder);
+            }
+            steps.add(step);
+
+            if (JournalEntry.PENDING.equals(result)) {
+                notes.add(number + " is pending - its dialog was open, when the journal was read: check, that the step belongs into the script."); //$NON-NLS-1$
+            }
+        }
+
+        return new Script(new UiScript(aDescription, aLanguage, null, steps), notes);
+    }
+
+    /**
+     * Turns entries into lines of text, one per entry, also for failed and
+     * pending ones: number, result, tool, scope, locator, the other arguments.
+     *
+     * @param anEntries - the entries
+     * @return text, each line ending with a line feed
+     */
+    public static String toText(List<JournalEntry> anEntries) {
+
+        StringBuilder text = new StringBuilder();
+        for (JournalEntry entry : anEntries) {
+            String result = entry.getResult();
+            boolean failed = isFailed(result);
+            text.append('#').append(entry.getNumber()).append(' ').append(failed ? "failed" : result).append(' ').append(entry.getTool()); //$NON-NLS-1$
+            if (entry.getScope() != null) {
+                text.append(' ').append(entry.getScope());
+            }
+
+            JsonObject arguments = arguments(entry);
+            if (arguments.has(ARGUMENT_REF)) {
+                if (entry.getLocator() == null) {
+                    text.append(' ').append(target(entry)).append(" (no locator)"); //$NON-NLS-1$
+                } else {
+                    text.append(' ').append(entry.getLocator());
+                    JsonObject item = new JsonObject();
+                    addEntry(item, entry, arguments);
+                    for (Map.Entry<String, JsonElement> field : item.entrySet()) {
+                        text.append(' ').append(field.getKey()).append(' ').append(GSON.toJson(field.getValue()));
+                    }
+                }
+            }
+
+            JsonObject others = new JsonObject();
+            addOtherArguments(others, arguments);
+            if (!others.entrySet().isEmpty()) {
+                text.append(' ').append(GSON.toJson(others));
+            }
+            if (failed) {
+                text.append(" - ").append(result); //$NON-NLS-1$
+            }
+            text.append('\n');
+        }
+
+        return text.toString();
+    }
+
+    /**
+     * Writes the path of the image of a step relative to the folder of the
+     * script, with '/', if both lie on the same drive. Both paths are
+     * normalized, because Java 8 counts '..' as a folder in relativize(). A
+     * path, that is no valid path, stays.
+     */
+    private static void relativizeFile(JsonObject aStep, File aScriptFolder) {
+
+        JsonElement file = aStep.get(ARGUMENT_FILE);
+        if (file == null || !file.isJsonPrimitive()) {
+            return;
+        }
+
+        Path image;
+        try {
+            image = Paths.get(file.getAsString()).normalize();
+        } catch (InvalidPathException e) {
+            return;
+        }
+        Path folder = aScriptFolder.toPath().normalize();
+        if (!image.isAbsolute() || !folder.isAbsolute() || !folder.getRoot().equals(image.getRoot())) {
+            return;
+        }
+
+        aStep.addProperty(ARGUMENT_FILE, folder.relativize(image).toString().replace('\\', '/'));
+    }
+
+    private static boolean isFailed(String aResult) {
+        return !JournalEntry.OK.equals(aResult) && !JournalEntry.PENDING.equals(aResult);
+    }
+
+    /**
+     * Adds the texts of the tree item or the row of an action, whose locator
+     * means its tree or table. Not for ui_select: its values name the items.
+     */
+    private static void addEntry(JsonObject aStep, JournalEntry anEntry, JsonObject anArguments) {
+
+        if (anArguments.has(ARGUMENT_VALUES) || anEntry.getPath().isEmpty()) {
+            return;
+        }
+        if (TYPE_ITEM.equals(anEntry.getTargetType())) {
+            JsonArray item = new JsonArray();
+            for (String text : anEntry.getPath()) {
+                item.add(new JsonPrimitive(text));
+            }
+            aStep.add(FIELD_ITEM, item);
+        } else if (TYPE_ROW.equals(anEntry.getTargetType())) {
+            aStep.addProperty(FIELD_ROW, anEntry.getPath().get(0));
+        }
+    }
+
+    /**
+     * Adds the arguments of the tool but 'ref'.
+     */
+    private static void addOtherArguments(JsonObject aStep, JsonObject anArguments) {
+        for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
+            if (!ARGUMENT_REF.equals(argument.getKey())) {
+                aStep.add(argument.getKey(), argument.getValue());
+            }
+        }
+    }
+
+    private static JsonObject arguments(JournalEntry anEntry) {
+        JsonElement arguments = new JsonParser().parse(anEntry.getArguments());
+        return arguments.isJsonObject() ? arguments.getAsJsonObject() : new JsonObject();
+    }
+
+    /**
+     * Describes the target of an entry, e.g. 'toolitem "Minimize"'.
+     */
+    private static String target(JournalEntry anEntry) {
+        String text = anEntry.getTargetText();
+        return anEntry.getTargetType() + (text == null || text.isEmpty() ? "" : " \"" + text + "\""); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * A script made from the journal, with notes about the entries, that were
+     * left out or are pending.
+     */
+    public static final class Script {
+
+        private final UiScript script;
+        private final List<String> notes;
+
+        Script(UiScript aScript, List<String> aNotes) {
+            script = aScript;
+            notes = aNotes;
+        }
+
+        public UiScript getScript() {
+            return script;
+        }
+
+        public List<String> getNotes() {
+            return notes;
+        }
+    }
+}

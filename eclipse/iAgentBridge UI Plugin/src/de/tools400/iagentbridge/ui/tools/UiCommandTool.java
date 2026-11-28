@@ -91,7 +91,7 @@ public class UiCommandTool extends AbstractActionTool {
                 throw new IllegalArgumentException("The parameters do not fit the command '" + id + "'."); //$NON-NLS-1$ //$NON-NLS-2$
             }
 
-            aContext.record(window.getShell().getText(), "command", id); //$NON-NLS-1$
+            aContext.record(window.getShell(), "command", id); //$NON-NLS-1$
             Object result;
             try {
                 result = window.getService(IHandlerService.class).executeCommand(call, null);

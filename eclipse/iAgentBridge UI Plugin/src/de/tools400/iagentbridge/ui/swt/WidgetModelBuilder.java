@@ -44,12 +44,13 @@ import org.eclipse.swt.widgets.ToolItem;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeColumn;
 import org.eclipse.swt.widgets.TreeItem;
+import org.eclipse.swt.widgets.Widget;
 
 import com.ibm.lpex.core.LpexView;
 import com.ibm.lpex.core.LpexWindow;
 
-import de.tools400.iagentbridge.ui.model.LocatorBuilder;
 import de.tools400.iagentbridge.ui.model.Mnemonics;
+import de.tools400.iagentbridge.ui.model.ScopeEntry;
 import de.tools400.iagentbridge.ui.model.WidgetNode;
 
 /**
@@ -69,13 +70,28 @@ public final class WidgetModelBuilder {
 
     private final Control focus;
 
+    /** Finds and scans the scopes of the locators */
+    private final AbstractScopeFinder scopes;
+
     /**
-     * Creates the builder.
+     * Creates the builder, whose locators have the shell as their scope, e.g.
+     * for texts, that need no locator.
      *
      * @param aFocus - control with the keyboard focus or <code>null</code>
      */
     public WidgetModelBuilder(Control aFocus) {
+        this(aFocus, new ShellScopeFinder());
+    }
+
+    /**
+     * Creates the builder.
+     *
+     * @param aFocus - control with the keyboard focus or <code>null</code>
+     * @param aScopes - finds the scopes of the locators
+     */
+    public WidgetModelBuilder(Control aFocus, AbstractScopeFinder aScopes) {
         focus = aFocus;
+        scopes = aScopes;
     }
 
     /**
@@ -112,6 +128,50 @@ public final class WidgetModelBuilder {
         return node;
     }
 
+    /**
+     * Describes a widget or an entry, as the snapshot shows it, without its
+     * content, e.g. for ui_expect: a control, a tree item, a row of a table, a
+     * tab or a tool item.
+     *
+     * @param aWidget - the widget
+     * @return node of the widget, without children
+     * @throws IllegalArgumentException if the widget is no such control or item
+     */
+    public WidgetNode describeTarget(Widget aWidget) {
+
+        if (aWidget instanceof Control) {
+            return describeOnly((Control)aWidget);
+        } else if (aWidget instanceof TreeItem) {
+            TreeItem item = (TreeItem)aWidget;
+            Tree tree = item.getParent();
+            return treeItem(item, Arrays.asList(tree.getSelection()).contains(item), Math.max(1, tree.getColumnCount()),
+                (tree.getStyle() & SWT.CHECK) != 0);
+        } else if (aWidget instanceof TableItem) {
+            TableItem item = (TableItem)aWidget;
+            Table table = item.getParent();
+            return tableRow(item, Arrays.asList(table.getSelection()).contains(item), Math.max(1, table.getColumnCount()),
+                (table.getStyle() & SWT.CHECK) != 0);
+        } else if (aWidget instanceof TabItem) {
+            TabItem item = (TabItem)aWidget;
+            return item("tab", item, Arrays.asList(item.getParent().getSelection()).contains(item)).setLocator(locator(item)); //$NON-NLS-1$
+        } else if (aWidget instanceof CTabItem) {
+            CTabItem item = (CTabItem)aWidget;
+            return item("tab", item, item.getParent().getSelection() == item).setLocator(locator(item)); //$NON-NLS-1$
+        } else if (aWidget instanceof ToolItem) {
+            return toolItem((ToolItem)aWidget);
+        }
+
+        throw new IllegalArgumentException(aWidget.getClass().getName());
+    }
+
+    /**
+     * Returns the entry of a widget in its scope. Each scope is scanned once
+     * per builder.
+     */
+    private ScopeEntry scopeEntry(Widget aWidget) {
+        return scopes.entryOf(aWidget);
+    }
+
     private void addControl(Control aControl, WidgetNode aParent) {
 
         if (!aControl.getVisible()) {
@@ -141,26 +201,17 @@ public final class WidgetModelBuilder {
             TabFolder folder = (TabFolder)aControl;
             Set<TabItem> selection = new HashSet<TabItem>(Arrays.asList(folder.getSelection()));
             for (TabItem item : folder.getItems()) {
-                aNode.addChild(item("tab", item, selection.contains(item))); //$NON-NLS-1$
+                aNode.addChild(item("tab", item, selection.contains(item)).setLocator(locator(item))); //$NON-NLS-1$
             }
         } else if (aControl instanceof CTabFolder) {
             CTabFolder folder = (CTabFolder)aControl;
             for (CTabItem item : folder.getItems()) {
-                aNode.addChild(item("tab", item, folder.getSelection() == item)); //$NON-NLS-1$
+                aNode.addChild(item("tab", item, folder.getSelection() == item).setLocator(locator(item))); //$NON-NLS-1$
             }
         } else if (aControl instanceof ToolBar) {
             for (ToolItem item : ((ToolBar)aControl).getItems()) {
                 if ((item.getStyle() & SWT.SEPARATOR) == 0) {
-                    String text = item.getText().isEmpty() ? item.getToolTipText() : item.getText();
-                    WidgetNode toolItem = WidgetNode.widget("toolitem", Mnemonics.remove(text), WidgetRefs.of(item)) //$NON-NLS-1$
-                        .setItemText(WidgetRefs.itemText(item));
-                    if (!item.isEnabled()) {
-                        toolItem.addFlag("disabled"); //$NON-NLS-1$
-                    }
-                    if (item.getSelection()) {
-                        toolItem.addFlag(SELECTED);
-                    }
-                    aNode.addChild(toolItem);
+                    aNode.addChild(toolItem(item));
                 }
             }
         }
@@ -182,22 +233,31 @@ public final class WidgetModelBuilder {
     private void addTreeItems(TreeItem[] anItems, Set<TreeItem> aSelection, int aColumns, boolean aCheck, WidgetNode aParent) {
 
         for (TreeItem item : anItems) {
-            WidgetNode node = WidgetNode.widget("item", rowText(item, aColumns), WidgetRefs.of(item)).setItemText(WidgetRefs.itemText(item)); //$NON-NLS-1$
-            boolean hasChildren = item.getItemCount() > 0;
-            if (hasChildren) {
-                node.addFlag(item.getExpanded() ? "expanded" : "collapsed"); //$NON-NLS-1$ //$NON-NLS-2$
-            }
-            if (aSelection.contains(item)) {
-                node.addFlag(SELECTED);
-            }
-            if (aCheck && item.getChecked()) {
-                node.addFlag("checked"); //$NON-NLS-1$
-            }
+            WidgetNode node = treeItem(item, aSelection.contains(item), aColumns, aCheck);
             aParent.addChild(node);
-            if (hasChildren && item.getExpanded()) {
+            if (item.getItemCount() > 0 && item.getExpanded()) {
                 addTreeItems(item.getItems(), aSelection, aColumns, aCheck, node);
             }
         }
+    }
+
+    /**
+     * Describes a tree item without its children.
+     */
+    private static WidgetNode treeItem(TreeItem anItem, boolean aSelected, int aColumns, boolean aCheck) {
+
+        WidgetNode node = WidgetNode.widget("item", rowText(anItem, aColumns), WidgetRefs.of(anItem)).setItemText(WidgetRefs.itemText(anItem)); //$NON-NLS-1$
+        if (anItem.getItemCount() > 0) {
+            node.addFlag(anItem.getExpanded() ? "expanded" : "collapsed"); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        if (aSelected) {
+            node.addFlag(SELECTED);
+        }
+        if (aCheck && anItem.getChecked()) {
+            node.addFlag("checked"); //$NON-NLS-1$
+        }
+
+        return node;
     }
 
     private void addTable(Table aTable, WidgetNode aNode) {
@@ -221,14 +281,7 @@ public final class WidgetModelBuilder {
         boolean check = (aTable.getStyle() & SWT.CHECK) != 0;
         for (int i = first; i < last; i++) {
             TableItem item = aTable.getItem(i);
-            WidgetNode row = WidgetNode.widget("row", rowText(item, columns), WidgetRefs.of(item)).setItemText(WidgetRefs.itemText(item)); //$NON-NLS-1$
-            if (selection.contains(item)) {
-                row.addFlag(SELECTED);
-            }
-            if (check && item.getChecked()) {
-                row.addFlag("checked"); //$NON-NLS-1$
-            }
-            aNode.addChild(row);
+            aNode.addChild(tableRow(item, selection.contains(item), columns, check));
         }
 
         if (virtual && (first > 0 || last < count)) {
@@ -237,6 +290,40 @@ public final class WidgetModelBuilder {
         } else if (last < count) {
             aNode.addChild(WidgetNode.note("... " + (count - last) + " more rows")); //$NON-NLS-1$ //$NON-NLS-2$
         }
+    }
+
+    /**
+     * Describes a row of a table.
+     */
+    private static WidgetNode tableRow(TableItem anItem, boolean aSelected, int aColumns, boolean aCheck) {
+
+        WidgetNode row = WidgetNode.widget("row", rowText(anItem, aColumns), WidgetRefs.of(anItem)).setItemText(WidgetRefs.itemText(anItem)); //$NON-NLS-1$
+        if (aSelected) {
+            row.addFlag(SELECTED);
+        }
+        if (aCheck && anItem.getChecked()) {
+            row.addFlag("checked"); //$NON-NLS-1$
+        }
+
+        return row;
+    }
+
+    /**
+     * Describes an item of a tool bar, that is no separator.
+     */
+    private WidgetNode toolItem(ToolItem anItem) {
+
+        String text = anItem.getText().isEmpty() ? anItem.getToolTipText() : anItem.getText();
+        WidgetNode node = WidgetNode.widget("toolitem", Mnemonics.remove(text), WidgetRefs.of(anItem)) //$NON-NLS-1$
+            .setItemText(WidgetRefs.itemText(anItem)).setLocator(locator(anItem));
+        if (!anItem.isEnabled()) {
+            node.addFlag("disabled"); //$NON-NLS-1$
+        }
+        if (anItem.getSelection()) {
+            node.addFlag(SELECTED);
+        }
+
+        return node;
     }
 
     private static void addList(List aList, WidgetNode aNode) {
@@ -316,8 +403,8 @@ public final class WidgetModelBuilder {
             node.addFlag("image"); //$NON-NLS-1$
         }
 
-        String label = label(aControl);
-        node.addValue("label", label); //$NON-NLS-1$
+        ScopeEntry entry = scopeEntry(aControl);
+        node.addValue("label", entry == null ? null : entry.getLabel()); //$NON-NLS-1$
 
         if (isPassword(aControl)) {
             node.addFlag("password"); //$NON-NLS-1$
@@ -355,8 +442,7 @@ public final class WidgetModelBuilder {
             node.addFlag("focus"); //$NON-NLS-1$
         }
 
-        Object id = aControl.getData(SWTBOT_KEY);
-        node.setLocator(LocatorBuilder.locator(type, text, label, id == null ? null : id.toString()));
+        node.setLocator(entry == null ? null : entry.getLocator());
 
         String tooltip = aControl.getToolTipText();
         if (tooltip != null && !tooltip.equals(text)) {
@@ -533,32 +619,10 @@ public final class WidgetModelBuilder {
     }
 
     /**
-     * Returns the text of the label in front of a field, or of a button without
-     * a text, where SWTBot's '...WithLabel' finds it.
+     * Returns the locator of an item of a tab folder or a tool bar.
      */
-    private static String label(Control aControl) {
-
-        boolean buttonWithoutText = aControl instanceof Button && ((Button)aControl).getText().isEmpty();
-        if (!(aControl instanceof Text || aControl instanceof Combo || aControl instanceof CCombo || aControl instanceof Spinner
-            || aControl instanceof StyledText || aControl instanceof List || aControl instanceof Scale || aControl instanceof Slider
-            || aControl instanceof DateTime || buttonWithoutText)) {
-            return null;
-        }
-
-        Control[] siblings = aControl.getParent().getChildren();
-        for (int i = Arrays.asList(siblings).indexOf(aControl) - 1; i >= 0; i--) {
-            Control sibling = siblings[i];
-            if (sibling instanceof Label && (sibling.getStyle() & SWT.SEPARATOR) == 0) {
-                return Mnemonics.remove(((Label)sibling).getText());
-            }
-            if (sibling instanceof CLabel) {
-                return Mnemonics.remove(((CLabel)sibling).getText());
-            }
-            if (sibling.isVisible() && !(sibling instanceof Composite)) {
-                return null;
-            }
-        }
-
-        return null;
+    private String locator(Item anItem) {
+        ScopeEntry entry = scopeEntry(anItem);
+        return entry == null ? null : entry.getLocator();
     }
 }

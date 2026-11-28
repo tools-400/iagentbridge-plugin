@@ -26,6 +26,8 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.Deadline;
+import de.tools400.iagentbridge.ui.model.JournalEntry;
+import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.WaitCondition;
 import de.tools400.iagentbridge.ui.model.WaitCondition.Kind;
 import de.tools400.iagentbridge.ui.swt.ShellPicker;
@@ -62,6 +64,14 @@ public class UiWaitTool extends AbstractUiTool {
     /** Reserve of the forwarding for the snapshot and the transfer */
     private static final int FORWARDING_RESERVE_SECONDS = 20;
 
+    /** Start of the text of a condition, that was not met in time */
+    private static final String TIMED_OUT = "Timeout after "; //$NON-NLS-1$
+
+    /**
+     * End of the text of a wait, whose checks the busy UI thread did not take
+     */
+    private static final String BUSY_ADVICE = " Try again later; ui_error_log answers also, while the UI thread is busy."; //$NON-NLS-1$
+
     @Override
     public String getName() {
         return "ui_wait"; //$NON-NLS-1$
@@ -96,7 +106,8 @@ public class UiWaitTool extends AbstractUiTool {
      * @param aDisplay - display of the test instance
      * @param anUi - passes code to the UI thread
      * @return result of the tool
-     * @throws Exception exception of a check
+     * @throws Exception exception of a check of a wait, that is not recorded,
+     *         or an interrupt
      */
     McpToolResult execute(JsonObject anArguments, Display aDisplay, Executor anUi) throws Exception {
         return execute(anArguments, anUi, aCondition -> isMet(aCondition, aDisplay),
@@ -112,12 +123,20 @@ public class UiWaitTool extends AbstractUiTool {
      * @param aCheck - checks a condition in the UI thread
      * @param aSnapshot - takes the snapshot in the UI thread
      * @return result of the tool
-     * @throws Exception exception of a check
+     * @throws Exception exception of a check of a wait, that is not recorded,
+     *         or an interrupt
      */
     McpToolResult execute(JsonObject anArguments, Executor anUi, Function<WaitCondition, Boolean> aCheck, Callable<String> aSnapshot)
         throws Exception {
 
         WaitCondition condition = WaitCondition.parse(anArguments);
+
+        // Recorded before the wait, so that the journal keeps the order of the
+        // calls; a wait, that is not met, is a failed entry. The steps of
+        // ui_replay are not recorded.
+        JournalEntry entry = UiArguments.isReplay(anArguments) ? null
+            : getJournal().add(getName(), UiArguments.forJournal(anArguments), JournalTarget.of("condition", condition.describe())); //$NON-NLS-1$
+        String journal = journalLine(entry);
 
         Deadline wait = Deadline.inSeconds(condition.getTimeoutSeconds());
         Deadline total = Deadline.inSeconds(condition.getTimeoutSeconds() + SNAPSHOT_RESERVE_SECONDS);
@@ -127,12 +146,25 @@ public class UiWaitTool extends AbstractUiTool {
         try {
             met = await(condition, aCheck, anUi, wait, total);
         } catch (UiThreadBusyException e) {
-            return McpToolResult.error(takePendingFailures() + "Waiting for " + condition.describe() + ": " + e.getMessage() //$NON-NLS-1$ //$NON-NLS-2$
-                + ". Try again later; ui_error_log answers also, while the UI thread is busy."); //$NON-NLS-1$
+            setResult(entry, busyText(condition.describe(), e.getMessage()));
+            return McpToolResult.error(journal + takePendingFailures() + busy(condition.describe(), e.getMessage()));
         } catch (RejectedExecutionException e) {
-            return McpToolResult.error(takePendingFailures() + "Waiting for " + condition.describe() + " stopped. " + WORKBENCH_ENDED); //$NON-NLS-1$ //$NON-NLS-2$
+            String text = "Waiting for " + condition.describe() + " stopped."; //$NON-NLS-1$ //$NON-NLS-2$
+            setResult(entry, text);
+            return McpToolResult.error(journal + takePendingFailures() + text + " " + WORKBENCH_ENDED); //$NON-NLS-1$
         } catch (IllegalArgumentException e) {
-            return McpToolResult.error(takePendingFailures() + e.getMessage());
+            setResult(entry, e.getMessage());
+            return McpToolResult.error(journal + takePendingFailures() + e.getMessage());
+        } catch (InterruptedException e) {
+            // The server stops: the exception ends the call.
+            setResult(entry, e.toString());
+            throw e;
+        } catch (Exception | LinkageError e) {
+            if (entry == null) {
+                // Not recorded: the server reports and logs the exception.
+                throw e;
+            }
+            return failedAfterRecord(getName(), entry, e);
         }
 
         String seconds = String.format(Locale.ROOT, "%.1f", Double.valueOf((System.nanoTime() - start) / 1e9)); //$NON-NLS-1$
@@ -150,8 +182,11 @@ public class UiWaitTool extends AbstractUiTool {
             snapshot = snapshotFailed(e);
         }
 
+        // The entry has no snapshot.
+        setResult(entry, met ? JournalEntry.OK : timedOut(seconds, condition.describe(), false));
+
         // Taken now, so that they stay for the next tool, if a check fails.
-        return result(takePendingFailures(), met, seconds, condition.describe(), snapshot, taken);
+        return result(journal + takePendingFailures(), met, seconds, condition.describe(), snapshot, taken);
     }
 
     /**
@@ -186,8 +221,51 @@ public class UiWaitTool extends AbstractUiTool {
      * @return text
      */
     static String timedOut(String aSeconds, String aCondition, boolean aSnapshot) {
-        return "Timeout after " + aSeconds + " s waiting for " + aCondition + "." + (aSnapshot ? " See the snapshot;" : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        return TIMED_OUT + aSeconds + " s waiting for " + aCondition + "." + (aSnapshot ? " See the snapshot;" : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             + " ui_error_log may show, why nothing happened."; //$NON-NLS-1$
+    }
+
+    /**
+     * Returns whether the result of a wait says, that its condition was not met
+     * in time, after the failures of earlier actions, if any.
+     *
+     * @param aText - text of the result
+     * @return <code>true</code> for a timeout
+     */
+    static boolean isTimedOut(String aText) {
+        return aText.startsWith(TIMED_OUT) || aText.contains("\n" + TIMED_OUT); //$NON-NLS-1$
+    }
+
+    /**
+     * Returns the result for a wait, whose checks the busy UI thread did not
+     * take in time: what happened and what to do.
+     *
+     * @param aCondition - the description of the condition
+     * @param aBusy - the message of the busy UI thread, e.g. 'UI thread busy
+     *        for 12 s'
+     * @return text
+     */
+    static String busy(String aCondition, String aBusy) {
+        return busyText(aCondition, aBusy) + BUSY_ADVICE;
+    }
+
+    /**
+     * Returns what happened to a wait, whose checks the busy UI thread did not
+     * take in time: the result of its entry in the journal.
+     */
+    private static String busyText(String aCondition, String aBusy) {
+        return "Waiting for " + aCondition + ": " + aBusy + "."; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * Returns whether the result of a wait says, that the busy UI thread did
+     * not take its checks in time.
+     *
+     * @param aText - text of the result
+     * @return <code>true</code> for a busy UI thread
+     */
+    static boolean isBusy(String aText) {
+        return aText.contains(BUSY_ADVICE);
     }
 
     /**
@@ -238,7 +316,15 @@ public class UiWaitTool extends AbstractUiTool {
         }
     }
 
-    private static Shell findShell(Display aDisplay, String aTitle) {
+    /**
+     * Returns a visible shell with a title. Runs in the UI thread only.
+     *
+     * @param aDisplay - display of the test instance
+     * @param aTitle - the title, compared exactly
+     * @return the first such shell or <code>null</code>, if no visible shell
+     *         has the title
+     */
+    static Shell findShell(Display aDisplay, String aTitle) {
         for (Shell shell : ShellPicker.visibleShells(aDisplay)) {
             if (aTitle.equals(shell.getText())) {
                 return shell;
@@ -247,7 +333,18 @@ public class UiWaitTool extends AbstractUiTool {
         return null;
     }
 
-    private static boolean isGone(String aRef) {
+    /**
+     * Returns whether the widget of a reference is gone. Runs in the UI thread
+     * only.
+     *
+     * @param aRef - reference of a snapshot, e.g. 'w17'
+     * @return <code>true</code>, if the widget is disposed or a control, that
+     *         is not visible; <code>false</code> for a visible control and an
+     *         item, that is not disposed
+     * @throws IllegalArgumentException if the reference is unknown, i.e. no
+     *         snapshot of this test instance assigned it
+     */
+    static boolean isGone(String aRef) {
 
         if (!WidgetRefs.wasAssigned(aRef)) {
             throw new IllegalArgumentException("Ref " + aRef + " is unknown. Take a snapshot."); //$NON-NLS-1$ //$NON-NLS-2$

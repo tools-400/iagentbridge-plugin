@@ -85,7 +85,7 @@ public class UiMenuTool extends AbstractActionTool {
                         + "menu, or use ui_command."); //$NON-NLS-1$
                 }
                 ActionTarget.of(shell).check(false);
-                aContext.record(shell.getText(), "menu", path); //$NON-NLS-1$
+                aContext.record(shell, "menu", path); //$NON-NLS-1$
 
                 MenuWalker.select(MenuWalker.find(bar, parts));
 

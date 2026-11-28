@@ -1,0 +1,643 @@
+/*******************************************************************************
+ * Copyright (c) 2026 Thomas Raddatz
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Common Public License v1.0
+ * which accompanies this distribution, and is available at
+ * http://www.eclipse.org/legal/cpl-v10.html
+ *******************************************************************************/
+
+package de.tools400.iagentbridge.ui.model;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Plays scripts one after the other, each until its first failing step, and
+ * writes the result: passed - with the hints of its steps -, failed, skipped
+ * (language), stopped (time or interrupt) or not run. After a failing step or a
+ * stop it closes the dialogs, that the script opened, so that the next script
+ * begins in a clean state. A script, whose steps passed, fails, if the error
+ * log has new errors. A late failure of an action, that ends after its script,
+ * is named under the script. The test instance is behind an environment, so
+ * that tests run the flow without it.
+ */
+public final class ReplayRunner {
+
+    /**
+     * Time after a failing step, in which its snapshot and the closing of the
+     * dialogs end, if the time of all scripts is up before
+     */
+    public static final int CLEANUP_SECONDS = 5;
+
+    /**
+     * Time, that the closing of the dialogs gets at least, also if the snapshot
+     * used up the time after the failure: the next script needs the closing
+     * more than the snapshot
+     */
+    public static final int MIN_CLOSING_SECONDS = 2;
+
+    private final Environment environment;
+    private final int budgetSeconds;
+    private final int waitSeconds;
+    private final boolean screenshots;
+
+    /**
+     * Creates the runner, that writes no images for the documentation.
+     *
+     * @param anEnvironment - the test instance
+     * @param aBudgetSeconds - time for all scripts
+     * @param aWaitSeconds - time, that a step waits for its target
+     */
+    public ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds) {
+        this(anEnvironment, aBudgetSeconds, aWaitSeconds, false);
+    }
+
+    /**
+     * Creates the runner.
+     *
+     * @param anEnvironment - the test instance
+     * @param aBudgetSeconds - time for all scripts
+     * @param aWaitSeconds - time, that a step waits for its target
+     * @param aScreenshots - <code>true</code>: the steps of ui_screenshot write
+     *        their images; else they are left out
+     */
+    public ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, boolean aScreenshots) {
+        environment = anEnvironment;
+        budgetSeconds = aBudgetSeconds;
+        waitSeconds = aWaitSeconds;
+        screenshots = aScreenshots;
+    }
+
+    /**
+     * Plays the scripts. An interrupt of the thread ends the run; the thread
+     * stays interrupted.
+     *
+     * @param aScripts - the scripts in the order to play
+     * @return the result: the failures of earlier actions, a line of counts,
+     *         then a line and details per script, among them the late failures
+     *         of its actions
+     */
+    public String run(List<Source> aScripts) {
+
+        long deadline = environment.currentMillis() + budgetSeconds * 1000L;
+        // Like every UI tool, ui_replay puts them in front of its result: they
+        // belong to no script.
+        String pendingFailures = environment.takePendingFailures();
+        StringBuilder lines = new StringBuilder();
+        // The end of the lines of the script, that played last: a late failure,
+        // that ends after it, belongs to one of its actions.
+        int afterPlayed = -1;
+        int passed = 0;
+        int failed = 0;
+        int stopped = 0;
+        int skipped = 0;
+        int notRun = 0;
+        boolean timeUp = false;
+        boolean interrupted = false;
+        for (Source source : aScripts) {
+            afterPlayed = insertLateFailures(lines, afterPlayed);
+            interrupted |= Thread.currentThread().isInterrupted();
+            timeUp |= !interrupted && environment.currentMillis() >= deadline;
+            if (interrupted || timeUp) {
+                lines.append("not run ").append(source.name).append('\n'); //$NON-NLS-1$
+                notRun++;
+                continue;
+            }
+            Outcome outcome = runScript(source, deadline);
+            lines.append(outcome.text);
+            if (outcome.played) {
+                afterPlayed = lines.length();
+            }
+            switch (outcome.kind) {
+            case PASSED:
+                passed++;
+                break;
+            case SKIPPED:
+                skipped++;
+                break;
+            case STOPPED:
+                timeUp = true;
+                stopped++;
+                break;
+            case INTERRUPTED:
+                interrupted = true;
+                stopped++;
+                break;
+            default:
+                failed++;
+            }
+        }
+        insertLateFailures(lines, afterPlayed);
+
+        StringBuilder report = new StringBuilder(pendingFailures);
+        report.append("Scripts: ").append(passed).append(" passed, ").append(failed).append(" failed, ").append(stopped) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            .append(" stopped, ").append(skipped).append(" skipped, ").append(notRun).append(" not run.\n").append(lines); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        if (timeUp) {
+            report.append("The time of ").append(budgetSeconds) //$NON-NLS-1$
+                .append(" s is up: call ui_replay again for the scripts, that stopped or did not run.\n"); //$NON-NLS-1$
+        }
+
+        return report.toString();
+    }
+
+    /**
+     * Takes the late failures of earlier actions and names them under the lines
+     * of the script, that played last, one line per failure: they ended after
+     * the end of that script, e.g. because the closing of its dialogs let an
+     * action go on. Before the first script, that plays, they are left to its
+     * steps or to the next tool.
+     *
+     * @param aLines - the lines of the scripts
+     * @param anEnd - the end of the lines of the script, that played last, or
+     *        -1
+     * @return the end of its lines with the late failures
+     */
+    private int insertLateFailures(StringBuilder aLines, int anEnd) {
+
+        if (anEnd < 0) {
+            return anEnd;
+        }
+
+        StringBuilder text = new StringBuilder();
+        for (String failure : environment.takePendingFailures().split("\n")) { //$NON-NLS-1$
+            if (!failure.trim().isEmpty()) {
+                text.append("  Late failure of an action of this script: ").append(failure.trim()).append('\n'); //$NON-NLS-1$
+            }
+        }
+        aLines.insert(anEnd, text);
+
+        return anEnd + text.length();
+    }
+
+    private Outcome runScript(Source aSource, long aDeadline) {
+
+        String name = aSource.name;
+        if (aSource.text == null) {
+            return new Outcome(Kind.FAILED, "failed " + name + ": cannot be read: " + aSource.error + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
+
+        UiScript script;
+        List<ReplayStep> steps = new ArrayList<ReplayStep>();
+        try {
+            script = UiScript.parse(aSource.text);
+        } catch (IllegalArgumentException e) {
+            return new Outcome(Kind.FAILED, "failed " + name + ": " + e.getMessage() + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
+
+        String language = environment.getLanguage();
+        if (script.getLanguage() != null && !languageOf(script.getLanguage()).equals(languageOf(language))) {
+            return new Outcome(Kind.SKIPPED,
+                "skipped " + name + ": written in the language '" + script.getLanguage() //$NON-NLS-1$ //$NON-NLS-2$
+                    + "', the test instance runs in '" + language + "'. Replay it in a test instance with -nl " + script.getLanguage() + ".\n") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                        .beforeThePlay();
+        }
+
+        // Images, whose path is relative to the script, lie in its folder.
+        File folder = new File(name).getParentFile();
+        for (int i = 0; i < script.getSteps().size(); i++) {
+            try {
+                steps.add(ReplayStep.of(script.getSteps().get(i)).resolveFile(folder));
+            } catch (IllegalArgumentException e) {
+                return new Outcome(Kind.FAILED, "failed " + name + ": step " + (i + 1) + ": " + e.getMessage() + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            }
+        }
+
+        try {
+            environment.beginScript();
+        } catch (RuntimeException e) {
+            if (Thread.currentThread().isInterrupted()) {
+                return interrupted(name, "before the script").beforeThePlay(); //$NON-NLS-1$
+            }
+            return new Outcome(Kind.FAILED, "failed " + name + ": the test instance did not answer before the script: " + e + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
+        long start = environment.currentMillis();
+        int imagesWritten = 0;
+        int imagesLeftOut = 0;
+        // E.g. that the screen limited the size of the shell of an image: the
+        // step passed, the line of the script names it.
+        StringBuilder hints = new StringBuilder();
+        for (int i = 0; i < steps.size(); i++) {
+            String position = "step " + (i + 1) + " of " + steps.size(); //$NON-NLS-1$ //$NON-NLS-2$
+            if (steps.get(i).isScreenshot() && !screenshots) {
+                imagesLeftOut++;
+                continue;
+            }
+            if (Thread.currentThread().isInterrupted()) {
+                return interrupted(name, "before " + position); //$NON-NLS-1$
+            }
+            long remaining = aDeadline - environment.currentMillis();
+            if (remaining <= 0) {
+                return stopped(name, "before " + position + ".", aDeadline); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+
+            // A step of ui_wait waits with a timeout of its own, the others
+            // for their target: both at most the time, that is left.
+            ReplayStep step = steps.get(i);
+            long wait = Math.min(waitSeconds * 1000L, remaining);
+            ReplayStep limited = step.limitTimeout(secondsUp(remaining));
+            boolean cut = step.isWait() ? limited != step : wait < waitSeconds * 1000L;
+            String failure;
+            boolean waitFailure = false;
+            try {
+                failure = environment.runStep(limited, wait);
+                waitFailure = failure != null && environment.isWaitFailure();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return interrupted(name, "during " + position); //$NON-NLS-1$
+            } catch (Exception | LinkageError e) {
+                failure = e.toString();
+            }
+            if (Thread.currentThread().isInterrupted()) {
+                return interrupted(name, "during " + position); //$NON-NLS-1$
+            }
+            if (failure != null) {
+                if (cut && waitFailure && environment.currentMillis() >= aDeadline) {
+                    // Not the script is wrong: the time was up, before the
+                    // step found, what it waited for. A failure of the action
+                    // after it found its target is one of the script.
+                    return stopped(name, "during " + position + ": " + failure, aDeadline); //$NON-NLS-1$ //$NON-NLS-2$
+                }
+                return failed(name, position, step.describe() + ": " + failure, aDeadline); //$NON-NLS-1$
+            }
+            if (step.isScreenshot()) {
+                imagesWritten++;
+            }
+            String hint = environment.takeHint();
+            if (hint != null) {
+                hints.append(" Step ").append(i + 1).append(" of ").append(steps.size()).append(": ").append(hint); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            }
+        }
+
+        List<String> errors = newErrors();
+        if (!errors.isEmpty()) {
+            StringBuilder text = new StringBuilder("failed " + name + ": no step failed, but the error log has new errors:\n"); //$NON-NLS-1$ //$NON-NLS-2$
+            for (String error : errors) {
+                text.append("  - ").append(error).append('\n'); //$NON-NLS-1$
+            }
+            return new Outcome(Kind.FAILED, text.toString());
+        }
+
+        String seconds = String.format(Locale.ROOT, "%.1f", Double.valueOf((environment.currentMillis() - start) / 1000.0)); //$NON-NLS-1$
+        String images = (imagesLeftOut == 0 ? "" : "; " + images(imagesLeftOut) + " not written (screenshots: false)") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + (imagesWritten == 0 ? "" : "; " + images(imagesWritten) + " written"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        return new Outcome(Kind.PASSED, "passed " + name + ": " + steps.size() + (steps.size() == 1 ? " step" : " steps") + " in " + seconds //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+            + " s" + images + "." + hints + "\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * Returns the result of a script, whose step failed: the snapshot, the new
+     * errors of the error log and the closing of the dialogs follow.
+     */
+    private Outcome failed(String aName, String aPosition, String aFailure, long aDeadline) {
+
+        long cleanupEnd = cleanupEnd(aDeadline);
+        String snapshot = snapshot(cleanupEnd);
+        if (Thread.currentThread().isInterrupted()) {
+            return interrupted(aName, "during " + aPosition); //$NON-NLS-1$
+        }
+        String errors = errors(newErrors());
+        String closed = closeDialogs(cleanupEnd);
+
+        return new Outcome(Kind.FAILED, "failed " + aName + ": " + aPosition + " " + aFailure + "\n" + errors + closed + snapshot); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+    }
+
+    /**
+     * Returns the result of a script, that stopped, because the time of all
+     * scripts was up: the new errors of the error log and the closing of the
+     * dialogs follow.
+     */
+    private Outcome stopped(String aName, String aWhen, long aDeadline) {
+        String errors = errors(newErrors());
+        String closed = closeDialogs(cleanupEnd(aDeadline));
+        return new Outcome(Kind.STOPPED, "stopped " + aName + ": the time of " + budgetSeconds + " s was up " + aWhen + "\n" + errors + closed); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+    }
+
+    /**
+     * Returns the result of a script, whose thread was interrupted, e.g.
+     * because the server stops: no dialog is closed any more.
+     */
+    private static Outcome interrupted(String aName, String aWhen) {
+        return new Outcome(Kind.INTERRUPTED, "stopped " + aName + ": interrupted " + aWhen + ".\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * Returns the time, at which the snapshot and the closing of the dialogs
+     * after a failure end: some seconds after it, or the end of the time of all
+     * scripts, whichever is later.
+     */
+    private long cleanupEnd(long aDeadline) {
+        return Math.max(environment.currentMillis() + CLEANUP_SECONDS * 1000L, aDeadline);
+    }
+
+    /**
+     * Returns the language of a locale, e.g. 'de' of 'de_DE': a test instance
+     * without -nl runs in the locale of the JVM and shows the same texts.
+     */
+    private static String languageOf(String aLocale) {
+        if (aLocale == null) {
+            return null;
+        }
+        int separator = aLocale.indexOf('_');
+        return separator < 0 ? aLocale : aLocale.substring(0, separator);
+    }
+
+    /**
+     * Returns a time, that is left, in whole seconds, rounded up.
+     */
+    private static int secondsUp(long aMillis) {
+        return (int)((aMillis + 999) / 1000);
+    }
+
+    /**
+     * Returns a time in whole seconds, rounded down: the test instance waits
+     * for the UI thread in whole seconds, rounded up, so that the limit holds.
+     */
+    private static long wholeSeconds(long aMillis) {
+        return aMillis <= 0 ? 0 : aMillis / 1000 * 1000;
+    }
+
+    private static String images(int aCount) {
+        return aCount + (aCount == 1 ? " image" : " images"); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Returns the new errors of the error log; an error log, that cannot be
+     * read, is an error, too.
+     */
+    private List<String> newErrors() {
+        try {
+            return environment.newErrors();
+        } catch (RuntimeException e) {
+            List<String> errors = new ArrayList<String>();
+            errors.add("the error log could not be read: " + e); //$NON-NLS-1$
+            return errors;
+        }
+    }
+
+    private static String errors(List<String> anErrors) {
+        if (anErrors.isEmpty()) {
+            return ""; //$NON-NLS-1$
+        }
+        StringBuilder text = new StringBuilder("  New errors in the error log:\n"); //$NON-NLS-1$
+        for (String error : anErrors) {
+            text.append("  - ").append(error).append('\n'); //$NON-NLS-1$
+        }
+        return text.toString();
+    }
+
+    /**
+     * Closes the dialogs, that the script opened, until the end of the cleanup
+     * after a failure, but with at least {@link #MIN_CLOSING_SECONDS}, and
+     * names those, that are closed - the questions, that they asked, while they
+     * closed, included -, those, that stayed open, and the exceptions of
+     * dialogs, whose closing failed. If the closing fails as a whole, also with
+     * a LinkageError, the reason is named instead.
+     */
+    private String closeDialogs(long aCleanupEnd) {
+
+        ClosedDialogs dialogs;
+        try {
+            dialogs = environment.closeDialogs(Math.max(MIN_CLOSING_SECONDS * 1000L, wholeSeconds(aCleanupEnd - environment.currentMillis())));
+        } catch (RuntimeException | LinkageError e) {
+            return "  The dialogs of the script could not be closed: " + e + "\n"; //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        StringBuilder text = new StringBuilder(titles("  Closed the dialogs of the script: ", dialogs.getClosed())) //$NON-NLS-1$
+            .append(titles("  Still open, the next script starts with them: ", dialogs.getStillOpen())); //$NON-NLS-1$
+        for (ClosedDialogs.Failure failure : dialogs.getFailures()) {
+            text.append("  Closing \"").append(failure.getTitle()).append("\" failed: ").append(failure.describe().replace("\n", "\n  ")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                .append('\n');
+        }
+
+        return text.toString();
+    }
+
+    private static String titles(String aText, List<String> aTitles) {
+
+        if (aTitles.isEmpty()) {
+            return ""; //$NON-NLS-1$
+        }
+
+        StringBuilder text = new StringBuilder(aText);
+        for (int i = 0; i < aTitles.size(); i++) {
+            text.append(i == 0 ? "" : ", ").append('"').append(aTitles.get(i)).append('"'); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        return text.append(".\n").toString(); //$NON-NLS-1$
+    }
+
+    /**
+     * Returns the snapshot of the active shell, taken until the end of the
+     * cleanup after a failure, or the reason, why there is none, also a
+     * LinkageError.
+     */
+    private String snapshot(long aCleanupEnd) {
+
+        String snapshot;
+        try {
+            snapshot = environment.snapshot(wholeSeconds(aCleanupEnd - environment.currentMillis()));
+        } catch (RuntimeException | LinkageError e) {
+            return "  No snapshot: " + e + "\n"; //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        StringBuilder text = new StringBuilder("  Snapshot of the active shell:\n"); //$NON-NLS-1$
+        for (String line : snapshot.split("\n")) { //$NON-NLS-1$
+            text.append("  ").append(line).append('\n'); //$NON-NLS-1$
+        }
+
+        return text.toString();
+    }
+
+    private enum Kind {
+        PASSED,
+        FAILED,
+        SKIPPED,
+        STOPPED,
+        INTERRUPTED
+    }
+
+    /**
+     * The result of a script.
+     */
+    private static final class Outcome {
+
+        private final Kind kind;
+        private final String text;
+        /** Whether the script began to play its steps */
+        private final boolean played;
+
+        /**
+         * Creates the result of a script, that began to play its steps.
+         */
+        Outcome(Kind aKind, String aText) {
+            this(aKind, aText, true);
+        }
+
+        private Outcome(Kind aKind, String aText, boolean aPlayed) {
+            kind = aKind;
+            text = aText;
+            played = aPlayed;
+        }
+
+        /**
+         * Returns this result for a script, that ended, before it began to play
+         * its steps: no action of it can fail late.
+         */
+        Outcome beforeThePlay() {
+            return new Outcome(kind, text, false);
+        }
+    }
+
+    /**
+     * The test instance, in which the scripts run. An interrupt of the thread
+     * ends the run: a method, that turns an InterruptedException into another
+     * exception, sets the interrupt flag again.
+     */
+    public interface Environment {
+
+        /**
+         * Returns the language of the test instance.
+         *
+         * @return e.g. 'de' or 'de_DE'
+         */
+        String getLanguage();
+
+        /**
+         * Returns the time now.
+         *
+         * @return milliseconds
+         */
+        long currentMillis();
+
+        /**
+         * Returns the failures of earlier actions, that ended after their tool
+         * had returned, and forgets them. The runner takes them before the
+         * first script for the front of the result, and before every later
+         * script and after the last one for the lines of the script, that
+         * played before.
+         *
+         * @return one line per failure, or an empty string
+         */
+        String takePendingFailures();
+
+        /**
+         * Notes the state before a script: its open shells and the time, from
+         * which errors of the error log count. It leaves the failures of
+         * earlier actions to the runner and to the steps.
+         */
+        void beginScript();
+
+        /**
+         * Runs a step: waits for its target and calls its tool.
+         *
+         * @param aStep - the step
+         * @param aWaitMillis - time, that the step waits for its target
+         * @return <code>null</code>, if the step ran without an error, else the
+         *         reason, why it failed
+         * @throws InterruptedException if the thread was interrupted
+         * @throws Exception if the step failed unexpectedly
+         */
+        String runStep(ReplayStep aStep, long aWaitMillis) throws Exception;
+
+        /**
+         * Returns the hint of the step, that ran last without an error, e.g.
+         * that the screen limited the size of the shell of an image, and
+         * forgets it.
+         *
+         * @return hint or <code>null</code>
+         */
+        String takeHint();
+
+        /**
+         * Returns whether the step, that failed last, failed, because its wait
+         * ended: it did not find its target, also because the UI thread was
+         * busy, or the condition of ui_wait was not met in time. A failure of
+         * the action, after the step had found its target, is none.
+         *
+         * @return <code>true</code> for a failure of the wait
+         */
+        boolean isWaitFailure();
+
+        /**
+         * Returns the errors of the error log since the start of the script.
+         *
+         * @return the messages of the errors
+         */
+        List<String> newErrors();
+
+        /**
+         * Closes the dialogs, that the script opened, like Cancel, and the
+         * questions, that they ask then, like ESC. A dialog, whose closing
+         * throws an exception, counts as still open; the closing goes on with
+         * the other dialogs.
+         *
+         * @param aTimeoutMillis - time, that the closing waits for the UI
+         *        thread
+         * @return the titles of the closed dialogs and of those, that stayed
+         *         open, and the dialogs, whose closing threw an exception
+         */
+        ClosedDialogs closeDialogs(long aTimeoutMillis);
+
+        /**
+         * Returns the snapshot of the active shell.
+         *
+         * @param aTimeoutMillis - time, that the snapshot waits for the UI
+         *        thread
+         * @return the snapshot
+         */
+        String snapshot(long aTimeoutMillis);
+    }
+
+    /**
+     * A script to play: its name and its text, or the error, why it cannot be
+     * read.
+     */
+    public static final class Source {
+
+        private final String name;
+        private final String text;
+        private final String error;
+
+        /**
+         * Creates a script, that was read.
+         *
+         * @param aName - name of the script, e.g. its path
+         * @param aText - the text
+         */
+        public Source(String aName, String aText) {
+            this(aName, aText, null);
+        }
+
+        private Source(String aName, String aText, String anError) {
+            name = aName;
+            text = aText;
+            error = anError;
+        }
+
+        /**
+         * Creates a script, that cannot be read.
+         *
+         * @param aName - name of the script
+         * @param anError - the error
+         * @return the script
+         */
+        public static Source unreadable(String aName, String anError) {
+            return new Source(aName, null, anError);
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        /**
+         * Returns the text of the script.
+         *
+         * @return text or <code>null</code>, if it cannot be read
+         */
+        public String getText() {
+            return text;
+        }
+    }
+}

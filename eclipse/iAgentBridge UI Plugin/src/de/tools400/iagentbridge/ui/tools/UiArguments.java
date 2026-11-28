@@ -15,6 +15,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
 import de.tools400.iagentbridge.ui.forwarding.ForwardingClient;
+import de.tools400.iagentbridge.ui.model.ReplayStep;
 
 /**
  * Reads the arguments of the UI tools, which ToolArguments of the core plug-in
@@ -159,6 +160,17 @@ public final class UiArguments {
         }
 
         return arguments.toString();
+    }
+
+    /**
+     * Returns whether ui_replay calls the tool for a step of a script: then the
+     * call is not recorded in the journal.
+     *
+     * @param anArguments - the arguments
+     * @return <code>true</code>, if the argument 'replay' is true
+     */
+    public static boolean isReplay(JsonObject anArguments) {
+        return getBoolean(anArguments, ReplayStep.ARGUMENT_REPLAY, false);
     }
 
     /**
