@@ -19,10 +19,11 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
     (`de.tools400.iagentbridge.ui.junit`).
   * `eclipse/iAgentBridge Update Site`: *Build All* in `site.xml`.
   * `build/iAgentBridge Build`: the release script.
-* To install the plug-in from the sources into the running RDi, choose *File > Export... >
-  Plug-in Development > Deployable plug-ins and fragments*, select
-  `de.tools400.iagentbridge.core.plugin`, for the UI tools also
-  `de.tools400.iagentbridge.ui.plugin`, and the destination *Install into host*, then restart RDi.
+  * `build/iAgentBridge Homepage`: the source of the home page.
+* To install the plug-in from the sources into the running RDi, choose *File > Export... > Plug-in
+  Development > Deployable plug-ins and fragments*, select `de.tools400.iagentbridge.core.plugin`,
+  for the UI tools also `de.tools400.iagentbridge.ui.plugin`, and the destination *Install into
+  host*, then restart RDi.
 * Java 8 byte code, so that the plug-in runs in RDi 9.6.
 * The plug-in uses internal classes of JDT (`CleanUpRefactoring`, `JavaPlugin`), which are the
   only way to run Clean Up like the menu. RDi shows *Discouraged access* warnings for them.
@@ -80,8 +81,7 @@ The packages `model` and `forwarding` except `TestInstanceFinder`, the classes `
 `RunningLaunch`, `StartChecks`, `StopDecision`, `CloseResult`, `PortProbe`, `Identity` and
 `WorkspaceLock` of `launches`, and `UiArguments`, `ScreenshotFiles` and `ImageScaler` have no
 Eclipse dependencies, so that the tests run outside of RDi; so has `UiThread.act()`, which takes the
-UI thread as an
-`Executor`. The package `tools` uses `swt` and `launches`, not the other way round.
+UI thread as an `Executor`. The package `tools` uses `swt` and `launches`, not the other way round.
 
 ### Protocol
 
@@ -146,19 +146,18 @@ here: it checks the keys of the save actions (`sp_...`).
 
 ### Problems
 
-`GetProblemsTool` runs two jobs with the rule of the workspace root, one after the other; the
-thread of the server waits for each with `join()` (`WorkspaceJobs`, `ToolJobs`). The view *Progress*
-shows them, and the user can cancel them; then the tool fails. A job, that is cancelled before it
-runs, e.g. while it waits for its rule, has no result (`JobManager.cancel()` sets none);
-`ToolJobs` returns `CANCEL_STATUS` instead. When the thread of the server is interrupted, because
-the server stops, e.g. after *New Token*, `ToolJobs` cancels the job. A job, that ends with an
-error, e.g. because a builder throws an exception, opens no dialog in RDi
-(`IProgressConstants.NO_IMMEDIATE_ERROR_PROMPT_PROPERTY`). The
-tool names the error in `warnings` and returns the problems all the same, because the build goes
-on with the other builders and projects. The warning contains the messages of all children of the
-status, because the message of the status itself (*Errors occurred during the build.*) names no
-reason. `Job.create()` returns a plain status, whose exception is the `CoreException` of the
-operation with these children.
+`GetProblemsTool` runs two jobs with the rule of the workspace root, one after the other; the thread
+of the server waits for each with `join()` (`WorkspaceJobs`, `ToolJobs`). The view *Progress* shows
+them, and the user can cancel them; then the tool fails. A job, that is cancelled before it runs,
+e.g. while it waits for its rule, has no result (`JobManager.cancel()` sets none); `ToolJobs`
+returns `CANCEL_STATUS` instead. When the thread of the server is interrupted, because the server
+stops, e.g. after *New Token*, `ToolJobs` cancels the job. A job, that ends with an error, e.g.
+because a builder throws an exception, opens no dialog in RDi
+(`IProgressConstants.NO_IMMEDIATE_ERROR_PROMPT_PROPERTY`). The tool names the error in `warnings`
+and returns the problems all the same, because the build goes on with the other builders and
+projects. The warning contains the messages of all children of the status, because the message of
+the status itself (*Errors occurred during the build.*) names no reason. `Job.create()` returns a
+plain status, whose exception is the `CoreException` of the operation with these children.
 
 1. The first job refreshes the projects and all open projects, that they reference directly or
    indirectly (`IProject.getReferencedProjects()`, which contains the dynamic references, that JDT
@@ -280,33 +279,38 @@ widgets at each snapshot. `Mnemonics` removes the mnemonic from texts as SWT sho
 one `&`.
 
 **Locators and scopes.** A locator means exactly the widget, that SWTBot 3.1.0 finds with it in its
-scope, so that a script of `ui_replay` and a SWTBot test use the same text. `ScopeScanner` collects
-the widgets of a scope like the finder of SWTBot (its classes `ControlFinder`, `Resolvable` and
-`DefaultChildrenResolver`, read in its sources): in pre-order, a control, whose `getVisible()` is
-false, skipped with its sub tree, the root counted as visible; for each widget only the first
-resolver, that fits its class: a `CTabFolder` gives its items and its top right control, a
-`TabFolder`, an `ExpandBar` and a `ToolBar` their items, an item its control, a composite but a
-`DateTime` its children. `LocatorBuilder` gives each widget its locator - the ID of the data
-`org.eclipse.swtbot.widget.key`, the text (CR LF read as LF like SWTBot reads it, all `&` removed,
-on the side of the widget cut at a tab; a `Link` with its `<a>`), the tooltip as it is, the nearest
-label in front of it, if only containers, empty labels and labels `*` lie between them, or its type
-- and the index among the widgets, that SWTBot finds with the same method and argument before it.
-`resolve()` finds the widget of a locator again. The items of the tool bar of a view have the
-methods of the view in SWTBot (`SWTBotWorkbenchPart`): by the tooltip only, the first item with it,
-without index and ID (`buildPartToolBar`, `resolvePartToolBar`). `WorkbenchScopeFinder` finds the
-scope of a widget: a shell, that is no window of the workbench, is `shell("...").bot()`; in a window
-the nearest composite (the control itself included), whose data `modelElement` is an `MPart`, is the
-root of a view or an editor - the control of `getPane()`, from which SWTBot searches -, and
-`getSite().getService(MPart.class)` of the views and editors of the pages names it:
-`viewById(getId()).bot()` or `editorByTitle(getPartName()).bot()`; the `ToolBar` of the
-`ToolBarManager` of a view is `viewById(getId())`, because it lies outside the root; the rest is
-`workbench()`. Only the first view or editor of a scope in the order of SWTBot - the references of
-the pages, also those of parts, that are not created yet - gets it, because SWTBot takes the first
-match; the widgets of a later one with the same scope are `workbench()`, the items of its tool bar
-have no scope. The `MPart` of a view has its ID, the one of an editor a common ID, so the names come
-from the references. `ShellScopeFinder` takes the shell only: for texts without locators and for
-checks outside of RDi, where `WorkbenchScopeFinder` with `PlatformUI` and `MPart` cannot be
-compiled. `WidgetModelBuilder` and `ActionTarget.record()` take the finder as an argument.
+scope, so that a script of `ui_replay` and a SWTBot test use the same text.
+
+* `ScopeScanner` collects the widgets of a scope like the finder of SWTBot (its classes
+  `ControlFinder`, `Resolvable` and `DefaultChildrenResolver`): in pre-order; a control, whose
+  `getVisible()` is false, is skipped with its sub tree, the root counts as visible. For each widget
+  only the first resolver, that fits its class, counts: a `CTabFolder` gives its items and its top
+  right control, a `TabFolder`, an `ExpandBar` and a `ToolBar` their items, an item its control,
+  every composite except a `DateTime` its children.
+* `LocatorBuilder` gives each widget its locator and the index among the widgets, that SWTBot finds
+  with the same method and argument before it. The locator names the ID of the data
+  `org.eclipse.swtbot.widget.key`, the text (CR LF read as LF like SWTBot reads it, all `&` removed,
+  on the side of the widget cut at a tab; a `Link` with its `<a>`), the tooltip as it is, the
+  nearest label in front of it, if only containers, empty labels and labels `*` lie between them, or
+  the type. `resolve()` finds the widget of a locator again.
+* The items of the tool bar of a view have the methods of the view in SWTBot
+  (`SWTBotWorkbenchPart`): by the tooltip only, the first item with it, without index and ID
+  (`buildPartToolBar`, `resolvePartToolBar`).
+* `WorkbenchScopeFinder` finds the scope of a widget. A shell, that is no window of the workbench,
+  is `shell("...").bot()`. In a window the nearest composite (the control itself included), whose
+  data `modelElement` is an `MPart`, is the root of a view or an editor: the control of `getPane()`,
+  from which SWTBot searches. `getSite().getService(MPart.class)` of the views and editors of the
+  pages names it: `viewById(getId()).bot()` or `editorByTitle(getPartName()).bot()`; the names come
+  from the references, because the `MPart` of a view has its ID, but the one of an editor a common
+  ID. The `ToolBar` of the `ToolBarManager` of a view is `viewById(getId())`, because it lies
+  outside the root. The rest is `workbench()`.
+* Of several views or editors with the same scope only the first one in the order of SWTBot gets it
+  (the references of the pages, also those of parts, that are not created yet), because SWTBot takes
+  the first match; the widgets of a later one are `workbench()`, the items of its tool bar have no
+  scope.
+* `ShellScopeFinder` takes the shell only: for texts without locators and for checks of the locators
+  outside of RDi, where no workbench runs. `WidgetModelBuilder` and `ActionTarget.record()` take the
+  finder as an argument.
 
 **Native dialogs.** SWT has no API for an open native dialog. `FileDialog`, `MessageBox` and the
 other native dialogs of SWT register themselves in `open()`; `NativeDialogs` reads them with the
@@ -340,46 +344,53 @@ one runnable for each level, because a viewer like the one of *Remote Systems* c
 only, when the UI thread is free; between the steps the server thread waits for the next item.
 
 **Journal and scripts.** `Journal` keeps the last 1000 entries - actions, waits (`ui_wait` records
-its condition before it waits), checks (`ui_expect`) and images (`ui_screenshot` with `file`) -
-with the scope and the locator of the widget, for a tree item or a row the locator of its control
-and the texts of its path; the first line of the result of a recorded call names its number. A call
-with the argument `replay: true`, with which `ui_replay` calls the tools, is not recorded.
-`JournalExport` turns entries into a script (`UiScript`, JSON with one step per line, written and
-read with Gson) or into text: a step has the arguments of its tool with `scope` and `locator`
-instead of `ref`, and `item` or `row` for a tree item or a row - not `path`, which is an argument
-of `ui_menu`; only entries with the result `ok` and pending ones become steps, not an action on a
-widget without a locator and not `gone` with a reference, also with blanks around it, by the rule
-`ReplayStep.isReference()`, by which `ReplayStep` rejects such a step; with `file` the path of an
-image is written relative to the folder of the script, if both lie on the same drive.
-`Expectation` compares the node, that `WidgetModelBuilder.describeTarget()` builds for a widget or
-an item, with the expected text, value and state words.
+its condition before it waits), checks (`ui_expect`) and images (`ui_screenshot` with `file`) - with
+the scope and the locator of the widget, for a tree item or a row the locator of its control and the
+texts of its path; the first line of the result of a recorded call names its number. A call with the
+argument `replay: true`, with which `ui_replay` calls the tools, is not recorded. `JournalExport`
+turns entries into a script (`UiScript`, JSON with one step per line, written and read with Gson) or
+into text: a step has the arguments of its tool with `scope` and `locator` instead of `ref`, and
+`item` or `row` for a tree item or a row - not `path`, which is an argument of `ui_menu`. Only
+entries with the result `ok` and pending ones become steps, but not an action on a widget without a
+locator and not `gone` with a reference (`ReplayStep.isReference()`, also with blanks around it),
+which `ReplayStep` rejects. With `file` the path of an image is written relative to the folder of
+the script, if both lie on the same drive. `Expectation` compares the node, that
+`WidgetModelBuilder.describeTarget()` builds for a widget or an item, with the expected text, value
+and state words.
 
-**Replay.** `ReplayRunner` plays scripts without SWT types: it reads each script and all its steps
-(`ReplayStep`, locators included) before it runs one, skips a script of another language, runs the
-steps until the first failure, takes then the snapshot and the new errors of the error log, closes
-the dialogs of the script, and keeps the time of `timeoutSeconds` for all scripts: a step of
-`ui_wait` gets at most the time, that is left, a step, whose cut wait ended without its target
-(`Environment.isWaitFailure()`), is *stopped* with the new errors of the error log, a failure of its
-action after the target was found stays *failed*, and the snapshot and the closing after a failure
-get together 5 s or the rest of the time, the closing at least 2 s; the reserve of the forwarding in
-`UiReplayTool` is the sum of these bounds and of an action. An interrupt of the thread ends the run;
-the test instance is behind its interface `Environment`, so that a test runs it with a clock of its
-own. `ReplayEnvironment` is the test instance: a step waits in looks of the UI thread with pauses of
-200 ms outside of it, until `WorkbenchScopeFinder.findRoot()` finds the root of its scope and
-`ScopeScanner.find()` the widget, visible and, for an action, enabled, and calls the tool with the
-reference of the widget; `OpenDialogs.closeOpenedSince()` closes the modal shells, that were not
-there before the script, like *Cancel*, and names those, that stay open (`ClosedDialogs`); a
-question, that a dialog asks in an event loop of its own, while it closes, e.g. in `performCancel()`
-of a wizard, is closed like ESC by a timer, that runs only in that event loop, else the closing
-would wait for the user. A dialog, whose closing throws an exception, also a `LinkageError`, e.g. in
-a listener of the plug-in under test, counts as still open and is named with the exception; the
-closing goes on with the other dialogs. If the closing or the snapshot fails as a whole, also with a
-`LinkageError`, the runner names the reason instead. A late failure of an action fails the next
-step of its script; one, that ends after the last step, e.g. because the closing of the dialogs
-lets the action go on, is taken before the next script and after the last one and named under the
-script, that played last; those before `ui_replay` come first in the result. An unexpected exception
-of a step and the exception of a dialog, whose closing failed, go with their stack trace to the
-error log (`AbstractUiTool.logError`).
+**Replay.** `ReplayRunner` plays scripts without SWT types; the test instance is behind its
+interface `Environment`, so that a test runs it with a clock of its own.
+
+* It reads each script and all its steps (`ReplayStep`, locators included) before it runs one, skips
+  a script of another language, runs the steps until the first failure, takes then the snapshot and
+  the new errors of the error log and closes the dialogs of the script. An interrupt of the thread
+  ends the run.
+* It keeps the time of `timeoutSeconds` for all scripts. A step of `ui_wait` gets at most the time,
+  that is left. A step, whose cut wait ended without its target (`Environment.isWaitFailure()`), is
+  *stopped* with the new errors of the error log; a failure of its action after the target was found
+  stays *failed*. The snapshot and the closing after a failure get together 5 s or the rest of the
+  time, the closing at least 2 s. The reserve of the forwarding in `UiReplayTool` is the sum of
+  these bounds and of an action.
+* A late failure of an action fails the next step of its script. One, that ends after the last step,
+  e.g. because the closing of the dialogs lets the action go on, is taken before the next script and
+  after the last one and named under the script, that played last; those before `ui_replay` come
+  first in the result.
+
+`ReplayEnvironment` is the test instance:
+
+* A step waits in looks of the UI thread with pauses of 200 ms outside of it, until
+  `WorkbenchScopeFinder.findRoot()` finds the root of its scope and `ScopeScanner.find()` the
+  widget, visible and, for an action, enabled, and calls the tool with the reference of the widget.
+* `OpenDialogs.closeOpenedSince()` closes the modal shells, that were not there before the script,
+  like *Cancel*, and names those, that stay open (`ClosedDialogs`). A question, that a dialog asks
+  in an event loop of its own, while it closes, e.g. in `performCancel()` of a wizard, is closed
+  like ESC by a timer, that runs only in that event loop, else the closing would wait for the user.
+* A dialog, whose closing throws an exception, also a `LinkageError`, e.g. in a listener of the
+  plug-in under test, counts as still open and is named with the exception; the closing goes on with
+  the other dialogs. If the closing or the snapshot fails as a whole, also with a `LinkageError`,
+  the runner names the reason instead.
+* An unexpected exception of a step and the exception of a dialog, whose closing failed, go with
+  their stack trace to the error log (`AbstractUiTool.logError`).
 
 **Events.** `WidgetEvents` sends the events of a user with `notifyListeners`, in the order of SWTBot
 3.1.0 (its sources are in the jar `org.eclipse.swtbot.swt.finder`), but all events of an action in
@@ -458,10 +469,10 @@ launches, lies in a package visible static method next to it, so that a test che
 **Instructions.** The workflow for the agent - when to test, the questions to the developer, the
 steps from `get_problems` to `stop_launch` with the scripts - is the file
 `instructions/ui-tools.txt` of the UI plug-in, contributed with the element `instructions` of the
-extension, see [Tools](#tools). It names
-no product and no port, because it serves the development of any plug-in, and it says nothing, that
-the descriptions of the tools or the hints of the error texts say already. Whoever changes a UI tool
-or a launch tool checks the instructions in the same commit.
+extension, see [Tools](#tools). It names no plug-in and no port, because it serves the development
+of any plug-in, and it says nothing, that the descriptions of the tools or the hints of the error
+texts say already. Whoever changes a UI tool or a launch tool checks the instructions in the same
+commit.
 
 **Error log.** `UiErrorLogTool` reads `Platform.getLogFileLocation()` in the server thread, so it
 answers also, while the UI thread is busy. The `.log` of Equinox is UTF-8: `!SESSION` before the
@@ -492,30 +503,30 @@ only in a new session, too.
 `AbstractUiTool`: they run in the RDi, in which the developer works, and reject in a test instance.
 
 **Start without a dialog.** `ILaunchConfiguration.launch()` runs the checks of the delegates also
-without a build, and each of them asks in a dialog: errors in the projects of the launch (markers
-of `org.eclipse.jdt.core.problem` and, for an *Eclipse Application*, of
+without a build, and each of them asks in a dialog: errors in the projects of the launch (markers of
+`org.eclipse.jdt.core.problem` and, for an *Eclipse Application*, of
 `org.eclipse.pde.core.problem`), editors with unsaved changes, whether to clear the workspace
-(`clearws` with `askclear`), variables like `${string_prompt}` in the arguments and in the
-workspace (`location`), and the validation of the plug-ins of PDE. `StartChecks` and
-`LaunchProblems` check the first four before the start; `Launches.workspace()` never resolves a
-`location` with such a variable. Unsaved changes are those of the file buffers and of the editors
-of `IWorkbenchPage.getDirtyEditors()`, which `start_launch` reads in the UI thread: a change on a
-form page of the editor of a `MANIFEST.MF` leaves its file buffer unchanged, and RDi asks in the
-dialog *Save and Launch*. The projects are those of the internal
+(`clearws` with `askclear`), variables like `${string_prompt}` in the arguments and in the workspace
+(`location`), and the validation of the plug-ins of PDE. `StartChecks` and `LaunchProblems` check
+the first four before the start; `Launches.workspace()` never resolves a `location` with such a
+variable. Unsaved changes are those of the file buffers and of the editors of
+`IWorkbenchPage.getDirtyEditors()`, which `start_launch` reads in the UI thread: a change on a form
+page of the editor of a `MANIFEST.MF` leaves its file buffer unchanged, and RDi asks in the dialog
+*Save and Launch*. The projects are those of the internal
 `LaunchPluginValidator.getAffectedProjects(ILaunchConfiguration)` of `org.eclipse.pde.launching`
 (same signature in RDi 9.6 and 9.9; called by reflection through the bundle, so that the code needs
 no access to the internal package), else all plug-in and feature projects; a *JUnit Plug-in Test*
-checks all plug-ins of its configuration, too. A workspace, that another process has locked,
-cannot be used; `WorkspaceLock` tries the file lock on `.metadata/.lock`, that a running Eclipse
-holds, and releases it at once. `LaunchStarter` sets `automaticValidate=false` in a working copy, so
-that the validation of PDE opens no dialog, and appends `-nosplash` to its program arguments, unless
-they contain it: the splash screen takes the focus from the window of the developer. The attribute
+checks all plug-ins of its configuration, too. A workspace, that another process has locked, cannot
+be used; `WorkspaceLock` tries the file lock on `.metadata/.lock`, that a running Eclipse holds, and
+releases it at once. `LaunchStarter` sets `automaticValidate=false` in a working copy, so that the
+validation of PDE opens no dialog, and appends `-nosplash` to its program arguments, unless they
+contain it: the splash screen takes the focus from the window of the developer. The attribute
 `showSplash` of the configuration does not help, because PDE of RDi 9.6 and 9.9 takes the splash
 screen from `config.ini` and adds `-showsplash`, unless the program arguments contain `-nosplash`.
-It launches a working copy of that copy: PDE saves the
-configuration, that it launches, e.g. when it sets a missing `SOURCE_PATH_PROVIDER`, and a copy of
-a copy saves into the outer copy in memory, never into the `.launch` file. A plug-in, that does not
-resolve, is missing in the test instance then.
+It launches a working copy of that copy: PDE saves the configuration, that it launches, e.g. when it
+sets a missing `SOURCE_PATH_PROVIDER`, and a copy of a copy saves into the outer copy in memory,
+never into the `.launch` file. A plug-in, that does not resolve, is missing in the test instance
+then.
 
 The launch runs in a job without a scheduling rule (`Job.create`), named after
 `Messages.Task_Starting_A`, which the server thread joins until the deadline of the call. RDi
@@ -540,38 +551,51 @@ before the start, belongs to another process; so does one, that answers with `OT
 start - then the new launch has no server (`IAgentBridgePlugin` catches the `BindException`) and is
 terminated.
 
-**Clean end.** `StopDecision` decides, how `stop_launch` ends a launch. A launch with port and
-`uiTools`, without `force`, that is not suspended in the debugger and whose identity is `SAME`, gets
-`ui_close` directly at its instance (`ForwardingClient.send()`, not `Forwarding`, which rejects,
-while several instances run); with `UNKNOWN` it is terminated, so that the workbench of another
-instance is never closed. `UiCloseTool` reads the dirty editors and the dirty views, that are an
-`ISaveablePart` (the *Project Explorer* is one), in the UI thread; without any, it closes the open
-dialogs with `OpenDialogs`, then passes `IWorkbench.close()` with `asyncExec` and answers at once.
-`close()` asks nothing, also not with *Confirm exit when closing last window*, which a new workspace
-has on (tested in RDi 9.6 and 9.9), but it waits in an event loop for running operations: with the
-connect of RSE, whose progress dialog *Progress Information* waits for the sign-on *Enter Password*
-(both modal children of the workbench window), it never returns, and the test instance runs on.
-`OpenDialogs` closes the modal shells with `Shell.close()`, the children before their parent: a
-JFace dialog answers the event `Close` with *Cancel*, but returns *OK*, if its shell is only
-disposed together with its parent. The cancelled connect ends, its progress dialog closes, and the
-process ends after 3 to 5 s, also with an open native dialog. Shells, that are not modal, e.g. the
-workbench windows and the hidden shells of E4, stay. An answer without error, or a connection, that
-breaks after sending (the server may stop before it answers), means waiting for
-`ILaunch.isTerminated()`; unsaved parts mean rejecting (`CloseResult.isUnsaved()` finds the start of
-its text also after the line of a forwarded result); any other outcome and the end of
-`timeoutSeconds` mean `ILaunch.terminate()`, with a reason in own words: the texts of the
-forwarding, e.g. *still starting?*, do not fit, after the instance answered `workspace_info`.
-`stop_launch` says, when the process still runs 10 s after `terminate()`. RDi 9.6 logs *The
-workspace will exit with unsaved changes in this session* (code 10035) at almost every end of the
-workbench, a terminated instance does not.
+**Clean end.** `StopDecision` decides, how `stop_launch` ends a launch:
+
+* A launch with port and `uiTools`, without `force`, that is not suspended in the debugger and whose
+  identity is `SAME`, gets `ui_close` directly at its instance (`ForwardingClient.send()`, not
+  `Forwarding`, which rejects, while several instances run).
+* With `UNKNOWN` it is terminated, so that the workbench of another instance is never closed.
+
+`UiCloseTool` reads the dirty editors and the dirty views, that are an `ISaveablePart` (the *Project
+Explorer* is one), in the UI thread. Without any, it closes the open dialogs with `OpenDialogs`,
+then passes `IWorkbench.close()` with `asyncExec` and answers at once.
+
+* `close()` asks nothing, also not with *Confirm exit when closing last window*, which a new
+  workspace has on. But it waits in an event loop for running operations: with the connect of RSE,
+  whose progress dialog *Progress Information* waits for the sign-on *Enter Password* (both modal
+  children of the workbench window), it never returns, and the test instance runs on. That is why
+  the dialogs are closed first.
+* `OpenDialogs` closes the modal shells with `Shell.close()`, the children before their parent: a
+  JFace dialog answers the event `Close` with *Cancel*, but returns *OK*, if its shell is only
+  disposed together with its parent. The cancelled connect ends, its progress dialog closes, and the
+  process ends after 3 to 5 s, also with an open native dialog. Shells, that are not modal, e.g. the
+  workbench windows and the hidden shells of E4, stay.
+
+The outcome of `ui_close` decides the rest:
+
+* An answer without error, or a connection, that breaks after sending (the server may stop before it
+  answers), means waiting for `ILaunch.isTerminated()`.
+* Unsaved parts mean rejecting (`CloseResult.isUnsaved()` finds the start of its text also after the
+  line of a forwarded result).
+* Any other outcome and the end of `timeoutSeconds` mean `ILaunch.terminate()`, with a reason in own
+  words: the texts of the forwarding, e.g. *still starting?*, do not fit, after the instance
+  answered `workspace_info`. `stop_launch` says, when the process still runs 10 s after
+  `terminate()`.
+
+RDi 9.6 logs *The workspace will exit with unsaved changes in this session* at almost every end of
+the workbench (a terminated instance does not), and the next start logs *The workspace exited with
+unsaved changes in the previous session* (both code 10035). Neither means, that `ui_close` lost
+changes.
 
 **Hot code replace.** `HotCodeReplace` registers one `IJavaHotCodeReplaceListener`
 (`JDIDebugModel.addHotCodeReplaceListener`), when `start_launch` starts in debug mode or
 `list_launches` runs, and keeps the last result per debug target in a `WeakHashMap`; results within
 2 s belong to one replacement, e.g. obsolete methods and success, and each kind is named once. The
-events arrive before
-`get_problems` returns. A change of the hierarchy fails, and JDT opens its dialog in the RDi, that
-holds the debug launch. `Launches` reports a suspended thread of the debug targets.
+events arrive before `get_problems` returns. A change of the hierarchy fails, and JDT opens its
+dialog in the RDi, that holds the debug launch. `Launches` reports a suspended thread of the debug
+targets.
 
 ### Tools
 
@@ -612,74 +636,71 @@ plug-in of its own and uses the extension point, see [EXTENDING.md](EXTENDING.md
 ## Tests
 
 The tests in `eclipse/iAgentBridge JUnit` use no Eclipse types; run them with *Run As > JUnit
-Test*. `McpHttpServerTest` starts the server on a free port and sends raw HTTP requests, because
-`HttpURLConnection` drops the header `Origin`. `CheckNLSMessages` (launch in
-`eclipse/iAgentBridge JUnit/launches`) checks, that `messages.properties` and
-`messages_de.properties` have exactly the keys of `Messages`. `ToolCollectionTest` checks, which
-tools the server accepts: names, descriptions, input schemas, duplicate names and tools, that fail
-to describe themselves; and the instructions: order, empty line, line ends, texts left out.
-`InstructionsBudgetTest` keeps `IAgentBridgePlugin.INSTRUCTIONS` within 1000 characters.
-`ProblemReportTest` checks the result of `get_problems`: order, severity filter, counts, cut and
-JSON; the build and the markers themselves need RDi and are tested by hand
-with a test instance. `TestRunReportTest` checks the result of `run_tests`: counts, ends, cut,
-filter of the stack traces and JSON; the launch and the events of JDT are tested by hand with a test
-instance and test projects with green, red and hanging tests. `ProjectDirectoriesTest` checks the
-search of `import_projects` in temporary directories and `ImportReportTest` its result; the import
-itself is tested by hand with a test instance. `McpToolResultTest` checks the JSON of results with
-images, `McpDispatcherTest` the messages of the protocol (`initialize`, `ping`, `tools/list`,
-`tools/call`, notifications, errors and which of them go to the error log), `ToolArgumentsTest` the
-arguments of the tools, `ServerSettingsTest` port, server name and `serverEnabled` from the
-preferences and the system properties, `ClientCommandsTest` the name of the server and the command
-for Claude Code, `CleanUpProfileNamesTest` the description of the clean-up profile of a project.
+Test*.
 
-The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either. `SnapshotWriterTest`,
-`LocatorBuilderTest` and `MnemonicsTest` check the text of a snapshot from a model,
-`LocatorBuilderTest` also the locators by the rules of SWTBot and their resolution, `ScopeTest` the
-scopes, `WorkbenchScopeFinderTest` the rule, that only the first of several parts with the same
-scope gets it, `JournalExportTest`, `UiScriptTest` and `UiJournalToolTest` the journal as a script
-and as text and the files of `ui_journal`, `ExpectationTest` and `UiExpectToolTest` the checks of
-`ui_expect`, `ReplayStepTest`, `ReplayRunnerTest` and `UiReplayToolTest` the steps, the flow of
-`ui_replay` with an environment of the test and its arguments and files, `UiReplayToolTest` also the
-time, that a look, the snapshot and the closing wait for the UI thread, and that writing to the
-error log outside of a platform does not fail, `UiScreenshotToolTest` the arguments of
-`ui_screenshot`, what the journal records of them, a path of Git Bash from the journal to the
-replay, the text of a size, that Windows limited, and the result, when the copy of an image could
-not be saved,
-`CommandLineTest` the command line of a test instance, `ForwardedResultTest` and `ForwardingTest`
-the result and the decisions of the forwarding, `ForwardingClientTest` the forwarding against a real
-`McpHttpServer` (image, wrong token, closed port, timeout, a call to itself, a POST sent only once
-and the kinds of outcome), `UiArgumentsTest`,
-`ScreenshotFilesTest` and `ImageScalerTest` the arguments, the files and the scaling of the
-screenshots. For the actions `UiThreadTest` checks `UiThread.act()` with a thread of its own in
-place of the UI thread (an action, that ends, opens a dialog, runs too long, or never runs),
-`JournalTest` the journal and `PendingFailures`, `KeyParserTest`, `ItemPathTest`,
-`WaitConditionTest` and `LpexLinesTest` the keys, paths, conditions and the lines of `ui_lpex`,
-`AbstractActionToolTest` the flow of an action without a display (failures of earlier actions, a
-failing snapshot, the guard for the foreground, an action or a wait, after which the display has
-ended, the number of the journal in the first line, calls of `ui_replay`, that are not recorded) and
-of `ui_wait` with a check and a snapshot of the test in place of the display,
-`UiToolsTest` single tools without a widget (among them the arguments of the launch tools,
-their rejection in a test instance, the error log of a file and the result of `ui_screenshot`
-without the image), and `UiMessagesTest`, that both
-languages have the keys of `Messages`. `ErrorLogTest` checks the parser and the report of the error
-log (sessions, child entries, empty lines, continuation lines, severities, filters, cuts, a long
-stack trace), `LaunchRulesTest` the checks before a start, the lock of a workspace, the decisions of
-`stop_launch` and the result of `ui_close`, `IdentityTest` `Identity` against a real
-`McpHttpServer`, `HotCodeReplaceTest` the text of the results of hot code replace,
-`LaunchStarterTest` the attributes and the program arguments of a start (`-nosplash`). `HintsTest`
-checks `Hints.after()`, `SwtHintsTest` and `LaunchHintsTest` the error texts with their hints, that
-are built in code with widgets or launches. `UiInstructionsTest` checks the file of the
-instructions: at most 3000 characters, the rules before the question and the steps and within the
-first 2048 characters after the text of the core, the three questions and the rules of the
-scripts, lines of at most 100 characters, no product name and no port, ASCII only. The widgets
-themselves, the events of the actions, the scopes of views and editors, the replay, the forwarding
-from the RDi, in which you work, the screenshots, and the start and end of launches with hot code
-replace are tested by hand with a test instance.
-`AbstractActionToolTest`, `UiToolsTest` and the tests of the tools `ui_expect`, `ui_journal`,
-`ui_replay` and `ui_screenshot` lie in the package `de.tools400.iagentbridge.ui.tools` of
-the plug-in, `HotCodeReplaceTest`, `LaunchStarterTest` and `LaunchHintsTest` in
-`de.tools400.iagentbridge.ui.launches`, `SwtHintsTest` and `WorkbenchScopeFinderTest` in
-`de.tools400.iagentbridge.ui.swt`, because they call package visible methods and classes.
+| Test | Checks |
+|---|---|
+| `McpHttpServerTest` | the server on a free port with raw HTTP requests, because `HttpURLConnection` drops the header `Origin` |
+| `McpDispatcherTest` | the messages of the protocol: `initialize`, `ping`, `tools/list`, `tools/call`, notifications, errors and which of them go to the error log |
+| `McpToolResultTest` | the JSON of results with images |
+| `ToolArgumentsTest` | the arguments of the tools |
+| `ToolCollectionTest` | which tools the server accepts: names, descriptions, input schemas, duplicate names and tools, that fail to describe themselves; and the instructions: order, empty line, line ends, texts left out |
+| `InstructionsBudgetTest` | that `IAgentBridgePlugin.INSTRUCTIONS` keeps within 1000 characters |
+| `ServerSettingsTest` | port, server name and `serverEnabled` from the preferences and the system properties |
+| `ClientCommandsTest` | the name of the server and the command for Claude Code |
+| `CleanUpProfileNamesTest` | the description of the clean-up profile of a project |
+| `ProblemReportTest` | the result of `get_problems`: order, severity filter, counts, cut and JSON |
+| `TestRunReportTest` | the result of `run_tests`: counts, ends, cut, filter of the stack traces and JSON |
+| `ProjectDirectoriesTest` | the search of `import_projects` in temporary directories |
+| `ImportReportTest` | the result of `import_projects` |
+| `CheckNLSMessages` | that `messages.properties` and `messages_de.properties` have exactly the keys of `Messages`; its launch is in `eclipse/iAgentBridge JUnit/launches` |
+
+Tested by hand with a test instance, because they need RDi: the build and the markers of
+`get_problems`, the launch and the events of JDT of `run_tests` with test projects with green, red
+and hanging tests, and the import of `import_projects`.
+
+The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
+
+| Test | Checks |
+|---|---|
+| `SnapshotWriterTest`, `MnemonicsTest` | the text of a snapshot from a model |
+| `LocatorBuilderTest` | the text of a snapshot, the locators by the rules of SWTBot and their resolution |
+| `ScopeTest` | the scopes |
+| `WorkbenchScopeFinderTest` | the rule, that only the first of several parts with the same scope gets it |
+| `JournalTest` | the journal and `PendingFailures` |
+| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text and the files of `ui_journal` |
+| `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect` |
+| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test |
+| `UiReplayToolTest` | the arguments and files of `ui_replay`, the time, that a look, the snapshot and the closing wait for the UI thread, and that writing to the error log outside of a platform does not fail |
+| `UiScreenshotToolTest` | the arguments of `ui_screenshot`, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, and the result, when the copy of an image could not be saved |
+| `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
+| `CommandLineTest` | the command line of a test instance |
+| `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding |
+| `ForwardingClientTest` | the forwarding against a real `McpHttpServer`: image, wrong token, closed port, timeout, a call to itself, a POST sent only once and the kinds of outcome |
+| `UiThreadTest` | `UiThread.act()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs |
+| `KeyParserTest`, `ItemPathTest`, `WaitConditionTest`, `LpexLinesTest` | the keys, paths, conditions and the lines of `ui_lpex` |
+| `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, the number of the journal in the first line, calls of `ui_replay`, that are not recorded; also `ui_wait` with a check and a snapshot of the test in place of the display |
+| `UiToolsTest` | single tools without a widget, among them the arguments of the launch tools, their rejection in a test instance, the error log of a file and the result of `ui_screenshot` without the image |
+| `UiMessagesTest` | that both languages have the keys of `Messages` |
+| `ErrorLogTest` | the parser and the report of the error log: sessions, child entries, empty lines, continuation lines, severities, filters, cuts, a long stack trace |
+| `LaunchRulesTest` | the checks before a start, the lock of a workspace, the decisions of `stop_launch` and the result of `ui_close` |
+| `IdentityTest` | `Identity` against a real `McpHttpServer` |
+| `HotCodeReplaceTest` | the text of the results of hot code replace |
+| `LaunchStarterTest` | the attributes and the program arguments of a start (`-nosplash`) |
+| `HintsTest` | `Hints.after()` |
+| `SwtHintsTest`, `LaunchHintsTest` | the error texts with their hints, that are built in code with widgets or launches |
+| `UiInstructionsTest` | the file of the instructions: at most 3000 characters, the rules before the question and the steps and within the first 2048 characters after the text of the core, the three questions and the rules of the scripts, lines of at most 100 characters, no plug-in name and no port, ASCII only |
+
+Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that call package visible
+methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,
+`UiToolsTest` and the tests of the tools `ui_expect`, `ui_journal`, `ui_replay` and `ui_screenshot`
+in `de.tools400.iagentbridge.ui.tools`, `HotCodeReplaceTest`, `LaunchStarterTest` and
+`LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `SwtHintsTest` and
+`WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
+
+Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
+of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
+and the start and end of launches with hot code replace.
 
 Outside of RDi, compile with the ECJ of RDi 9.6 against all bundles of
 `C:\IBM\RDi_096\configuration\org.eclipse.equinox.simpleconfigurator\bundles.info`, copy the

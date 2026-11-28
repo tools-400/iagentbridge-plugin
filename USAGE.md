@@ -147,8 +147,8 @@ Argument:
 
 The tool searches like the wizard with *Search for nested projects* turned off: it does not search
 the directories of the projects, that it finds, and it skips the directories `.metadata` and `.git`.
-A project gets the name of its file `.project` and is opened. Afterwards RDi builds it, if *Project
-> Build Automatically* is on; `get_problems` builds it and returns its problems.
+A project gets the name of its file `.project` and is opened. Afterwards RDi builds it, if
+*Project > Build Automatically* is on; `get_problems` builds it and returns its problems.
 
 Result, for each project:
 
@@ -293,30 +293,44 @@ instances](#test-instances). An agent can start and stop it itself, see [Start a
 instance](#start-and-stop-the-test-instance).
 
 The tools never read or change the user interface of the RDi, in which you work. Its server offers
-them, but forwards every call to the running test instance - except the calls, that start and stop
-it -; the test instance reads its user interface and answers. So Claude Code needs only the entry
-of your RDi, e.g. `rdi096`, and a restart of the test instance needs no reconnect. The first line of the answer names the test
-instance.
+them, but forwards every call to the running test instance, which reads its user interface and
+answers; the first line of the answer names the test instance. Only `start_launch`, `stop_launch`
+and `list_launches` run in the RDi, in which you work. So Claude Code needs only the entry of your
+RDi, e.g. `rdi096`, and a restart of the test instance needs no reconnect.
 
 **Workflow.** The server tells the agent at the start of a session, how to test with the UI tools;
 no skill is needed. After a change of the user interface of a plug-in project of the workspace of
-this RDi, the agent asks you in your language, whether to test it - *Yes, this time*, *Yes, this
-session*, *No, not this time* or *No, not this session* -, which screenshots you want: *Per
-checked dialog* (the default), *None* or *After every step*, and whether to save the flow as a
-[script](#scripts), that `ui_replay` plays again later: *Yes* or *No*. When you tell it to test, it
-does not ask, and it saves a script only, if you say so. It then builds the projects with
-`get_problems`, starts a test instance with `start_launch`, opens and checks the new user interface,
-reads `ui_error_log`, plays the scripts of the folder `ui-scripts` of the UI test project of the
-plug-in, saves the flow as a script, if you want it, and reports the steps, the findings, the paths
-of the screenshots, the results of the scripts and what it could not check. A test instance, that it
-started, it stops at the end. A test instance, that runs already, keeps running; the agent asks you
-first in one question, whether to restart it and play the scripts, to use it as it is (it may lack
-the change) with or without the scripts, or to skip the test. A failing script it reports and
-changes it only, when you agree. You answer
-the sign-on to the IBM i, native dialogs and password prompts yourself. When nobody can answer, e.g.
-in `claude -p`, the agent does not test. `workspace_info` lists only Java projects: for a plug-in
-project without Java code, e.g. one with help pages only, tell the agent to test. A changed text of
-the instructions reaches the agent in a new session, not in a running one.
+this RDi, the agent asks you in your language:
+
+* whether to test it: *Yes, this time*, *Yes, this session*, *No, not this time* or *No, not this
+  session*;
+* which screenshots you want: *Per checked dialog* (the default), *None* or *After every step*;
+* whether to save the flow as a [script](#scripts), that `ui_replay` plays again later: *Yes* or
+  *No*.
+
+When you tell it to test, it does not ask, and it saves a script only, if you say so. Then it:
+
+1. builds the projects with `get_problems`,
+2. starts a test instance with `start_launch`,
+3. opens and checks the new user interface and reads `ui_error_log`,
+4. plays the scripts of the plug-in in the language of the test instance,
+5. saves the flow as a script, if you want it,
+6. stops the test instance, if it started it, and reports the steps, the findings, the paths of the
+   screenshots, the results of the scripts and what it could not check.
+
+The scripts of a plug-in lie in the folder `ui-scripts` of its UI test project: a project of the
+repository of the plug-in, that holds its UI tests and is not shipped. If the plug-in has none, the
+agent asks you, where to save a script.
+
+* A test instance, that runs already, keeps running. The agent asks you first in one question,
+  whether to restart it and play the scripts, to use it as it is (it may lack the change) with or
+  without the scripts, or to skip the test.
+* A failing script the agent reports; it changes the script only, when you agree.
+* You answer the sign-on to the IBM i, native dialogs and password prompts yourself. When nobody can
+  answer, e.g. in `claude -p`, the agent does not test.
+* `workspace_info` lists only Java projects: for a plug-in project without Java code, e.g. one with
+  help pages only, tell the agent to test.
+* A changed text of the instructions reaches the agent in a new session, not in a running one.
 
 **ui_snapshot** returns the user interface as indented text: first the workbench (active shell,
 focus, perspective, views, editors with *dirty*, shells, an open native dialog), then the widget
@@ -535,13 +549,13 @@ in the state of the test instance, in which it starts.
 
 **Images for the documentation.** `ui_screenshot` with `file`, and with `width` and `height` for the
 same size of every image, is a step of the journal. `ui_journal` with `file` writes the path of the
-image relative to the folder of the script, so that the folder can be moved with its images, and
-`ui_replay` with `screenshots: true` writes the images again, e.g. after a change of a dialog. An
-image of the window of the workbench is named by `workbench()` in the script, not by its title,
-which changes with the perspective and the editor. If the screen limits the size of the shell, the
-result says so, e.g. `The shell is 900 x 1460 instead of 900 x 3000: the screen limits its size.`;
-the image is written anyway, and `ui_replay` adds the sentence to the line of the script, that
-passed.
+image relative to the folder of the script, if both lie on the same drive, so that the folder can be
+moved with its images, and `ui_replay` with `screenshots: true` writes the images again, e.g. after
+a change of a dialog. An image of the window of the workbench is named by `workbench()` in the
+script, not by its title, which changes with the perspective and the editor. If the screen limits
+the size of the shell, the result says so, e.g.
+`The shell is 900 x 1460 instead of 900 x 3000: the screen limits its size.`; the image is written
+anyway, and `ui_replay` adds the sentence to the line of the script, that passed.
 
 | Error | Meaning |
 |---|---|
@@ -589,17 +603,16 @@ other call.
 (`mode: debug`), hot code replace takes changed method bodies over at the build, without a restart;
 `list_launches` shows the result with its time, e.g. `hot code replace: succeeded at 10:15:02`; it
 may belong to an earlier build, so restart the test instance to test a change. A change, that the
-virtual machine cannot replace, e.g. a new super class or interface, fails, and
-JDT shows the dialog *Hot Code Replace Failed* in the RDi, in which you work: close it and restart
-the test instance. *Window > Preferences > Java > Debug*, group *Hot Code Replace*, turns this
-dialog and the one about obsolete methods off: *Show error when hot code replace fails*, *Show error when
-hot code replace is not supported*, *Show error when obsolete methods remain after hot code
-replace*.
+virtual machine cannot replace, e.g. a new super class or interface, fails, and JDT shows the dialog
+*Hot Code Replace Failed* in the RDi, in which you work: close it and restart the test instance.
+*Window > Preferences > Java > Debug*, group *Hot Code Replace*, turns this dialog and the one about
+obsolete methods off: *Show error when hot code replace fails*, *Show error when hot code replace is
+not supported*, *Show error when obsolete methods remain after hot code replace*.
 
 A thread of the test instance, that stops at a breakpoint, can block the UI tools; `list_launches`
 shows *stopped in the debugger*, and `stop_launch` ends it with *Terminate*. In run mode RDi asks in
-a dialog, whether to debug instead, if the workspace contains breakpoints and *Window > Preferences
-> Run/Debug > Launching > Launch in debug mode when workspace contains breakpoints* is set to
+a dialog, whether to debug instead, if the workspace contains breakpoints and *Window >
+Preferences > Run/Debug > Launching > Launch in debug mode when workspace contains breakpoints* is set to
 *Prompt*.
 
 At its start RDi 9.6 usually logs, that the workspace exited with unsaved changes in the previous
@@ -684,14 +697,13 @@ a *JUnit Plug-in Test*, that `run_tests` starts. Otherwise the instance, that st
 the port, and the other one shows the error on the preference page and in the view *Error Log*.
 
 The launch configurations of iAgentBridge also set `-Diagentbridge.uiTools=true`, so that the test
-instance executes the [UI tools](#ui-tools), and
-`-Diagentbridge.serverName=rdi096test` (`rdi098test`, `rdi099test`), so that its preference page
-does not suggest the name of the RDi, in which you work. The test instance needs no entry in Claude
-Code. The RDi, in which you work, finds it among its running launches of the type *Eclipse
-Application*: by `-Diagentbridge.uiTools=true` in the command line of the process, which also
-gives the port and, if set, the token. Only one such test instance may run at a time. An agent
-starts and stops it with `start_launch` and `stop_launch`, see [Start and stop the test
-instance](#start-and-stop-the-test-instance).
+instance executes the [UI tools](#ui-tools), and `-Diagentbridge.serverName=rdi096test`
+(`rdi098test`, `rdi099test`), so that its preference page does not suggest the name of the RDi, in
+which you work. The test instance needs no entry in Claude Code. The RDi, in which you work, finds
+it among its running launches of the type *Eclipse Application*: by `-Diagentbridge.uiTools=true` in
+the command line of the process, which also gives the port and, if set, the token. Only one such
+test instance may run at a time. An agent starts and stops it with `start_launch` and `stop_launch`,
+see [Start and stop the test instance](#start-and-stop-the-test-instance).
 
 ## Security
 

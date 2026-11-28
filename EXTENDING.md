@@ -43,11 +43,11 @@ Bundle-Version: 1.0.0
 Bundle-RequiredExecutionEnvironment: JavaSE-1.8
 Bundle-ActivationPolicy: lazy
 Require-Bundle: org.eclipse.core.runtime,
- de.tools400.iagentbridge.core.plugin;bundle-version="[1.0.0.b002,2.0.0)"
+ de.tools400.iagentbridge.core.plugin;bundle-version="[1.0.0,2.0.0)"
 Import-Package: com.google.gson;version="[2.2.0,3.0.0)"
 ```
 
-Java 8 byte code, because iAgentBridge runs in RDi 9.6. 1.0.0.b002 is the first version with the
+Java 8 byte code, because iAgentBridge runs in RDi 9.6. 1.0.0 is the first release with the
 extension point.
 
 The arguments and the schema of a tool are objects of Gson. Import Gson with `Import-Package` and
@@ -160,15 +160,17 @@ not for a user. The agent sees the text of the result; JSON is easy for it to re
   keeps a copy of the bytes. Requires `bundle-version="[1.1.0,2.0.0)"`.
 * **Threads**: the server handles one request after the other in a thread of its own, never in the
   UI thread. A tool may block until its work is done, e.g. join a job. Work with the UI, e.g. to
-  check the editors, in `Display.syncExec()`.
+  check the editors, in `Display.syncExec()`. It blocks the server, as long as the UI thread is
+  busy, e.g. in a long operation: keep that work short, or pass it with `Display.asyncExec()` and
+  wait for it with a timeout, like the UI tools of iAgentBridge.
 * **Jobs**: run long work in a job with `ToolJobs.runAndWait(job)`, so that the user sees it in the
-  view *Progress* and can cancel it. Set rule and priority of the job, but do not schedule it and
-  do not call `setUser(true)`: Eclipse would open a progress dialog. A job, that fails, opens no
-  error dialog; the method returns its result, also of a job, that has been cancelled while it
-  ran, and `CANCEL_STATUS`, if the job has been cancelled before it ran. When the server stops,
-  e.g. after *New Token*, the waiting thread is
-  interrupted: the method cancels the job and throws the `InterruptedException` without waiting for
-  the end of the job. Requires `bundle-version="[1.1.0,2.0.0)"`.
+  view *Progress* and can cancel it. Set rule and priority of the job, but do not schedule it and do
+  not call `setUser(true)`: Eclipse would open a progress dialog. A job, that fails, opens no error
+  dialog; the method returns its result, also of a job, that has been cancelled while it ran, and
+  `CANCEL_STATUS`, if the job has been cancelled before it ran. When the server stops, e.g. after
+  *New Token*, the waiting thread is interrupted: the method cancels the job and throws the
+  `InterruptedException` without waiting for the end of the job. Requires
+  `bundle-version="[1.1.0,2.0.0)"`.
 * **Instructions** tell the agent, what no single tool tells: the order of the calls, when to ask
   the user, what to leave alone. What a tool does belongs into its description. A plug-in has one
   file of instructions; it counts only, if at least one tool of the plug-in was added. Keep the
@@ -180,10 +182,10 @@ not for a user. The agent sees the text of the result; JSON is easy for it to re
 * **Life cycle**: the server creates the tools and reads the instructions, when it starts - when
   RDi starts, and when the preference page restarts it. Changes to the installed tools need a
   restart of RDi.
-* **Errors**: a tool, that cannot be created, that fails to describe itself or whose name is
-  invalid or taken, is left out; so is a file of instructions, that is missing, empty or cannot be
-  read. The view *Error Log* shows the reason. The message
-  `iAgentBridge server listening on ...` lists the names of the tools, that the server offers.
+* **Errors**: a tool, that cannot be created, that fails to describe itself or whose name is invalid
+  or taken, is left out; so is a file of instructions, that is missing, empty or cannot be read. The
+  view *Error Log* shows the reason. The message `iAgentBridge server listening on ...` lists the
+  names of the tools, that the server offers.
 * **Files of the workspace**: refresh a file before you read it, e.g. with
   `IFile.refreshLocal()`; the agent changes files outside of RDi.
 
@@ -201,13 +203,9 @@ Put the plug-in into a feature of its own, which requires iAgentBridge:
 
 ```xml
 <requires>
-   <import plugin="de.tools400.iagentbridge.core.plugin" version="1.0.0.b002" match="greaterOrEqual"/>
+   <import plugin="de.tools400.iagentbridge.core.plugin" version="1.0.0" match="greaterOrEqual"/>
 </requires>
 ```
-
-The plug-ins of tools-400 import the plug-in, not the feature
-`de.tools400.iagentbridge.core.feature`, because their shared `build.xml` sets the version of
-every `<import feature` line to the version of the product, that is built.
 
 The feature is installed from the update site of its product; the update site of iAgentBridge must
 be available, too, or iAgentBridge must be installed before.
