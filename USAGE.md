@@ -588,8 +588,8 @@ public class UiScriptsTest {
 
 The project needs `Require-Bundle: org.junit, de.tools400.iagentbridge.ui.testrunner` in its
 `MANIFEST.MF`. Run the class as *JUnit Plug-in Test*, with *Run As* in RDi or with `run_tests`, in a
-launch configuration like *iAgentBridge UI Tests (de)* of the project *iAgentBridge Launches* of the
-repository of iAgentBridge:
+launch configuration like *iAgentBridge UI Tests (de)* of the repository of iAgentBridge, in the
+projects *iAgentBridge Launches (RDi 9.6)*, *(RDi 9.8)* and *(RDi 9.9)*:
 
 * *Run in UI thread* cleared on the tab *Test*: the steps wait for the user interface, which runs
   in a thread of its own; else every script fails with a hint.
@@ -606,16 +606,21 @@ closed dialogs and the snapshot of the active shell; the failure has no stack tr
 script fails, too. A skipped script is an assumption, that failed: the view *JUnit* shows it as
 ignored. Each script gets up to 600 s, each step waits up to 10 s for its target. Late failures of
 actions, that end after their script, e.g. of a listener after a dialog closed, are one failure of
-the test class after the last script, each with the name of its script; those of a failed script
-are in the failure of its test. Steps of `ui_screenshot`
-write their images only with `-Diagentbridge.uiScripts.screenshots=true` in the VM arguments.
+the test class after the last script, each with the name of its script; those, that end before a
+failed or stopped script has closed its dialogs, are in the failure of its test. Steps of
+`ui_screenshot` write their images only with `-Diagentbridge.uiScripts.screenshots=true` in the VM
+arguments.
 
 | Error of the test class | Meaning |
 |---|---|
 | `The class ... needs the annotation @UiScriptFolder ...` | the annotation is missing |
 | `The bundle ... has no folder ...`, `The folder ... has no scripts (*.json).` | the folder of the annotation is missing in the bundle or has no scripts |
 | `The class ... lies in no bundle: run it as JUnit Plug-in Test.` | the class runs as *JUnit Test* |
+
+| Failure of every test | Meaning |
+|---|---|
 | `The scripts cannot run in the UI thread: ...` | *Run in UI thread* is set |
+| `The scripts need a workbench: ...` | the launch configuration runs *[No Application] - Headless Mode* instead of a product or the application of the workbench |
 
 ### Start and stop the test instance
 

@@ -38,9 +38,13 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
   `osgi.compatibility.bootdelegation` by default.
 * Launch configurations: one project per RDi version, `eclipse/iAgentBridge Launches (RDi 9.6)`,
   `(RDi 9.8)` and `(RDi 9.9)`, German and English. Import only the project of the running RDi
-  version. They are the launch configurations of IFS Projects plus the bundles of iAgentBridge and
-  `-Diagentbridge.port=39196`, `39198` or `39199`, so that a test instance does not take the port
-  of the RDi it was started from. They contain the plug-ins of iRPGFormatter and its plug-in
+  version. They derive from the launch configurations of IFS Projects: the bundles of iAgentBridge
+  and `-Diagentbridge.port=39196`, `39198` or `39199` are added, so that a test instance does not
+  take the port of the RDi it was started from. All three versions start the same plug-ins of the
+  workspace, without JCRCMDS, Remove Color Codes, Open Closed Projects and the iSphere plug-ins
+  Ant, Compare Filters, Development Tools, RCP and Standalone. *Add new workspace plug-ins to this
+  launch configuration automatically* is off: add a new plug-in project by hand to every launch
+  configuration. They contain the plug-ins of iRPGFormatter and its plug-in
   `iRPGFormatter iAgentBridge Plugin` (repository `irpgformatter-plugin`), so that a test instance
   offers the tool `format_rpg`, too, and the plug-in `IFS Projects iAgentBridge Plugin` (repository
   `ifs-projects-plugin`) with the tools `ifs_projects_compile` and `ifs_projects_check_syntax`.
@@ -69,9 +73,9 @@ Packages of `iAgentBridge Core Plugin`:
 
 `ServerSettings`, `ClientCommands`, `ToolCollection`, `ProblemReport`, `ProjectDirectories`,
 `ImportReport`, `TestRunReport`, `RunTestsArguments` and the package `mcp` except `ToolJobs` have
-no Eclipse dependencies, so that the tests run outside of RDi. Gson is imported with `Import-Package` from
-RDi (2.2.4 and 2.8.2 in RDi 9.6), so the code uses only the API of Gson 2.2.4, e.g.
-`new JsonParser().parse(...)`.
+no Eclipse dependencies, so that the tests run outside of RDi. Gson is imported with
+`Import-Package` from RDi (2.2.4 and 2.8.2 in RDi 9.6), so the code uses only the API of Gson
+2.2.4, e.g. `new JsonParser().parse(...)`.
 
 Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tools](#launch-tools):
 
@@ -730,9 +734,9 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that call package visible
 methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,
 `UiToolsTest`, `UiScriptPlayerTest` and the tests of the tools `ui_expect`, `ui_journal`,
-`ui_replay` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`, `HotCodeReplaceTest`, `LaunchStarterTest` and
-`LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `SwtHintsTest` and
-`WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
+`ui_replay` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`, `HotCodeReplaceTest`,
+`LaunchStarterTest` and `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`,
+`SwtHintsTest` and `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
