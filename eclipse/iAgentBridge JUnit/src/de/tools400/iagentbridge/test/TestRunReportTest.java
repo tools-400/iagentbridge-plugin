@@ -69,6 +69,42 @@ public class TestRunReportTest {
         assertEquals(2, failures(json).size());
     }
 
+    /**
+     * A test, that an assumption, that failed, skipped, e.g. a script of the
+     * JUnit runner of the UI tools in another language, is ignored: the report
+     * names it with the trace of the assumption, which holds the reason. An
+     * ignored test without trace, e.g. one with @Ignore, is only counted.
+     */
+    @Test
+    public void testToJson_ignoredWithReason() {
+
+        TestRunReport report = new TestRunReport(LAUNCH, 1);
+        report.add(ok("testAdd"));
+        report.add(new Result(Outcome.IGNORED, TEST_CLASS, "testMul", null, null, null));
+        report.add(
+            new Result(Outcome.IGNORED, TEST_CLASS, "en.json", "org.junit.AssumptionViolatedException: skipped en.json: written in the language en\n"
+                + "\tat org.junit.Assume.assumeTrue(Assume.java:68)\n\tat gp.java.CalcTest.en(CalcTest.java:9)\n", null, null));
+        report.add(new Result(Outcome.IGNORED, TEST_CLASS, "host.json", "org.junit.AssumptionViolatedException: skipped host.json: it requires host",
+            null, null));
+        report.setEnd(End.COMPLETED, 0);
+
+        JsonObject json = report.toJson();
+
+        assertEquals("passed", json.get("result").getAsString());
+        assertEquals("{\"run\":1,\"failures\":0,\"errors\":0,\"ignored\":3}", json.get("counts").toString());
+        assertEquals(
+            "[{\"result\":\"ignored\",\"class\":\"gp.java.CalcTest\",\"method\":\"en.json\","
+                + "\"trace\":\"org.junit.AssumptionViolatedException: skipped en.json: written in the language en\\n\\tat gp.java.CalcTest.en(CalcTest.java:9)\"}]",
+            json.get("ignored").toString());
+        assertTrue("more ignored tests with a reason than maxFailures", json.get("truncated").getAsBoolean());
+        assertEquals(0, failures(json).size());
+
+        report = new TestRunReport(LAUNCH, 20);
+        report.add(new Result(Outcome.IGNORED, TEST_CLASS, "testMul", null, null, null));
+        report.setEnd(End.COMPLETED, 0);
+        assertFalse("no ignored test with a reason", report.toJson().has("ignored"));
+    }
+
     @Test
     public void testToJson_failureOfTestClass() {
 

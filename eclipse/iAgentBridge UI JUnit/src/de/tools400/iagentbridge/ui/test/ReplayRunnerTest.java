@@ -582,6 +582,120 @@ public class ReplayRunnerTest {
         assertEquals(1, environment.steps.size());
     }
 
+    /**
+     * The result per script, that the JUnit runner of the scripts reports: its
+     * name, kind and text, with the late failures of its actions; the failures
+     * of earlier actions stand apart. The text of the report is the one of
+     * run().
+     */
+    @Test
+    public void testPlay_resultPerScript() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.pendingFailures = "The earlier action ui_click w5 failed: java.lang.NullPointerException\n"; //$NON-NLS-1$
+        environment.failures.put(Integer.valueOf(3), NOT_FOUND);
+        environment.lateFailuresOnClose.add("The earlier action ui_click w9 failed: java.lang.IllegalStateException\n"); //$NON-NLS-1$
+        ReplayRunner.Report report = new ReplayRunner(environment, 50, 10).play(Arrays.asList(script("a.json", "de", COMMAND), //$NON-NLS-1$ //$NON-NLS-2$
+            script("en.json", "en", COMMAND), script("b.json", "de", COMMAND, COMMAND, CLICK))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+
+        String passed = "passed a.json: 1 step in 0.1 s.\n"; //$NON-NLS-1$
+        String skipped = "skipped en.json: written in the language 'en', the test instance runs in 'de'. Replay it in a test instance with -nl en.\n"; //$NON-NLS-1$
+        String failed = "failed b.json: step 3 of 3 " + CLICK + ": " + NOT_FOUND + "\n" + SNAPSHOT //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + "  Late failure of an action of this script: The earlier action ui_click w9 failed: java.lang.IllegalStateException\n"; //$NON-NLS-1$
+        assertEquals("The earlier action ui_click w5 failed: java.lang.NullPointerException\n", report.getPendingFailures()); //$NON-NLS-1$
+        assertEquals(3, report.getScripts().size());
+        assertScript(report.getScripts().get(0), "a.json", ReplayRunner.ScriptResult.Kind.PASSED, passed); //$NON-NLS-1$
+        assertScript(report.getScripts().get(1), "en.json", ReplayRunner.ScriptResult.Kind.SKIPPED, skipped); //$NON-NLS-1$
+        assertScript(report.getScripts().get(2), "b.json", ReplayRunner.ScriptResult.Kind.FAILED, failed); //$NON-NLS-1$
+        assertEquals(Arrays.asList("The earlier action ui_click w9 failed: java.lang.IllegalStateException"), //$NON-NLS-1$
+            report.getScripts().get(2).getLateFailures());
+        assertEquals(Collections.emptyList(), report.getScripts().get(0).getLateFailures());
+        assertEquals("The earlier action ui_click w5 failed: java.lang.NullPointerException\n" //$NON-NLS-1$
+            + "Scripts: 1 passed, 1 failed, 0 stopped, 1 skipped, 0 not run.\n" + passed + skipped + failed, report.toText()); //$NON-NLS-1$
+    }
+
+    /**
+     * A script, that the end of the time or an interrupt stopped, is stopped;
+     * the scripts after it did not run.
+     */
+    @Test
+    public void testPlay_stoppedAndNotRun() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.stepMillis = 600;
+        ReplayRunner.Report report = new ReplayRunner(environment, 1, 10)
+            .play(Arrays.asList(script("a.json", "de", COMMAND, CLICK, COMMAND), script("b.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+
+        assertScript(report.getScripts().get(0), "a.json", ReplayRunner.ScriptResult.Kind.STOPPED, //$NON-NLS-1$
+            "stopped a.json: the time of 1 s was up before step 3 of 3.\n"); //$NON-NLS-1$
+        assertScript(report.getScripts().get(1), "b.json", ReplayRunner.ScriptResult.Kind.NOT_RUN, "not run b.json\n"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("Scripts: 0 passed, 0 failed, 1 stopped, 0 skipped, 1 not run.\n" //$NON-NLS-1$
+            + "stopped a.json: the time of 1 s was up before step 3 of 3.\n" //$NON-NLS-1$
+            + "not run b.json\n" + TIME_UP, report.toText()); //$NON-NLS-1$
+
+        environment = new TestEnvironment();
+        environment.interruptAtStep = 1;
+        try {
+            report = new ReplayRunner(environment, 50, 10)
+                .play(Arrays.asList(script("a.json", "de", COMMAND, COMMAND), script("b.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        } finally {
+            Thread.interrupted();
+        }
+        assertScript(report.getScripts().get(0), "a.json", ReplayRunner.ScriptResult.Kind.STOPPED, //$NON-NLS-1$
+            "stopped a.json: interrupted during step 1 of 2.\n"); //$NON-NLS-1$
+        assertScript(report.getScripts().get(1), "b.json", ReplayRunner.ScriptResult.Kind.NOT_RUN, "not run b.json\n"); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * A script, that requires more than the test instance, e.g. a connection to
+     * the IBM i ("requires": "host"), plays in ui_replay, where the developer
+     * signs on. The JUnit runner of the scripts skips it with the reason.
+     */
+    @Test
+    public void testRequirements() {
+        ReplayRunner.Source host = new ReplayRunner.Source("host.json", //$NON-NLS-1$
+            "{\"format\":\"iagentbridge-ui-script/1\",\"language\":\"de\",\"requires\":\"host\",\"steps\":[" + COMMAND + "]}"); //$NON-NLS-1$ //$NON-NLS-2$
+        ReplayRunner.Source two = new ReplayRunner.Source("two.json", //$NON-NLS-1$
+            "{\"format\":\"iagentbridge-ui-script/1\",\"requires\":[\"host\",\"printer\"],\"steps\":[" + COMMAND + "]}"); //$NON-NLS-1$ //$NON-NLS-2$
+
+        TestEnvironment environment = new TestEnvironment();
+        String report = new ReplayRunner(environment, 50, 10).run(Arrays.asList(host, two));
+        assertEquals("Scripts: 2 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "passed host.json: 1 step in 0.1 s.\n" //$NON-NLS-1$
+            + "passed two.json: 1 step in 0.1 s.\n", report); //$NON-NLS-1$
+
+        environment = new TestEnvironment();
+        report = ReplayRunner.forTestRunner(environment, 50, 10, false).run(Arrays.asList(host, two, script("a.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 2 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "skipped host.json: it requires 'host', which the JUnit runner of the scripts does not give. Play it with ui_replay in a test " //$NON-NLS-1$
+            + "instance.\n" //$NON-NLS-1$
+            + "skipped two.json: it requires 'host', 'printer', which the JUnit runner of the scripts does not give. Play it with ui_replay " //$NON-NLS-1$
+            + "in a test instance.\n" //$NON-NLS-1$
+            + "passed a.json: 1 step in 0.1 s.\n", report); //$NON-NLS-1$
+        assertEquals("only the script without requirements played", 1, environment.steps.size()); //$NON-NLS-1$
+    }
+
+    /**
+     * The JUnit runner of the scripts writes images only, when it is told to,
+     * like ui_replay.
+     */
+    @Test
+    public void testScreenshotsOfTheTestRunner() {
+        TestEnvironment environment = new TestEnvironment();
+        String report = ReplayRunner.forTestRunner(environment, 50, 10, false).run(Arrays.asList(script("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "passed a.json: 2 steps in 0.1 s; 1 image not written (screenshots: false).\n", report); //$NON-NLS-1$
+
+        environment = new TestEnvironment();
+        report = ReplayRunner.forTestRunner(environment, 50, 10, true).run(Arrays.asList(script("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "passed a.json: 2 steps in 0.2 s; 1 image written.\n", report); //$NON-NLS-1$
+    }
+
+    private static void assertScript(ReplayRunner.ScriptResult aResult, String aName, ReplayRunner.ScriptResult.Kind aKind, String aText) {
+        assertEquals(aName, aResult.getName());
+        assertEquals(aKind, aResult.getKind());
+        assertEquals(aText, aResult.getText());
+    }
+
     private static ReplayRunner.Source script(String aName, String aLanguage, String... aSteps) {
         StringBuilder json = new StringBuilder("{\"format\":\"iagentbridge-ui-script/1\","); //$NON-NLS-1$
         if (aLanguage != null) {

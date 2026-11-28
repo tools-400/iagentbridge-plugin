@@ -17,6 +17,11 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
     with the UI tools, with `eclipse/iAgentBridge UI Feature`, which requires the core feature of
     the same or a newer version, and the fragment `eclipse/iAgentBridge UI JUnit`
     (`de.tools400.iagentbridge.ui.junit`).
+  * `eclipse/iAgentBridge UI Test Runner` (`de.tools400.iagentbridge.ui.testrunner`) is the JUnit
+    runner of the scripts of the UI tools, part of the feature `iAgentBridge UI`.
+  * `eclipse/iAgentBridge UI Tests` (`de.tools400.iagentbridge.ui.tests`, not shipped) is the UI
+    test project of iAgentBridge: the folder `ui-scripts` holds its scripts, `UiScriptsTest` plays
+    them with the runner.
   * `eclipse/iAgentBridge Update Site`: *Build All* in `site.xml`.
   * `build/iAgentBridge Build`: the release script.
   * `build/iAgentBridge Homepage`: the source of the home page.
@@ -42,7 +47,9 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
   They set `-Diagentbridge.uiTools=true` and `-Diagentbridge.serverName=rdi096test` (`rdi098test`,
   `rdi099test`), see [UI tools](#ui-tools). *Use @argfile* must stay off in them: with it, JDT
   writes the arguments into a file, and the command line, from which the forwarding reads port and
-  token, has no `-Diagentbridge...` any more.
+  token, has no `-Diagentbridge...` any more. Each project also has `iAgentBridge UI Tests (de)`, a
+  *JUnit Plug-in Test* of `UiScriptsTest` with the plug-ins of `iAgentBridge (de)` plus the runner
+  and the UI test project, see [UI tools](#ui-tools).
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
   iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: no manual, no
   Eclipse Marketplace). Update site and home page go to `docs/` of the repository
@@ -56,13 +63,13 @@ Packages of `iAgentBridge Core Plugin`:
 |---|---|
 | `de.tools400.iagentbridge` | `IAgentBridgePlugin` (activator, starts, stops and restarts the server), `IAgentBridgeStartup` (`org.eclipse.ui.startup`), `ServerSettings` (port and token), `ClientCommands` (command for Claude Code), `ToolCollection` (the tools and the instructions of the server), `ContributedTools` (the tools and the instructions of other plug-ins), `Messages` |
 | `de.tools400.iagentbridge.mcp` | the protocol: `McpHttpServer`, `McpDispatcher`, `McpResponse`, `IMcpErrorLog`, `IMcpTool`, `McpToolResult`, `ToolArguments`, and `ToolJobs` (runs a job and waits for it); exported for the tools of other plug-ins |
-| `de.tools400.iagentbridge.tools` | the tools: `CleanUpTool`, `GetProblemsTool`, `ImportProjectsTool`, `RunTestsTool`, `WorkspaceInfoTool` and their helpers, e.g. `WorkspaceFiles` (file of the workspace for a path of the client, unsaved changes), `WorkspaceProjects` (projects and the projects, that they reference), `WorkspaceJobs` (runs an operation on the resources in a job and waits for it), `StatusMessages`, `ProblemReport` (result of `get_problems`), `ProjectDirectories` (search of `import_projects`), `ImportReport` (result of `import_projects`), `TestRun` (launch and listeners of `run_tests`) and `TestRunReport` (result of `run_tests`) |
+| `de.tools400.iagentbridge.tools` | the tools: `CleanUpTool`, `GetProblemsTool`, `ImportProjectsTool`, `RunTestsTool`, `WorkspaceInfoTool` and their helpers, e.g. `WorkspaceFiles` (file of the workspace for a path of the client, unsaved changes), `WorkspaceProjects` (projects and the projects, that they reference), `WorkspaceJobs` (runs an operation on the resources in a job and waits for it), `StatusMessages`, `ProblemReport` (result of `get_problems`), `ProjectDirectories` (search of `import_projects`), `ImportReport` (result of `import_projects`), `TestRun` (launch and listeners of `run_tests`), `TestRunReport` (result of `run_tests`) and `RunTestsArguments` (arguments and input schema of `run_tests`) |
 | `de.tools400.iagentbridge.preferences` | `Preferences` and their defaults |
 | `de.tools400.iagentbridge.preferencepages` | `IAgentBridgePreferencePage` |
 
 `ServerSettings`, `ClientCommands`, `ToolCollection`, `ProblemReport`, `ProjectDirectories`,
-`ImportReport`, `TestRunReport` and the package `mcp` except `ToolJobs` have no Eclipse
-dependencies, so that the tests run outside of RDi. Gson is imported with `Import-Package` from
+`ImportReport`, `TestRunReport`, `RunTestsArguments` and the package `mcp` except `ToolJobs` have
+no Eclipse dependencies, so that the tests run outside of RDi. Gson is imported with `Import-Package` from
 RDi (2.2.4 and 2.8.2 in RDi 9.6), so the code uses only the API of Gson 2.2.4, e.g.
 `new JsonParser().parse(...)`.
 
@@ -70,12 +77,15 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
+| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
 | `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs` |
 | `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
+
+The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
+`UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`.
 
 The packages `model` and `forwarding` except `TestInstanceFinder`, the classes `LaunchInfo`,
 `RunningLaunch`, `StartChecks`, `StopDecision`, `CloseResult`, `PortProbe`, `Identity` and
@@ -375,6 +385,9 @@ interface `Environment`, so that a test runs it with a clock of its own.
   e.g. because the closing of the dialogs lets the action go on, is taken before the next script and
   after the last one and named under the script, that played last; those before `ui_replay` come
   first in the result.
+* `play()` returns the result per script (`Report` with a `ScriptResult` per script: name, kind and
+  text with the late failures); `run()` writes it as the text of `ui_replay`.
+  `ReplayRunner.forTestRunner()` also skips the scripts with `requires`.
 
 `ReplayEnvironment` is the test instance:
 
@@ -391,6 +404,27 @@ interface `Environment`, so that a test runs it with a clock of its own.
   the runner names the reason instead.
 * An unexpected exception of a step and the exception of a dialog, whose closing failed, go with
   their stack trace to the error log (`AbstractUiTool.logError`).
+
+**JUnit runner.** `UiScriptRunner` stays thin; the rules and the texts lie in the UI plug-in:
+
+* `UiScriptPlayer.findFolder()` finds the folder of `@UiScriptFolder` in the bundle of the test
+  class (`FileLocator.toFileURL()`, so the images of a project of the workspace are written into the
+  project), `list()` its scripts in the order of `ui_replay`. A missing annotation, folder or script
+  is an `InitializationError` of the class.
+* Each script is a test and plays with a run of `ReplayRunner.forTestRunner()` of its own: 600 s
+  for the script, 10 s for a target, the `ReplayEnvironment` of the RDi of the test. A run of its
+  own gives JUnit the result of the script, when it ends. Late failures, that come before a script,
+  belong to the script, that played last (`ScriptResult.isPlayed()`), whose test has ended:
+  `UiScriptPlayer` collects them with its name, also those, that `ReplayRunner` took at the end of
+  a passed script (`ScriptResult.getLateFailures()`; a failed script has them in its message),
+  `takeLateFailures()` adds those after the last script, and `UiScriptRunner.classBlock()` throws
+  them after the children as one failure of the test class, the way of `@AfterClass`.
+* `UiScriptPlayer.Result` turns *passed* into a passed test, *skipped* into an assumption, that
+  failed (`AssumptionViolatedException`; JDT shows it as ignored and keeps the reason as its trace,
+  which `run_tests` returns under `ignored`), and *failed*, *stopped* and *not run* into an
+  `AssertionError`. Both have no stack trace: the message names the step.
+* `UiScriptPlayer.forThisInstance()` fails without a workbench and in the UI thread, where the
+  steps would wait for themselves: the launch configuration must clear *Run in UI thread*.
 
 **Events.** `WidgetEvents` sends the events of a user with `notifyListeners`, in the order of SWTBot
 3.1.0 (its sources are in the jar `org.eclipse.swtbot.swt.finder`), but all events of an action in
@@ -650,7 +684,8 @@ Test*.
 | `ClientCommandsTest` | the name of the server and the command for Claude Code |
 | `CleanUpProfileNamesTest` | the description of the clean-up profile of a project |
 | `ProblemReportTest` | the result of `get_problems`: order, severity filter, counts, cut and JSON |
-| `TestRunReportTest` | the result of `run_tests`: counts, ends, cut, filter of the stack traces and JSON |
+| `TestRunReportTest` | the result of `run_tests`: counts, ends, cut, filter of the stack traces, ignored tests with a reason and JSON |
+| `RunTestsArgumentsTest` | the input schema of `run_tests`: what `maxFailures` limits |
 | `ProjectDirectoriesTest` | the search of `import_projects` in temporary directories |
 | `ImportReportTest` | the result of `import_projects` |
 | `CheckNLSMessages` | that `messages.properties` and `messages_de.properties` have exactly the keys of `Messages`; its launch is in `eclipse/iAgentBridge JUnit/launches` |
@@ -670,7 +705,8 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `JournalTest` | the journal and `PendingFailures` |
 | `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text and the files of `ui_journal` |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect` |
-| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test |
+| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script and the scripts, that the JUnit runner skips |
+| `UiScriptPlayerTest` | the scripts of a folder and the result of a script for the JUnit runner: passed, failed, stopped, skipped, the late failures with the names of their scripts, images |
 | `UiReplayToolTest` | the arguments and files of `ui_replay`, the time, that a look, the snapshot and the closing wait for the UI thread, and that writing to the error log outside of a platform does not fail |
 | `UiScreenshotToolTest` | the arguments of `ui_screenshot`, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, and the result, when the copy of an image could not be saved |
 | `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
@@ -693,14 +729,15 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 
 Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that call package visible
 methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,
-`UiToolsTest` and the tests of the tools `ui_expect`, `ui_journal`, `ui_replay` and `ui_screenshot`
-in `de.tools400.iagentbridge.ui.tools`, `HotCodeReplaceTest`, `LaunchStarterTest` and
+`UiToolsTest`, `UiScriptPlayerTest` and the tests of the tools `ui_expect`, `ui_journal`,
+`ui_replay` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`, `HotCodeReplaceTest`, `LaunchStarterTest` and
 `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `SwtHintsTest` and
 `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
-and the start and end of launches with hot code replace.
+and the start and end of launches with hot code replace. The JUnit runner runs with the launch
+configuration `iAgentBridge UI Tests (de)` (`run_tests` in RDi 9.6, *Run As* in RDi 9.8 and 9.9).
 
 Outside of RDi, compile with the ECJ of RDi 9.6 against all bundles of
 `C:\IBM\RDi_096\configuration\org.eclipse.equinox.simpleconfigurator\bundles.info`, copy the

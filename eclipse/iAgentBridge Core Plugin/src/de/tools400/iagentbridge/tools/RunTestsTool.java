@@ -50,13 +50,6 @@ import de.tools400.iagentbridge.mcp.ToolJobs;
  */
 public class RunTestsTool implements IMcpTool {
 
-    private static final String ARGUMENT_LAUNCH = "launch"; //$NON-NLS-1$
-    private static final String ARGUMENT_TIMEOUT_SECONDS = "timeoutSeconds"; //$NON-NLS-1$
-    private static final String ARGUMENT_MAX_FAILURES = "maxFailures"; //$NON-NLS-1$
-
-    private static final int DEFAULT_TIMEOUT_SECONDS = 600;
-    private static final int DEFAULT_MAX_FAILURES = 20;
-
     private static final Set<String> RUN_MODE = Collections.singleton(ILaunchManager.RUN_MODE);
 
     private static final String CANCELED = "The test run was cancelled in RDi."; //$NON-NLS-1$
@@ -65,7 +58,8 @@ public class RunTestsTool implements IMcpTool {
         + "(Eclipse), like Run in RDi, waits for their end and returns the results: 'result' passed or failed, the number of " //$NON-NLS-1$
         + "tests run, of failures (failed assertions), errors (exceptions) and ignored tests, the duration and for each " //$NON-NLS-1$
         + "failed test the class, the method, expected and actual value of a failed comparison and the stack trace without " //$NON-NLS-1$
-        + "the frames of JUnit, cut after 30 lines. A failure of a test class, e.g. in a BeforeClass method, has no method. " //$NON-NLS-1$
+        + "the frames of JUnit, cut after 30 lines; in 'ignored' the ignored tests with a reason, e.g. an assumption, that " //$NON-NLS-1$
+        + "failed, with the trace, that holds it. A failure of a test class, e.g. in a BeforeClass method, has no method. " //$NON-NLS-1$
         + "Use it after you changed code or tests outside of RDi, to check that the tests pass. The tool runs the classes, " //$NON-NLS-1$
         + "that RDi has built: call get_problems first, which reads the changed files from disk and builds them. If the " //$NON-NLS-1$
         + "project of the launch configuration or a project it depends on has compile errors or files with unsaved changes " //$NON-NLS-1$
@@ -73,14 +67,6 @@ public class RunTestsTool implements IMcpTool {
         + "within timeoutSeconds, the tool terminates the launch and fails with result 'timeout' and 'running', the tests " //$NON-NLS-1$
         + "that were still running. It also fails, if the launch ends before all tests ran (result 'aborted', e.g. the test " //$NON-NLS-1$
         + "VM could not start or a test called System.exit()), or if the user stops or cancels the test run in RDi."; //$NON-NLS-1$
-
-    private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
-        + "\"launch\":{\"type\":\"string\",\"description\":\"Name of a JUnit or JUnit Plug-in Test launch configuration " //$NON-NLS-1$
-        + "of RDi, as RDi shows it in Run > Run Configurations, e.g. 'iAgentBridge JUnit'.\"}," //$NON-NLS-1$
-        + "\"timeoutSeconds\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"Maximum duration of the test run in " //$NON-NLS-1$
-        + "seconds, from the launch to the end of the last test, including the start of the test VM. Default: 600.\"}," //$NON-NLS-1$
-        + "\"maxFailures\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"Maximum number of failed tests returned. " //$NON-NLS-1$
-        + "If more tests fail, truncated is true. Default: 20.\"}},\"required\":[\"launch\"]}"; //$NON-NLS-1$
 
     @Override
     public String getName() {
@@ -94,15 +80,15 @@ public class RunTestsTool implements IMcpTool {
 
     @Override
     public JsonObject getInputSchema() {
-        return JsonTexts.parse(INPUT_SCHEMA).getAsJsonObject();
+        return RunTestsArguments.inputSchema();
     }
 
     @Override
     public McpToolResult execute(JsonObject anArguments) throws CoreException, InterruptedException {
 
-        String name = ToolArguments.getString(anArguments, ARGUMENT_LAUNCH);
-        int timeoutSeconds = ToolArguments.getInt(anArguments, ARGUMENT_TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS, 1);
-        int maxFailures = ToolArguments.getInt(anArguments, ARGUMENT_MAX_FAILURES, DEFAULT_MAX_FAILURES, 1);
+        String name = ToolArguments.getString(anArguments, RunTestsArguments.LAUNCH);
+        int timeoutSeconds = ToolArguments.getInt(anArguments, RunTestsArguments.TIMEOUT_SECONDS, RunTestsArguments.DEFAULT_TIMEOUT_SECONDS, 1);
+        int maxFailures = ToolArguments.getInt(anArguments, RunTestsArguments.MAX_FAILURES, RunTestsArguments.DEFAULT_MAX_FAILURES, 1);
 
         ILaunchConfiguration configuration = findConfiguration(name);
 

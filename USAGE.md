@@ -203,7 +203,7 @@ Arguments:
 |---|---|---|
 | `launch` | – | name of the launch configuration, as RDi shows it in *Run > Run Configurations...* |
 | `timeoutSeconds` | `600` | maximum duration of the test run, including the start of the test VM, but not a dialog of RDi before the launch; then the tool ends the test run |
-| `maxFailures` | `20` | maximum number of failed tests returned |
+| `maxFailures` | `20` | maximum number of failed tests and of ignored tests with a reason, that are returned |
 
 Result:
 
@@ -234,7 +234,12 @@ Result:
   comparison, e.g. of `assertEquals` with strings. `trace` is the stack trace without the frames of
   JUnit and of reflection, like the filter of the view *JUnit*, cut after 30 lines; long values are
   cut after 4000 characters.
-* `truncated`: `true`, if more tests failed than `maxFailures`.
+* `ignored` (only when there are any): the ignored tests with a reason, e.g. an assumption, that
+  failed (`Assume`, a skipped script of the [JUnit runner](#scripts-as-junit-tests)), with
+  `result` `ignored`, `class`, `method` and `trace`, whose first line holds the reason; at most
+  `maxFailures`. A test with `@Ignore` has no reason in RDi and is only counted.
+* `truncated`: `true`, if more tests failed or more ignored tests have a reason than
+  `maxFailures`.
 * `running` (only when the test run did not end normally): the tests, that had started and not
   ended.
 * `warnings` (only when the test run did not end normally): why.
@@ -320,7 +325,7 @@ When you tell it to test, it does not ask, and it saves a script only, if you sa
 
 The scripts of a plug-in lie in the folder `ui-scripts` of its UI test project: a project of the
 repository of the plug-in, that holds its UI tests and is not shipped. If the plug-in has none, the
-agent asks you, where to save a script.
+agent asks you, where to save a script. The [JUnit runner](#scripts-as-junit-tests) plays them, too.
 
 * A test instance, that runs already, keeps running. The agent asks you first in one question,
   whether to restart it and play the scripts, to use it as it is (it may lack the change) with or
@@ -545,7 +550,10 @@ other call.
 **A good script** starts with `ui_expect` on the state, from which it starts, e.g. that a radio
 button is selected, checks with `ui_expect`, what the change shall show, and leaves the test
 instance in the state, in which it found it, e.g. with *Restore Defaults* and *Apply*. A script runs
-in the state of the test instance, in which it starts.
+in the state of the test instance, in which it starts. Texts may differ between the versions of
+RDi, e.g. *OK* in RDi 9.6 and *Apply and Close* in RDi 9.8 and 9.9 for the same button of the
+preferences: close a dialog with ENTER (its default button) or ESC instead of the button, and give
+important widgets an ID.
 
 **Images for the documentation.** `ui_screenshot` with `file`, and with `width` and `height` for the
 same size of every image, is a step of the journal. `ui_journal` with `file` writes the path of the
@@ -564,6 +572,50 @@ anyway, and `ui_replay` adds the sentence to the line of the script, that passed
 | `The journal has no actions ...` | `since` and `to` name no entry; the first line of a recorded call names its number |
 | `The file ... exists. Give 'overwrite': true to replace it.` | `ui_journal` does not replace a script without `overwrite` |
 | `There is no file or folder ...`, `The folder ... has no scripts (*.json).` | `file` of `ui_replay` names no script |
+
+### Scripts as JUnit tests
+
+The plug-in *iAgentBridge UI Test Runner* of the feature *iAgentBridge UI* plays the scripts of a
+folder as JUnit tests, without an agent: one test per script, with the rules of `ui_replay`. A test
+class of the UI test project names the folder of its bundle:
+
+```java
+@RunWith(UiScriptRunner.class)
+@UiScriptFolder("ui-scripts")
+public class UiScriptsTest {
+}
+```
+
+The project needs `Require-Bundle: org.junit, de.tools400.iagentbridge.ui.testrunner` in its
+`MANIFEST.MF`. Run the class as *JUnit Plug-in Test*, with *Run As* in RDi or with `run_tests`, in a
+launch configuration like *iAgentBridge UI Tests (de)* of the project *iAgentBridge Launches* of the
+repository of iAgentBridge:
+
+* *Run in UI thread* cleared on the tab *Test*: the steps wait for the user interface, which runs
+  in a thread of its own; else every script fails with a hint.
+* A workspace of its own, cleared at every run without a question: a script cannot rely on a
+  connection to the IBM i, and nobody signs on there. A script with `"requires": "host"` is
+  skipped; play it with `ui_replay` in a test instance.
+* `-nl de` for scripts in German: a script of another language is skipped.
+* `-nosplash`, because `run_tests` does not add it, and `-Diagentbridge.serverEnabled=false`, so
+  that the server of the test does not take the port of the RDi, in which you work.
+* The plug-ins of the test instance plus the runner and the UI test project.
+
+A failed script fails its test with the step, the reason, the new errors of the error log, the
+closed dialogs and the snapshot of the active shell; the failure has no stack trace. A stopped
+script fails, too. A skipped script is an assumption, that failed: the view *JUnit* shows it as
+ignored. Each script gets up to 600 s, each step waits up to 10 s for its target. Late failures of
+actions, that end after their script, e.g. of a listener after a dialog closed, are one failure of
+the test class after the last script, each with the name of its script; those of a failed script
+are in the failure of its test. Steps of `ui_screenshot`
+write their images only with `-Diagentbridge.uiScripts.screenshots=true` in the VM arguments.
+
+| Error of the test class | Meaning |
+|---|---|
+| `The class ... needs the annotation @UiScriptFolder ...` | the annotation is missing |
+| `The bundle ... has no folder ...`, `The folder ... has no scripts (*.json).` | the folder of the annotation is missing in the bundle or has no scripts |
+| `The class ... lies in no bundle: run it as JUnit Plug-in Test.` | the class runs as *JUnit Test* |
+| `The scripts cannot run in the UI thread: ...` | *Run in UI thread* is set |
 
 ### Start and stop the test instance
 
@@ -686,6 +738,7 @@ arguments of a launch configuration:
 | `iagentbridge.token` | token, that the client must send as `Authorization: Bearer <token>`, instead of the token file |
 | `iagentbridge.serverName` | name of the server in the command for Claude Code on the preference page, instead of the name derived from the version of RDi, e.g. `rdi096test` in a test instance; letters, digits, `_` and `-` |
 | `iagentbridge.uiTools` | `true`: this RDi is a test instance, that executes the UI tools of the feature *iAgentBridge UI*; without it, they are forwarded to such a test instance |
+| `iagentbridge.uiScripts.screenshots` | `true`: the [JUnit runner of the scripts](#scripts-as-junit-tests) runs their steps of `ui_screenshot` and writes the images |
 
 ## Test instances
 

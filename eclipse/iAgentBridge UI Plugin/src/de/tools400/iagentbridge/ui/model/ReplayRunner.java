@@ -10,18 +10,20 @@ package de.tools400.iagentbridge.ui.model;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 /**
  * Plays scripts one after the other, each until its first failing step, and
  * writes the result: passed - with the hints of its steps -, failed, skipped
- * (language), stopped (time or interrupt) or not run. After a failing step or a
- * stop it closes the dialogs, that the script opened, so that the next script
- * begins in a clean state. A script, whose steps passed, fails, if the error
- * log has new errors. A late failure of an action, that ends after its script,
- * is named under the script. The test instance is behind an environment, so
- * that tests run the flow without it.
+ * (language; in the JUnit runner of the scripts also requirements), stopped
+ * (time or interrupt) or not run. After a failing step or a stop it closes the
+ * dialogs, that the script opened, so that the next script begins in a clean
+ * state. A script, whose steps passed, fails, if the error log has new errors.
+ * A late failure of an action, that ends after its script, is named under the
+ * script. The test instance is behind an environment, so that tests run the
+ * flow without it.
  */
 public final class ReplayRunner {
 
@@ -42,6 +44,12 @@ public final class ReplayRunner {
     private final int budgetSeconds;
     private final int waitSeconds;
     private final boolean screenshots;
+    /**
+     * Whether scripts, that require more than the test instance, are skipped:
+     * the JUnit runner of the scripts gives nothing more, e.g. no connection to
+     * the IBM i, because nobody signs on there
+     */
+    private final boolean skipRequiring;
 
     /**
      * Creates the runner, that writes no images for the documentation.
@@ -64,15 +72,36 @@ public final class ReplayRunner {
      *        their images; else they are left out
      */
     public ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, boolean aScreenshots) {
+        this(anEnvironment, aBudgetSeconds, aWaitSeconds, aScreenshots, false);
+    }
+
+    private ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, boolean aScreenshots, boolean aSkipRequiring) {
         environment = anEnvironment;
         budgetSeconds = aBudgetSeconds;
         waitSeconds = aWaitSeconds;
         screenshots = aScreenshots;
+        skipRequiring = aSkipRequiring;
     }
 
     /**
-     * Plays the scripts. An interrupt of the thread ends the run; the thread
-     * stays interrupted.
+     * Creates the runner of the JUnit runner of the scripts: it skips the
+     * scripts, that require more than the test instance (field 'requires', e.g.
+     * 'host' for a connection to the IBM i), because nobody signs on there.
+     *
+     * @param anEnvironment - the test instance
+     * @param aBudgetSeconds - time for all scripts
+     * @param aWaitSeconds - time, that a step waits for its target
+     * @param aScreenshots - <code>true</code>: the steps of ui_screenshot write
+     *        their images; else they are left out
+     * @return the runner
+     */
+    public static ReplayRunner forTestRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, boolean aScreenshots) {
+        return new ReplayRunner(anEnvironment, aBudgetSeconds, aWaitSeconds, aScreenshots, true);
+    }
+
+    /**
+     * Plays the scripts and returns the result as text. An interrupt of the
+     * thread ends the run; the thread stays interrupted.
      *
      * @param aScripts - the scripts in the order to play
      * @return the result: the failures of earlier actions, a line of counts,
@@ -80,66 +109,53 @@ public final class ReplayRunner {
      *         of its actions
      */
     public String run(List<Source> aScripts) {
+        return play(aScripts).toText();
+    }
+
+    /**
+     * Plays the scripts and returns the result per script. An interrupt of the
+     * thread ends the run; the thread stays interrupted.
+     *
+     * @param aScripts - the scripts in the order to play
+     * @return the result: the failures of earlier actions and the result of
+     *         each script, with the late failures of its actions
+     */
+    public Report play(List<Source> aScripts) {
 
         long deadline = environment.currentMillis() + budgetSeconds * 1000L;
         // Like every UI tool, ui_replay puts them in front of its result: they
         // belong to no script.
         String pendingFailures = environment.takePendingFailures();
-        StringBuilder lines = new StringBuilder();
-        // The end of the lines of the script, that played last: a late failure,
-        // that ends after it, belongs to one of its actions.
-        int afterPlayed = -1;
-        int passed = 0;
-        int failed = 0;
-        int stopped = 0;
-        int skipped = 0;
-        int notRun = 0;
+        List<ScriptResult> results = new ArrayList<ScriptResult>();
+        // The script, that played last: a late failure, that ends after it,
+        // belongs to one of its actions.
+        ScriptResult lastPlayed = null;
         boolean timeUp = false;
         boolean interrupted = false;
         for (Source source : aScripts) {
-            afterPlayed = insertLateFailures(lines, afterPlayed);
+            addLateFailures(lastPlayed);
             interrupted |= Thread.currentThread().isInterrupted();
             timeUp |= !interrupted && environment.currentMillis() >= deadline;
             if (interrupted || timeUp) {
-                lines.append("not run ").append(source.name).append('\n'); //$NON-NLS-1$
-                notRun++;
+                results.add(new ScriptResult(source.name, ScriptResult.Kind.NOT_RUN, "not run " + source.name + "\n").beforeThePlay()); //$NON-NLS-1$ //$NON-NLS-2$
                 continue;
             }
-            Outcome outcome = runScript(source, deadline);
-            lines.append(outcome.text);
-            if (outcome.played) {
-                afterPlayed = lines.length();
+            ScriptResult result = runScript(source, deadline);
+            results.add(result);
+            if (result.played) {
+                lastPlayed = result;
             }
-            switch (outcome.kind) {
-            case PASSED:
-                passed++;
-                break;
-            case SKIPPED:
-                skipped++;
-                break;
-            case STOPPED:
-                timeUp = true;
-                stopped++;
-                break;
-            case INTERRUPTED:
-                interrupted = true;
-                stopped++;
-                break;
-            default:
-                failed++;
+            if (result.kind == ScriptResult.Kind.STOPPED) {
+                if (result.interrupted) {
+                    interrupted = true;
+                } else {
+                    timeUp = true;
+                }
             }
         }
-        insertLateFailures(lines, afterPlayed);
+        addLateFailures(lastPlayed);
 
-        StringBuilder report = new StringBuilder(pendingFailures);
-        report.append("Scripts: ").append(passed).append(" passed, ").append(failed).append(" failed, ").append(stopped) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            .append(" stopped, ").append(skipped).append(" skipped, ").append(notRun).append(" not run.\n").append(lines); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        if (timeUp) {
-            report.append("The time of ").append(budgetSeconds) //$NON-NLS-1$
-                .append(" s is up: call ui_replay again for the scripts, that stopped or did not run.\n"); //$NON-NLS-1$
-        }
-
-        return report.toString();
+        return new Report(pendingFailures, results, budgetSeconds, timeUp);
     }
 
     /**
@@ -149,33 +165,27 @@ public final class ReplayRunner {
      * action go on. Before the first script, that plays, they are left to its
      * steps or to the next tool.
      *
-     * @param aLines - the lines of the scripts
-     * @param anEnd - the end of the lines of the script, that played last, or
-     *        -1
-     * @return the end of its lines with the late failures
+     * @param aLastPlayed - the script, that played last, or <code>null</code>
      */
-    private int insertLateFailures(StringBuilder aLines, int anEnd) {
+    private void addLateFailures(ScriptResult aLastPlayed) {
 
-        if (anEnd < 0) {
-            return anEnd;
+        if (aLastPlayed == null) {
+            return;
         }
 
-        StringBuilder text = new StringBuilder();
         for (String failure : environment.takePendingFailures().split("\n")) { //$NON-NLS-1$
             if (!failure.trim().isEmpty()) {
-                text.append("  Late failure of an action of this script: ").append(failure.trim()).append('\n'); //$NON-NLS-1$
+                aLastPlayed.text.append("  Late failure of an action of this script: ").append(failure.trim()).append('\n'); //$NON-NLS-1$
+                aLastPlayed.lateFailures.add(failure.trim());
             }
         }
-        aLines.insert(anEnd, text);
-
-        return anEnd + text.length();
     }
 
-    private Outcome runScript(Source aSource, long aDeadline) {
+    private ScriptResult runScript(Source aSource, long aDeadline) {
 
         String name = aSource.name;
         if (aSource.text == null) {
-            return new Outcome(Kind.FAILED, "failed " + name + ": cannot be read: " + aSource.error + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            return new ScriptResult(name, ScriptResult.Kind.FAILED, "failed " + name + ": cannot be read: " + aSource.error + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         }
 
         UiScript script;
@@ -183,15 +193,19 @@ public final class ReplayRunner {
         try {
             script = UiScript.parse(aSource.text);
         } catch (IllegalArgumentException e) {
-            return new Outcome(Kind.FAILED, "failed " + name + ": " + e.getMessage() + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            return new ScriptResult(name, ScriptResult.Kind.FAILED, "failed " + name + ": " + e.getMessage() + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         }
 
         String language = environment.getLanguage();
         if (script.getLanguage() != null && !languageOf(script.getLanguage()).equals(languageOf(language))) {
-            return new Outcome(Kind.SKIPPED,
+            return new ScriptResult(name, ScriptResult.Kind.SKIPPED,
                 "skipped " + name + ": written in the language '" + script.getLanguage() //$NON-NLS-1$ //$NON-NLS-2$
                     + "', the test instance runs in '" + language + "'. Replay it in a test instance with -nl " + script.getLanguage() + ".\n") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                         .beforeThePlay();
+        }
+        if (skipRequiring && !script.getRequires().isEmpty()) {
+            return new ScriptResult(name, ScriptResult.Kind.SKIPPED, "skipped " + name + ": it requires " + quoted(script.getRequires()) //$NON-NLS-1$ //$NON-NLS-2$
+                + ", which the JUnit runner of the scripts does not give. Play it with ui_replay in a test instance.\n").beforeThePlay(); //$NON-NLS-1$
         }
 
         // Images, whose path is relative to the script, lie in its folder.
@@ -200,7 +214,8 @@ public final class ReplayRunner {
             try {
                 steps.add(ReplayStep.of(script.getSteps().get(i)).resolveFile(folder));
             } catch (IllegalArgumentException e) {
-                return new Outcome(Kind.FAILED, "failed " + name + ": step " + (i + 1) + ": " + e.getMessage() + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                return new ScriptResult(name, ScriptResult.Kind.FAILED, "failed " + name + ": step " + (i + 1) + ": " + e.getMessage() + "\n") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                    .beforeThePlay();
             }
         }
 
@@ -210,7 +225,9 @@ public final class ReplayRunner {
             if (Thread.currentThread().isInterrupted()) {
                 return interrupted(name, "before the script").beforeThePlay(); //$NON-NLS-1$
             }
-            return new Outcome(Kind.FAILED, "failed " + name + ": the test instance did not answer before the script: " + e + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            return new ScriptResult(name, ScriptResult.Kind.FAILED,
+                "failed " + name + ": the test instance did not answer before the script: " + e + "\n") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                    .beforeThePlay();
         }
         long start = environment.currentMillis();
         int imagesWritten = 0;
@@ -276,21 +293,22 @@ public final class ReplayRunner {
             for (String error : errors) {
                 text.append("  - ").append(error).append('\n'); //$NON-NLS-1$
             }
-            return new Outcome(Kind.FAILED, text.toString());
+            return new ScriptResult(name, ScriptResult.Kind.FAILED, text.toString());
         }
 
         String seconds = String.format(Locale.ROOT, "%.1f", Double.valueOf((environment.currentMillis() - start) / 1000.0)); //$NON-NLS-1$
         String images = (imagesLeftOut == 0 ? "" : "; " + images(imagesLeftOut) + " not written (screenshots: false)") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + (imagesWritten == 0 ? "" : "; " + images(imagesWritten) + " written"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        return new Outcome(Kind.PASSED, "passed " + name + ": " + steps.size() + (steps.size() == 1 ? " step" : " steps") + " in " + seconds //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-            + " s" + images + "." + hints + "\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        return new ScriptResult(name, ScriptResult.Kind.PASSED,
+            "passed " + name + ": " + steps.size() + (steps.size() == 1 ? " step" : " steps") + " in " + seconds //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+                + " s" + images + "." + hints + "\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     /**
      * Returns the result of a script, whose step failed: the snapshot, the new
      * errors of the error log and the closing of the dialogs follow.
      */
-    private Outcome failed(String aName, String aPosition, String aFailure, long aDeadline) {
+    private ScriptResult failed(String aName, String aPosition, String aFailure, long aDeadline) {
 
         long cleanupEnd = cleanupEnd(aDeadline);
         String snapshot = snapshot(cleanupEnd);
@@ -300,7 +318,8 @@ public final class ReplayRunner {
         String errors = errors(newErrors());
         String closed = closeDialogs(cleanupEnd);
 
-        return new Outcome(Kind.FAILED, "failed " + aName + ": " + aPosition + " " + aFailure + "\n" + errors + closed + snapshot); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        return new ScriptResult(aName, ScriptResult.Kind.FAILED,
+            "failed " + aName + ": " + aPosition + " " + aFailure + "\n" + errors + closed + snapshot); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 
     /**
@@ -308,18 +327,19 @@ public final class ReplayRunner {
      * scripts was up: the new errors of the error log and the closing of the
      * dialogs follow.
      */
-    private Outcome stopped(String aName, String aWhen, long aDeadline) {
+    private ScriptResult stopped(String aName, String aWhen, long aDeadline) {
         String errors = errors(newErrors());
         String closed = closeDialogs(cleanupEnd(aDeadline));
-        return new Outcome(Kind.STOPPED, "stopped " + aName + ": the time of " + budgetSeconds + " s was up " + aWhen + "\n" + errors + closed); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        return new ScriptResult(aName, ScriptResult.Kind.STOPPED,
+            "stopped " + aName + ": the time of " + budgetSeconds + " s was up " + aWhen + "\n" + errors + closed); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 
     /**
      * Returns the result of a script, whose thread was interrupted, e.g.
      * because the server stops: no dialog is closed any more.
      */
-    private static Outcome interrupted(String aName, String aWhen) {
-        return new Outcome(Kind.INTERRUPTED, "stopped " + aName + ": interrupted " + aWhen + ".\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    private static ScriptResult interrupted(String aName, String aWhen) {
+        return ScriptResult.interrupted(aName, "stopped " + aName + ": interrupted " + aWhen + ".\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     /**
@@ -356,6 +376,17 @@ public final class ReplayRunner {
      */
     private static long wholeSeconds(long aMillis) {
         return aMillis <= 0 ? 0 : aMillis / 1000 * 1000;
+    }
+
+    /**
+     * Returns the requirements of a script in quotes, e.g. 'host', 'printer'.
+     */
+    private static String quoted(List<String> aRequires) {
+        StringBuilder text = new StringBuilder();
+        for (String require : aRequires) {
+            text.append(text.length() == 0 ? "" : ", ").append('\'').append(require).append('\''); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        return text.toString();
     }
 
     private static String images(int aCount) {
@@ -450,43 +481,171 @@ public final class ReplayRunner {
         return text.toString();
     }
 
-    private enum Kind {
-        PASSED,
-        FAILED,
-        SKIPPED,
-        STOPPED,
-        INTERRUPTED
+    /**
+     * The result of a run: the failures of earlier actions, that ended before
+     * the first script, and the result of each script.
+     */
+    public static final class Report {
+
+        private final String pendingFailures;
+        private final List<ScriptResult> scripts;
+        private final int budgetSeconds;
+        private final boolean timeUp;
+
+        private Report(String aPendingFailures, List<ScriptResult> aScripts, int aBudgetSeconds, boolean aTimeUp) {
+            pendingFailures = aPendingFailures;
+            scripts = Collections.unmodifiableList(aScripts);
+            budgetSeconds = aBudgetSeconds;
+            timeUp = aTimeUp;
+        }
+
+        /**
+         * Returns the failures of earlier actions, that ended, before the first
+         * script began: they belong to no script.
+         *
+         * @return one line per failure, or an empty string
+         */
+        public String getPendingFailures() {
+            return pendingFailures;
+        }
+
+        /**
+         * Returns the result of each script.
+         *
+         * @return the results in the order of the scripts
+         */
+        public List<ScriptResult> getScripts() {
+            return scripts;
+        }
+
+        /**
+         * Returns the result as text: the failures of earlier actions, a line
+         * of counts, then a line and details per script, and a line, if the
+         * time of all scripts was up.
+         *
+         * @return text
+         */
+        public String toText() {
+
+            int[] counts = new int[ScriptResult.Kind.values().length];
+            StringBuilder lines = new StringBuilder();
+            for (ScriptResult script : scripts) {
+                counts[script.kind.ordinal()]++;
+                lines.append(script.text);
+            }
+
+            StringBuilder report = new StringBuilder(pendingFailures);
+            report.append("Scripts: ").append(counts[ScriptResult.Kind.PASSED.ordinal()]).append(" passed, ") //$NON-NLS-1$ //$NON-NLS-2$
+                .append(counts[ScriptResult.Kind.FAILED.ordinal()]).append(" failed, ").append(counts[ScriptResult.Kind.STOPPED.ordinal()]) //$NON-NLS-1$
+                .append(" stopped, ").append(counts[ScriptResult.Kind.SKIPPED.ordinal()]).append(" skipped, ") //$NON-NLS-1$ //$NON-NLS-2$
+                .append(counts[ScriptResult.Kind.NOT_RUN.ordinal()]).append(" not run.\n").append(lines); //$NON-NLS-1$
+            if (timeUp) {
+                report.append("The time of ").append(budgetSeconds) //$NON-NLS-1$
+                    .append(" s is up: call ui_replay again for the scripts, that stopped or did not run.\n"); //$NON-NLS-1$
+            }
+
+            return report.toString();
+        }
     }
 
     /**
-     * The result of a script.
+     * The result of a script: its name, its kind and its text - a line and
+     * details, among them the late failures of its actions.
      */
-    private static final class Outcome {
+    public static final class ScriptResult {
 
+        /**
+         * How a script ended.
+         */
+        public enum Kind {
+            PASSED,
+            FAILED,
+            SKIPPED,
+            /** The time of all scripts was up or the run was interrupted */
+            STOPPED,
+            /** The time was up or the run was interrupted before the script */
+            NOT_RUN
+        }
+
+        private final String name;
         private final Kind kind;
-        private final String text;
+        /** The text, to which the late failures of its actions are added */
+        private final StringBuilder text;
+        /** The late failures of its actions, that the text names */
+        private final List<String> lateFailures = new ArrayList<String>();
         /** Whether the script began to play its steps */
         private final boolean played;
+        /** Whether the script stopped, because the thread was interrupted */
+        private final boolean interrupted;
 
         /**
          * Creates the result of a script, that began to play its steps.
          */
-        Outcome(Kind aKind, String aText) {
-            this(aKind, aText, true);
+        private ScriptResult(String aName, Kind aKind, String aText) {
+            this(aName, aKind, aText, true, false);
         }
 
-        private Outcome(Kind aKind, String aText, boolean aPlayed) {
+        private ScriptResult(String aName, Kind aKind, String aText, boolean aPlayed, boolean anInterrupted) {
+            name = aName;
             kind = aKind;
-            text = aText;
+            text = new StringBuilder(aText);
             played = aPlayed;
+            interrupted = anInterrupted;
+        }
+
+        /**
+         * Creates the result of a script, that stopped, because the thread was
+         * interrupted, after it began to play its steps.
+         */
+        private static ScriptResult interrupted(String aName, String aText) {
+            return new ScriptResult(aName, Kind.STOPPED, aText, true, true);
         }
 
         /**
          * Returns this result for a script, that ended, before it began to play
          * its steps: no action of it can fail late.
          */
-        Outcome beforeThePlay() {
-            return new Outcome(kind, text, false);
+        private ScriptResult beforeThePlay() {
+            return new ScriptResult(name, kind, text.toString(), false, interrupted);
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public Kind getKind() {
+            return kind;
+        }
+
+        /**
+         * Returns whether the script began to play its steps: only then an
+         * action of it can fail late.
+         *
+         * @return <code>false</code> for a script, that was skipped, not run or
+         *         failed, before its first step
+         */
+        public boolean isPlayed() {
+            return played;
+        }
+
+        /**
+         * Returns the text of the script: a line and details, among them the
+         * late failures of its actions.
+         *
+         * @return text with a line feed at the end
+         */
+        public String getText() {
+            return text.toString();
+        }
+
+        /**
+         * Returns the late failures of its actions, that ended after the script
+         * and that its text names.
+         *
+         * @return one entry per failure
+         */
+        public List<String> getLateFailures() {
+            return Collections.unmodifiableList(lateFailures);
         }
     }
 

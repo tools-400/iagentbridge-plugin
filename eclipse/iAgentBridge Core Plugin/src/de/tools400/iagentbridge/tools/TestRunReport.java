@@ -57,6 +57,8 @@ public final class TestRunReport {
     private final String launch;
     private final int maxFailures;
     private final List<Result> failures;
+    /** Ignored tests with a reason: an assumption, that failed */
+    private final List<Result> ignored;
     private final List<String> running;
     private final List<String> warnings;
     private int runCount;
@@ -76,6 +78,7 @@ public final class TestRunReport {
         launch = aLaunch;
         maxFailures = aMaxFailures;
         failures = new ArrayList<Result>();
+        ignored = new ArrayList<Result>();
         running = new ArrayList<String>();
         warnings = new ArrayList<String>();
         end = End.ABORTED;
@@ -83,7 +86,8 @@ public final class TestRunReport {
 
     /**
      * Adds the result of a test or the failure of a test class, e.g. of a
-     * method annotated with BeforeClass.
+     * method annotated with BeforeClass. An ignored test with a trace, e.g. of
+     * an assumption, that failed, keeps its trace, which holds the reason.
      *
      * @param aResult - result
      */
@@ -92,6 +96,9 @@ public final class TestRunReport {
         switch (aResult.outcome) {
         case IGNORED:
             ignoredCount++;
+            if (aResult.trace != null) {
+                ignored.add(aResult);
+            }
             return;
         case FAILURE:
             failureCount++;
@@ -156,8 +163,8 @@ public final class TestRunReport {
      * Returns the report as JSON object.
      *
      * @return the report with 'launch', 'result', 'counts', 'seconds',
-     *         'truncated', 'failures' and, if there are any, 'running' and
-     *         'warnings'
+     *         'truncated', 'failures' and, if there are any, 'ignored' (the
+     *         ignored tests with a reason), 'running' and 'warnings'
      */
     public JsonObject toJson() {
 
@@ -167,18 +174,16 @@ public final class TestRunReport {
         counts.addProperty("errors", Integer.valueOf(errorCount)); //$NON-NLS-1$
         counts.addProperty("ignored", Integer.valueOf(ignoredCount)); //$NON-NLS-1$
 
-        JsonArray failureArray = new JsonArray();
-        for (Result failure : failures.subList(0, Math.min(failures.size(), maxFailures))) {
-            failureArray.add(failure.toJson());
-        }
-
         JsonObject report = new JsonObject();
         report.addProperty("launch", launch); //$NON-NLS-1$
         report.addProperty("result", getResult()); //$NON-NLS-1$
         report.add("counts", counts); //$NON-NLS-1$
         report.addProperty("seconds", Double.valueOf(Math.round(millis / 100.0) / 10.0)); //$NON-NLS-1$
-        report.addProperty("truncated", Boolean.valueOf(failures.size() > maxFailures)); //$NON-NLS-1$
-        report.add("failures", failureArray); //$NON-NLS-1$
+        report.addProperty("truncated", Boolean.valueOf(failures.size() > maxFailures || ignored.size() > maxFailures)); //$NON-NLS-1$
+        report.add("failures", toJson(failures)); //$NON-NLS-1$
+        if (!ignored.isEmpty()) {
+            report.add("ignored", toJson(ignored)); //$NON-NLS-1$
+        }
         addStrings(report, "running", running); //$NON-NLS-1$
         addStrings(report, "warnings", warnings); //$NON-NLS-1$
 
@@ -298,6 +303,19 @@ public final class TestRunReport {
         }
 
         return false;
+    }
+
+    /**
+     * Returns the first {@link #maxFailures} results as JSON array.
+     */
+    private JsonArray toJson(List<Result> aResults) {
+
+        JsonArray array = new JsonArray();
+        for (Result result : aResults.subList(0, Math.min(aResults.size(), maxFailures))) {
+            array.add(result.toJson());
+        }
+
+        return array;
     }
 
     private static void addStrings(JsonObject aReport, String aName, List<String> aValues) {

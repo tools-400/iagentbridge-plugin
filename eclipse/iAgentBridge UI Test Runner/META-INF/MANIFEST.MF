@@ -1,0 +1,11 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: %Bundle-Name
+Bundle-SymbolicName: de.tools400.iagentbridge.ui.testrunner
+Bundle-Version: 1.1.0.b001
+Bundle-Vendor: Tools/400
+Bundle-Localization: plugin
+Bundle-RequiredExecutionEnvironment: JavaSE-1.8
+Require-Bundle: org.junit;bundle-version="[4.12.0,5.0.0)",
+ de.tools400.iagentbridge.ui.plugin;bundle-version="[1.1.0,2.0.0)"
+Export-Package: de.tools400.iagentbridge.ui.testrunner

@@ -1,0 +1,17 @@
+{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Seite UI-Tools: Im Vordergrund anwenden, Standardwerte wiederherstellen",
+  "language": "de",
+  "steps": [
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"},
+    {"tool":"ui_select","scope":"shell(\"Benutzervorgaben\").bot()","locator":"tree()","values":["iAgentBridge > UI-Tools"]},
+    {"tool":"ui_expect","scope":"shell(\"Benutzervorgaben\").bot()","locator":"radio(\"Im Hintergrund: hinter alle anderen Fenster legen (sie flackern kurz)\")","state":["selected"]},
+    {"tool":"ui_check","scope":"shell(\"Benutzervorgaben\").bot()","locator":"radio(\"Im Vordergrund: über den anderen Fenstern liegen lassen\")","checked":true},
+    {"tool":"ui_click","scope":"shell(\"Benutzervorgaben\").bot()","locator":"button(\"Anwenden\")"},
+    {"tool":"ui_expect","scope":"shell(\"Benutzervorgaben\").bot()","locator":"radio(\"Im Vordergrund: über den anderen Fenstern liegen lassen\")","state":["selected"]},
+    {"tool":"ui_click","scope":"shell(\"Benutzervorgaben\").bot()","locator":"button(\"Standardwerte wiederherstellen\")"},
+    {"tool":"ui_expect","scope":"shell(\"Benutzervorgaben\").bot()","locator":"radio(\"Im Hintergrund: hinter alle anderen Fenster legen (sie flackern kurz)\")","state":["selected"]},
+    {"tool":"ui_key","scope":"shell(\"Benutzervorgaben\").bot()","keys":"ENTER"},
+    {"tool":"ui_expect","gone":"Benutzervorgaben"}
+  ]
+}

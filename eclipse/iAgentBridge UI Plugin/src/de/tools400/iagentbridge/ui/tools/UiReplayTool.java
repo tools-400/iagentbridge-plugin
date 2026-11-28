@@ -13,11 +13,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 import org.eclipse.core.runtime.Platform;
 
@@ -146,22 +143,21 @@ public class UiReplayTool extends AbstractUiTool {
             throw new IllegalArgumentException("There is no file or folder " + aFile.getPath() + "."); //$NON-NLS-1$ //$NON-NLS-2$
         }
 
-        File[] files = aFile.listFiles(aChild -> aChild.isFile() && aChild.getName().toLowerCase(Locale.ROOT).endsWith(".json")); //$NON-NLS-1$
-        if (files == null || files.length == 0) {
-            throw new IllegalArgumentException("The folder " + aFile.getPath() + " has no scripts (*.json)."); //$NON-NLS-1$ //$NON-NLS-2$
-        }
-        List<File> sorted = new ArrayList<File>(Arrays.asList(files));
-        Collections.sort(sorted, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
-
         List<ReplayRunner.Source> sources = new ArrayList<ReplayRunner.Source>();
-        for (File file : sorted) {
+        for (File file : UiScriptPlayer.list(aFile)) {
             sources.add(read(file));
         }
 
         return sources;
     }
 
-    private static ReplayRunner.Source read(File aFile) {
+    /**
+     * Reads a script.
+     *
+     * @param aFile - the file of the script
+     * @return the script, or the error, why it cannot be read
+     */
+    static ReplayRunner.Source read(File aFile) {
         try {
             return new ReplayRunner.Source(aFile.getPath(), new String(Files.readAllBytes(aFile.toPath()), StandardCharsets.UTF_8));
         } catch (IOException e) {
