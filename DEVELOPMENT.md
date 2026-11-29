@@ -56,15 +56,13 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
   offers the tool `format_rpg`, too, and the plug-in `IFS Projects iAgentBridge Plugin` (repository
   `ifs-projects-plugin`) with the tools `ifs_projects_compile` and `ifs_projects_check_syntax`.
   They set `-Diagentbridge.uiTools=true` and `-Diagentbridge.serverName=rdi096test` (`rdi098test`,
-  `rdi099test`), see [UI tools](#ui-tools). *Use @argfile* must stay off in them: with it, JDT
-  writes the arguments into a file, and the command line, from which the forwarding reads port and
-  token, has no `-Diagentbridge...` any more. Each project also has `iAgentBridge UI Tests (de)`, a
-  *JUnit Plug-in Test* of `UiScriptsTest` with the plug-ins of `iAgentBridge (de)` plus the runner
-  and the UI test project, which clears its workspace and its configuration area at every run, see
-  [UI tools](#ui-tools). Each project has `iAgentBridge UI SWTBot Tests (de)`, too: the same with
-  all tests of the SWTBot test project instead of the runner and the UI test project, and
-  with `org.eclipse.swtbot.swt.finder`, `org.eclipse.swtbot.eclipse.finder`, `org.hamcrest.library`
-  and `org.apache.log4j` among the target plug-ins.
+  `rdi099test`), and *Use @argfile* is off in them, see [Test instances](USAGE.md#test-instances).
+  Each project also has `iAgentBridge UI Tests (de)`, a *JUnit Plug-in Test* of `UiScriptsTest`
+  with the plug-ins of `iAgentBridge (de)` plus the runner and the UI test project, which clears its
+  workspace and its configuration area at every run, see [Scripts as JUnit
+  tests](USAGE.md#scripts-as-junit-tests). Each project has `iAgentBridge UI SWTBot Tests (de)`,
+  too: the same with all tests of the SWTBot test project instead of the runner and the UI test
+  project, see [SWTBot tests](USAGE.md#swtbot-tests).
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
   iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: no manual, no
   Eclipse Marketplace). Update site and home page go to `docs/` of the repository
@@ -82,11 +80,11 @@ Packages of `iAgentBridge Core Plugin`:
 | `de.tools400.iagentbridge.preferences` | `Preferences` and their defaults |
 | `de.tools400.iagentbridge.preferencepages` | `IAgentBridgePreferencePage` |
 
-`ServerSettings`, `ClientCommands`, `ToolCollection`, `ProblemReport`, `ProjectDirectories`,
-`ImportReport`, `TestRunReport`, `RunTestsArguments` and the package `mcp` except `ToolJobs` have
-no Eclipse dependencies, so that the tests run outside of RDi. Gson is imported with
-`Import-Package` from RDi (2.2.4 and 2.8.2 in RDi 9.6), so the code uses only the API of Gson
-2.2.4, e.g. `new JsonParser().parse(...)`.
+`ServerSettings`, `ClientCommands`, `ToolCollection`, `CleanUpProfileNames`, `JsonTexts`,
+`ProblemReport`, `ProjectDirectories`, `ImportReport`, `TestRunReport`, `RunTestsArguments` and the
+package `mcp` except `ToolJobs` have no Eclipse dependencies, so that the tests run outside of
+RDi. Gson is imported with `Import-Package` from RDi (2.2.4 and 2.8.2 in RDi 9.6), so the code
+uses only the API of Gson 2.2.4, e.g. `new JsonParser().parse(...)`.
 
 Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tools](#launch-tools):
 
@@ -96,7 +94,7 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs` |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
 | `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
@@ -396,11 +394,11 @@ number and tool, then `bot.`, the scope, the locator and the call of SWTBot for 
 The helper methods (`Helper`) carry their imports; the code has only the helpers, that it calls,
 and the imports, that they and the body need. It never writes keys, `typeText()` or `activate()`;
 what SWTBot cannot do becomes a comment with the step. The calls and their signatures are read in
-the sources of SWTBot 3.1.0 (the `*.source` bundles of its update site). Checked outside of RDi: the
-code of every row of the table in [SWTBot tests](USAGE.md#swtbot-tests) compiles against SWTBot
-3.1.0 and the bundles of RDi 9.6, and in RDi with the `MANIFEST.MF`, that USAGE.md names. Whoever
-changes an action, its arguments or what the journal records, checks the replay (`ReplayStep`,
-`ReplayEnvironment`) and the SWTBot code (`SwtBotCode`) in the same commit.
+the sources of SWTBot 3.1.0 (the `*.source` bundles of its update site). Whoever changes an action,
+its arguments or what the journal records, checks the replay (`ReplayStep`, `ReplayEnvironment`)
+and the SWTBot code (`SwtBotCode`) in the same commit. Whoever changes `SwtBotCode`, compiles the
+code of every row of the table in [SWTBot tests](USAGE.md#swtbot-tests) outside of RDi against
+SWTBot 3.1.0 and the bundles of RDi 9.6, and in RDi with the `MANIFEST.MF`, that USAGE.md names.
 
 **Replay.** `ReplayRunner` plays scripts without SWT types; the test instance is behind its
 interface `Environment`, so that a test runs it with a clock of its own.
@@ -594,12 +592,11 @@ be used; `WorkspaceLock` tries the file lock on `.metadata/.lock`, that a runnin
 releases it at once. `LaunchStarter` sets `automaticValidate=false` in a working copy, so that the
 validation of PDE opens no dialog, and `clearConfig=true`: the extension registry keeps the names of
 `plugin.xml`, translated with `plugin*.properties`, in a cache in the configuration area, which a
-change of the properties alone does not renew: the test instance would show the old names (tried
-with `-clean`, `-Declipse.noRegistryCache=true`, `clearConfig` and deleting the cache files:
-`-clean` takes longest, `noRegistryCache` does not write the cache, and a later start by hand shows
-names of an older state). It sets `clearConfig` only, if the configuration uses the configuration
-area of PDE (`useDefaultConfigArea`, `true` if missing): PDE deletes the content of an area, that
-the developer chose, too (tried with a marker file). It appends `-nosplash` to the program
+change of the properties alone does not renew: the test instance would show the old names.
+`-clean` would take longer, and `-Declipse.noRegistryCache=true` does not write the cache, so that
+a later start by hand shows the names of an older state. It sets `clearConfig` only, if the
+configuration uses the configuration area of PDE (`useDefaultConfigArea`, `true` if missing): PDE
+deletes the content of an area, that the developer chose, too. It appends `-nosplash` to the program
 arguments, unless they contain it: the splash screen takes the focus from the window of the
 developer. The attribute `showSplash` of the configuration does not help, because PDE of RDi 9.6 and
 9.9 takes the splash screen from `config.ini` and adds `-showsplash`, unless the program arguments

@@ -207,5 +207,8 @@ Put the plug-in into a feature of its own, which requires iAgentBridge:
 </requires>
 ```
 
+A plug-in, that uses the API of 1.1.0, e.g. images or `ToolJobs`, requires `version="1.1.0"` here,
+like in its `MANIFEST.MF`.
+
 The feature is installed from the update site of its product; the update site of iAgentBridge must
 be available, too, or iAgentBridge must be installed before.

@@ -27,12 +27,9 @@ Further information is available on the
   projects it talks to and which clean-up profile applies to each project.
 * **User interface of a test instance** (optional feature *iAgentBridge UI*, for developers of RDi
   plug-ins): lets the agent start a test instance of RDi from the workspace and read and operate
-  its user interface like a user (`ui_snapshot`, `ui_click` and more), e.g. to check a new dialog.
-  The user interface of the RDi, in which the developer works, is never touched. The server tells
-  the agent, when and how to test a change of the user interface; the agent asks the developer
-  first. A tested flow can be saved as a script with checks (`ui_expect`, `ui_journal`) and played
-  again after the next change (`ui_replay`), also with images for the documentation, or as JUnit
-  tests without an agent; it can also become a SWTBot test in Java.
+  its user interface like a user (`ui_snapshot`, `ui_click` and more), e.g. to check a new dialog,
+  without touching the RDi, in which the developer works. A tested flow can be saved as a script
+  and played again after the next change, also as JUnit tests without an agent or as a SWTBot test.
 * **Tools of other plug-ins**: other RDi plug-ins can add tools to the server, e.g. `format_rpg` of
   iRPGFormatter, which formats RPG sources with the settings of RDi, and `ifs_projects_compile` and
   `ifs_projects_check_syntax` of IFS Projects, which compile files of local IFS projects on the
@@ -47,8 +44,8 @@ Further information is available on the
 
 * RDi 9.6, 9.8 or 9.9.
 * An MCP client with the transport *Streamable HTTP* and its own HTTP headers, e.g. Claude Code.
-* Only for SWTBot tests of the UI tools: SWTBot 3.1.0 in RDi, see
-  [SWTBot tests](USAGE.md#swtbot-tests).
+* Only for [SWTBot tests](USAGE.md#swtbot-tests) of the UI tools: SWTBot 3.1.0 in RDi, see
+  [Installation](#installation).
 
 ## Installation
 
@@ -56,6 +53,20 @@ Further information is available on the
 2. Add the update site `https://tools-400.github.io/iagentbridge/update-site/eclipse/rdi8.0/` and
    select *iAgentBridge*; developers of RDi plug-ins also *iAgentBridge UI*.
 3. Finish the wizard and restart RDi. The view *Error Log* shows the address of the server.
+
+Only for SWTBot tests of the UI tools, install SWTBot 3.1.0 into the RDi, in which you work; the
+scripts and their JUnit runner do not need it:
+
+1. Choose *Help > Install New Software...* in RDi.
+2. Enter `https://download.eclipse.org/technology/swtbot/releases/3.1.0/` in *Work with*.
+3. Select in the category *SWTBot - API* only *SWTBot for Eclipse Testing*. It brings *SWTBot for
+   SWT Testing*, Hamcrest Library 1.3 and log4j 1.2.15 with it. *SWTBot for SWT Testing* alone
+   lacks views, editors and the workbench.
+4. Finish the wizard and restart RDi.
+
+SWTBot does nothing by itself in RDi and does not get into the test instances, whose launch
+configurations name their plug-ins. RDi 9.6 has log4j 1.2.15 already; in RDi 9.8 and 9.9 SWTBot
+adds it.
 
 ## Usage
 

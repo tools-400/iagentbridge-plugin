@@ -30,13 +30,13 @@ The name is the name of the entry in the configuration of Claude Code (`~/.claud
 ### Time limits of Claude Code
 
 Claude Code ends the call of a tool after 60 seconds, unless the entry of the server has the field
-`timeout` in milliseconds; then it waits that long. `run_tests`, `start_launch`, `stop_launch`,
-`ui_wait` and `ui_replay` can take longer. The command of the quick start sets `"timeout": 900000`,
-15 minutes. An entry, that `claude mcp add` made, has no `timeout`: remove it and run the command of
-the quick start. PowerShell builds the JSON of the entry and passes it on stdin, so that no quotes
-get lost on the command line; Claude Code does not read the JSON from stdin inside a Claude Code
-session. When Claude Code ends a call, the tool still runs to its end in RDi, and the server answers
-no other call meanwhile.
+`timeout` in milliseconds; then it waits that long. `get_problems` with `build: full`, `run_tests`,
+`start_launch`, `stop_launch`, `ui_wait` and `ui_replay` can take longer. The command of the quick
+start sets `"timeout": 900000`, 15 minutes. An entry, that `claude mcp add` made, has no
+`timeout`: remove it and run the command of the quick start. PowerShell builds the JSON of the
+entry and passes it on stdin, so that no quotes get lost on the command line; Claude Code does not
+read the JSON from stdin inside a Claude Code session. When Claude Code ends a call, the tool still
+runs to its end in RDi, and the server answers no other call meanwhile.
 
 ## Tools
 
@@ -489,6 +489,11 @@ closes it with ESC:
 }
 ```
 
+A script may name, what it needs beyond the test instance, in the field `requires`, a string or an
+array of strings, e.g. `"requires": "host"` for a script, that needs a connection to the IBM i.
+`ui_journal` does not write it: add it by hand. `ui_replay` plays such a script all the same; the
+[JUnit runner](#scripts-as-junit-tests) skips it.
+
 **Locators and scopes.** A locator names a widget, as SWTBot 3.1.0 finds it in its scope: by its
 text (`button("OK")`, `checkBox("Replace")`, `cTabItem("General")`), by the label in front of it
 (`textWithLabel("Port:")`), by its tooltip (`toolbarButtonWithTooltip("Refresh")`), by its ID
@@ -593,14 +598,15 @@ public class UiScriptsTest {
 
 The project needs `Require-Bundle: org.junit, de.tools400.iagentbridge.ui.testrunner` in its
 `MANIFEST.MF`. Run the class as *JUnit Plug-in Test*, with *Run As* in RDi or with `run_tests`, in a
-launch configuration like *iAgentBridge UI Tests (de)* of the repository of iAgentBridge, in the
-projects *iAgentBridge Launches (RDi 9.6)*, *(RDi 9.8)* and *(RDi 9.9)*:
+launch configuration like *iAgentBridge UI Tests (de)* of the [repository of
+iAgentBridge](https://github.com/tools-400/iagentbridge-plugin/tree/main/eclipse), in the projects
+*iAgentBridge Launches (RDi 9.6)*, *(RDi 9.8)* and *(RDi 9.9)*:
 
 * *Run in UI thread* cleared on the tab *Test*: the steps wait for the user interface, which runs
   in a thread of its own; else every script fails with a hint.
 * A workspace of its own, cleared at every run without a question: a script cannot rely on a
-  connection to the IBM i, and nobody signs on there. A script with `"requires": "host"` is
-  skipped; play it with `ui_replay` in a test instance.
+  connection to the IBM i, and nobody signs on there. A script with `requires`, see
+  [Scripts](#scripts), is skipped; play it with `ui_replay` in a test instance.
 * *Clear the configuration area before launching* on the tab *Configuration*: else a change of
   `plugin*.properties` alone shows the old names of `plugin.xml`, which the extension registry keeps
   in a cache there.
@@ -694,18 +700,7 @@ texts of menu items exactly, also `...` at the end, which `ui_menu` ignores: che
 menu path.
 
 **Installation of SWTBot.** SWTBot tests need SWTBot 3.1.0 in the RDi, in which you work; the
-scripts and their JUnit runner do not:
-
-1. Choose *Help > Install New Software...* in RDi.
-2. Enter `https://download.eclipse.org/technology/swtbot/releases/3.1.0/` in *Work with*.
-3. Select in the category *SWTBot - API* only *SWTBot for Eclipse Testing*. It brings *SWTBot for
-   SWT Testing*, Hamcrest Library 1.3 and log4j 1.2.15 with it. *SWTBot for SWT Testing* alone
-   lacks views, editors and the workbench.
-4. Finish the wizard and restart RDi.
-
-SWTBot does nothing by itself in RDi and does not get into the test instances, whose launch
-configurations name their plug-ins. The SWTBot tests of iAgentBridge run in RDi 9.6, 9.8 and 9.9.
-RDi 9.6 has log4j 1.2.15 already; in RDi 9.8 and 9.9 SWTBot adds it.
+scripts and their JUnit runner do not. Its installation is in [README.md](README.md#installation).
 
 **Test project.** Put the SWTBot tests into a project of their own, apart from the UI test project
 with the scripts, which then needs no SWTBot. For the code of `ui_journal` its `MANIFEST.MF` needs
@@ -717,14 +712,13 @@ Plug-in Test* in a launch configuration like the one of the [JUnit runner](#scri
 with the SWTBot test project instead of the runner and the UI test project, and with
 `org.eclipse.swtbot.swt.finder`, `org.eclipse.swtbot.eclipse.finder`, `org.hamcrest.library` and
 `org.apache.log4j` among the target plug-ins, e.g. *iAgentBridge UI SWTBot Tests (de)* of the
-projects *iAgentBridge Launches (RDi 9.6)*, *(RDi 9.8)* and *(RDi 9.9)* in the repository of
-iAgentBridge.
+projects *iAgentBridge Launches (RDi 9.6)*, *(RDi 9.8)* and *(RDi 9.9)* in the [repository of
+iAgentBridge](https://github.com/tools-400/iagentbridge-plugin/tree/main/eclipse).
 
-**Focus.** While the SWTBot tests of iAgentBridge ran in RDi 9.6 under Windows 11, the focus
-stayed in the editor, in which the developer typed. SWTBot itself may take the focus all the same:
-some of its calls, e.g. `select()` of a tree item, call `forceActive()` of the shell, and its
-keyboard (`typeText()`, `pressShortcut()`), which the code of `ui_journal` does not use, types into
-the window in front. So the agent runs SWTBot tests only, when you tell it to.
+**Focus.** SWTBot may take the focus from the window, in which you type: some of its calls, e.g.
+`select()` of a tree item, call `forceActive()` of the shell, and its keyboard (`typeText()`,
+`pressShortcut()`), which the code of `ui_journal` does not use, types into the window in front. So
+the agent runs SWTBot tests only, when you tell it to.
 
 ### Start and stop the test instance
 
@@ -773,8 +767,8 @@ not supported*, *Show error when obsolete methods remain after hot code replace*
 A thread of the test instance, that stops at a breakpoint, can block the UI tools; `list_launches`
 shows *stopped in the debugger*, and `stop_launch` ends it with *Terminate*. In run mode RDi asks in
 a dialog, whether to debug instead, if the workspace contains breakpoints and *Window >
-Preferences > Run/Debug > Launching > Launch in debug mode when workspace contains breakpoints* is set to
-*Prompt*.
+Preferences > Run/Debug > Launching > Launch in debug mode when workspace contains breakpoints* is
+set to *Prompt*.
 
 At its start RDi 9.6 usually logs, that the workspace exited with unsaved changes in the previous
 session, also after `stop_launch` closed it cleanly; `ui_error_log` shows it as a warning, but it is
@@ -852,19 +846,25 @@ arguments of a launch configuration:
 ## Test instances
 
 A test instance started from the workspace (*Run As > Eclipse Application*) starts a server, too,
-if the plug-in is part of the launch configuration. The launch configurations of iAgentBridge set
-the ports `39196`, `39198` and `39199` for RDi 9.6, 9.8 and 9.9. In other launch configurations
-set `-Diagentbridge.port=...`, `-Diagentbridge.serverEnabled=false` or remove the plug-in, e.g. in
-a *JUnit Plug-in Test*, that `run_tests` starts. Otherwise the instance, that starts first, gets
-the port, and the other one shows the error on the preference page and in the view *Error Log*.
+if the plug-in is part of the launch configuration. Without a port of its own the instance, that
+starts first, gets the port, and the other one shows the error on the preference page and in the
+view *Error Log*. So give the launch configuration of a test instance these VM arguments:
 
-The launch configurations of iAgentBridge also set `-Diagentbridge.uiTools=true`, so that the test
-instance executes the [UI tools](#ui-tools), and `-Diagentbridge.serverName=rdi096test`
-(`rdi098test`, `rdi099test`), so that its preference page does not suggest the name of the RDi, in
-which you work. The test instance needs no entry in Claude Code. The RDi, in which you work, finds
-it among its running launches of the type *Eclipse Application*: by `-Diagentbridge.uiTools=true` in
-the command line of the process, which also gives the port and, if set, the token. Only one such
-test instance may run at a time. An agent starts and stops it with `start_launch` and `stop_launch`,
+* `-Diagentbridge.port=...`, a port of its own, e.g. `39196`, `39198` and `39199` for RDi 9.6, 9.8
+  and 9.9 like the launch configurations of iAgentBridge;
+* `-Diagentbridge.uiTools=true`, so that the test instance executes the [UI tools](#ui-tools);
+* `-Diagentbridge.serverName=...`, e.g. `rdi096test`, so that its preference page does not suggest
+  the name of the RDi, in which you work.
+
+*Use @argfile* must stay off: with it, the arguments go into a file, and the command line of the
+process has no `-Diagentbridge...`, so that the RDi, in which you work, does not find the test
+instance. A launch configuration, that needs no server, e.g. a *JUnit Plug-in Test*, that
+`run_tests` starts, gets `-Diagentbridge.serverEnabled=false`, or the plug-in is removed from it.
+
+The test instance needs no entry in Claude Code. The RDi, in which you work, finds it among its
+running launches of the type *Eclipse Application*: by `-Diagentbridge.uiTools=true` in the command
+line of the process, which also gives the port and, if set, the token. Only one such test instance
+may run at a time. An agent starts and stops it with `start_launch` and `stop_launch`,
 see [Start and stop the test instance](#start-and-stop-the-test-instance).
 
 ## Security
