@@ -22,6 +22,13 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
   * `eclipse/iAgentBridge UI Tests` (`de.tools400.iagentbridge.ui.tests`, not shipped) is the UI
     test project of iAgentBridge: the folder `ui-scripts` holds its scripts, `UiScriptsTest` plays
     them with the runner.
+  * `eclipse/iAgentBridge UI SWTBot Tests` (`de.tools400.iagentbridge.ui.swtbot.tests`, not
+    shipped) holds the SWTBot tests: `PreferencesUiToolsTest`, the flow of the script of
+    `iAgentBridge UI Tests` as code of `ui_journal` with `format: swtbot`, and `PartScopesTest`,
+    which compares the resolver of `ui_replay` with SWTBot in views, an editor and the tool bar of a
+    view. It needs SWTBot 3.1.0 in RDi, see [SWTBot tests](USAGE.md#swtbot-tests); the other
+    projects do not. Its tests run in RDi 9.6: import it only into the workspace of an RDi with
+    SWTBot.
   * `eclipse/iAgentBridge Update Site`: *Build All* in `site.xml`.
   * `build/iAgentBridge Build`: the release script.
   * `build/iAgentBridge Homepage`: the source of the home page.
@@ -54,7 +61,10 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
   token, has no `-Diagentbridge...` any more. Each project also has `iAgentBridge UI Tests (de)`, a
   *JUnit Plug-in Test* of `UiScriptsTest` with the plug-ins of `iAgentBridge (de)` plus the runner
   and the UI test project, which clears its workspace and its configuration area at every run, see
-  [UI tools](#ui-tools).
+  [UI tools](#ui-tools). The project of RDi 9.6 has `iAgentBridge UI SWTBot Tests (de)`, too: the
+  same with all tests of the SWTBot test project instead of the runner and the UI test project, and
+  with `org.eclipse.swtbot.swt.finder`, `org.eclipse.swtbot.eclipse.finder`, `org.hamcrest.library`
+  and `org.apache.log4j` among the target plug-ins.
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
   iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: no manual, no
   Eclipse Marketplace). Update site and home page go to `docs/` of the repository
@@ -87,10 +97,12 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
 | `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs` |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
-`UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`.
+`UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
+exports the packages `model` and `swt` to the SWTBot test project only (`x-friends`), for
+`PartScopesTest`.
 
 The packages `model` and `forwarding` except `TestInstanceFinder`, the classes `LaunchInfo`,
 `RunningLaunch`, `StartChecks`, `StopDecision`, `CloseResult`, `PortProbe`, `Identity` and
@@ -372,6 +384,20 @@ which `ReplayStep` rejects. With `file` the path of an image is written relative
 the script, if both lie on the same drive. `Expectation` compares the node, that
 `WidgetModelBuilder.describeTarget()` builds for a widget or an item, with the expected text, value
 and state words.
+
+**SWTBot code.** `SwtBotCode` turns the same steps as a script (`JournalExport.steps()`, each step
+with its entry) into code of SWTBot 3.1.0, as text without SWT types: per step a comment with its
+number and tool, then `bot.`, the scope, the locator and the call of SWTBot for the tool. The scope
+`workbench()` is a helper method; `withId("...")` becomes the method of the type of the entry, e.g.
+`textWithId("...")` - a tab or a tool item, whose type does not tell the method, becomes a comment.
+The helper methods (`Helper`) carry their imports; the code has only the helpers, that it calls,
+and the imports, that they and the body need. It never writes keys, `typeText()` or `activate()`;
+what SWTBot cannot do becomes a comment with the step. The calls and their signatures are read in
+the sources of SWTBot 3.1.0 (the `*.source` bundles of its update site). Checked outside of RDi: the
+code of every row of the table in [SWTBot tests](USAGE.md#swtbot-tests) compiles against SWTBot
+3.1.0 and the bundles of RDi 9.6, and in RDi with the `MANIFEST.MF`, that USAGE.md names. Whoever
+changes an action, its arguments or what the journal records, checks the replay (`ReplayStep`,
+`ReplayEnvironment`) and the SWTBot code (`SwtBotCode`) in the same commit.
 
 **Replay.** `ReplayRunner` plays scripts without SWT types; the test instance is behind its
 interface `Environment`, so that a test runs it with a clock of its own.
@@ -716,6 +742,8 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `WorkbenchScopeFinderTest` | the rule, that only the first of several parts with the same scope gets it |
 | `JournalTest` | the journal and `PendingFailures` |
 | `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text and the files of `ui_journal` |
+| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, the helper methods and imports, the comments for what SWTBot cannot do |
+| `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect` |
 | `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script and the scripts, that the JUnit runner skips |
 | `UiScriptPlayerTest` | the scripts of a folder and the result of a script for the JUnit runner: passed, failed, stopped, skipped, the late failures with the names of their scripts, images |
@@ -750,6 +778,10 @@ Tested by hand with a test instance: the widgets themselves, the events of the a
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
 and the start and end of launches with hot code replace. The JUnit runner runs with the launch
 configuration `iAgentBridge UI Tests (de)` (`run_tests` in RDi 9.6, *Run As* in RDi 9.8 and 9.9).
+The SWTBot tests run with `iAgentBridge UI SWTBot Tests (de)` in RDi 9.6, with `run_tests` only,
+when nobody works at the computer, see [SWTBot tests](USAGE.md#swtbot-tests); `PartScopesTest`
+writes the locators, that it compared, into `part-scopes-report.txt` in the workspace of the test,
+which stays until the next run.
 
 Outside of RDi, compile with the ECJ of RDi 9.6 against all bundles of
 `C:\IBM\RDi_096\configuration\org.eclipse.equinox.simpleconfigurator\bundles.info`, copy the

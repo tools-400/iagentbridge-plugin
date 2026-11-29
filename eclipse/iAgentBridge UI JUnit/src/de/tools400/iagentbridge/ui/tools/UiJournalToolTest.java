@@ -85,6 +85,21 @@ public class UiJournalToolTest {
             result.getText());
     }
 
+    /**
+     * The format 'swtbot' returns SWTBot code of the actions, that ended
+     * without an error, and names the others like the script.
+     */
+    @Test
+    public void testSwtBot() {
+        McpToolResult result = UiJournalTool.journal(arguments("{\"format\":\"swtbot\",\"description\":\"Anwenden\"}"), //$NON-NLS-1$
+            entries(Journal.DEFAULT_CAPACITY), "de"); //$NON-NLS-1$
+        assertFalse(result.getText(), result.isError());
+        String text = result.getText();
+        assertTrue(text, text.startsWith("SWTBot code of the actions #1 to #3 with 2 steps:\n// SWTBot 3.1.0 code: Anwenden\n")); //$NON-NLS-1$
+        assertTrue(text, text.endsWith("\n// #1 ui_command\ncommand(\"org.eclipse.ui.window.preferences\");\n// #2 ui_click\n" //$NON-NLS-1$
+            + "bot.shell(\"Benutzervorgaben\").bot().button(\"Anwenden\").click();\n" + NOTES)); //$NON-NLS-1$
+    }
+
     @Test
     public void testNoActions() {
         assertEquals("The journal has no actions yet.", //$NON-NLS-1$
@@ -162,7 +177,9 @@ public class UiJournalToolTest {
         String[][] cases = { { "{\"file\":\"preferences.json\"}", "Argument 'file' must be an absolute path." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"format\":\"text\",\"file\":" + quote(new File(folder.getRoot(), "a.json").getPath()) + "}", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                 "Argument 'file' needs the format script." }, //$NON-NLS-1$
-            { "{\"format\":\"swtbot\"}", "Argument 'format' must be one of: script, text." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"format\":\"swtbot\",\"file\":" + quote(new File(folder.getRoot(), "A.java").getPath()) + "}", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                "Argument 'file' needs the format script." }, //$NON-NLS-1$
+            { "{\"format\":\"java\"}", "Argument 'format' must be one of: script, text, swtbot." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"since\":3,\"to\":2}", "Argument 'to' must not be smaller than 'since'." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"since\":0}", "Argument 'since' must be at least 1." } }; //$NON-NLS-1$ //$NON-NLS-2$
         for (String[] invalid : cases) {

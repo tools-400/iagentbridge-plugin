@@ -422,34 +422,46 @@ public final class LocatorBuilder {
      */
     static String call(String aMethod, String anArgument, int anIndex) {
 
-        StringBuilder call = new StringBuilder(aMethod).append("(\""); //$NON-NLS-1$
-        for (char c : anArgument.toCharArray()) {
-            switch (c) {
-            case '\\':
-                call.append("\\\\"); //$NON-NLS-1$
-                break;
-            case '"':
-                call.append("\\\""); //$NON-NLS-1$
-                break;
-            case '\n':
-                call.append("\\n"); //$NON-NLS-1$
-                break;
-            case '\r':
-                call.append("\\r"); //$NON-NLS-1$
-                break;
-            case '\t':
-                call.append("\\t"); //$NON-NLS-1$
-                break;
-            default:
-                call.append(c);
-            }
-        }
-        call.append('"');
+        StringBuilder call = new StringBuilder(aMethod).append('(').append(literal(anArgument));
         if (anIndex > 0) {
             call.append(", ").append(anIndex); //$NON-NLS-1$
         }
 
         return call.append(')').toString();
+    }
+
+    /**
+     * Returns a text as a Java string literal in one line.
+     *
+     * @param aText - the text
+     * @return the literal, e.g. <code>"C:\\temp"</code>
+     */
+    static String literal(String aText) {
+
+        StringBuilder literal = new StringBuilder("\""); //$NON-NLS-1$
+        for (char c : aText.toCharArray()) {
+            switch (c) {
+            case '\\':
+                literal.append("\\\\"); //$NON-NLS-1$
+                break;
+            case '"':
+                literal.append("\\\""); //$NON-NLS-1$
+                break;
+            case '\n':
+                literal.append("\\n"); //$NON-NLS-1$
+                break;
+            case '\r':
+                literal.append("\\r"); //$NON-NLS-1$
+                break;
+            case '\t':
+                literal.append("\\t"); //$NON-NLS-1$
+                break;
+            default:
+                literal.append(c);
+            }
+        }
+
+        return literal.append('"').toString();
     }
 
     /**

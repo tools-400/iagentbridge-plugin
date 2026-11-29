@@ -1,0 +1,17 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: iAgentBridge UI SWTBot Tests
+Bundle-SymbolicName: de.tools400.iagentbridge.ui.swtbot.tests
+Bundle-Version: 1.0.0.qualifier
+Bundle-Vendor: Tools/400
+Bundle-RequiredExecutionEnvironment: JavaSE-1.8
+Require-Bundle: org.junit,
+ org.hamcrest.core,
+ org.apache.log4j,
+ org.eclipse.swtbot.swt.finder,
+ org.eclipse.swtbot.eclipse.finder,
+ org.eclipse.core.runtime,
+ org.eclipse.core.resources,
+ org.eclipse.ui,
+ org.eclipse.ui.ide,
+ de.tools400.iagentbridge.ui.plugin

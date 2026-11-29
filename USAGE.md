@@ -463,7 +463,7 @@ each step. The journal ends with the test instance: the agent reads it before `s
 | Tool | Arguments | Content |
 |---|---|---|
 | `ui_expect` | `ref` with `text`, `value`, `state` and `contains` (false); or `shell`; or `gone` | checks a state and records the check, so that a script checks it, too: the text, the value or the state words of a widget, a row or a tree item, as the snapshot shows them - `selected`, `checked`, `disabled`, `expanded`, `collapsed`, `default`, `focus`, `active`, `modal`, negated with `not`, e.g. `not disabled` for a button; `contains: true` compares text and value by containing. `shell`: a visible shell with this title; `gone`: the title of a shell or a reference, that is closed or hidden. It sends no events. A check, that is not met, is an error and stays out of a script |
-| `ui_journal` | `since` (1), `to` (the last), `format` (`script` or `text`), `file`, `overwrite` (false), `description` | returns the journal as a script for `ui_replay`, or as one line per entry, also the failed and pending ones. `since` and `to` are numbers of the journal, which the first line of every recorded call names: of the actions, `ui_wait`, `ui_expect` and `ui_screenshot` with `file`. With `file`, an absolute path, it writes the script there - missing folders are created, an existing file only with `overwrite: true` - and returns a summary. The script has the language of the test instance |
+| `ui_journal` | `since` (1), `to` (the last), `format` (`script`, `text` or `swtbot`), `file`, `overwrite` (false), `description` | returns the journal as a script for `ui_replay`, as one line per entry, also the failed and pending ones, or as the code of a [SWTBot test](#swtbot-tests). `since` and `to` are numbers of the journal, which the first line of every recorded call names: of the actions, `ui_wait`, `ui_expect` and `ui_screenshot` with `file`. With `file`, an absolute path, it writes the script there - missing folders are created, an existing file only with `overwrite: true` - and returns a summary. The script has the language of the test instance |
 | `ui_replay` | `file`, `waitSeconds` (10, at most 60), `timeoutSeconds` (50, at most 600), `screenshots` (false) | plays a script, or all scripts `*.json` of a folder by their names, see below |
 
 A script is JSON with one step per line. A step has the arguments of its tool, with `scope` and
@@ -628,6 +628,101 @@ arguments.
 |---|---|
 | `The scripts cannot run in the UI thread: ...` | *Run in UI thread* is set |
 | `The scripts need a workbench: ...` | the launch configuration runs *[No Application] - Headless Mode* instead of a product or the application of the workbench |
+
+### SWTBot tests
+
+`ui_journal` with `format: swtbot` turns the same steps as a script into a test of SWTBot 3.1.0 in
+Java: the imports and the helper methods of the test class, then the body of a test method with a
+comment per step. It is plain SWTBot without iAgentBridge, for the runner of JUnit 4 - not
+`SWTBotJunit4ClassRunner` or `SWTBotTestCase`, which take an image of the whole screen at a failure.
+The test `PreferencesUiToolsTest` of the SWTBot test project of iAgentBridge, made so from the flow
+of the script `preferences-ui-tools.json` in a test instance in German, begins and ends so:
+
+```java
+SWTWorkbenchBot bot = new SWTWorkbenchBot();
+// #4 ui_command
+command("org.eclipse.ui.window.preferences");
+// #5 ui_wait
+waitForShell("Benutzervorgaben", true, 15000);
+// #6 ui_select
+treeItem(bot.shell("Benutzervorgaben").bot().tree(), "iAgentBridge", "UI-Tools").select();
+// #7 ui_expect
+assertTrue(bot.shell("Benutzervorgaben").bot().radio("Im Hintergrund: hinter alle anderen Fenster legen (sie flackern kurz)").isSelected());
+...
+// #15 ui_key
+defaultButton(bot.shell("Benutzervorgaben")).click();
+// #16 ui_expect
+waitForShell("Benutzervorgaben", false, 10000);
+```
+
+A step is `bot.`, its scope, its locator and the call of SWTBot, see *Locators and scopes* in
+[Scripts](#scripts): one bot per scope, no keys and no `activate()`.
+
+| Step | SWTBot code |
+|---|---|
+| `ui_click` | `click()` of a button, checkbox, radio or toggle button, link or tool item, `activate()` of a tab, `select()` or `doubleClick()` of a row or a tree item |
+| `ui_type` | `setText()`, for a spinner `setSelection()`, then `typed()`; with `submit` also `submit()` |
+| `ui_select` | `setSelection()` of a combo, `select()` of a list, of rows of a table or of tree items |
+| `ui_check` | `select()` or `deselect()` of a checkbox, `press()` or `unpress()` of a toggle button, `click()` of a radio button, `check()` or `uncheck()` of a row or a tree item |
+| `ui_menu` | `menu().menu("Window", "Preferences...").click()` of the shell, with `ref` `contextMenu().menu(...).click()` of the widget |
+| `ui_key` | ESC `close()` of the shell, ENTER `defaultButton(...).click()`; keys to a widget become a comment |
+| `ui_command` | `command(id, parameters ...)` |
+| `ui_wait` | `waitForShell()`, `waitForText()` or `waitForJobs()`, with the timeout of the step |
+| `ui_expect` | `assertEquals()`, `assertTrue()` or `assertFalse()` of the text, the value and each state; `shell` and `gone` `waitForShell()` with 10 s, as long as the JUnit runner waits for a target |
+| `ui_lpex`, `ui_screenshot` | a comment |
+
+The code has only the helper methods, that it calls:
+
+* `workbench()` - the window of the workbench, the scope `workbench()`: its title changes with the
+  workspace and the perspective.
+* `command()` - an Eclipse command, asynchronously, because it may open a modal dialog.
+* `treeItem()` - a tree item by its texts from the root: it expands each level and waits for the
+  next one, like `ui_select`.
+* `typed()` and `submit()` - KeyUp and FocusOut like `ui_type`, and DefaultSelection: `setText()` of
+  SWTBot sends neither, so a preference page would not check the value.
+* `defaultButton()` - the default button of a dialog, which ENTER clicks: its text differs between
+  the versions of RDi.
+* `waitForShell()` - `ui_wait` and `ui_expect` with `shell` and `gone`: like the UI tools it counts
+  only visible shells, `Conditions.waitForShell()` of SWTBot also a hidden one.
+* `waitForText()` and `waitForJobs()` - `ui_wait` with `text` and `jobsIdle`.
+* `withoutMnemonic()` - a text of a button without `&`, as `ui_expect` compares it.
+
+What SWTBot cannot do - the LPEX editor, keys to a widget, images for the documentation - becomes a
+comment `// not in SWTBot: ...` with the step; the result names these steps. SWTBot compares the
+texts of menu items exactly, also `...` at the end, which `ui_menu` ignores: check the texts of a
+menu path.
+
+**Installation of SWTBot.** SWTBot tests need SWTBot 3.1.0 in the RDi, in which you work; the
+scripts and their JUnit runner do not:
+
+1. Choose *Help > Install New Software...* in RDi.
+2. Enter `https://download.eclipse.org/technology/swtbot/releases/3.1.0/` in *Work with*.
+3. Select in the category *SWTBot - API* only *SWTBot for Eclipse Testing*. It brings *SWTBot for
+   SWT Testing*, Hamcrest Library 1.3 and log4j 1.2.15 with it. *SWTBot for SWT Testing* alone
+   lacks views, editors and the workbench.
+4. Finish the wizard and restart RDi.
+
+SWTBot does nothing by itself in RDi and does not get into the test instances, whose launch
+configurations name their plug-ins. The SWTBot tests of iAgentBridge run in RDi 9.6, which has
+log4j 1.2.15 already; in RDi 9.8 and 9.9 SWTBot adds it.
+
+**Test project.** Put the SWTBot tests into a project of their own, apart from the UI test project
+with the scripts, which then needs no SWTBot. For the code of `ui_journal` its `MANIFEST.MF` needs
+`Require-Bundle: org.junit, org.hamcrest.core, org.apache.log4j, org.eclipse.swtbot.swt.finder,
+org.eclipse.swtbot.eclipse.finder, org.eclipse.core.runtime, org.eclipse.ui`: the classes of SWTBot
+name the logger of log4j in their signatures, and without `org.apache.log4j` RDi reports
+`The type org.apache.log4j.Logger cannot be resolved` for some calls. Run the tests as *JUnit
+Plug-in Test* in a launch configuration like the one of the [JUnit runner](#scripts-as-junit-tests),
+with the SWTBot test project instead of the runner and the UI test project, and with
+`org.eclipse.swtbot.swt.finder`, `org.eclipse.swtbot.eclipse.finder`, `org.hamcrest.library` and
+`org.apache.log4j` among the target plug-ins, e.g. *iAgentBridge UI SWTBot Tests (de)* of
+*iAgentBridge Launches (RDi 9.6)* in the repository of iAgentBridge.
+
+**Focus.** While the SWTBot tests of iAgentBridge ran in RDi 9.6 under Windows 11, the focus
+stayed in the editor, in which the developer typed. SWTBot itself may take the focus all the same:
+some of its calls, e.g. `select()` of a tree item, call `forceActive()` of the shell, and its
+keyboard (`typeText()`, `pressShortcut()`), which the code of `ui_journal` does not use, types into
+the window in front. So the agent runs SWTBot tests only, when you tell it to.
 
 ### Start and stop the test instance
 

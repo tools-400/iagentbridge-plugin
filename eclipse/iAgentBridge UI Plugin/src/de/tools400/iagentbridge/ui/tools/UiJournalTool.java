@@ -26,16 +26,18 @@ import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalExport;
+import de.tools400.iagentbridge.ui.model.SwtBotCode;
 
 /**
  * Returns the journal of the actions of the test instance as a script for
- * ui_replay or as text, or writes the script to a file. Reads no widget, so it
- * does not need the UI thread.
+ * ui_replay, as text or as SWTBot code, or writes the script to a file. Reads
+ * no widget, so it does not need the UI thread.
  */
 public class UiJournalTool extends AbstractUiTool {
 
     private static final String FORMAT_SCRIPT = "script"; //$NON-NLS-1$
     private static final String FORMAT_TEXT = "text"; //$NON-NLS-1$
+    private static final String FORMAT_SWTBOT = "swtbot"; //$NON-NLS-1$
 
     private static final String ARGUMENT_SINCE = "since"; //$NON-NLS-1$
     private static final String ARGUMENT_TO = "to"; //$NON-NLS-1$
@@ -46,22 +48,24 @@ public class UiJournalTool extends AbstractUiTool {
 
     private static final String DESCRIPTION = "Returns the journal of the actions of the UI tools in the test instance - the newest " //$NON-NLS-1$
         + Journal.DEFAULT_CAPACITY
-        + " since its start - as a script for ui_replay (format 'script', the default) or as one line per action (format 'text', also the " //$NON-NLS-1$
-        + "failed and pending ones). The first line of the result of every recorded call - actions, ui_wait, ui_expect and ui_screenshot " //$NON-NLS-1$
-        + "with 'file' - names its number, e.g. 'journal #12'; 'since' and 'to' take a part of the journal. A script has only the actions, " //$NON-NLS-1$
-        + "that ended without an error; the result names the others. With 'file' the script is written to that file and only a summary " //$NON-NLS-1$
+        + " since its start - as a script for ui_replay (format 'script', the default), as one line per action (format 'text', also the " //$NON-NLS-1$
+        + "failed and pending ones) or as SWTBot 3.1.0 code (format 'swtbot': imports, helper methods and the body of a JUnit test method " //$NON-NLS-1$
+        + "for a test project with SWTBot, which takes the focus - run it only when the developer says so). The first line of the result of every recorded call - actions, ui_wait, ui_expect and ui_screenshot " //$NON-NLS-1$
+        + "with 'file' - names its number, e.g. 'journal #12'; 'since' and 'to' take a part of the journal. A script and the code have only " //$NON-NLS-1$
+        + "the actions, that ended without an error; the result names the others. With 'file' the script is written to that file and only a summary " //$NON-NLS-1$
         + "is returned. The journal ends with the test instance: read it before stop_launch." //$NON-NLS-1$
         + DESCRIPTION_SUFFIX;
 
     private static final String SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
         + "\"since\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"Number of the first action. Default: 1.\"}," //$NON-NLS-1$
         + "\"to\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"Number of the last action. Default: the last one.\"}," //$NON-NLS-1$
-        + "\"format\":{\"type\":\"string\",\"enum\":[\"script\",\"text\"],\"description\":\"script: JSON for ui_replay; text: one line per " //$NON-NLS-1$
-        + "action. Default: script.\"}," //$NON-NLS-1$
+        + "\"format\":{\"type\":\"string\",\"enum\":[\"script\",\"text\",\"swtbot\"],\"description\":\"script: JSON for ui_replay; text: " //$NON-NLS-1$
+        + "one line per action; swtbot: SWTBot code of a test method. Default: script.\"}," //$NON-NLS-1$
         + "\"file\":{\"type\":\"string\",\"description\":\"Absolute path of a file, to which the script is written; missing folders are " //$NON-NLS-1$
         + "created.\"}," //$NON-NLS-1$
         + "\"overwrite\":{\"type\":\"boolean\",\"description\":\"Replace an existing file. Default: false.\"}," //$NON-NLS-1$
-        + "\"description\":{\"type\":\"string\",\"description\":\"Text for the field 'description' of the script: what it does and checks.\"}}}"; //$NON-NLS-1$
+        + "\"description\":{\"type\":\"string\",\"description\":\"Text for the field 'description' of the script or the first comment " //$NON-NLS-1$
+        + "of the SWTBot code: what it does and checks.\"}}}"; //$NON-NLS-1$
 
     @Override
     public String getName() {
@@ -117,22 +121,19 @@ public class UiJournalTool extends AbstractUiTool {
         if (request.isText()) {
             return McpToolResult.success(JournalExport.toText(selected) + dropped);
         }
+        String actions = "the actions #" + selected.get(0).getNumber() + " to #" + selected.get(selected.size() - 1).getNumber() + " with "; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        if (request.isSwtBot()) {
+            SwtBotCode.Code code = SwtBotCode.of(selected, request.getDescription());
+            return McpToolResult.success("SWTBot code of " + actions + steps(code.getStepCount()) + ":\n" + code.getText() //$NON-NLS-1$ //$NON-NLS-2$
+                + notes(code.getNotes(), dropped));
+        }
 
         Path file = request.getFile();
         Path folder = file == null ? null : file.getParent();
         JournalExport.Script export = JournalExport.toScript(selected, request.getDescription(), aLanguage, folder == null ? null : folder.toFile());
         String json = export.getScript().toJson();
-        int steps = export.getScript().getSteps().size();
-        String summary = "the actions #" + selected.get(0).getNumber() + " to #" + selected.get(selected.size() - 1).getNumber() + " with " + steps //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            + (steps == 1 ? " step" : " steps"); //$NON-NLS-1$ //$NON-NLS-2$
-        StringBuilder notes = new StringBuilder();
-        if (!export.getNotes().isEmpty() || !dropped.isEmpty()) {
-            notes.append("Notes:\n"); //$NON-NLS-1$
-            for (String note : export.getNotes()) {
-                notes.append(note).append('\n');
-            }
-            notes.append(dropped);
-        }
+        String summary = actions + steps(export.getScript().getSteps().size());
+        String notes = notes(export.getNotes(), dropped);
 
         if (file == null) {
             return McpToolResult.success("Script of " + summary + ":\n" + json + notes); //$NON-NLS-1$ //$NON-NLS-2$
@@ -144,6 +145,31 @@ public class UiJournalTool extends AbstractUiTool {
         }
 
         return McpToolResult.success("Wrote the script of " + summary + " to " + file + ".\n" + notes); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    private static String steps(int aCount) {
+        return aCount + (aCount == 1 ? " step" : " steps"); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Returns the notes about the entries, that were left out, are pending or
+     * became a comment, and about the dropped ones.
+     *
+     * @param aNotes - notes about the entries
+     * @param aDropped - the line about the dropped entries or an empty text
+     * @return 'Notes:' and the notes, each in a line, or an empty text
+     */
+    private static String notes(List<String> aNotes, String aDropped) {
+
+        if (aNotes.isEmpty() && aDropped.isEmpty()) {
+            return ""; //$NON-NLS-1$
+        }
+
+        StringBuilder notes = new StringBuilder("Notes:\n"); //$NON-NLS-1$
+        for (String note : aNotes) {
+            notes.append(note).append('\n');
+        }
+        return notes.append(aDropped).toString();
     }
 
     /**
@@ -179,15 +205,15 @@ public class UiJournalTool extends AbstractUiTool {
 
         private final int since;
         private final int to;
-        private final boolean text;
+        private final String format;
         private final Path file;
         private final boolean overwrite;
         private final String description;
 
-        private Request(int aSince, int aTo, boolean aText, Path aFile, boolean anOverwrite, String aDescription) {
+        private Request(int aSince, int aTo, String aFormat, Path aFile, boolean anOverwrite, String aDescription) {
             since = aSince;
             to = aTo;
-            text = aText;
+            format = aFormat;
             file = aFile;
             overwrite = anOverwrite;
             description = aDescription;
@@ -207,7 +233,7 @@ public class UiJournalTool extends AbstractUiTool {
             if (to < since) {
                 throw new IllegalArgumentException("Argument 'to' must not be smaller than 'since'."); //$NON-NLS-1$
             }
-            String format = ToolArguments.getChoice(anArguments, ARGUMENT_FORMAT, FORMAT_SCRIPT, FORMAT_SCRIPT, FORMAT_TEXT);
+            String format = ToolArguments.getChoice(anArguments, ARGUMENT_FORMAT, FORMAT_SCRIPT, FORMAT_SCRIPT, FORMAT_TEXT, FORMAT_SWTBOT);
 
             Path file = null;
             String path = UiArguments.getOptionalString(anArguments, ARGUMENT_FILE);
@@ -221,7 +247,7 @@ public class UiJournalTool extends AbstractUiTool {
             boolean overwrite = UiArguments.getBoolean(anArguments, ARGUMENT_OVERWRITE, false);
             String description = UiArguments.getOptionalString(anArguments, ARGUMENT_DESCRIPTION);
 
-            return new Request(since, to, FORMAT_TEXT.equals(format), file, overwrite, description);
+            return new Request(since, to, format, file, overwrite, description);
         }
 
         /**
@@ -269,7 +295,16 @@ public class UiJournalTool extends AbstractUiTool {
          * @return <code>true</code> for the format 'text'
          */
         boolean isText() {
-            return text;
+            return FORMAT_TEXT.equals(format);
+        }
+
+        /**
+         * Returns whether the journal is returned as SWTBot code.
+         *
+         * @return <code>true</code> for the format 'swtbot'
+         */
+        boolean isSwtBot() {
+            return FORMAT_SWTBOT.equals(format);
         }
 
         /**

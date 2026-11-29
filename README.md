@@ -32,7 +32,7 @@ Further information is available on the
   the agent, when and how to test a change of the user interface; the agent asks the developer
   first. A tested flow can be saved as a script with checks (`ui_expect`, `ui_journal`) and played
   again after the next change (`ui_replay`), also with images for the documentation, or as JUnit
-  tests without an agent.
+  tests without an agent; it can also become a SWTBot test in Java.
 * **Tools of other plug-ins**: other RDi plug-ins can add tools to the server, e.g. `format_rpg` of
   iRPGFormatter, which formats RPG sources with the settings of RDi, and `ifs_projects_compile` and
   `ifs_projects_check_syntax` of IFS Projects, which compile files of local IFS projects on the
@@ -47,6 +47,8 @@ Further information is available on the
 
 * RDi 9.6, 9.8 or 9.9.
 * An MCP client with the transport *Streamable HTTP* and its own HTTP headers, e.g. Claude Code.
+* Only for SWTBot tests of the UI tools: SWTBot 3.1.0 in RDi, see
+  [SWTBot tests](USAGE.md#swtbot-tests).
 
 ## Installation
 

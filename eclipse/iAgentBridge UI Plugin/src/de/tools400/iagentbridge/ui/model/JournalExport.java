@@ -106,8 +106,24 @@ public final class JournalExport {
      */
     public static Script toScript(List<JournalEntry> anEntries, String aDescription, String aLanguage, File aScriptFolder) {
 
-        List<JsonObject> steps = new ArrayList<JsonObject>();
-        List<String> notes = new ArrayList<String>();
+        Steps steps = steps(anEntries, aScriptFolder);
+        return new Script(new UiScript(aDescription, aLanguage, null, steps.getSteps()), steps.getNotes());
+    }
+
+    /**
+     * Turns entries into the steps of a script, each with the entry, from which
+     * it comes, so that the SWTBot code has the same steps as a script.
+     *
+     * @param anEntries - the entries
+     * @param aScriptFolder - absolute folder of the script file, or
+     *        <code>null</code>
+     * @return the steps and the notes about entries, that were left out or are
+     *         pending
+     */
+    static Steps steps(List<JournalEntry> anEntries, File aScriptFolder) {
+
+        Steps steps = new Steps();
+        List<String> notes = steps.notes;
         for (JournalEntry entry : anEntries) {
             String number = "#" + entry.getNumber() + " " + entry.getTool(); //$NON-NLS-1$ //$NON-NLS-2$
             String result = entry.getResult();
@@ -142,14 +158,15 @@ public final class JournalExport {
             if (TOOL_SCREENSHOT.equals(entry.getTool()) && aScriptFolder != null) {
                 relativizeFile(step, aScriptFolder);
             }
-            steps.add(step);
+            steps.entries.add(entry);
+            steps.steps.add(step);
 
             if (JournalEntry.PENDING.equals(result)) {
                 notes.add(number + " is pending - its dialog was open, when the journal was read: check, that the step belongs into the script."); //$NON-NLS-1$
             }
         }
 
-        return new Script(new UiScript(aDescription, aLanguage, null, steps), notes);
+        return steps;
     }
 
     /**
@@ -271,6 +288,34 @@ public final class JournalExport {
     private static String target(JournalEntry anEntry) {
         String text = anEntry.getTargetText();
         return anEntry.getTargetType() + (text == null || text.isEmpty() ? "" : " \"" + text + "\""); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * The steps made from the journal, each with its entry, and the notes about
+     * the entries, that were left out or are pending.
+     */
+    static final class Steps {
+
+        private final List<JournalEntry> entries = new ArrayList<JournalEntry>();
+        private final List<JsonObject> steps = new ArrayList<JsonObject>();
+        private final List<String> notes = new ArrayList<String>();
+
+        /**
+         * Returns the entries, from which the steps come.
+         *
+         * @return one entry per step, in the same order
+         */
+        List<JournalEntry> getEntries() {
+            return entries;
+        }
+
+        List<JsonObject> getSteps() {
+            return steps;
+        }
+
+        List<String> getNotes() {
+            return notes;
+        }
     }
 
     /**
