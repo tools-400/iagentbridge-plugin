@@ -9,6 +9,8 @@
 package de.tools400.iagentbridge.ui.swt;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
@@ -30,7 +32,11 @@ import org.eclipse.swt.widgets.Shell;
  * <li>If the method is missing, a shell is free, if it is the deepest visible
  * shell with APPLICATION_MODAL or SYSTEM_MODAL, or one of its descendants.</li>
  * </ul>
- * Used in the UI thread only.
+ * The dialog, that blocks, is the deepest visible modal shell, that is free
+ * itself: the one, that a user could operate. With Control.isActive() of two
+ * application modal dialogs side by side the one, that was opened last, is
+ * free; without it the first one of the shells of the display. Used in the UI
+ * thread only.
  */
 public final class ShellLock {
 
@@ -54,18 +60,31 @@ public final class ShellLock {
                 + "cannot operate it; it must be closed by hand."; //$NON-NLS-1$
         }
 
-        Boolean active = isActive(aControl);
-        if (active == null) {
-            active = Boolean.valueOf(isFreeByModalShells(aControl));
-        }
-        if (active.booleanValue()) {
+        if (isFree(aControl)) {
             return null;
         }
 
-        Shell blocking = deepestModalShell(display);
+        Shell blocking = blockingShell(aControl.getShell());
         return "The shell \"" + aControl.getShell().getText() + "\" is blocked by the modal dialog " //$NON-NLS-1$ //$NON-NLS-2$
             + (blocking == null ? "" : "\"" + blocking.getText() + "\" ") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + "[" + (blocking == null ? "?" : WidgetRefs.of(blocking)) + "]. Operate or close the dialog first."; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * Returns whether no modal shell blocks a control. A native dialog is left
+     * to {@link #reason(Control)}.
+     *
+     * @param aControl - the control, e.g. a shell
+     * @return <code>true</code>, if no modal shell blocks it
+     */
+    static boolean isFree(Control aControl) {
+
+        Boolean active = isActive(aControl);
+        if (active == null) {
+            return isFreeByModalShells(aControl);
+        }
+
+        return active.booleanValue();
     }
 
     /**
@@ -106,22 +125,78 @@ public final class ShellLock {
 
     private static Shell deepestModalShell(Display aDisplay) {
 
-        Shell deepest = null;
-        int deepestDepth = -1;
+        List<Shell> modal = new ArrayList<Shell>();
         for (Shell shell : ShellPicker.visibleShells(aDisplay)) {
-            if ((shell.getStyle() & APPLICATION_OR_SYSTEM_MODAL) == 0) {
-                continue;
-            }
-            int depth = 0;
-            for (Composite parent = shell.getParent(); parent != null; parent = parent.getParent()) {
-                depth++;
-            }
-            if (depth > deepestDepth) {
-                deepest = shell;
-                deepestDepth = depth;
+            if ((shell.getStyle() & APPLICATION_OR_SYSTEM_MODAL) != 0) {
+                modal.add(shell);
             }
         }
 
-        return deepest;
+        return ShellPicker.deepest(modal);
+    }
+
+    /**
+     * Returns the dialog, that blocks a shell: the deepest visible modal shell,
+     * that no modal shell blocks, first of those, that hang on the blocked
+     * shell by a chain of modal shells, because a primary modal dialog blocks
+     * only its parent. If no modal shell is free, e.g. because the last one is
+     * disabled, the deepest other visible modal shell, that hangs on the
+     * blocked shell or is application or system modal, again those, that hang
+     * on it, first.
+     */
+    private static Shell blockingShell(Shell aBlocked) {
+
+        List<Shell> modal = new ArrayList<Shell>();
+        List<Shell> modalOfBlocked = new ArrayList<Shell>();
+        List<Shell> free = new ArrayList<Shell>();
+        List<Shell> freeOfBlocked = new ArrayList<Shell>();
+        for (Shell shell : ShellPicker.visibleShells(aBlocked.getDisplay())) {
+            if (shell == aBlocked || !ShellPicker.isModal(shell)) {
+                continue;
+            }
+            boolean ofBlocked = hangsOn(shell, aBlocked);
+            if (ofBlocked || (shell.getStyle() & APPLICATION_OR_SYSTEM_MODAL) != 0) {
+                modal.add(shell);
+            }
+            if (ofBlocked) {
+                modalOfBlocked.add(shell);
+            }
+            if (isFree(shell)) {
+                free.add(shell);
+                if (ofBlocked) {
+                    freeOfBlocked.add(shell);
+                }
+            }
+        }
+
+        if (!freeOfBlocked.isEmpty()) {
+            return ShellPicker.deepest(freeOfBlocked);
+        }
+        if (!free.isEmpty()) {
+            return ShellPicker.deepest(free);
+        }
+        if (!modalOfBlocked.isEmpty()) {
+            return ShellPicker.deepest(modalOfBlocked);
+        }
+        return ShellPicker.deepest(modal);
+    }
+
+    /**
+     * Returns whether a shell hangs on another shell by a chain of modal
+     * shells: its parent is the other shell, or a modal shell, that hangs on
+     * it.
+     */
+    private static boolean hangsOn(Shell aShell, Shell aBlocked) {
+
+        for (Composite parent = aShell.getParent(); parent instanceof Shell; parent = parent.getParent()) {
+            if (parent == aBlocked) {
+                return true;
+            }
+            if (!ShellPicker.isModal((Shell)parent)) {
+                return false;
+            }
+        }
+
+        return false;
     }
 }

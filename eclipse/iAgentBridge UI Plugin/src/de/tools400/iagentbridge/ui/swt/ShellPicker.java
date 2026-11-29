@@ -33,8 +33,11 @@ public final class ShellPicker {
 
     /**
      * Returns the active shell: the one, that the operating system shows as
-     * active, or - if RDi is not in the foreground - the deepest visible shell,
-     * modal shells first.
+     * active, or - if RDi is not in the foreground or a modal dialog blocks
+     * that shell - the shell, that a user could operate: the deepest visible
+     * shell, that no modal dialog blocks, modal shells first. Which one of two
+     * modal dialogs side by side blocks the other one, tells {@link ShellLock},
+     * not the order of the shells of the display.
      *
      * @param aDisplay - the display
      * @return active shell or <code>null</code>, if no shell is visible
@@ -42,13 +45,33 @@ public final class ShellPicker {
     public static Shell activeShell(Display aDisplay) {
 
         Shell active = aDisplay.getActiveShell();
-        if (active != null && active.isVisible()) {
+        if (active != null && active.isVisible() && ShellLock.isFree(active)) {
             return active;
         }
 
+        List<Shell> shells = visibleShells(aDisplay);
+        List<Shell> free = new ArrayList<Shell>();
+        for (Shell shell : shells) {
+            if (ShellLock.isFree(shell)) {
+                free.add(shell);
+            }
+        }
+
+        return deepest(free.isEmpty() ? shells : free);
+    }
+
+    /**
+     * Returns the deepest of some shells, modal shells first; of equal shells
+     * the first one.
+     *
+     * @param aShells - the shells
+     * @return the deepest shell or <code>null</code>, if there is none
+     */
+    static Shell deepest(List<Shell> aShells) {
+
         Shell best = null;
         int bestScore = -1;
-        for (Shell shell : visibleShells(aDisplay)) {
+        for (Shell shell : aShells) {
             int depth = 0;
             for (Composite parent = shell.getParent(); parent != null; parent = parent.getParent()) {
                 depth++;

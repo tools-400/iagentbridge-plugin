@@ -427,7 +427,8 @@ Limits: password fields have no value, also those, that only show an echo charac
 sign-on dialog of RSE, and the actions never type into them. Native dialogs of Windows, e.g. *Open
 File*, are no widgets: the snapshot only reports `native dialog open`, and the actions are rejected,
 until you close the dialog. When RDi is not in the foreground, the operating system shows
-no active shell; then the deepest visible shell counts as active, modal shells first.
+no active shell; then the deepest visible shell, that no modal dialog blocks, counts as active,
+modal shells first. Of two modal dialogs side by side the one opened last is active.
 
 Most error texts of the UI tools and of the tools, that start and stop the test instance, end with a
 hint for the agent, what to do next, e.g. to check the result with `ui_snapshot` before it repeats

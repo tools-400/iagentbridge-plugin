@@ -300,10 +300,13 @@ without SWT types; `SnapshotWriter` writes the text outside of it. Plain composi
 their children appear one level up. A password field is a `Text` with `SWT.PASSWORD` or an echo
 character: the sign-on dialog of RSE sets only the echo character. A virtual table shows only its
 visible rows, because other rows would make its content provider load data. When RDi is not in the
-foreground, `Display.getActiveShell()` is `null`; `ShellPicker` then takes the deepest visible
-shell, modal ones first. `WidgetRefs` keeps the references in a `WeakHashMap` and forgets disposed
-widgets at each snapshot. `Mnemonics` removes the mnemonic from texts as SWT shows them: `&&` is
-one `&`.
+foreground, `Display.getActiveShell()` is `null`; then, and when a modal dialog blocks the active
+shell, `ShellPicker` takes the deepest visible shell, that no modal dialog blocks (`ShellLock`),
+modal ones first. Of two application modal dialogs side by side, e.g. the license check
+"Statusinformationen" and the sign-on "Kennwort eingeben", the one opened last blocks the other one;
+`Control.isActive()` tells it, the order of `Display.getShells()` does not. `WidgetRefs` keeps the
+references in a `WeakHashMap` and forgets disposed widgets at each snapshot. `Mnemonics` removes the
+mnemonic from texts as SWT shows them: `&&` is one `&`.
 
 **Locators and scopes.** A locator means exactly the widget, that SWTBot 3.1.0 finds with it in its
 scope, so that a script of `ui_replay` and a SWTBot test use the same text.
@@ -492,7 +495,12 @@ description from before. `ShellLock` decides, whether a dialog blocks the shell:
 `NativeDialogs`, because the internal method `Control.isActive()` of SWT does not see, that a native
 dialog blocks its parent; then `Control.isActive()` by reflection, which covers the modal styles of
 SWT; `Shell.isEnabled()` does not show the block. If the method is missing, the deepest visible
-application or system modal shell and its descendants are free.
+application or system modal shell and its descendants are free; of two equally deep ones the first
+of `Display.getShells()`. The message names the deepest visible modal shell, that is free itself:
+the dialog, that a user could operate - first one, that hangs on the blocked shell by a chain of
+modal shells, because a primary modal dialog blocks only its parent; if none is free, e.g. because
+the last one is disabled, the deepest other visible modal shell, that hangs on the blocked shell or
+is application or system modal.
 
 **Foreground.** A dialog, that an action opens, may lie on top of the other windows, although the
 test instance does not get the foreground: the keyboard stays with the window of the developer. It
