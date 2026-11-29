@@ -27,8 +27,8 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
     `iAgentBridge UI Tests` as code of `ui_journal` with `format: swtbot`, and `PartScopesTest`,
     which compares the resolver of `ui_replay` with SWTBot in views, an editor and the tool bar of a
     view. It needs SWTBot 3.1.0 in RDi, see [SWTBot tests](USAGE.md#swtbot-tests); the other
-    projects do not. Its tests run in RDi 9.6: import it only into the workspace of an RDi with
-    SWTBot.
+    projects do not. Its tests run in RDi 9.6, 9.8 and 9.9: import it only into the workspace of an
+    RDi with SWTBot.
   * `eclipse/iAgentBridge Update Site`: *Build All* in `site.xml`.
   * `build/iAgentBridge Build`: the release script.
   * `build/iAgentBridge Homepage`: the source of the home page.
@@ -61,8 +61,8 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
   token, has no `-Diagentbridge...` any more. Each project also has `iAgentBridge UI Tests (de)`, a
   *JUnit Plug-in Test* of `UiScriptsTest` with the plug-ins of `iAgentBridge (de)` plus the runner
   and the UI test project, which clears its workspace and its configuration area at every run, see
-  [UI tools](#ui-tools). The project of RDi 9.6 has `iAgentBridge UI SWTBot Tests (de)`, too: the
-  same with all tests of the SWTBot test project instead of the runner and the UI test project, and
+  [UI tools](#ui-tools). Each project has `iAgentBridge UI SWTBot Tests (de)`, too: the same with
+  all tests of the SWTBot test project instead of the runner and the UI test project, and
   with `org.eclipse.swtbot.swt.finder`, `org.eclipse.swtbot.eclipse.finder`, `org.hamcrest.library`
   and `org.apache.log4j` among the target plug-ins.
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
@@ -785,9 +785,9 @@ methods and classes, lie in the package of the plug-in, that they test: `Abstrac
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
 and the start and end of launches with hot code replace. The JUnit runner runs with the launch
-configuration `iAgentBridge UI Tests (de)` (`run_tests` in RDi 9.6, *Run As* in RDi 9.8 and 9.9).
-The SWTBot tests run with `iAgentBridge UI SWTBot Tests (de)` in RDi 9.6, with `run_tests` only,
-when nobody works at the computer, see [SWTBot tests](USAGE.md#swtbot-tests); `PartScopesTest`
+configuration `iAgentBridge UI Tests (de)`, the SWTBot tests with `iAgentBridge UI SWTBot Tests
+(de)`, in RDi 9.6, 9.8 and 9.9 with `run_tests` or *Run As* - the SWTBot tests only, when nobody
+works at the computer, see [SWTBot tests](USAGE.md#swtbot-tests); `PartScopesTest`
 writes the locators, that it compared, into `part-scopes-report.txt` in the workspace of the test,
 which stays until the next run.
 

@@ -704,8 +704,8 @@ scripts and their JUnit runner do not:
 4. Finish the wizard and restart RDi.
 
 SWTBot does nothing by itself in RDi and does not get into the test instances, whose launch
-configurations name their plug-ins. The SWTBot tests of iAgentBridge run in RDi 9.6, which has
-log4j 1.2.15 already; in RDi 9.8 and 9.9 SWTBot adds it.
+configurations name their plug-ins. The SWTBot tests of iAgentBridge run in RDi 9.6, 9.8 and 9.9.
+RDi 9.6 has log4j 1.2.15 already; in RDi 9.8 and 9.9 SWTBot adds it.
 
 **Test project.** Put the SWTBot tests into a project of their own, apart from the UI test project
 with the scripts, which then needs no SWTBot. For the code of `ui_journal` its `MANIFEST.MF` needs
@@ -716,8 +716,9 @@ name the logger of log4j in their signatures, and without `org.apache.log4j` RDi
 Plug-in Test* in a launch configuration like the one of the [JUnit runner](#scripts-as-junit-tests),
 with the SWTBot test project instead of the runner and the UI test project, and with
 `org.eclipse.swtbot.swt.finder`, `org.eclipse.swtbot.eclipse.finder`, `org.hamcrest.library` and
-`org.apache.log4j` among the target plug-ins, e.g. *iAgentBridge UI SWTBot Tests (de)* of
-*iAgentBridge Launches (RDi 9.6)* in the repository of iAgentBridge.
+`org.apache.log4j` among the target plug-ins, e.g. *iAgentBridge UI SWTBot Tests (de)* of the
+projects *iAgentBridge Launches (RDi 9.6)*, *(RDi 9.8)* and *(RDi 9.9)* in the repository of
+iAgentBridge.
 
 **Focus.** While the SWTBot tests of iAgentBridge ran in RDi 9.6 under Windows 11, the focus
 stayed in the editor, in which the developer typed. SWTBot itself may take the focus all the same:
