@@ -33,8 +33,10 @@ import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalExport;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
+import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 
 /**
  * ui_journal returns the journal of the actions as a script or as text, or
@@ -158,6 +160,58 @@ public class UiJournalToolTest {
         assertTrue(script, script.contains("\"file\":\"images/preferences.png\"")); //$NON-NLS-1$
     }
 
+    /**
+     * Review 1.9: a script with an image gets the rendering of the test
+     * instance.
+     */
+    @Test
+    public void testRendering() throws Exception {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        journal.add("ui_screenshot", "{\"file\":\"C:/images/p.png\"}", inDialog("shell", "Benutzervorgaben")).setResult(JournalEntry.OK); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+
+        McpToolResult result = UiJournalTool.journal(arguments("{}"), journal.getEntries(), "de", //$NON-NLS-1$ //$NON-NLS-2$
+            () -> Rendering.of(4950, "Windows 11 10.0", 96, "default", "default", "Segoe UI 9")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        assertFalse(result.getText(), result.isError());
+        assertTrue(result.getText(), result.getText().contains("\"rendering\": {\"swt\":4950,\"os\":\"Windows 11 10.0\",\"dpi\":96," //$NON-NLS-1$
+            + "\"autoScale\":\"default\",\"theme\":\"default\",\"font\":\"Segoe UI 9\"}")); //$NON-NLS-1$
+    }
+
+    /**
+     * Review 1.7: the rendering is read only, if the script has an image - not
+     * for an image, that failed, or one, that is left out, because a mark has
+     * no locator.
+     */
+    @Test
+    public void testRendering_onlyForAScriptWithImages() throws Exception {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        journal.add("ui_screenshot", "{\"file\":\"C:/images/p.png\"}", inDialog("shell", "Benutzervorgaben")).setResult("The shell is minimized."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        journal.add("ui_screenshot", "{\"file\":\"C:/images/q.png\",\"mark\":[{\"ref\":\"w5\",\"target\":\"button\"}]}", //$NON-NLS-1$ //$NON-NLS-2$
+            inDialog("shell", "Benutzervorgaben")).setResult(JournalEntry.OK); //$NON-NLS-1$ //$NON-NLS-2$
+        journal.add("ui_click", "{\"ref\":\"w20\"}", inDialog("button", "Anwenden").withLocator("button(\"Anwenden\")")).setResult(JournalEntry.OK); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+
+        McpToolResult result = UiJournalTool.journal(arguments("{}"), journal.getEntries(), "de", () -> { //$NON-NLS-1$ //$NON-NLS-2$
+            throw new AssertionError("the rendering was read"); //$NON-NLS-1$
+        });
+        assertFalse(result.getText(), result.isError());
+        assertFalse(result.getText(), result.getText().contains("rendering")); //$NON-NLS-1$
+    }
+
+    /**
+     * Review 1.7: a busy UI thread, while the rendering is read, is a result
+     * like in the other UI tools, not an exception.
+     */
+    @Test
+    public void testRendering_busy() throws Exception {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        journal.add("ui_screenshot", "{\"file\":\"C:/images/p.png\"}", inDialog("shell", "Benutzervorgaben")).setResult(JournalEntry.OK); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+
+        McpToolResult result = UiJournalTool.journal(arguments("{}"), journal.getEntries(), "de", () -> { //$NON-NLS-1$ //$NON-NLS-2$
+            throw new UiThreadBusyException(10);
+        });
+        assertTrue(result.isError());
+        assertTrue(result.getText(), result.getText().startsWith("UI thread busy for 10 s - ")); //$NON-NLS-1$
+    }
+
     @Test
     public void testFile_exists() throws Exception {
         File file = folder.newFile("preferences.json"); //$NON-NLS-1$
@@ -277,6 +331,11 @@ public class UiJournalToolTest {
         @Override
         public String getLanguage() {
             return "de"; //$NON-NLS-1$
+        }
+
+        @Override
+        public Rendering getRendering() {
+            throw new IllegalStateException("not read without screenshots"); //$NON-NLS-1$
         }
 
         @Override

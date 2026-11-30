@@ -207,6 +207,14 @@ public final class ReplayRunner {
             return new ScriptResult(name, ScriptResult.Kind.SKIPPED, "skipped " + name + ": it requires " + quoted(script.getRequires()) //$NON-NLS-1$ //$NON-NLS-2$
                 + ", which the JUnit runner of the scripts does not give. Play it with ui_replay in a test instance.\n").beforeThePlay(); //$NON-NLS-1$
         }
+        String imageFailure = screenshots && script.hasImages() ? checkImages(script) : null;
+        if (imageFailure != null && Thread.currentThread().isInterrupted()) {
+            // The rendering could not be read, because the run was stopped.
+            return interrupted(name, "before the script").beforeThePlay(); //$NON-NLS-1$
+        }
+        if (imageFailure != null) {
+            return new ScriptResult(name, ScriptResult.Kind.FAILED, "failed " + name + ": " + imageFailure + "\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
 
         // Images, whose path is relative to the script, lie in its folder.
         File folder = new File(name).getParentFile();
@@ -349,6 +357,43 @@ public final class ReplayRunner {
      */
     private long cleanupEnd(long aDeadline) {
         return Math.max(environment.currentMillis() + CLEANUP_SECONDS * 1000L, aDeadline);
+    }
+
+    /**
+     * Checks a script, whose images shall be written: an image belongs to one
+     * language, and it is written only in the rendering, in which the script
+     * was recorded, so that it looks the same at every run.
+     *
+     * @return the reason, why its images cannot be written, or
+     *         <code>null</code>
+     */
+    private String checkImages(UiScript aScript) {
+
+        if (aScript.getLanguage() == null) {
+            return "a script with images needs the field 'language', so that an image belongs to one language."; //$NON-NLS-1$
+        }
+
+        Rendering rendering;
+        try {
+            rendering = environment.getRendering();
+        } catch (RuntimeException e) {
+            return "the rendering of the test instance could not be read: " + e; //$NON-NLS-1$
+        }
+        if (aScript.getRendering() == null) {
+            return "a script with images needs the field '" + Rendering.FIELD + "'. The test instance renders with " + rendering //$NON-NLS-1$ //$NON-NLS-2$
+                + ": add it to the script, if its images shall look like that."; //$NON-NLS-1$
+        }
+        List<String> differences = rendering.differences(aScript.getRendering());
+        if (!differences.isEmpty()) {
+            StringBuilder text = new StringBuilder("its images are not written, the rendering differs from the script: "); //$NON-NLS-1$
+            for (int i = 0; i < differences.size(); i++) {
+                text.append(i == 0 ? "" : ", ").append(differences.get(i)); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+            return text.append(". Record the script again or change its field '").append(Rendering.FIELD) //$NON-NLS-1$
+                .append("', if the images shall look like that.").toString(); //$NON-NLS-1$
+        }
+
+        return null;
     }
 
     /**
@@ -655,6 +700,16 @@ public final class ReplayRunner {
      * exception, sets the interrupt flag again.
      */
     public interface Environment {
+
+        /**
+         * Returns how the test instance renders its user interface; read only
+         * for a script with images, whose images shall be written.
+         *
+         * @return rendering
+         * @throws RuntimeException if it cannot be read, e.g. because the UI
+         *         thread is busy
+         */
+        Rendering getRendering();
 
         /**
          * Returns the language of the test instance.

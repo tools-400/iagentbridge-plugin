@@ -23,8 +23,10 @@ import java.util.Set;
 import org.junit.Test;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.ui.model.ClosedDialogs;
+import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 
@@ -38,6 +40,7 @@ public class ReplayRunnerTest {
 
     private static final String CLICK = "{\"tool\":\"ui_click\",\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"button(\\\"OK\\\")\"}"; //$NON-NLS-1$
     private static final String COMMAND = "{\"tool\":\"ui_command\",\"scope\":\"workbench()\",\"id\":\"x\"}"; //$NON-NLS-1$
+    private static final String RENDERING = "{\"swt\":4950,\"os\":\"Windows 11 10.0\",\"dpi\":96,\"autoScale\":\"default\",\"theme\":\"t\",\"font\":\"Segoe UI 9\"}"; //$NON-NLS-1$
     private static final String SCREENSHOT = "{\"tool\":\"ui_screenshot\",\"scope\":\"shell(\\\"P\\\").bot()\",\"file\":\"images/p.png\"}"; //$NON-NLS-1$
     private static final String WAIT_30 = "{\"tool\":\"ui_wait\",\"jobsIdle\":true,\"timeoutSeconds\":30}"; //$NON-NLS-1$
     private static final String NOT_FOUND = "button(\"OK\") not found in shell(\"P\").bot() after 0.4 s."; //$NON-NLS-1$
@@ -542,10 +545,72 @@ public class ReplayRunnerTest {
         assertEquals(1, skipping.steps.size());
 
         TestEnvironment writing = new TestEnvironment();
-        report = new ReplayRunner(writing, 50, 10, true).run(Arrays.asList(script(name, "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$
+        report = new ReplayRunner(writing, 50, 10, true).run(Arrays.asList(imageScript(name, "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed " + name + ": 2 steps in 0.2 s; 1 image written.\n", report); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(new File("scripts", "images/p.png").getPath(), writing.steps.get(1).toArguments(null).get("file").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * The images of a script are written only in the rendering, in which it was
+     * recorded, and only for a script with a language: else no step plays.
+     * Without 'screenshots' the images are not written, and nothing is checked.
+     */
+    @Test
+    public void testScreenshots_languageAndRendering() {
+        TestEnvironment environment = new TestEnvironment();
+        String report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("a.json", null, COMMAND, SCREENSHOT))); //$NON-NLS-1$
+        assertEquals("failed a.json: a script with images needs the field 'language', so that an image belongs to one language.\n", //$NON-NLS-1$
+            scriptLines(report));
+
+        report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(script("b.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("failed b.json: a script with images needs the field 'rendering'. The test instance renders with " + RENDERING //$NON-NLS-1$
+            + ": add it to the script, if its images shall look like that.\n", scriptLines(report)); //$NON-NLS-1$
+
+        environment.rendering = Rendering.of(4630, "Windows 11 10.0", 120, "default", "t", "Segoe UI 9"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("c.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(
+            "failed c.json: its images are not written, the rendering differs from the script: swt 4630 instead of 4950, dpi 120 " //$NON-NLS-1$
+                + "instead of 96. Record the script again or change its field 'rendering', if the images shall look like that.\n", //$NON-NLS-1$
+            scriptLines(report));
+        assertEquals("no step played", 0, environment.steps.size()); //$NON-NLS-1$
+
+        report = new ReplayRunner(environment, 50, 10, false).run(Arrays.asList(script("d.json", null, COMMAND, SCREENSHOT))); //$NON-NLS-1$
+        assertEquals("passed d.json: 2 steps in 0.1 s; 1 image not written (screenshots: false).\n", scriptLines(report)); //$NON-NLS-1$
+        assertEquals("a script without images needs no rendering", ReplayRunner.ScriptResult.Kind.PASSED, //$NON-NLS-1$
+            new ReplayRunner(new TestEnvironment(), 50, 10, true).play(Arrays.asList(script("e.json", "de", COMMAND))).getScripts().get(0).getKind()); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @Test
+    public void testScreenshots_renderingCannotBeRead() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.renderingException = new IllegalStateException("UI thread busy for 10 s"); //$NON-NLS-1$
+        String report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("failed a.json: the rendering of the test instance could not be read: java.lang.IllegalStateException: UI thread busy " //$NON-NLS-1$
+            + "for 10 s\n", scriptLines(report)); //$NON-NLS-1$
+    }
+
+    /**
+     * Review 1.6: an interrupt while the rendering is read ends the run like
+     * one before the script: the script is stopped, not failed.
+     */
+    @Test
+    public void testScreenshots_interruptedWhileReadingTheRendering() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.renderingException = new IllegalStateException("java.lang.InterruptedException"); //$NON-NLS-1$
+        environment.interruptRendering = true;
+        String report;
+        boolean interrupted;
+        try {
+            report = new ReplayRunner(environment, 50, 10, true)
+                .run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT), imageScript("b.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        } finally {
+            interrupted = Thread.interrupted();
+        }
+        assertEquals("Scripts: 0 passed, 0 failed, 1 stopped, 0 skipped, 1 not run.\n" //$NON-NLS-1$
+            + "stopped a.json: interrupted before the script.\n" //$NON-NLS-1$
+            + "not run b.json\n", report); //$NON-NLS-1$
+        assertEquals(true, interrupted);
     }
 
     /**
@@ -557,7 +622,7 @@ public class ReplayRunnerTest {
     public void testHintOfAStep() {
         TestEnvironment environment = new TestEnvironment();
         environment.hints.put(Integer.valueOf(2), "The shell is 900 x 1460 instead of 900 x 3000: the screen limits its size."); //$NON-NLS-1$
-        String report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(script("a.json", "de", COMMAND, SCREENSHOT, COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+        String report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT, COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
 
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed a.json: 3 steps in 0.3 s; 1 image written. Step 2 of 3: The shell is 900 x 1460 instead of 900 x 3000: the screen limits " //$NON-NLS-1$
@@ -685,7 +750,7 @@ public class ReplayRunnerTest {
             + "passed a.json: 2 steps in 0.1 s; 1 image not written (screenshots: false).\n", report); //$NON-NLS-1$
 
         environment = new TestEnvironment();
-        report = ReplayRunner.forTestRunner(environment, 50, 10, true).run(Arrays.asList(script("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        report = ReplayRunner.forTestRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed a.json: 2 steps in 0.2 s; 1 image written.\n", report); //$NON-NLS-1$
     }
@@ -696,10 +761,24 @@ public class ReplayRunnerTest {
         assertEquals(aText, aResult.getText());
     }
 
+    /**
+     * Returns a script with images: with the rendering of the test environment.
+     */
+    private static ReplayRunner.Source imageScript(String aName, String aLanguage, String... aSteps) {
+        return scriptWithRendering(aName, aLanguage, RENDERING, aSteps);
+    }
+
     private static ReplayRunner.Source script(String aName, String aLanguage, String... aSteps) {
+        return scriptWithRendering(aName, aLanguage, null, aSteps);
+    }
+
+    private static ReplayRunner.Source scriptWithRendering(String aName, String aLanguage, String aRendering, String... aSteps) {
         StringBuilder json = new StringBuilder("{\"format\":\"iagentbridge-ui-script/1\","); //$NON-NLS-1$
         if (aLanguage != null) {
             json.append("\"language\":\"").append(aLanguage).append("\","); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        if (aRendering != null) {
+            json.append("\"rendering\":").append(aRendering).append(','); //$NON-NLS-1$
         }
         json.append("\"steps\":["); //$NON-NLS-1$
         for (int i = 0; i < aSteps.length; i++) {
@@ -754,6 +833,9 @@ public class ReplayRunnerTest {
         int lateFailureAtLanguageCall;
         String lateFailure;
         String language = "de"; //$NON-NLS-1$
+        Rendering rendering = Rendering.fromJson(new JsonParser().parse(RENDERING));
+        RuntimeException renderingException;
+        boolean interruptRendering;
         String pendingFailures = ""; //$NON-NLS-1$
         int pendingFailuresTaken;
         List<String> errors = Collections.emptyList();
@@ -782,6 +864,17 @@ public class ReplayRunnerTest {
                 pendingFailures += lateFailure;
             }
             return language;
+        }
+
+        @Override
+        public Rendering getRendering() {
+            if (renderingException != null) {
+                if (interruptRendering) {
+                    Thread.currentThread().interrupt();
+                }
+                throw renderingException;
+            }
+            return rendering;
         }
 
         @Override

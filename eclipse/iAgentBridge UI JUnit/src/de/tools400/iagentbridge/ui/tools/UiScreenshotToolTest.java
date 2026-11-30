@@ -17,11 +17,15 @@ import static org.junit.Assert.fail;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -30,6 +34,8 @@ import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalExport;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.model.MarkArea;
+import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.UiScript;
 
@@ -119,7 +125,7 @@ public class UiScreenshotToolTest {
 
         Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
         journal
-            .add("ui_screenshot", UiScreenshotTool.journalArguments(arguments, request, false), //$NON-NLS-1$
+            .add("ui_screenshot", UiScreenshotTool.journalArguments(arguments, request, false, null), //$NON-NLS-1$
                 JournalTarget.of("shell", "Benutzervorgaben").inShell("Benutzervorgaben").inScope("shell(\"Benutzervorgaben\").bot()")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             .setResult(JournalEntry.OK);
 
@@ -145,15 +151,185 @@ public class UiScreenshotToolTest {
         String file = quote(new File(folder.getRoot(), "p.png").getPath()); //$NON-NLS-1$
 
         JsonObject window = arguments("{\"shell\":\"workspace - Java - RDi\",\"file\":" + file + ",\"width\":900,\"height\":700,\"maxWidth\":800}"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("{\"file\":" + file + ",\"width\":900,\"height\":700}", //$NON-NLS-1$ //$NON-NLS-2$
-            UiScreenshotTool.journalArguments(window, UiScreenshotTool.Request.parse(window), true));
+        assertEquals("{\"file\":" + file + ",\"width\":900,\"height\":700,\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+            UiScreenshotTool.journalArguments(window, UiScreenshotTool.Request.parse(window), true, null));
 
         JsonObject dialog = arguments("{\"shell\":\"Benutzervorgaben\",\"file\":" + file + ",\"returnImage\":false}"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("{\"shell\":\"Benutzervorgaben\",\"file\":" + file + "}", //$NON-NLS-1$ //$NON-NLS-2$
-            UiScreenshotTool.journalArguments(dialog, UiScreenshotTool.Request.parse(dialog), false));
+        assertEquals("{\"shell\":\"Benutzervorgaben\",\"file\":" + file + ",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+            UiScreenshotTool.journalArguments(dialog, UiScreenshotTool.Request.parse(dialog), false, null));
 
         JsonObject reference = arguments("{\"shell\":\"w5\",\"file\":" + file + "}"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("{\"file\":" + file + "}", UiScreenshotTool.journalArguments(reference, UiScreenshotTool.Request.parse(reference), false)); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"file\":" + file + ",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+            UiScreenshotTool.journalArguments(reference, UiScreenshotTool.Request.parse(reference), false, null));
+    }
+
+    /**
+     * The title bar of a shell is part of the step, so that ui_replay draws it
+     * the same way, also when the default changes; the image of a control has
+     * none. The marks are recorded with their scope and locator, which the tool
+     * finds in the UI thread.
+     */
+    @Test
+    public void testJournalArgumentsOfTitleBarAndMarks() {
+        String file = quote(new File(folder.getRoot(), "p.png").getPath()); //$NON-NLS-1$
+        JsonArray marks = new JsonParser()
+            .parse("[{\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"group(\\\"Debug\\\")\"}," //$NON-NLS-1$
+                + "{\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"textWithLabel(\\\"Library:\\\")\",\"area\":\"control\"}]") //$NON-NLS-1$
+            .getAsJsonArray();
+
+        JsonObject dialog = arguments(
+            "{\"shell\":\"P\",\"file\":" + file + ",\"titleBar\":\"inactive\",\"mark\":[{\"ref\":\"w3\"},{\"ref\":\"w4\",\"area\":\"control\"}]}"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"titleBar\":\"inactive\",\"mark\":" + marks + "}", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            UiScreenshotTool.journalArguments(dialog, UiScreenshotTool.Request.parse(dialog), false, marks));
+
+        JsonObject color = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColor\":\"#ffffff\"}"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColor\":\"#FFFFFF\",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+            UiScreenshotTool.journalArguments(color, UiScreenshotTool.Request.parse(color), false, null));
+
+        JsonObject control = arguments("{\"ref\":\"w7\",\"file\":" + file + "}"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"ref\":\"w7\",\"file\":" + file + "}", //$NON-NLS-1$ //$NON-NLS-2$
+            UiScreenshotTool.journalArguments(control, UiScreenshotTool.Request.parse(control), false, null));
+    }
+
+    @Test
+    public void testTitleBarAndMarks() {
+        UiScreenshotTool.Request request = UiScreenshotTool.Request.parse(arguments("{}")); //$NON-NLS-1$
+        assertEquals(UiScreenshotTool.TitleBar.ACTIVE, request.getTitleBar());
+        assertNull(request.getTitleBarColor());
+        assertTrue(request.getMarks().isEmpty());
+
+        request = UiScreenshotTool.Request.parse(arguments(
+            "{\"titleBarColor\":\"#F0a0B0\",\"mark\":[{\"ref\":\"w3\"},{\"ref\":\" w4 \",\"area\":\"control\"},{\"ref\":\"w5\",\"area\":\"text\",\"padding\":0}]}")); //$NON-NLS-1$
+        assertEquals(UiScreenshotTool.TitleBar.ACTIVE, request.getTitleBar());
+        assertEquals(Integer.valueOf(0xF0A0B0), request.getTitleBarColor());
+        assertEquals(3, request.getMarks().size());
+        assertEquals("w3", request.getMarks().get(0).getRef()); //$NON-NLS-1$
+        assertNull(request.getMarks().get(0).getArea());
+        assertNull(request.getMarks().get(0).getPadding());
+        assertEquals("w4", request.getMarks().get(1).getRef()); //$NON-NLS-1$
+        assertEquals(MarkArea.Area.CONTROL, request.getMarks().get(1).getArea());
+        assertEquals(MarkArea.Area.TEXT, request.getMarks().get(2).getArea());
+        assertEquals(Integer.valueOf(0), request.getMarks().get(2).getPadding());
+
+        assertEquals(UiScreenshotTool.TitleBar.INACTIVE, UiScreenshotTool.Request.parse(arguments("{\"titleBar\":\"inactive\"}")).getTitleBar()); //$NON-NLS-1$
+        assertEquals(UiScreenshotTool.TitleBar.TINTED, UiScreenshotTool.Request.parse(arguments("{\"titleBar\":\"tinted\"}")).getTitleBar()); //$NON-NLS-1$
+        assertEquals(UiScreenshotTool.TitleBar.NONE, UiScreenshotTool.Request.parse(arguments("{\"titleBar\":\"none\"}")).getTitleBar()); //$NON-NLS-1$
+        assertEquals("a control has no title bar", UiScreenshotTool.TitleBar.NONE, //$NON-NLS-1$
+            UiScreenshotTool.Request.parse(arguments("{\"ref\":\"w1\"}")).getTitleBar()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testTitleBarAndMarks_invalid() {
+        String marks = "Argument 'mark' must be an array of objects with 'ref' and optionally 'area' and 'padding', e.g. [{\"ref\":\"w17\",\"area\":\"text\"}]."; //$NON-NLS-1$
+        String[][] cases = { { "{\"titleBar\":\"grey\"}", "Argument 'titleBar' must be 'active', 'inactive', 'tinted' or 'none'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"titleBarColor\":\"white\"}", "Argument 'titleBarColor' must be a color #RRGGBB, e.g. #FFFFFF." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"titleBarColor\":\"#FFF\"}", "Argument 'titleBarColor' must be a color #RRGGBB, e.g. #FFFFFF." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"titleBar\":\"inactive\",\"titleBarColor\":\"#FFFFFF\"}", "Argument 'titleBarColor' needs 'titleBar': 'active'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"ref\":\"w1\",\"titleBar\":\"inactive\"}", //$NON-NLS-1$
+                "Arguments 'titleBar' and 'titleBarColor' are for the image of a shell, not of a control ('ref')." }, //$NON-NLS-1$
+            { "{\"mark\":\"w1\"}", marks }, { "{\"mark\":[\"w1\"]}", marks }, { "{\"mark\":[{\"area\":\"text\"}]}", marks }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"mark\":[{\"ref\":\"Library:\"}]}", "A mark names its widget by a reference of the latest snapshot, e.g. w17, not 'Library:'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"mark\":[{\"ref\":\"w1\",\"area\":\"all\"}]}", "The area of a mark must be 'text' or 'control'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"mark\":[{\"ref\":\"w1\",\"padding\":-1}]}", "The padding of a mark must be a whole number of pixels from 0 to 50." }, //$NON-NLS-1$ //$NON-NLS-2$
+            // Review 1.4: an area, that is no string.
+            { "{\"mark\":[{\"ref\":\"w1\",\"area\":{}}]}", "The area of a mark must be 'text' or 'control'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"mark\":[{\"ref\":\"w1\",\"area\":[\"text\"]}]}", "The area of a mark must be 'text' or 'control'." } }; //$NON-NLS-1$ //$NON-NLS-2$
+        for (String[] invalid : cases) {
+            try {
+                UiScreenshotTool.Request.parse(arguments(invalid[0]));
+                fail("accepted: " + invalid[0]); //$NON-NLS-1$
+            } catch (IllegalArgumentException e) {
+                assertEquals(invalid[0], invalid[1], e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Review 1.10: the title bar of an image of a shell - the requested one, if
+     * this RDi can draw it; for an image for the documentation else an error,
+     * for an image for the AI the next best one with a hint. Review F1.1: a
+     * maximized shell is restored first, like a minimized one.
+     */
+    @Test
+    public void testTitleBar() {
+        List<String> hints = new ArrayList<String>();
+        UiScreenshotTool.TitleBar active = UiScreenshotTool.TitleBar.ACTIVE;
+        assertEquals(active, UiScreenshotTool.titleBar(active, true, false, false, true, 4950, true, hints));
+        assertEquals(UiScreenshotTool.TitleBar.NONE,
+            UiScreenshotTool.titleBar(UiScreenshotTool.TitleBar.NONE, false, true, true, false, 4630, true, hints));
+        assertEquals("inactive needs no DwmSetWindowAttribute", UiScreenshotTool.TitleBar.INACTIVE, //$NON-NLS-1$
+            UiScreenshotTool.titleBar(UiScreenshotTool.TitleBar.INACTIVE, true, false, false, false, 4630, true, hints));
+        assertTrue(hints.isEmpty());
+
+        String[][] cases = {
+            { "printWindow", "No image: the title bar needs the function PrintWindow of Windows, that is not available.", //$NON-NLS-1$ //$NON-NLS-2$
+                "none", "The title bar is none: the title bar needs the function PrintWindow of Windows, that is not available." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "minimized", "No image: the shell is minimized, restore it.", "none", "The title bar is none: the shell is minimized, restore it." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            { "maximized", "No image: the shell is maximized, restore it.", "none", "The title bar is none: the shell is maximized, restore it." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            { "canFix", //$NON-NLS-1$
+                "No image: the title bar 'active' needs the function DwmSetWindowAttribute, that SWT 4630 of this RDi lacks (RDi 9.8 or later has " //$NON-NLS-1$
+                    + "it): give 'titleBar': 'inactive', 'tinted' or 'none'.", //$NON-NLS-1$
+                "tinted", "The title bar is tinted: the title bar 'active' needs the function DwmSetWindowAttribute, that SWT 4630 of this RDi lacks " //$NON-NLS-1$ //$NON-NLS-2$
+                    + "(RDi 9.8 or later has it): give 'titleBar': 'inactive', 'tinted' or 'none'." } }; //$NON-NLS-1$
+        for (String[] missing : cases) {
+            boolean printWindow = !"printWindow".equals(missing[0]); //$NON-NLS-1$
+            boolean minimized = "minimized".equals(missing[0]); //$NON-NLS-1$
+            boolean maximized = "maximized".equals(missing[0]); //$NON-NLS-1$
+            boolean canFix = !"canFix".equals(missing[0]); //$NON-NLS-1$
+            try {
+                UiScreenshotTool.titleBar(active, printWindow, minimized, maximized, canFix, 4630, true, hints);
+                fail("an image for the documentation without " + missing[0]); //$NON-NLS-1$
+            } catch (IllegalArgumentException e) {
+                assertEquals(missing[1], e.getMessage());
+            }
+            assertTrue(hints.isEmpty());
+            assertEquals(missing[0], missing[2],
+                UiScreenshotTool.titleBar(active, printWindow, minimized, maximized, canFix, 4630, false, hints).getText());
+            assertEquals(Collections.singletonList(missing[3]), hints);
+            hints.clear();
+        }
+    }
+
+    /**
+     * Review 1.10: Windows did not draw the window right - an error for an
+     * image for the documentation, else the image without title bar and a hint.
+     */
+    @Test
+    public void testWithoutTitleBar() {
+        List<String> hints = new ArrayList<String>();
+        try {
+            UiScreenshotTool.withoutTitleBar("PrintWindow failed", true, hints); //$NON-NLS-1$
+            fail("an image for the documentation"); //$NON-NLS-1$
+        } catch (IllegalArgumentException e) {
+            assertEquals("No image with the title bar: PrintWindow failed. Give 'titleBar': 'none' for the content only.", e.getMessage()); //$NON-NLS-1$
+        }
+        assertTrue(hints.isEmpty());
+        UiScreenshotTool.withoutTitleBar("PrintWindow failed", false, hints); //$NON-NLS-1$
+        assertEquals(Collections.singletonList("The image has no title bar: PrintWindow failed."), hints); //$NON-NLS-1$
+    }
+
+    /**
+     * Review 1.8: the result of an image for the documentation names the
+     * rendering, in which it was taken, also without a script.
+     */
+    @Test
+    public void testWritten() {
+        assertEquals(
+            ", written in full size (720x920 pixels) to C:/images/p.png, rendered with {\"swt\":4630,\"os\":\"Windows 11 10.0\"," //$NON-NLS-1$
+                + "\"dpi\":96,\"autoScale\":\"default\",\"theme\":\"default\",\"font\":\"Segoe UI 9\"}", //$NON-NLS-1$
+            UiScreenshotTool.written("C:/images/p.png", 720, 920, Rendering.of(4630, "Windows 11 10.0", 96, "default", "default", "Segoe UI 9"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        assertEquals("the rendering could not be read", ", written in full size (720x920 pixels) to C:/images/p.png", //$NON-NLS-1$ //$NON-NLS-2$
+            UiScreenshotTool.written("C:/images/p.png", 720, 920, null)); //$NON-NLS-1$
+    }
+
+    /**
+     * An image for the documentation, whose shell has not the requested size,
+     * would not look like the others: it is not written.
+     */
+    @Test
+    public void testSizeError() {
+        assertEquals("The shell is 900 x 1460 instead of 900 x 3000: the screen limits its size. The image is not written: give a size, that the " //$NON-NLS-1$
+            + "shell can have.", UiScreenshotTool.sizeError("The shell is 900 x 1460 instead of 900 x 3000: the screen limits its size.")); //$NON-NLS-1$
     }
 
     /**

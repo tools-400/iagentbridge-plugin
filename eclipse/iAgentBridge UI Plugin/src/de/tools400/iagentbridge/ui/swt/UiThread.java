@@ -13,7 +13,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -91,12 +90,32 @@ public final class UiThread {
      * @throws Exception exception of the code
      */
     public static <T> T read(Display aDisplay, int aTimeoutSeconds, Callable<T> aCallable) throws Exception {
+        return read(aDisplay, aTimeoutSeconds, aCallable, null);
+    }
+
+    /**
+     * Runs code in the UI thread and returns its result, like
+     * {@link #read(Display, int, Callable)}; the result of code, that starts
+     * within the timeout and ends after it, goes to a consumer.
+     *
+     * @param aDisplay - the display
+     * @param aTimeoutSeconds - timeout
+     * @param aCallable - code, that runs in the UI thread
+     * @param aLateResult - gets in the UI thread the result of code, that ended
+     *        without an exception after this thread stopped waiting, e.g. to
+     *        undo, what the code changed; or <code>null</code>
+     * @return result of the code
+     * @throws UiThreadBusyException if the UI thread did not run the code
+     *         within the timeout
+     * @throws Exception exception of the code
+     */
+    public static <T> T read(Display aDisplay, int aTimeoutSeconds, Callable<T> aCallable, Consumer<T> aLateResult) throws Exception {
 
         if (aDisplay.getThread() == Thread.currentThread()) {
             return aCallable.call();
         }
 
-        return read(executor(aDisplay), Deadline.inSeconds(aTimeoutSeconds), aCallable);
+        return read(executor(aDisplay), Deadline.inSeconds(aTimeoutSeconds), aCallable, aLateResult);
     }
 
     /**
@@ -112,14 +131,38 @@ public final class UiThread {
      * @throws Exception exception of the code
      */
     public static <T> T read(Executor anExecutor, Deadline aDeadline, Callable<T> aCallable) throws Exception {
+        return read(anExecutor, aDeadline, aCallable, null);
+    }
+
+    /**
+     * Runs code in the UI thread and returns its result, within the time left
+     * of a deadline, like {@link #read(Executor, Deadline, Callable)}; the
+     * result of code, that starts before the deadline and ends after it, goes
+     * to a consumer (check of review 1.3 of phase 6: else e.g. a title bar,
+     * that ui_screenshot drew active, would stay so).
+     *
+     * @param anExecutor - passes the code to the UI thread
+     * @param aDeadline - deadline of the call
+     * @param aCallable - code, that runs in the UI thread
+     * @param aLateResult - gets in the UI thread the result of code, that ended
+     *        without an exception after this thread stopped waiting; or
+     *        <code>null</code>
+     * @return result of the code
+     * @throws UiThreadBusyException if the UI thread did not run the code
+     *         before the deadline
+     * @throws Exception exception of the code
+     */
+    public static <T> T read(Executor anExecutor, Deadline aDeadline, Callable<T> aCallable, Consumer<T> aLateResult) throws Exception {
 
         AtomicReference<T> result = new AtomicReference<T>();
         AtomicReference<Throwable> failure = new AtomicReference<Throwable>();
-        AtomicBoolean expired = new AtomicBoolean();
+        // WAITING, STARTED, then FINISHED by the code or EXPIRED by this
+        // thread: whoever comes second knows, that the other one is done.
+        AtomicInteger state = new AtomicInteger(WAITING);
         CountDownLatch done = new CountDownLatch(1);
 
         anExecutor.execute(() -> {
-            if (expired.get()) {
+            if (!state.compareAndSet(WAITING, STARTED)) {
                 return;
             }
             try {
@@ -129,10 +172,13 @@ public final class UiThread {
             } finally {
                 done.countDown();
             }
+            if (!state.compareAndSet(STARTED, FINISHED) && aLateResult != null && failure.get() == null) {
+                aLateResult.accept(result.get());
+            }
         });
 
-        if (!done.await(aDeadline.remainingMillis(), TimeUnit.MILLISECONDS)) {
-            expired.set(true);
+        if (!done.await(aDeadline.remainingMillis(), TimeUnit.MILLISECONDS)
+            && (state.compareAndSet(WAITING, EXPIRED) || state.compareAndSet(STARTED, EXPIRED))) {
             throw new UiThreadBusyException(aDeadline.getSeconds());
         }
 

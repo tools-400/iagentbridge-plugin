@@ -60,36 +60,37 @@ public class LocatorBuilderTest {
     public void testLabel_skipsEmptyAndStar() {
         List<ScopeEntry> scope = scope(label("Port:"), label(""), target(LocatorBuilder.TEXT), label("Host name:"), label("*"),
             target(LocatorBuilder.TEXT), label("User:"), label(" * "), target(LocatorBuilder.TEXT));
-        assertLocators(scope, null, null, "textWithLabel(\"Port:\")", null, null, "textWithLabel(\"Host name:\")", null, null,
-            "textWithLabel(\"User:\")");
+        assertLocators(scope, "label(\"Port:\")", null, "textWithLabel(\"Port:\")", "label(\"Host name:\")", "label(\"*\")",
+            "textWithLabel(\"Host name:\")", "label(\"User:\")", "label(\" * \")", "textWithLabel(\"User:\")");
     }
 
     @Test
     public void testLabel_inParentComposite() {
         List<ScopeEntry> scope = scope(label("Name:"), box(), target(LocatorBuilder.TEXT), target(LocatorBuilder.BUTTON, "Check"));
-        assertLocators(scope, null, null, "textWithLabel(\"Name:\")", "button(\"Check\")");
+        assertLocators(scope, "label(\"Name:\")", null, "textWithLabel(\"Name:\")", "button(\"Check\")");
     }
 
     @Test
     public void testLabel_stopsAtAnotherWidget() {
         List<ScopeEntry> scope = scope(label("Type:"), target(LocatorBuilder.COMBO_BOX), target(LocatorBuilder.TEXT), ScopeEntry.other(null),
             target(LocatorBuilder.SPINNER));
-        assertLocators(scope, null, "comboBoxWithLabel(\"Type:\")", "text()", null, "spinner()");
+        assertLocators(scope, "label(\"Type:\")", "comboBoxWithLabel(\"Type:\")", "text()", null, "spinner()");
         assertNull(scope.get(2).getLabel());
     }
 
     @Test
     public void testLabel_sameLabelInTwoGroups() {
         List<ScopeEntry> scope = scope(box(), label("Library:"), target(LocatorBuilder.TEXT), box(), label("Library:"), target(LocatorBuilder.TEXT));
-        assertLocators(scope, null, null, "textWithLabel(\"Library:\")", null, null, "textWithLabel(\"Library:\", 1)");
+        assertLocators(scope, null, "label(\"Library:\")", "textWithLabel(\"Library:\")", null, "label(\"Library:\", 1)",
+            "textWithLabel(\"Library:\", 1)");
     }
 
     @Test
     public void testLabel_indexCountsTheFieldsAfterTheFirstLabel() {
         List<ScopeEntry> scope = scope(label("Directory:"), target(LocatorBuilder.TEXT), target(LocatorBuilder.BUTTON, "Browse..."),
             label("Directory:"), box(), target(LocatorBuilder.TEXT), target(LocatorBuilder.TEXT));
-        assertLocators(scope, null, "textWithLabel(\"Directory:\")", "button(\"Browse...\")", null, null, "textWithLabel(\"Directory:\", 1)",
-            "text(2)");
+        assertLocators(scope, "label(\"Directory:\")", "textWithLabel(\"Directory:\")", "button(\"Browse...\")", "label(\"Directory:\", 1)", null,
+            "textWithLabel(\"Directory:\", 1)", "text(2)");
     }
 
     @Test
@@ -98,16 +99,18 @@ public class LocatorBuilderTest {
             label("Filter strings:"), target(LocatorBuilder.LIST), label("Zoom:"), target(LocatorBuilder.SCALE), label("Position:"),
             target(LocatorBuilder.SLIDER), label("Date:"), target(LocatorBuilder.DATE_TIME), label("Projects:"), target(LocatorBuilder.TREE),
             label("Rows:"), target(LocatorBuilder.TABLE));
-        assertLocators(scope, null, "ccomboBoxWithLabel(\"Mode:\")", null, "styledTextWithLabel(\"Source:\")", null,
-            "listWithLabel(\"Filter strings:\")", null, "scaleWithLabel(\"Zoom:\")", null, "sliderWithLabel(\"Position:\")", null,
-            "dateTimeWithLabel(\"Date:\")", null, "treeWithLabel(\"Projects:\")", null, "tableWithLabel(\"Rows:\")");
+        assertLocators(scope, "label(\"Mode:\")", "ccomboBoxWithLabel(\"Mode:\")", "label(\"Source:\")", "styledTextWithLabel(\"Source:\")",
+            "label(\"Filter strings:\")", "listWithLabel(\"Filter strings:\")", "label(\"Zoom:\")", "scaleWithLabel(\"Zoom:\")",
+            "label(\"Position:\")", "sliderWithLabel(\"Position:\")", "label(\"Date:\")", "dateTimeWithLabel(\"Date:\")", "label(\"Projects:\")",
+            "treeWithLabel(\"Projects:\")", "label(\"Rows:\")", "tableWithLabel(\"Rows:\")");
     }
 
     @Test
     public void testLabel_buttonsWithoutText() {
         List<ScopeEntry> scope = scope(label("Folder:"), target(LocatorBuilder.BUTTON, ""), label("Keep indentation:"),
             target(LocatorBuilder.CHECK_BOX, null), label("Keep indentation:"), target(LocatorBuilder.CHECK_BOX, "On"));
-        assertLocators(scope, null, "buttonWithLabel(\"Folder:\")", null, "checkBoxWithLabel(\"Keep indentation:\")", null, "checkBox(\"On\")");
+        assertLocators(scope, "label(\"Folder:\")", "buttonWithLabel(\"Folder:\")", "label(\"Keep indentation:\")",
+            "checkBoxWithLabel(\"Keep indentation:\")", "label(\"Keep indentation:\", 1)", "checkBox(\"On\")");
     }
 
     @Test
@@ -165,7 +168,7 @@ public class LocatorBuilderTest {
     public void testId() {
         List<ScopeEntry> scope = scope(label("Port:"), ScopeEntry.target(LocatorBuilder.TEXT, null, null, "iagentbridge.port"),
             ScopeEntry.container("x"), ScopeEntry.target(LocatorBuilder.BUTTON, "OK", null, "x"));
-        assertLocators(scope, null, "withId(\"iagentbridge.port\")", null, "withId(\"x\", 1)");
+        assertLocators(scope, "label(\"Port:\")", "withId(\"iagentbridge.port\")", null, "withId(\"x\", 1)");
     }
 
     @Test
@@ -176,7 +179,8 @@ public class LocatorBuilderTest {
 
     @Test
     public void testNoLocator() {
-        List<ScopeEntry> scope = scope(ScopeEntry.other(null), box(), label("Port:"));
+        // A label with a text has a locator, e.g. for a mark; an empty one not.
+        List<ScopeEntry> scope = scope(ScopeEntry.other(null), box(), label(""));
         assertLocators(scope, null, null, null);
     }
 
@@ -195,7 +199,7 @@ public class LocatorBuilderTest {
     @Test
     public void testText_crLf() {
         List<ScopeEntry> scope = scope(label("Line 1\r\nLine 2:"), target(LocatorBuilder.TEXT), target(LocatorBuilder.BUTTON, "Run\r\n&now"));
-        assertLocators(scope, null, "textWithLabel(\"Line 1\\nLine 2:\")", "button(\"Run\\nnow\")");
+        assertLocators(scope, "label(\"Line 1\\nLine 2:\")", "textWithLabel(\"Line 1\\nLine 2:\")", "button(\"Run\\nnow\")");
         assertEquals("Line 1\nLine 2:", scope.get(1).getLabel());
         assertResolvesBack(scope);
         assertEquals(-1, LocatorBuilder.resolve(scope, "textWithLabel(\"Line 1\\r\\nLine 2:\")"));
@@ -219,7 +223,7 @@ public class LocatorBuilderTest {
                 assertEquals(locator, i, LocatorBuilder.resolve(scope, locator));
             }
         }
-        assertEquals("number of locators", 18, targets);
+        assertEquals("number of locators", 26, targets);
     }
 
     @Test
@@ -308,6 +312,31 @@ public class LocatorBuilderTest {
         }
     }
 
+    /**
+     * Labels and groups get a locator, so that an image can mark them (phase
+     * 6): label("...") and clabel("...") like SWTBot 3.1.0 (widgetOfType and
+     * withMnemonic), group("...") as a form of the UI tools, which SWTBot does
+     * not know. The index counts the widgets of the family with the same text.
+     * Labels without text have none; a label still names the field after it.
+     */
+    @Test
+    public void testLabelsAndGroups() {
+        List<ScopeEntry> scope = scope(group("&Debug"), labelOf(LocatorBuilder.LABEL, "&Port:"), target(LocatorBuilder.TEXT),
+            labelOf(LocatorBuilder.LABEL, "The setting is forwarded."), labelOf(LocatorBuilder.CLABEL, "Status"), labelOf(LocatorBuilder.LABEL, ""),
+            group("Debug"), labelOf(LocatorBuilder.LABEL, "Port:"), target(LocatorBuilder.TEXT), group(""));
+        assertLocators(scope, "group(\"Debug\")", "label(\"Port:\")", "textWithLabel(\"Port:\")", "label(\"The setting is forwarded.\")", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            "clabel(\"Status\")", null, "group(\"Debug\", 1)", "label(\"Port:\", 1)", "textWithLabel(\"Port:\", 1)", null); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        assertResolvesBack(scope);
+    }
+
+    @Test
+    public void testLabelsAndGroups_id() {
+        List<ScopeEntry> scope = scope(ScopeEntry.label(LocatorBuilder.LABEL, "Note", "iagentbridge.note"), //$NON-NLS-1$ //$NON-NLS-2$
+            ScopeEntry.container(LocatorBuilder.GROUP, "Debug", "iagentbridge.debug")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertLocators(scope, "withId(\"iagentbridge.note\")", "withId(\"iagentbridge.debug\")"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertResolvesBack(scope);
+    }
+
     private static void assertLocators(List<ScopeEntry> aScope, String... aLocators) {
         List<String> actual = new ArrayList<String>();
         for (ScopeEntry entry : aScope) {
@@ -323,7 +352,15 @@ public class LocatorBuilderTest {
     }
 
     private static ScopeEntry label(String aText) {
-        return ScopeEntry.label(aText, null);
+        return ScopeEntry.label(LocatorBuilder.LABEL, aText, null);
+    }
+
+    private static ScopeEntry labelOf(String aFamily, String aText) {
+        return ScopeEntry.label(aFamily, aText, null);
+    }
+
+    private static ScopeEntry group(String aText) {
+        return ScopeEntry.container(LocatorBuilder.GROUP, aText, null);
     }
 
     private static ScopeEntry box() {

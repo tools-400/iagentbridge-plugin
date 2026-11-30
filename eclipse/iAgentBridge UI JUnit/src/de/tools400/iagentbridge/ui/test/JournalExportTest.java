@@ -9,6 +9,9 @@
 package de.tools400.iagentbridge.ui.test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -155,6 +158,52 @@ public class JournalExportTest {
         assertEquals(5, entries.get(2).getNumber());
         assertEquals(2, JournalExport.range(journal().getEntries(), 9, Integer.MAX_VALUE).size());
         assertEquals(0, JournalExport.range(journal().getEntries(), 11, 20).size());
+    }
+
+    /**
+     * A script with an image needs the rendering of the test instance, in which
+     * it was recorded, so that ui_replay writes its images only in the same
+     * rendering; ui_journal adds it, a script without an image does not need it
+     * (UiJournalToolTest). The one definition of an image is a step of
+     * ui_screenshot with 'file'.
+     */
+    @Test
+    public void testScript_hasImages() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        ok(journal.add("ui_command", "{\"id\":\"org.eclipse.ui.window.preferences\"}", //$NON-NLS-1$ //$NON-NLS-2$
+            inWindow("command", "org.eclipse.ui.window.preferences", "workbench()"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        ok(journal.add("ui_screenshot", "{\"shell\":\"Preferences\"}", //$NON-NLS-1$ //$NON-NLS-2$
+            JournalTarget.of("shell", "Preferences").inShell("Preferences").inScope("shell(\"Preferences\").bot()"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        assertFalse("an image without 'file' is none for the documentation", //$NON-NLS-1$
+            JournalExport.toScript(journal.getEntries(), null, "en").getScript().hasImages()); //$NON-NLS-1$
+
+        ok(journal.add("ui_screenshot", "{\"shell\":\"Preferences\",\"file\":\"C:/images/p.png\",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+            JournalTarget.of("shell", "Preferences").inShell("Preferences").inScope("shell(\"Preferences\").bot()"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        JournalExport.Script export = JournalExport.toScript(journal.getEntries(), null, "en"); //$NON-NLS-1$
+        assertTrue(export.getScript().hasImages());
+        assertNull("ui_journal adds the rendering", export.getScript().getRendering()); //$NON-NLS-1$
+    }
+
+    /**
+     * An image, one of whose marks has no locator, cannot be renewed: without
+     * the mark ui_replay would write the image without its frame. The step is
+     * left out like any step without a locator.
+     */
+    @Test
+    public void testScript_markWithoutLocator() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        String marked = "{\"shell\":\"P\",\"file\":\"C:/images/p.png\",\"titleBar\":\"active\",\"mark\":[" //$NON-NLS-1$
+            + "{\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"group(\\\"Debug\\\")\"}]}"; //$NON-NLS-1$
+        ok(journal.add("ui_screenshot", marked, JournalTarget.of("shell", "P").inShell("P").inScope("shell(\"P\").bot()"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        ok(journal.add("ui_screenshot", //$NON-NLS-1$
+            "{\"shell\":\"P\",\"file\":\"C:/images/q.png\",\"titleBar\":\"active\",\"mark\":[{\"ref\":\"w17\",\"target\":\"composite\"}]}", //$NON-NLS-1$
+            JournalTarget.of("shell", "P").inShell("P").inScope("shell(\"P\").bot()"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+
+        JournalExport.Script export = JournalExport.toScript(journal.getEntries(), null, "en"); //$NON-NLS-1$
+
+        assertEquals(Arrays.asList("{\"tool\":\"ui_screenshot\",\"scope\":\"shell(\\\"P\\\").bot()\"," + marked.substring(1)), steps(export)); //$NON-NLS-1$
+        assertEquals(Arrays.asList("#2 ui_screenshot: its mark of composite [w17] has no locator - left out; ui_replay cannot renew this image."), //$NON-NLS-1$
+            export.getNotes());
     }
 
     private static Journal journal() {

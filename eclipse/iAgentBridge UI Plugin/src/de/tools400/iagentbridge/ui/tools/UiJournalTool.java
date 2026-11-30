@@ -15,8 +15,10 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.concurrent.Callable;
 
 import org.eclipse.core.runtime.Platform;
+import org.eclipse.swt.widgets.Display;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -26,12 +28,18 @@ import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalExport;
+import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.SwtBotCode;
+import de.tools400.iagentbridge.ui.model.UiScript;
+import de.tools400.iagentbridge.ui.swt.RenderingReader;
+import de.tools400.iagentbridge.ui.swt.UiThread;
+import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 
 /**
  * Returns the journal of the actions of the test instance as a script for
  * ui_replay, as text or as SWTBot code, or writes the script to a file. Reads
- * no widget, so it does not need the UI thread.
+ * no widget; only for a script with images it reads the rendering of the test
+ * instance in the UI thread.
  */
 public class UiJournalTool extends AbstractUiTool {
 
@@ -84,7 +92,9 @@ public class UiJournalTool extends AbstractUiTool {
 
     @Override
     protected McpToolResult executeInTestInstance(JsonObject anArguments) throws Exception {
-        return journal(anArguments, getJournal().getEntries(), Platform.getNL());
+        Display display = getDisplay();
+        return journal(anArguments, getJournal().getEntries(), Platform.getNL(),
+            () -> UiThread.read(display, UI_TIMEOUT_SECONDS, () -> RenderingReader.read(display)));
     }
 
     /**
@@ -96,6 +106,28 @@ public class UiJournalTool extends AbstractUiTool {
      * @return result of the tool
      */
     static McpToolResult journal(JsonObject anArguments, List<JournalEntry> anEntries, String aLanguage) {
+        try {
+            // Without a rendering: a script with images gets none.
+            return journal(anArguments, anEntries, aLanguage, () -> null);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Returns the journal as the arguments say; a script with images gets the
+     * rendering of the test instance.
+     *
+     * @param anArguments - arguments of the tool
+     * @param anEntries - the entries of the journal
+     * @param aLanguage - language of the test instance, e.g. 'de'
+     * @param aRendering - reads the rendering of the test instance, only for a
+     *        script with images
+     * @return result of the tool
+     * @throws Exception if the rendering cannot be read
+     */
+    static McpToolResult journal(JsonObject anArguments, List<JournalEntry> anEntries, String aLanguage, Callable<Rendering> aRendering)
+        throws Exception {
 
         Request request;
         try {
@@ -131,8 +163,16 @@ public class UiJournalTool extends AbstractUiTool {
         Path file = request.getFile();
         Path folder = file == null ? null : file.getParent();
         JournalExport.Script export = JournalExport.toScript(selected, request.getDescription(), aLanguage, folder == null ? null : folder.toFile());
-        String json = export.getScript().toJson();
-        String summary = actions + steps(export.getScript().getSteps().size());
+        UiScript script = export.getScript();
+        if (script.hasImages()) {
+            try {
+                script = script.withRendering(aRendering.call());
+            } catch (UiThreadBusyException e) {
+                return busy(e);
+            }
+        }
+        String json = script.toJson();
+        String summary = actions + steps(script.getSteps().size());
         String notes = notes(export.getNotes(), dropped);
 
         if (file == null) {

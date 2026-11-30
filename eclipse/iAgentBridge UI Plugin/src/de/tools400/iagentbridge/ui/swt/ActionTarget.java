@@ -24,8 +24,13 @@ import org.eclipse.swt.widgets.ToolItem;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.swt.widgets.Widget;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+
 import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
+import de.tools400.iagentbridge.ui.model.JournalExport;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.Mnemonics;
 import de.tools400.iagentbridge.ui.model.ScopeEntry;
@@ -42,6 +47,12 @@ public final class ActionTarget {
      * (AbstractPartRenderer.OWNING_ME of E4)
      */
     private static final String PART_OF_TAB = "modelElement"; //$NON-NLS-1$
+
+    /** Fields of a mark of an image in the journal */
+    private static final String MARK_REF = "ref"; //$NON-NLS-1$
+    private static final String MARK_TARGET = "target"; //$NON-NLS-1$
+    private static final String MARK_AREA = "area"; //$NON-NLS-1$
+    private static final String MARK_PADDING = "padding"; //$NON-NLS-1$
 
     private static Predicate<Control> visibility = Control::isVisible;
 
@@ -280,9 +291,57 @@ public final class ActionTarget {
     }
 
     /**
-     * Returns the type of the target, as the snapshot names it.
+     * Returns a mark of an image with this target for the journal: its scope
+     * and locator, and the texts of a tree item ('item') or a row ('row'), like
+     * a step; without a locator its reference and a description, so that
+     * ui_journal leaves the image out of a script.
+     *
+     * @param aScopes - finds the scope of the widget
+     * @param anArea - the area of the mark, 'text' or 'control', or
+     *        <code>null</code>
+     * @param aPadding - the free pixels around the area, or <code>null</code>
+     * @return the mark
      */
-    private String getType() {
+    public JsonObject markOf(AbstractScopeFinder aScopes, String anArea, Integer aPadding) {
+
+        Widget located = widget instanceof TreeItem || widget instanceof TableItem ? control : widget;
+        ScopeScanner scanner = aScopes.scannerOf(located);
+        ScopeEntry entry = scanner == null ? null : scanner.entryOf(located);
+        String locator = entry == null ? null : entry.getLocator();
+
+        JsonObject mark = new JsonObject();
+        if (locator == null) {
+            mark.addProperty(MARK_REF, WidgetRefs.of(widget));
+            mark.addProperty(MARK_TARGET, getType());
+        } else {
+            mark.addProperty(JournalExport.FIELD_SCOPE, scanner.getScope().getText());
+            mark.addProperty(JournalExport.FIELD_LOCATOR, locator);
+            if (widget instanceof TreeItem) {
+                JsonArray item = new JsonArray();
+                for (String text : getPath()) {
+                    item.add(new JsonPrimitive(text));
+                }
+                mark.add(JournalExport.FIELD_ITEM, item);
+            } else if (widget instanceof TableItem) {
+                mark.addProperty(JournalExport.FIELD_ROW, getText());
+            }
+        }
+        if (anArea != null) {
+            mark.addProperty(MARK_AREA, anArea);
+        }
+        if (aPadding != null) {
+            mark.addProperty(MARK_PADDING, aPadding);
+        }
+
+        return mark;
+    }
+
+    /**
+     * Returns the type of the target, as the snapshot names it.
+     *
+     * @return e.g. 'text', 'item' or 'row'
+     */
+    public String getType() {
         if (widget instanceof TreeItem) {
             return "item"; //$NON-NLS-1$
         } else if (widget instanceof TableItem) {

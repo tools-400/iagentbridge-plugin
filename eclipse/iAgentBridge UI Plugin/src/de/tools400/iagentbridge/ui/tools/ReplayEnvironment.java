@@ -40,11 +40,13 @@ import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.ClosedDialogs;
 import de.tools400.iagentbridge.ui.model.ErrorLogEntry;
 import de.tools400.iagentbridge.ui.model.ErrorLogParser;
+import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.swt.AbstractScopeFinder;
 import de.tools400.iagentbridge.ui.swt.OpenDialogs;
+import de.tools400.iagentbridge.ui.swt.RenderingReader;
 import de.tools400.iagentbridge.ui.swt.ScopeScanner;
 import de.tools400.iagentbridge.ui.swt.ShellPicker;
 import de.tools400.iagentbridge.ui.swt.UiThread;
@@ -106,6 +108,11 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
     }
 
     @Override
+    public Rendering getRendering() {
+        return ui(AbstractUiTool.UI_TIMEOUT_SECONDS, () -> RenderingReader.read(display));
+    }
+
+    @Override
     public long currentMillis() {
         return System.currentTimeMillis();
     }
@@ -147,7 +154,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         String ref = null;
         boolean shellMissing = false;
         if (aStep.getLocator() != null) {
-            Look look = poll(deadline, () -> locate(aStep));
+            Look look = poll(deadline, () -> locate(aStep.getScope(), aStep.getLocator(), aStep.getItem(), aStep.getRow(), aStep.isActing()));
             if (!look.found) {
                 waitFailure = !look.fatal;
                 return look.reason + (look.fatal ? "" : " after " + seconds(aWaitMillis) + " s."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
@@ -165,13 +172,27 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
             shellMissing = !poll(deadline, () -> shellCondition(aStep)).found;
         }
 
+        // The widgets of the marks of an image, like targets.
+        List<String> markRefs = null;
+        if (!aStep.getMarks().isEmpty()) {
+            markRefs = new ArrayList<String>();
+            for (ReplayStep.Mark mark : aStep.getMarks()) {
+                Look look = poll(deadline, () -> locate(mark.getScope(), mark.getLocator(), mark.getItem(), mark.getRow(), false));
+                if (!look.found) {
+                    waitFailure = !look.fatal;
+                    return "mark: " + look.reason + (look.fatal ? "" : " after " + seconds(aWaitMillis) + " s."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                }
+                markRefs.add(look.ref);
+            }
+        }
+
         // A late failure of the action of the step before.
         String earlier = AbstractUiTool.takePendingFailures();
         if (!earlier.isEmpty()) {
             return earlier.trim();
         }
 
-        JsonObject arguments = aStep.toArguments(ref);
+        JsonObject arguments = aStep.toArguments(ref, markRefs);
         McpToolResult result;
         if (aStep.isScreenshot()) {
             // E.g. that the screen limits the size of the shell: no failure,
@@ -294,49 +315,53 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
     }
 
     /**
-     * Looks for the target of a step: the root of its scope, the widget of its
-     * locator, the tree item or the row. Runs in the UI thread.
+     * Looks for the target of a step or a mark: the root of its scope, the
+     * widget of its locator, the tree item or the row. Runs in the UI thread.
+     *
+     * @param aScope - the scope
+     * @param aLocator - the locator in the scope
+     * @param anItem - the texts of a tree item, or <code>null</code>
+     * @param aRow - the text of the first column of a row, or <code>null</code>
+     * @param anActing - <code>true</code>, if the target must be enabled
      */
-    private static Look locate(ReplayStep aStep) {
+    private static Look locate(Scope aScope, String aLocator, List<String> anItem, String aRow, boolean anActing) {
 
-        Scope scope = aStep.getScope();
-        String locator = aStep.getLocator();
-        Control root = new WorkbenchScopeFinder().findRoot(scope);
+        Control root = new WorkbenchScopeFinder().findRoot(aScope);
         if (root == null || !root.isVisible()) {
-            return Look.notYet(scope.getText() + " is not open"); //$NON-NLS-1$
+            return Look.notYet(aScope.getText() + " is not open"); //$NON-NLS-1$
         }
 
         Widget widget;
         try {
-            widget = ScopeScanner.scan(scope, root).find(locator);
+            widget = ScopeScanner.scan(aScope, root).find(aLocator);
         } catch (IllegalArgumentException e) {
             return Look.fatal(e.getMessage());
         }
         if (widget == null) {
-            return Look.notYet(locator + " not found in " + scope.getText()); //$NON-NLS-1$
+            return Look.notYet(aLocator + " not found in " + aScope.getText()); //$NON-NLS-1$
         }
 
         Widget target = widget;
-        if (aStep.getItem() != null) {
+        if (anItem != null) {
             if (!(widget instanceof Tree)) {
-                return Look.fatal(locator + " in " + scope.getText() + " is no tree, but the step names an item."); //$NON-NLS-1$ //$NON-NLS-2$
+                return Look.fatal(aLocator + " in " + aScope.getText() + " is no tree, but the step names an item."); //$NON-NLS-1$ //$NON-NLS-2$
             }
-            target = findItem((Tree)widget, aStep.getItem());
+            target = findItem((Tree)widget, anItem);
             if (target == null) {
-                return Look.notYet("item " + aStep.getItem() + " not found in " + locator + " in " + scope.getText()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                return Look.notYet("item " + anItem + " not found in " + aLocator + " in " + aScope.getText()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             }
-        } else if (aStep.getRow() != null) {
+        } else if (aRow != null) {
             if (!(widget instanceof Table)) {
-                return Look.fatal(locator + " in " + scope.getText() + " is no table, but the step names a row."); //$NON-NLS-1$ //$NON-NLS-2$
+                return Look.fatal(aLocator + " in " + aScope.getText() + " is no table, but the step names a row."); //$NON-NLS-1$ //$NON-NLS-2$
             }
-            target = findRow((Table)widget, aStep.getRow());
+            target = findRow((Table)widget, aRow);
             if (target == null) {
-                return Look.notYet("row \"" + aStep.getRow() + "\" not found in " + locator + " in " + scope.getText()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                return Look.notYet("row \"" + aRow + "\" not found in " + aLocator + " in " + aScope.getText()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             }
         }
 
-        if (aStep.isActing() && !isEnabled(target)) {
-            return Look.notYet(locator + " in " + scope.getText() + " is not enabled"); //$NON-NLS-1$ //$NON-NLS-2$
+        if (anActing && !isEnabled(target)) {
+            return Look.notYet(aLocator + " in " + aScope.getText() + " is not enabled"); //$NON-NLS-1$ //$NON-NLS-2$
         }
 
         return Look.found(WidgetRefs.of(target));

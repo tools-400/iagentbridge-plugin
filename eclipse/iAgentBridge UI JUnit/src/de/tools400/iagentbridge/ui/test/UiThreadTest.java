@@ -189,6 +189,33 @@ public class UiThreadTest {
         assertEquals("code after the deadline is skipped", 0, runs.get());
     }
 
+    /**
+     * Review 1.3: code, that starts before the deadline and ends after it,
+     * gives its result to a consumer, e.g. so that ui_screenshot restores the
+     * title bar, that it has drawn active.
+     */
+    @Test
+    public void testRead_lateResult() throws Exception {
+
+        AtomicReference<String> late = new AtomicReference<String>();
+        CountDownLatch handled = new CountDownLatch(1);
+        try {
+            UiThread.read(ui, Deadline.inSeconds(1), () -> {
+                sleep(1500);
+                return "prepared"; //$NON-NLS-1$
+            }, aResult -> {
+                late.set(aResult);
+                handled.countDown();
+            });
+            fail("UiThreadBusyException expected"); //$NON-NLS-1$
+        } catch (UiThreadBusyException e) {
+            assertEquals("UI thread busy for 1 s", e.getMessage()); //$NON-NLS-1$
+        }
+
+        assertTrue("the late result is handled", handled.await(5, TimeUnit.SECONDS)); //$NON-NLS-1$
+        assertEquals("prepared", late.get()); //$NON-NLS-1$
+    }
+
     private void lateEnd(Throwable aThrowable) {
         lateEnd.set(aThrowable);
         lateEndCalled.countDown();

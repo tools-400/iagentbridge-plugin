@@ -86,8 +86,9 @@ public final class SwtBotCode {
         Arrays.asList(LocatorBuilder.BUTTON, LocatorBuilder.CHECK_BOX, LocatorBuilder.RADIO, LocatorBuilder.TOGGLE_BUTTON, LocatorBuilder.LINK));
 
     /** The families, whose text the snapshot shows without mnemonic */
-    private static final Set<String> MNEMONIC_FAMILIES = new HashSet<String>(Arrays.asList(LocatorBuilder.BUTTON, LocatorBuilder.CHECK_BOX,
-        LocatorBuilder.RADIO, LocatorBuilder.TOGGLE_BUTTON, LocatorBuilder.CTAB_ITEM, LocatorBuilder.TAB_ITEM));
+    private static final Set<String> MNEMONIC_FAMILIES = new HashSet<String>(
+        Arrays.asList(LocatorBuilder.BUTTON, LocatorBuilder.CHECK_BOX, LocatorBuilder.RADIO, LocatorBuilder.TOGGLE_BUTTON, LocatorBuilder.CTAB_ITEM,
+            LocatorBuilder.TAB_ITEM, LocatorBuilder.LABEL, LocatorBuilder.CLABEL));
 
     /** The families of the fields, whose value is their text */
     private static final Set<String> TEXT_FIELDS = new HashSet<String>(
@@ -540,6 +541,10 @@ public final class SwtBotCode {
             target.problem = "the LPEX editor"; //$NON-NLS-1$
             return target;
         }
+        if (LocatorBuilder.GROUP.equals(call.method)) {
+            target.problem = "a group, which SWTBot does not find by its text"; //$NON-NLS-1$
+            return target;
+        }
 
         String locator = target.locator;
         if (WITH_ID.equals(call.method)) {
@@ -640,7 +645,7 @@ public final class SwtBotCode {
             { "styledtext", LocatorBuilder.STYLED_TEXT }, { "list", LocatorBuilder.LIST }, { "tree", LocatorBuilder.TREE }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             { KIND_ITEM, LocatorBuilder.TREE }, { "table", LocatorBuilder.TABLE }, { KIND_ROW, LocatorBuilder.TABLE }, //$NON-NLS-1$
             { "link", LocatorBuilder.LINK }, { "scale", LocatorBuilder.SCALE }, { "slider", LocatorBuilder.SLIDER }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            { "datetime", LocatorBuilder.DATE_TIME } }; //$NON-NLS-1$
+            { "datetime", LocatorBuilder.DATE_TIME }, { "label", LocatorBuilder.LABEL }, { "clabel", LocatorBuilder.CLABEL } }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         for (String[] family : families) {
             if (family[0].equals(aType)) {
                 return family[1];

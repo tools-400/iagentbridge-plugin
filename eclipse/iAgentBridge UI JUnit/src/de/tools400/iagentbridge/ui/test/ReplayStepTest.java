@@ -194,6 +194,56 @@ public class ReplayStepTest {
         assertTrue("only ui_wait has a timeout of its own", click.limitTimeout(3) == click); //$NON-NLS-1$
     }
 
+    /**
+     * The marks of an image name their widgets by scope and locator, a tree
+     * item or a row like a step; ui_replay finds them and gives the tool their
+     * references.
+     */
+    @Test
+    public void testMarks() {
+        ReplayStep step = ReplayStep.of(json("{\"tool\":\"ui_screenshot\",\"scope\":\"shell(\\\"P\\\").bot()\",\"file\":\"p.png\",\"mark\":[" //$NON-NLS-1$
+            + "{\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"group(\\\"Debug\\\")\"}," //$NON-NLS-1$
+            + "{\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"tree()\",\"item\":[\"General\",\"Appearance\"],\"area\":\"text\",\"padding\":8}]}")); //$NON-NLS-1$
+
+        assertEquals(2, step.getMarks().size());
+        ReplayStep.Mark group = step.getMarks().get(0);
+        assertEquals("shell(\"P\").bot()", group.getScope().getText()); //$NON-NLS-1$
+        assertEquals("group(\"Debug\")", group.getLocator()); //$NON-NLS-1$
+        assertNull(group.getItem());
+        assertNull(group.getArea());
+        assertNull(group.getPadding());
+        ReplayStep.Mark item = step.getMarks().get(1);
+        assertEquals(Arrays.asList("General", "Appearance"), item.getItem()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("text", item.getArea()); //$NON-NLS-1$
+        assertEquals(Integer.valueOf(8), item.getPadding());
+
+        assertEquals(
+            "{\"file\":\"p.png\",\"mark\":[{\"ref\":\"w7\"},{\"ref\":\"w9\",\"area\":\"text\",\"padding\":8}],\"returnImage\":false,\"replay\":true}", //$NON-NLS-1$
+            step.toArguments(null, Arrays.asList("w7", "w9")).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue("a step of an image without marks", //$NON-NLS-1$
+            ReplayStep.of(json("{\"tool\":\"ui_screenshot\",\"file\":\"p.png\"}")).getMarks().isEmpty()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testMarks_invalid() {
+        String screenshot = "{\"tool\":\"ui_screenshot\",\"file\":\"p.png\",\"mark\":"; //$NON-NLS-1$
+        String[][] cases = { { "\"w1\"}", "Field 'mark' must be an array of objects." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "[{\"ref\":\"w1\"}]}", "A mark names its widget with 'scope' and 'locator', not with 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "[{\"locator\":\"tree()\"}]}", "A mark needs 'scope' and 'locator'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "[{\"scope\":\"workbench()\",\"locator\":\"tree()\",\"area\":\"all\"}]}", "The area of a mark must be 'text' or 'control'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "[{\"scope\":\"workbench()\",\"locator\":\"tree()\",\"padding\":\"4\"}]}", //$NON-NLS-1$
+                "The padding of a mark must be a whole number of pixels from 0 to 50." }, //$NON-NLS-1$
+            { "[{\"scope\":\"workbench()\",\"locator\":\"tree()\",\"item\":\"General\"}]}", "Field 'item' must be an array of strings." } }; //$NON-NLS-1$ //$NON-NLS-2$
+        for (String[] invalid : cases) {
+            try {
+                ReplayStep.of(json(screenshot + invalid[0]));
+                fail("accepted: " + invalid[0]); //$NON-NLS-1$
+            } catch (IllegalArgumentException e) {
+                assertEquals(invalid[0], invalid[1], e.getMessage());
+            }
+        }
+    }
+
     private static JsonObject json(String aJson) {
         return new JsonParser().parse(aJson).getAsJsonObject();
     }

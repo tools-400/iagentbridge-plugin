@@ -12,7 +12,8 @@ package de.tools400.iagentbridge.ui.model;
  * A widget of a scope - a shell, a view or an editor - as SWTBot's finder sees
  * it, without SWT types: the entries of a scope are in the order, in which the
  * finder visits the widgets, and contain only the widgets, that it sees.
- * {@link LocatorBuilder} sets the label and the locator of the targets.
+ * {@link LocatorBuilder} sets the label and the locator of the targets and the
+ * locator of the labels and the groups.
  */
 public final class ScopeEntry {
 
@@ -20,7 +21,10 @@ public final class ScopeEntry {
     public enum Kind {
         /** A Label or CLabel: SWTBot's '...WithLabel' finds fields after it */
         LABEL,
-        /** A composite, that is no target, e.g. a group or a tab folder */
+        /**
+         * A composite, that is no target, e.g. a tab folder or a group, which
+         * has a locator for a mark
+         */
         CONTAINER,
         /** A widget, that has a locator, e.g. a button or a text field */
         TARGET,
@@ -45,15 +49,18 @@ public final class ScopeEntry {
     }
 
     /**
-     * Creates the entry of a Label or a CLabel.
+     * Creates the entry of a Label or a CLabel, that has a locator of its own,
+     * e.g. for a mark of an image.
      *
+     * @param aFamily - {@link LocatorBuilder#LABEL} or
+     *        {@link LocatorBuilder#CLABEL}
      * @param aText - text of the label as the widget returns it, with its
      *        mnemonic
      * @param anId - value of the data key of SWTBot or <code>null</code>
      * @return entry
      */
-    public static ScopeEntry label(String aText, String anId) {
-        return new ScopeEntry(Kind.LABEL, null, aText, null, anId);
+    public static ScopeEntry label(String aFamily, String aText, String anId) {
+        return new ScopeEntry(Kind.LABEL, aFamily, aText, null, anId);
     }
 
     /**
@@ -64,6 +71,19 @@ public final class ScopeEntry {
      */
     public static ScopeEntry container(String anId) {
         return new ScopeEntry(Kind.CONTAINER, null, null, null, anId);
+    }
+
+    /**
+     * Creates the entry of a composite with a text, that has a locator of its
+     * own, e.g. a group for a mark of an image.
+     *
+     * @param aFamily - {@link LocatorBuilder#GROUP}
+     * @param aText - text of the composite with its mnemonic
+     * @param anId - value of the data key of SWTBot or <code>null</code>
+     * @return entry
+     */
+    public static ScopeEntry container(String aFamily, String aText, String anId) {
+        return new ScopeEntry(Kind.CONTAINER, aFamily, aText, null, anId);
     }
 
     /**
@@ -97,9 +117,11 @@ public final class ScopeEntry {
     }
 
     /**
-     * Returns the family of a target, e.g. {@link LocatorBuilder#TEXT}.
+     * Returns the family of a target, e.g. {@link LocatorBuilder#TEXT}, or of a
+     * label or a group with a locator.
      *
-     * @return family or <code>null</code>, if the entry is no target
+     * @return family or <code>null</code>, if the entry has no locator of a
+     *         family
      */
     public String getFamily() {
         return family;
@@ -136,7 +158,8 @@ public final class ScopeEntry {
     }
 
     /**
-     * Returns the locator of a target, e.g. <code>button("OK", 1)</code>.
+     * Returns the locator of a target, a label or a group, e.g.
+     * <code>button("OK", 1)</code>.
      *
      * @return locator or <code>null</code>, if the widget has none
      */

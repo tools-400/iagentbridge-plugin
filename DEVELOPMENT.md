@@ -7,7 +7,9 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
 ## Setup
 
 * Clone the repository into the RDi workspace and import the projects of the folders `eclipse`
-  and `build`. The target platform is the running platform (RDi).
+  and `build`, of `iAgentBridge Launches (RDi 9.x)` only the project of the running RDi and
+  `iAgentBridge UI SWTBot Tests` only in an RDi with SWTBot. The target platform is the running
+  platform (RDi).
 * Projects:
   * `eclipse/iAgentBridge Core Plugin` (`de.tools400.iagentbridge.core.plugin`) is the plug-in,
     with `eclipse/iAgentBridge Core Feature` the product.
@@ -27,8 +29,7 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
     `iAgentBridge UI Tests` as code of `ui_journal` with `format: swtbot`, and `PartScopesTest`,
     which compares the resolver of `ui_replay` with SWTBot in views, an editor and the tool bar of a
     view. It needs SWTBot 3.1.0 in RDi, see [SWTBot tests](USAGE.md#swtbot-tests); the other
-    projects do not. Its tests run in RDi 9.6, 9.8 and 9.9: import it only into the workspace of an
-    RDi with SWTBot.
+    projects do not. Its tests run in RDi 9.6, 9.8 and 9.9.
   * `eclipse/iAgentBridge Update Site`: *Build All* in `site.xml`.
   * `build/iAgentBridge Build`: the release script.
   * `build/iAgentBridge Homepage`: the source of the home page.
@@ -44,25 +45,28 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
   At runtime Equinox loads it from the JRE, because the Eclipse launcher enables
   `osgi.compatibility.bootdelegation` by default.
 * Launch configurations: one project per RDi version, `eclipse/iAgentBridge Launches (RDi 9.6)`,
-  `(RDi 9.8)` and `(RDi 9.9)`, German and English. Import only the project of the running RDi
-  version. They derive from the launch configurations of IFS Projects: the bundles of iAgentBridge
-  and `-Diagentbridge.port=39196`, `39198` or `39199` are added, so that a test instance does not
-  take the port of the RDi it was started from. All three versions start the same plug-ins of the
-  workspace, without JCRCMDS, Remove Color Codes, Open Closed Projects and the iSphere plug-ins
-  Ant, Compare Filters, Development Tools, RCP and Standalone. *Add new workspace plug-ins to this
-  launch configuration automatically* is off: add a new plug-in project by hand to every launch
-  configuration. They contain the plug-ins of iRPGFormatter and its plug-in
-  `iRPGFormatter iAgentBridge Plugin` (repository `irpgformatter-plugin`), so that a test instance
-  offers the tool `format_rpg`, too, and the plug-in `IFS Projects iAgentBridge Plugin` (repository
-  `ifs-projects-plugin`) with the tools `ifs_projects_compile` and `ifs_projects_check_syntax`.
-  They set `-Diagentbridge.uiTools=true` and `-Diagentbridge.serverName=rdi096test` (`rdi098test`,
-  `rdi099test`), and *Use @argfile* is off in them, see [Test instances](USAGE.md#test-instances).
-  Each project also has `iAgentBridge UI Tests (de)`, a *JUnit Plug-in Test* of `UiScriptsTest`
-  with the plug-ins of `iAgentBridge (de)` plus the runner and the UI test project, which clears its
-  workspace and its configuration area at every run, see [Scripts as JUnit
-  tests](USAGE.md#scripts-as-junit-tests). Each project has `iAgentBridge UI SWTBot Tests (de)`,
-  too: the same with all tests of the SWTBot test project instead of the runner and the UI test
-  project, see [SWTBot tests](USAGE.md#swtbot-tests).
+  `(RDi 9.8)` and `(RDi 9.9)`. Each project has:
+  * `iAgentBridge (de)` and `(en)`, the test instances in German and English. They derive from the
+    launch configurations of IFS Projects: the bundles of iAgentBridge and
+    `-Diagentbridge.port=39196`, `39198` or `39199` are added, so that a test instance does not take
+    the port of the RDi it was started from. All three versions start the same plug-ins of the
+    workspace, without JCRCMDS, Remove Color Codes, Open Closed Projects and the iSphere plug-ins
+    Ant, Compare Filters, Development Tools, RCP and Standalone. *Add new workspace plug-ins to this
+    launch configuration automatically* is off: add a new plug-in project by hand to every launch
+    configuration. They contain the plug-ins of iRPGFormatter and its plug-in
+    `iRPGFormatter iAgentBridge Plugin` (repository `irpgformatter-plugin`), so that a test instance
+    offers the tool `format_rpg`, too, and the plug-in `IFS Projects iAgentBridge Plugin`
+    (repository `ifs-projects-plugin`) with the tools `ifs_projects_compile` and
+    `ifs_projects_check_syntax`. They set `-Diagentbridge.uiTools=true` and
+    `-Diagentbridge.serverName=rdi096test` (`rdi098test`, `rdi099test`), and *Use @argfile* is off
+    in them, see [Test instances](USAGE.md#test-instances).
+  * `iAgentBridge UI Tests (de)`, a *JUnit Plug-in Test* of `UiScriptsTest` with the plug-ins of
+    `iAgentBridge (de)` plus the runner and the UI test project, which clears its workspace and its
+    configuration area at every run, see [Scripts as JUnit tests](USAGE.md#scripts-as-junit-tests).
+  * `iAgentBridge UI SWTBot Tests (de)`: the same with all tests of the SWTBot test project instead
+    of the runner and the UI test project, see [SWTBot tests](USAGE.md#swtbot-tests).
+  * `iAgentBridge Images 9.6 (en)` and `(de)` (`9.8`, `9.9`) for images for the documentation:
+    copies of `iAgentBridge (en)` and `(de)`, see [Test instances](USAGE.md#test-instances).
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
   iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: no manual, no
   Eclipse Marketplace). Update site and home page go to `docs/` of the repository
@@ -94,8 +98,8 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks) and `RenderingReader` (what the look of an image depends on); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `PixelRect`, `ImageLanguage`, `Rendering`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
 `UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
@@ -288,10 +292,13 @@ server handles one request after the other, so the marked call runs after the fi
 out, and the chain ends there.
 
 **Threads.** `UiThread.read()` passes the code to the UI thread with `asyncExec` and waits at most
-10 s; code, that gets its turn later, is skipped. `syncExec` would block the server, as long as the
-UI thread is busy, e.g. in a long operation. After the end of the display, e.g. when an action
-closed the last dialog of a closing workbench, the executor of `UiThread.executor()` throws a
-`RejectedExecutionException`; an action then reports, that the workbench has ended.
+10 s; code, that gets its turn later, is skipped. Code, that starts in time and ends after it, can
+give its result to a consumer, e.g. `ui_screenshot` restores a title bar, that it drew active for an
+image, that nobody waits for any more; a state, that changes with `compareAndSet` only, decides who
+was last. `syncExec` would block the server, as long as the UI thread is busy, e.g. in a long
+operation. After the end of the display, e.g. when an action closed the last dialog of a closing
+workbench, the executor of `UiThread.executor()` throws a `RejectedExecutionException`; an action
+then reports, that the workbench has ended.
 
 **Snapshot.** In the UI thread `WorkbenchStateBuilder` and `WidgetModelBuilder` build a model
 without SWT types; `SnapshotWriter` writes the text outside of it. Plain composites are left out,
@@ -320,7 +327,9 @@ scope, so that a script of `ui_replay` and a SWTBot test use the same text.
   `org.eclipse.swtbot.widget.key`, the text (CR LF read as LF like SWTBot reads it, all `&` removed,
   on the side of the widget cut at a tab; a `Link` with its `<a>`), the tooltip as it is, the
   nearest label in front of it, if only containers, empty labels and labels `*` lie between them, or
-  the type. `resolve()` finds the widget of a locator again.
+  the type. `resolve()` finds the widget of a locator again. A `Label` and a `CLabel` have
+  `label("...")` and `clabel("...")` like in SWTBot, a `Group` has `group("...")` with its text,
+  which SWTBot lacks: `resolve()` finds it, `SwtBotCode` writes a comment instead.
 * The items of the tool bar of a view have the methods of the view in SWTBot
   (`SWTBotWorkbenchPart`): by the tooltip only, the first item with it, without index and ID
   (`buildPartToolBar`, `resolvePartToolBar`).
@@ -351,10 +360,74 @@ thread still runs the code of `asyncExec`, so a snapshot answers at once.
 image is right, also when another window covers the test instance, and the test instance never gets
 the focus. `Control.print` on a shell itself returns a white image, so the image of a shell is
 composed of the images of its children, from the bottom to the top (`getChildren()` returns the
-topmost child first); title bar and menu bar are missing. Only the `ImageData` is taken in the UI
+topmost child first); title bar and menu bar are missing. `ShellPainter` draws the image of a
+control and of a shell with `titleBar: none`; it is the fallback of `WindowPainter` and the
+reference of `WindowImage.compare()`, see *Window images*. Only the `ImageData` is taken in the UI
 thread; `ImageDataScaler` and `ImageLoader` scale and encode it outside. `ImageScaler` averages the
 area, that each new pixel covers, because picking the nearest pixel (`ImageData.scaledTo`) drops
 lines of characters and turns text unreadable.
+
+**Window images.** `WindowPainter` draws a shell with its title bar and menu bar with the function
+`PrintWindow` of Windows and the flag `PW_RENDERFULLCONTENT`, as the window manager draws it, also
+when the window is covered and without activating it. It calls the functions of Windows by
+reflection through the internal class `org.eclipse.swt.internal.win32.OS`, like `ForegroundGuard`:
+on another platform or without a function the image of a window is not available, and
+`ui_screenshot` falls back to `ShellPainter` with a hint, or fails with `file`.
+
+* Before the image, `drawTitleBar()` sends `WM_NCACTIVATE`, so that Windows draws the title bar
+  active or inactive, as asked, without changing the active window, also when the window has the
+  state already; it hides the blinking cursor of a text field (`HideCaret`). For `titleBar: active`
+  it switches the backdrop effect of Windows 11 off for this window, which tints an active title bar
+  by the wallpaper and the place of the window (`DwmSetWindowAttribute` with
+  `DWMWA_SYSTEMBACKDROP_TYPE` = `DWMSBT_NONE`), or sets `DWMWA_CAPTION_COLOR` for `titleBarColor`;
+  SWT 4630 of RDi 9.6 lacks the function. `RedrawWindow` lets the window draw itself again. The
+  tool waits 300 ms outside of the UI thread, so that Windows can draw, takes the image in the UI
+  thread, and `Activation.undo()` restores the title bar, the cursor and the attribute, once, also
+  if it is called again after a failure. A minimized or a maximized shell, whose window reaches over
+  the edges of the screen, gets no image with the title bar.
+* `WindowImage` works on the pixels without SWT types: `cropBorders()` cuts off the invisible
+  borders for resizing (`SM_CXSIZEFRAME` + `SM_CXPADDEDBORDER`), which are black below the title bar
+  (the title bar goes over the whole width), and `roundCorners()` makes the black outside of the
+  round corners of Windows 11 transparent. `compare()` checks the content against the image of
+  `ShellPainter` in the areas of the children of the shell, with a tolerance of 2 per channel: the
+  image is bad, if more than 10 % of all these pixels or more than half of one child differ, e.g. a
+  white image. `Control.print` draws the border of a `Text` in the classic style, so some pixels
+  always differ.
+* Windows draws the texts of a `Label` (a native static control) in an active window by 1 in a color
+  value of ClearType differently than in an inactive one and than `Control.print`. So that an image
+  does not depend on whether the test instance is in front, `takeFromContent()` takes the pixels in
+  the visible areas of the labels from the image of `ShellPainter`, where they differ by at most the
+  tolerance.
+* `ImagePixels` converts `ImageData` to RGB or ARGB `int[]` and back, with an alpha channel only,
+  if a pixel is transparent.
+
+**Marks.** `MarkTarget` finds the widget of a mark and checks, that its parents show all of it:
+`MarkArea.visiblePart()` cuts its bounds on the screen with the client areas of its parents up to
+the shell, because a tree item, that is scrolled out of its tree, still lies within the shell, and
+its frame would mark the widget at its place. The client area of a table or a tree with a visible
+header contains the header; `MarkArea.belowHeader()` takes it off, so that a row under the header is
+not visible. A widget, that the parents show only partly, is an error, too: the agent makes the
+shell larger, `ui_screenshot` does not change the size by itself. `MarkArea` finds the area of a
+mark on the pixels: for the kinds of widgets with a text the rectangle of the pixels, that differ by
+more than 16 from the most frequent color of the inside of the widget, else the bounds of the
+control. The inside is the client area of a `Scrollable`, the text of a combo without its button
+(`ComboArea`, `GetComboBoxInfo` of Windows by reflection; the client area of a `CCombo` contains its
+button, which is cut off like the one of a `Spinner`) or `getTextBounds(0)` of a tree item or a row.
+`frame()` adds the free pixels (`padding`, default 4) and the line; an area outside of the image has
+none. `MarkPainter` draws the frames with a `GC` (antialiasing, line 2, arc 20, `FF0000`) and keeps
+the alpha of the image.
+
+**Language and rendering of images.** `ImageLanguage` takes the language from the folder after the
+last segment `nl` of the path of an image, if it has the form of a language - two letters, maybe
+with a country (`nl/de/`, `nl/de_DE/`, `nl/es_419/`, not `nl/images/` or `nl/img/`) -, and compares
+it with `Platform.getNL()` before anything changes. `RenderingReader` reads in the UI thread what the look
+of an image depends on: `SWT.getVersion()`, `os.name` and `os.version`, the DPI of the display, the
+property `swt.autoScale`, the theme of the preference `org.eclipse.e4.ui.css.swt.theme/themeid` and
+the font of dialogs. `Rendering` writes and compares these values without SWT types; `ui_journal`
+puts them into a script with images, `ReplayRunner` checks them and the language before the first
+step of such a script, if it writes images. `UiScript.hasImages()` is the one definition of a script
+with images (a step of `ui_screenshot` with `file`): `ui_journal` reads the rendering in the UI
+thread only for such a script. The result of an image with `file` names the rendering, too.
 
 **Actions.** `AbstractActionTool` checks the arguments outside of the UI thread, then
 `UiThread.act()` passes one runnable to the UI thread: it checks the target, records the action in
@@ -380,11 +453,11 @@ turns entries into a script (`UiScript`, JSON with one step per line, written an
 into text: a step has the arguments of its tool with `scope` and `locator` instead of `ref`, and
 `item` or `row` for a tree item or a row - not `path`, which is an argument of `ui_menu`. Only
 entries with the result `ok` and pending ones become steps, but not an action on a widget without a
-locator and not `gone` with a reference (`ReplayStep.isReference()`, also with blanks around it),
-which `ReplayStep` rejects. With `file` the path of an image is written relative to the folder of
-the script, if both lie on the same drive. `Expectation` compares the node, that
-`WidgetModelBuilder.describeTarget()` builds for a widget or an item, with the expected text, value
-and state words.
+locator, not an image with a mark of such a widget and not `gone` with a reference
+(`ReplayStep.isReference()`, also with blanks around it), which `ReplayStep` rejects. With `file`
+the path of an image is written relative to the folder of the script, if both lie on the same
+drive. `Expectation` compares the node, that `WidgetModelBuilder.describeTarget()` builds for a
+widget or an item, with the expected text, value and state words.
 
 **SWTBot code.** `SwtBotCode` turns the same steps as a script (`JournalExport.steps()`, each step
 with its entry) into code of SWTBot 3.1.0, as text without SWT types: per step a comment with its
@@ -692,7 +765,8 @@ empty, the second one of a plug-in, and the one of a plug-in, of which no tool w
 errors and a missing or unreadable file go to the error log. `getInstructions()` joins the texts
 ordered by the IDs of the plug-ins, each after an empty line. Claude Code reads the first 4096
 characters, before version 2.1.296 the first 2048, so the text of the core has a budget of 1000
-characters and the one of the UI plug-in 3000.
+characters and the one of the UI plug-in 3094 (4096 - 1000 - the empty line), see *Instructions*
+in [EXTENDING.md](EXTENDING.md#4-rules).
 
 The package `de.tools400.iagentbridge.mcp` is exported with `uses:="com.google.gson"`, because
 `IMcpTool` has Gson types in its methods: a plug-in with a tool then gets the same Gson as
@@ -742,23 +816,27 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | Test | Checks |
 |---|---|
 | `SnapshotWriterTest`, `MnemonicsTest` | the text of a snapshot from a model |
-| `LocatorBuilderTest` | the text of a snapshot, the locators by the rules of SWTBot and their resolution |
+| `LocatorBuilderTest` | the text of a snapshot, the locators by the rules of SWTBot, also of labels and groups, and their resolution |
 | `ScopeTest` | the scopes |
 | `WorkbenchScopeFinderTest` | the rule, that only the first of several parts with the same scope gets it |
 | `JournalTest` | the journal and `PendingFailures` |
-| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text and the files of `ui_journal` |
-| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, the helper methods and imports, the comments for what SWTBot cannot do |
+| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the field `rendering` only in a script with images, an image with a mark of a widget without a locator, and the files of `ui_journal` |
+| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the helper methods and imports, the comments for what SWTBot cannot do |
 | `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect` |
-| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script and the scripts, that the JUnit runner skips |
+| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step and the check of the language and the rendering of a script with images |
 | `UiScriptPlayerTest` | the scripts of a folder and the result of a script for the JUnit runner: passed, failed, stopped, skipped, the late failures with the names of their scripts, images |
 | `UiReplayToolTest` | the arguments and files of `ui_replay`, the time, that a look, the snapshot and the closing wait for the UI thread, and that writing to the error log outside of a platform does not fail |
-| `UiScreenshotToolTest` | the arguments of `ui_screenshot`, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, and the result, when the copy of an image could not be saved |
+| `UiScreenshotToolTest` | the arguments of `ui_screenshot`, also `titleBar` and `mark`, the decision about the title bar and its fallback, the rendering in the result, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, the error of such a size for an image for the documentation, and the result, when the copy of an image could not be saved |
 | `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
+| `WindowImageTest` | the image of a window: the cut borders, the transparent corners, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
+| `WindowPainterTest` | the color of a title bar as COLORREF of Windows |
+| `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image, no frame outside of it, the check of `padding` |
+| `ImageLanguageTest`, `RenderingTest` | the language of the path of an image and the values, on which the look of an image depends |
 | `CommandLineTest` | the command line of a test instance |
 | `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding |
 | `ForwardingClientTest` | the forwarding against a real `McpHttpServer`: image, wrong token, closed port, timeout, a call to itself, a POST sent only once and the kinds of outcome |
-| `UiThreadTest` | `UiThread.act()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs |
+| `UiThreadTest` | `UiThread.act()` and `read()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs; code, that is skipped after the deadline or ends after it and gives its result to the consumer |
 | `KeyParserTest`, `ItemPathTest`, `WaitConditionTest`, `LpexLinesTest` | the keys, paths, conditions and the lines of `ui_lpex` |
 | `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, the number of the journal in the first line, calls of `ui_replay`, that are not recorded; also `ui_wait` with a check and a snapshot of the test in place of the display |
 | `UiToolsTest` | single tools without a widget, among them the arguments of the launch tools, their rejection in a test instance, the error log of a file and the result of `ui_screenshot` without the image |
@@ -770,7 +848,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `LaunchStarterTest` | the attributes and the program arguments of a start (`-nosplash`) |
 | `HintsTest` | `Hints.after()` |
 | `SwtHintsTest`, `LaunchHintsTest` | the error texts with their hints, that are built in code with widgets or launches |
-| `UiInstructionsTest` | the file of the instructions: at most 3000 characters, the rules before the question and the steps and within the first 2048 characters after the text of the core, the three questions and the rules of the scripts, lines of at most 100 characters, no plug-in name and no port, ASCII only |
+| `UiInstructionsTest` | the file of the instructions: at most 3094 characters, the rules before the question and the steps and within the first 2048 characters after the text of the core, the three questions and the rules of the scripts, lines of at most 100 characters, no plug-in name and no port, ASCII only |
 
 Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that call package visible
 methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,

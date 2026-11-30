@@ -27,6 +27,7 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.DateTime;
 import org.eclipse.swt.widgets.ExpandBar;
 import org.eclipse.swt.widgets.ExpandItem;
+import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Link;
 import org.eclipse.swt.widgets.Scale;
@@ -189,10 +190,12 @@ public final class ScopeScanner {
         String id = data == null ? null : data.toString();
 
         if (aWidget instanceof Label) {
-            return ScopeEntry.label(((Label)aWidget).getText(), id);
+            return ScopeEntry.label(LocatorBuilder.LABEL, ((Label)aWidget).getText(), id);
         } else if (aWidget instanceof CLabel) {
             String text = ((CLabel)aWidget).getText();
-            return ScopeEntry.label(text == null ? "" : text, id); //$NON-NLS-1$
+            return ScopeEntry.label(LocatorBuilder.CLABEL, text == null ? "" : text, id); //$NON-NLS-1$
+        } else if (aWidget instanceof Group) {
+            return ScopeEntry.container(LocatorBuilder.GROUP, ((Group)aWidget).getText(), id);
         } else if (aWidget instanceof Button) {
             String family = buttonFamily(aWidget.getStyle());
             return family == null ? ScopeEntry.other(id) : ScopeEntry.target(family, ((Button)aWidget).getText(), null, id);

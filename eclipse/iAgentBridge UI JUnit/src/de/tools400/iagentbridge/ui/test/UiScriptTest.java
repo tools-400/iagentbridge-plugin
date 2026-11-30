@@ -9,6 +9,7 @@
 package de.tools400.iagentbridge.ui.test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
 import java.util.Arrays;
@@ -19,6 +20,7 @@ import org.junit.Test;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.UiScript;
 
 /**
@@ -111,6 +113,35 @@ public class UiScriptTest {
                     assertEquals(invalid[1], e.getMessage());
                 }
             }
+        }
+    }
+
+    /**
+     * A script with images keeps the rendering, in which it was recorded: one
+     * line after 'requires'. A script without has none; an invalid one is an
+     * error of the script.
+     */
+    @Test
+    public void testRendering() {
+        UiScript script = UiScript
+            .parse("{\"format\":\"iagentbridge-ui-script/1\",\"language\":\"en\",\"rendering\":{\"swt\":4950,\"dpi\":96},\"steps\":[]}"); //$NON-NLS-1$
+        assertEquals("{\"swt\":4950,\"dpi\":96}", script.getRendering().toJson().toString()); //$NON-NLS-1$
+        assertEquals("{\n  \"format\": \"iagentbridge-ui-script/1\",\n  \"language\": \"en\",\n  \"rendering\": {\"swt\":4950,\"dpi\":96},\n" //$NON-NLS-1$
+            + "  \"steps\": [\n  ]\n}\n", script.toJson()); //$NON-NLS-1$
+
+        assertNull(UiScript.parse("{\"format\":\"iagentbridge-ui-script/1\",\"steps\":[]}").getRendering()); //$NON-NLS-1$
+
+        UiScript with = new UiScript(null, "en", Arrays.asList("host"), Collections.<JsonObject> emptyList()) //$NON-NLS-1$ //$NON-NLS-2$
+            .withRendering(Rendering.of(4630, "Windows 11 10.0", 96, "default", "t", "Segoe UI 9")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        assertEquals("{\n  \"format\": \"iagentbridge-ui-script/1\",\n  \"language\": \"en\",\n  \"requires\": [\"host\"],\n" //$NON-NLS-1$
+            + "  \"rendering\": {\"swt\":4630,\"os\":\"Windows 11 10.0\",\"dpi\":96,\"autoScale\":\"default\",\"theme\":\"t\",\"font\":\"Segoe UI 9\"},\n" //$NON-NLS-1$
+            + "  \"steps\": [\n  ]\n}\n", with.toJson()); //$NON-NLS-1$
+
+        try {
+            UiScript.parse("{\"format\":\"iagentbridge-ui-script/1\",\"rendering\":[1],\"steps\":[]}"); //$NON-NLS-1$
+            fail("accepted a rendering, that is no object"); //$NON-NLS-1$
+        } catch (IllegalArgumentException e) {
+            assertEquals("Field 'rendering' must be an object of single values, e.g. {\"swt\":4950,\"dpi\":96}.", e.getMessage()); //$NON-NLS-1$
         }
     }
 

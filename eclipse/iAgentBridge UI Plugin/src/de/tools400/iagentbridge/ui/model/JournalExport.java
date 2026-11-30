@@ -50,6 +50,8 @@ public final class JournalExport {
     private static final String ARGUMENT_VALUES = "values"; //$NON-NLS-1$
     private static final String ARGUMENT_GONE = "gone"; //$NON-NLS-1$
     private static final String ARGUMENT_FILE = "file"; //$NON-NLS-1$
+    private static final String ARGUMENT_MARK = "mark"; //$NON-NLS-1$
+    private static final String MARK_TARGET = "target"; //$NON-NLS-1$
     private static final String TOOL_SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$
 
     private static final String TYPE_ITEM = "item"; //$NON-NLS-1$
@@ -142,6 +144,11 @@ public final class JournalExport {
             boolean widget = arguments.has(ARGUMENT_REF);
             if (widget && entry.getLocator() == null) {
                 notes.add(number + ": " + target(entry) + " has no locator - left out."); //$NON-NLS-1$ //$NON-NLS-2$
+                continue;
+            }
+            String markWithoutLocator = markWithoutLocator(arguments);
+            if (markWithoutLocator != null) {
+                notes.add(number + ": its mark of " + markWithoutLocator + " has no locator - left out; ui_replay cannot renew this image."); //$NON-NLS-1$ //$NON-NLS-2$
                 continue;
             }
 
@@ -240,6 +247,28 @@ public final class JournalExport {
         }
 
         aStep.addProperty(ARGUMENT_FILE, folder.relativize(image).toString().replace('\\', '/'));
+    }
+
+    /**
+     * Returns the first mark of an image, that ui_screenshot recorded with its
+     * reference, because its widget has no locator: without it ui_replay would
+     * write the image without its frame.
+     *
+     * @return e.g. 'composite [w17]', or <code>null</code>
+     */
+    private static String markWithoutLocator(JsonObject anArguments) {
+
+        JsonElement marks = anArguments.get(ARGUMENT_MARK);
+        if (marks == null || !marks.isJsonArray()) {
+            return null;
+        }
+        for (JsonElement mark : marks.getAsJsonArray()) {
+            if (mark.isJsonObject() && mark.getAsJsonObject().has(ARGUMENT_REF)) {
+                JsonElement target = mark.getAsJsonObject().get(MARK_TARGET);
+                return (target == null ? "" : target.getAsString() + " ") + "[" + mark.getAsJsonObject().get(ARGUMENT_REF).getAsString() + "]"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            }
+        }
+        return null;
     }
 
     private static boolean isFailed(String aResult) {

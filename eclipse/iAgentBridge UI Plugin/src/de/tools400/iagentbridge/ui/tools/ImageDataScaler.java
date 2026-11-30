@@ -10,7 +10,8 @@ package de.tools400.iagentbridge.ui.tools;
 
 import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.graphics.PaletteData;
-import org.eclipse.swt.graphics.RGB;
+
+import de.tools400.iagentbridge.ui.swt.ImagePixels;
 
 /**
  * Scales the ImageData of a screenshot down to a width with
@@ -36,7 +37,7 @@ public final class ImageDataScaler {
         }
 
         int newHeight = Math.max(1, (int)Math.round((double)aData.height * aMaxWidth / aData.width));
-        int[] scaled = ImageScaler.scale(toRgb(aData), aData.width, aData.height, aMaxWidth, newHeight);
+        int[] scaled = ImageScaler.scale(ImagePixels.toRgb(aData), aData.width, aData.height, aMaxWidth, newHeight);
 
         ImageData result = new ImageData(aMaxWidth, newHeight, 24, new PaletteData(0xFF0000, 0xFF00, 0xFF));
         for (int y = 0; y < newHeight; y++) {
@@ -44,21 +45,5 @@ public final class ImageDataScaler {
         }
 
         return result;
-    }
-
-    private static int[] toRgb(ImageData aData) {
-
-        int[] rgb = new int[aData.width * aData.height];
-        int[] row = new int[aData.width];
-        PaletteData palette = aData.palette;
-        for (int y = 0; y < aData.height; y++) {
-            aData.getPixels(0, y, aData.width, row, 0);
-            for (int x = 0; x < aData.width; x++) {
-                RGB color = palette.getRGB(row[x]);
-                rgb[y * aData.width + x] = color.red << 16 | color.green << 8 | color.blue;
-            }
-        }
-
-        return rgb;
     }
 }

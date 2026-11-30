@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -59,6 +60,9 @@ public final class ReplayStep {
     private static final String FIELD_FILE = "file"; //$NON-NLS-1$
     private static final String FIELD_RETURN_IMAGE = "returnImage"; //$NON-NLS-1$
     private static final String FIELD_TIMEOUT_SECONDS = "timeoutSeconds"; //$NON-NLS-1$
+    private static final String FIELD_MARK = "mark"; //$NON-NLS-1$
+    private static final String FIELD_AREA = "area"; //$NON-NLS-1$
+    private static final String FIELD_PADDING = "padding"; //$NON-NLS-1$
 
     private final JsonObject step;
     private final String tool;
@@ -66,15 +70,18 @@ public final class ReplayStep {
     private final String locator;
     private final List<String> item;
     private final String row;
+    private final List<Mark> marks;
     private final JsonObject arguments;
 
-    private ReplayStep(JsonObject aStep, String aTool, Scope aScope, String aLocator, List<String> anItem, String aRow, JsonObject anArguments) {
+    private ReplayStep(JsonObject aStep, String aTool, Scope aScope, String aLocator, List<String> anItem, String aRow, List<Mark> aMarks,
+        JsonObject anArguments) {
         step = aStep;
         tool = aTool;
         scope = aScope;
         locator = aLocator;
         item = anItem;
         row = aRow;
+        marks = aMarks;
         arguments = anArguments;
     }
 
@@ -118,21 +125,7 @@ public final class ReplayStep {
             checkShellTitles(aStep);
         }
 
-        List<String> item = null;
-        JsonElement itemElement = aStep.get(JournalExport.FIELD_ITEM);
-        if (itemElement != null && !itemElement.isJsonNull()) {
-            if (!itemElement.isJsonArray()) {
-                throw itemNoArray();
-            }
-            item = new ArrayList<String>();
-            for (JsonElement text : itemElement.getAsJsonArray()) {
-                if (!text.isJsonPrimitive() || !text.getAsJsonPrimitive().isString()) {
-                    throw itemNoArray();
-                }
-                item.add(text.getAsString());
-            }
-            item = Collections.unmodifiableList(item);
-        }
+        List<String> item = item(aStep.get(JournalExport.FIELD_ITEM));
         String row = string(aStep, JournalExport.FIELD_ROW);
         if (item != null && row != null) {
             throw new IllegalArgumentException("Give 'item' or 'row', not both."); //$NON-NLS-1$
@@ -141,16 +134,60 @@ public final class ReplayStep {
             throw new IllegalArgumentException("'item' and 'row' need a 'locator'."); //$NON-NLS-1$
         }
 
+        List<Mark> marks = SCREENSHOT.equals(tool) ? marks(aStep.get(FIELD_MARK)) : Collections.<Mark> emptyList();
+
         JsonObject arguments = new JsonObject();
         for (Map.Entry<String, JsonElement> field : aStep.entrySet()) {
             String name = field.getKey();
             if (!UiScript.FIELD_TOOL.equals(name) && !JournalExport.FIELD_SCOPE.equals(name) && !JournalExport.FIELD_LOCATOR.equals(name)
-                && !JournalExport.FIELD_ITEM.equals(name) && !JournalExport.FIELD_ROW.equals(name)) {
+                && !JournalExport.FIELD_ITEM.equals(name) && !JournalExport.FIELD_ROW.equals(name)
+                && !(SCREENSHOT.equals(tool) && FIELD_MARK.equals(name))) {
                 arguments.add(name, field.getValue());
             }
         }
 
-        return new ReplayStep(aStep, tool, scope, locator, item, row, arguments);
+        return new ReplayStep(aStep, tool, scope, locator, item, row, marks, arguments);
+    }
+
+    /**
+     * Reads the texts of a tree item.
+     */
+    private static List<String> item(JsonElement anItem) {
+
+        if (anItem == null || anItem.isJsonNull()) {
+            return null;
+        }
+        if (!anItem.isJsonArray()) {
+            throw itemNoArray();
+        }
+        List<String> item = new ArrayList<String>();
+        for (JsonElement text : anItem.getAsJsonArray()) {
+            if (!text.isJsonPrimitive() || !text.getAsJsonPrimitive().isString()) {
+                throw itemNoArray();
+            }
+            item.add(text.getAsString());
+        }
+
+        return Collections.unmodifiableList(item);
+    }
+
+    /**
+     * Reads the marks of an image.
+     */
+    private static List<Mark> marks(JsonElement aMarks) {
+
+        if (aMarks == null || aMarks.isJsonNull()) {
+            return Collections.emptyList();
+        }
+        if (!aMarks.isJsonArray()) {
+            throw marksNoArray();
+        }
+        List<Mark> marks = new ArrayList<Mark>();
+        for (JsonElement mark : aMarks.getAsJsonArray()) {
+            marks.add(Mark.of(mark));
+        }
+
+        return Collections.unmodifiableList(marks);
     }
 
     public String getTool() {
@@ -194,7 +231,7 @@ public final class ReplayStep {
         JsonObject limited = copy(arguments);
         limited.addProperty(FIELD_TIMEOUT_SECONDS, Integer.valueOf(aSeconds));
 
-        return new ReplayStep(step, tool, scope, locator, item, row, limited);
+        return new ReplayStep(step, tool, scope, locator, item, row, marks, limited);
     }
 
     /**
@@ -224,7 +261,7 @@ public final class ReplayStep {
         JsonObject resolved = copy(arguments);
         resolved.addProperty(FIELD_FILE, new File(aFolder, file.getAsString()).getPath());
 
-        return new ReplayStep(step, tool, scope, locator, item, row, resolved);
+        return new ReplayStep(step, tool, scope, locator, item, row, marks, resolved);
     }
 
     /**
@@ -270,6 +307,16 @@ public final class ReplayStep {
     }
 
     /**
+     * Returns the marks of an image, around whose widgets ui_screenshot draws
+     * red frames.
+     *
+     * @return marks, empty for a step without
+     */
+    public List<Mark> getMarks() {
+        return marks;
+    }
+
+    /**
      * Returns the arguments of the tool for this step.
      *
      * @param aRef - reference of the target, or <code>null</code>
@@ -277,10 +324,39 @@ public final class ReplayStep {
      *         false, and 'replay': true
      */
     public JsonObject toArguments(String aRef) {
+        return toArguments(aRef, null);
+    }
+
+    /**
+     * Returns the arguments of the tool for this step, with the references of
+     * the widgets of its marks.
+     *
+     * @param aRef - reference of the target, or <code>null</code>
+     * @param aMarkRefs - references of the widgets of the marks, in their
+     *        order, or <code>null</code> without marks
+     * @return arguments: those of the step, 'ref', 'mark', for an action
+     *         'snapshot': false, and 'replay': true
+     */
+    public JsonObject toArguments(String aRef, List<String> aMarkRefs) {
 
         JsonObject toolArguments = copy(arguments);
         if (aRef != null) {
             toolArguments.addProperty(FIELD_REF, aRef);
+        }
+        if (aMarkRefs != null) {
+            JsonArray marked = new JsonArray();
+            for (int i = 0; i < aMarkRefs.size(); i++) {
+                JsonObject mark = new JsonObject();
+                mark.addProperty(FIELD_REF, aMarkRefs.get(i));
+                if (marks.get(i).getArea() != null) {
+                    mark.addProperty(FIELD_AREA, marks.get(i).getArea());
+                }
+                if (marks.get(i).getPadding() != null) {
+                    mark.addProperty(FIELD_PADDING, marks.get(i).getPadding());
+                }
+                marked.add(mark);
+            }
+            toolArguments.add(FIELD_MARK, marked);
         }
         if (ACTIONS.contains(tool)) {
             toolArguments.addProperty(FIELD_SNAPSHOT, Boolean.FALSE);
@@ -350,6 +426,10 @@ public final class ReplayStep {
         return copy;
     }
 
+    private static IllegalArgumentException marksNoArray() {
+        return new IllegalArgumentException("Field '" + FIELD_MARK + "' must be an array of objects."); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
     private static IllegalArgumentException itemNoArray() {
         return new IllegalArgumentException("Field '" + JournalExport.FIELD_ITEM + "' must be an array of strings."); //$NON-NLS-1$ //$NON-NLS-2$
     }
@@ -357,5 +437,109 @@ public final class ReplayStep {
     private static String string(JsonObject anObject, String aName) {
         JsonElement value = anObject.get(aName);
         return value == null || !value.isJsonPrimitive() ? null : value.getAsString();
+    }
+
+    /**
+     * A mark of an image: the widget, around which ui_screenshot draws a red
+     * frame, by its scope and locator, a tree item or a row like a step, and
+     * the area, that the frame encloses.
+     */
+    public static final class Mark {
+
+        private final Scope scope;
+        private final String locator;
+        private final List<String> item;
+        private final String row;
+        private final String area;
+        private final Integer padding;
+
+        private Mark(Scope aScope, String aLocator, List<String> anItem, String aRow, String anArea, Integer aPadding) {
+            scope = aScope;
+            locator = aLocator;
+            item = anItem;
+            row = aRow;
+            area = anArea;
+            padding = aPadding;
+        }
+
+        /**
+         * Reads a mark of a step.
+         *
+         * @throws IllegalArgumentException if it is no mark, that ui_replay can
+         *         find
+         */
+        static Mark of(JsonElement aMark) {
+
+            if (!aMark.isJsonObject()) {
+                throw marksNoArray();
+            }
+            JsonObject mark = aMark.getAsJsonObject();
+            if (mark.has(FIELD_REF)) {
+                throw new IllegalArgumentException("A mark names its widget with 'scope' and 'locator', not with 'ref'."); //$NON-NLS-1$
+            }
+            String scopeText = string(mark, JournalExport.FIELD_SCOPE);
+            String locator = string(mark, JournalExport.FIELD_LOCATOR);
+            if (scopeText == null || locator == null) {
+                throw new IllegalArgumentException("A mark needs 'scope' and 'locator'."); //$NON-NLS-1$
+            }
+            Scope scope = Scope.parse(scopeText);
+            checkLocator(scope, locator);
+            MarkArea.Area.fromJson(mark.get(FIELD_AREA));
+            String area = string(mark, FIELD_AREA);
+            Integer padding = MarkArea.padding(mark.get(FIELD_PADDING));
+
+            List<String> item = item(mark.get(JournalExport.FIELD_ITEM));
+            String row = string(mark, JournalExport.FIELD_ROW);
+            if (item != null && row != null) {
+                throw new IllegalArgumentException("Give 'item' or 'row', not both."); //$NON-NLS-1$
+            }
+
+            return new Mark(scope, locator, item, row, area, padding);
+        }
+
+        public Scope getScope() {
+            return scope;
+        }
+
+        public String getLocator() {
+            return locator;
+        }
+
+        /**
+         * Returns the texts of the tree item from the root.
+         *
+         * @return texts or <code>null</code>
+         */
+        public List<String> getItem() {
+            return item;
+        }
+
+        /**
+         * Returns the text of the first column of the row.
+         *
+         * @return text or <code>null</code>
+         */
+        public String getRow() {
+            return row;
+        }
+
+        /**
+         * Returns the area, that the frame encloses.
+         *
+         * @return 'text', 'control' or <code>null</code> for the default of the
+         *         widget
+         */
+        public String getArea() {
+            return area;
+        }
+
+        /**
+         * Returns the free pixels between the area and the line of the frame.
+         *
+         * @return pixels or <code>null</code> for the default
+         */
+        public Integer getPadding() {
+            return padding;
+        }
     }
 }

@@ -267,6 +267,30 @@ public class SwtBotCodeTest {
     }
 
     /**
+     * Review H1.17: labels have locators of their own like in SWTBot, also by
+     * their ID; a group SWTBot does not find by its text.
+     */
+    @Test
+    public void testLabelsAndGroups() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        ok(journal, "ui_expect", "{\"ref\":\"w1\",\"text\":\"Port:\"}", inDialog("label", "Port:", "label(\"Port:\")"));
+        ok(journal, "ui_expect", "{\"ref\":\"w2\",\"text\":\"Hinweis\"}", inDialog("clabel", "Hinweis", "clabel(\"Hinweis\")"));
+        ok(journal, "ui_expect", "{\"ref\":\"w3\",\"text\":\"Port:\"}", inDialog("label", "Port:", "withId(\"port.label\")"));
+        ok(journal, "ui_expect", "{\"ref\":\"w4\",\"text\":\"Hinweis\"}", inDialog("clabel", "Hinweis", "withId(\"note\")"));
+        ok(journal, "ui_expect", "{\"ref\":\"w5\",\"text\":\"Debug:\"}", inDialog("group", "Debug:", "group(\"Debug:\")"));
+
+        assertEquals(
+            Arrays.asList( //
+                "assertEquals(\"Port:\", withoutMnemonic(" + IN_DIALOG + "label(\"Port:\").getText()));", //
+                "assertEquals(\"Hinweis\", withoutMnemonic(" + IN_DIALOG + "clabel(\"Hinweis\").getText()));", //
+                "assertEquals(\"Port:\", withoutMnemonic(" + IN_DIALOG + "labelWithId(\"port.label\").getText()));", //
+                "assertEquals(\"Hinweis\", withoutMnemonic(" + IN_DIALOG + "clabelWithId(\"note\").getText()));", //
+                "// not in SWTBot: a group, which SWTBot does not find by its text: {\"tool\":\"ui_expect\",\"scope\":\"shell(\\\"Benutzervorgaben\\\").bot()\","
+                    + "\"locator\":\"group(\\\"Debug:\\\")\",\"text\":\"Debug:\"}"), //
+            statements(journal));
+    }
+
+    /**
      * ui_expect takes the title of a shell without the blanks around it, as
      * ui_replay does: the code waits for the same shell.
      */

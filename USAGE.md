@@ -339,6 +339,10 @@ the background and without taking the focus.
   answer, e.g. in `claude -p`, the agent does not test.
 * `workspace_info` lists only Java projects: for a plug-in project without Java code, e.g. one with
   help pages only, tell the agent to test.
+* For images for the documentation it starts a test instance like *iAgentBridge Images 9.8 (en)* of
+  the version of this RDi, in English unless you name another language, and saves the flow in
+  `image-scripts`, see *Images for the documentation* in [Scripts](#scripts). A launch runs with the
+  RDi, that starts it: asked for images of another version of RDi, the agent tells you so.
 * A changed text of the instructions reaches the agent in a new session, not in a running one.
 
 **ui_snapshot** returns the user interface as indented text: first the workbench (active shell,
@@ -375,9 +379,15 @@ shell "Preferences" [w1] modal active
 | `toolItems` | boolean | false | also show the tool bars and their items |
 
 **ui_screenshot** returns a PNG image of a shell or a control and saves it in
-`%TEMP%\iagentbridge\screenshots\` (the folder keeps the newest 50 images). The controls draw
-themselves, so the image is right, also when other windows cover the test instance; the test
-instance is not brought to the front. The image of a shell has no title bar and no menu bar.
+`%TEMP%\iagentbridge\screenshots\` (the folder keeps the newest 50 images). The image is right, also
+when other windows cover the test instance; the test instance is not brought to the front. Windows
+draws a shell with its title bar, menu bar and frame, as on the screen; the invisible borders for
+resizing are cut off, and outside of the round corners of Windows 11 the image is transparent. The
+controls draw the image of a control, and of a shell with `titleBar: none`, themselves, without
+title bar and menu bar. If Windows cannot draw the shell, e.g. when it is minimized or maximized,
+the image has no title bar, and the result says why; with `file` it is an error. With `file` the
+result names the values of the rendering, in which the image was taken, e.g. `rendered with
+{"swt":4950,"dpi":96,...}`, see *Images for the documentation* in [Scripts](#scripts).
 
 | Argument | Type | Default | Content |
 |---|---|---|---|
@@ -385,10 +395,30 @@ instance is not brought to the front. The image of a shell has no title bar and 
 | `ref` | string | – | reference of a control instead of a shell; not together with `shell` |
 | `maxWidth` | integer | 1280 | wider images are scaled down to this width |
 | `returnImage` | boolean | true | `false` saves the image only and returns its path, e.g. for screenshots for you, that the agent need not see |
-| `file` | string | – | absolute path of a PNG file, to which the image is written in full size, e.g. for the documentation; missing folders are created, an existing file is replaced |
+| `file` | string | – | absolute path of a PNG file, to which the image is written in full size, e.g. for the documentation; missing folders are created, an existing file is replaced. An image under a folder `nl/<language>`, e.g. `nl/de/` or `nl/pt_BR/`, the rule of the Eclipse help, is written only in a test instance of that language; a folder after `nl`, that is no language, e.g. `nl/images/`, does not count |
 | `width`, `height` | integer | – | size of the shell with its border and title bar, set before the image, so that every image has the same size; both together, 100 to 10000. The shell keeps the size after the image |
+| `titleBar` | string | `active` | the title bar of a shell: `active` - without the tint of Windows 11, the same at every run, needs RDi 9.8 or later; `inactive` - gray, as a window in the background has it; `tinted` - active, as Windows tints it by the wallpaper and the place of the window; `none` - the content only. Not with `ref` |
+| `titleBarColor` | string | – | color `#RRGGBB` of the active title bar instead of the one of the system; needs `titleBar: active` and RDi 9.8 or later |
+| `mark` | array | – | red frames around widgets of the image, e.g. `[{"ref":"w17"}]`, see below |
 
-With `file`, the image is a step of the journal, see [Scripts](#scripts).
+With `file`, the image is a step of the journal, see [Scripts](#scripts). Without `file`, a title
+bar or a size, that the test instance cannot give, becomes the next best one with a hint, e.g. the
+title bar `tinted` instead of `active` in RDi 9.6.
+
+**Marks.** An entry of `mark` names a widget of the latest snapshot with `ref`, and optionally
+`area` and `padding`. Its frame is red (`FF0000`), 2 pixels wide, with smoothed corners of the
+radius 10, in the style of markings drawn by hand in Paint.NET. `area: text` frames the visible
+text, the pixels, that stand out from the background of the widget; `area: control` the whole
+control. The default depends on the kind of the widget: the text of text fields, combos (without
+the button of the list), labels, links, spinners, tree items and rows (without their icon), the
+whole control of groups, buttons, tables, trees and all others. A field without text is framed as a
+whole, with a hint. `padding` is the number of free pixels between the area and the line, 0 to 50,
+default 4. A widget in another shell, one that is not visible, one that its parent shows only
+partly or not at all, e.g. a tree item scrolled out of its tree, and a frame outside of the image
+are an error: else the frame would mark the widget, that lies at its place. A widget, that its parent
+shows only partly, e.g. a group under the scroll bar of a page, the agent shows by a larger shell
+(`width` and `height`); if the screen does not allow it, it reports it. `ui_screenshot` does not
+change the size by itself, so that an image keeps the size of its step.
 
 **Actions** operate the test instance like a user. They send the events of the mouse and the
 keyboard to the widgets in the order, in which SWTBot sends them, without the mouse and the keyboard
@@ -495,9 +525,11 @@ array of strings, e.g. `"requires": "host"` for a script, that needs a connectio
 [JUnit runner](#scripts-as-junit-tests) skips it.
 
 **Locators and scopes.** A locator names a widget, as SWTBot 3.1.0 finds it in its scope: by its
-text (`button("OK")`, `checkBox("Replace")`, `cTabItem("General")`), by the label in front of it
-(`textWithLabel("Port:")`), by its tooltip (`toolbarButtonWithTooltip("Refresh")`), by its ID
-(`withId("...")`) or by its type and index (`tree(1)`). The index counts the widgets, that the same
+text (`button("OK")`, `checkBox("Replace")`, `cTabItem("General")`, `label("Port:")`), by the label
+in front of it (`textWithLabel("Port:")`), by its tooltip (`toolbarButtonWithTooltip("Refresh")`),
+by its ID (`withId("...")`) or by its type and index (`tree(1)`). A group has the locator
+`group("...")` with its text, e.g. for a mark around it, see *Marks* in [UI tools](#ui-tools);
+SWTBot has none, so its code has a comment there. The index counts the widgets, that the same
 locator finds before it, e.g. `button("Browse...", 1)` for the second one. The scope is the object
 of SWTBot, in which the widget lies: `shell("...").bot()` for a dialog, `viewById("...").bot()` for
 a view, `viewById("...")` for the items of the tool bar of a view, `editorByTitle("...").bot()` for
@@ -513,9 +545,9 @@ lies in a shell without title: its scope is `shell("").bot()`, which fits every 
 title.
 
 **Not in a script** are actions, waits, checks and images, that failed, actions on a widget without
-a locator, e.g. *Minimize* of a part stack, which SWTBot does not see either, and `gone` with a
-reference, which is valid in one session only; `ui_journal` names them and pending actions in its
-result.
+a locator, e.g. *Minimize* of a part stack, which SWTBot does not see either, images with a mark of
+such a widget, which `ui_replay` could not renew, and `gone` with a reference, which is valid in one
+session only; `ui_journal` names them and pending actions in its result.
 
 **Replay.** `ui_replay` plays the steps of each script with the tools. A step waits up to
 `waitSeconds` for its target: its scope and its widget are there and visible, for an action also
@@ -565,15 +597,35 @@ RDi, e.g. *OK* in RDi 9.6 and *Apply and Close* in RDi 9.8 and 9.9 for the same 
 preferences: close a dialog with ENTER (its default button) or ESC instead of the button, and give
 important widgets an ID.
 
-**Images for the documentation.** `ui_screenshot` with `file`, and with `width` and `height` for the
-same size of every image, is a step of the journal. `ui_journal` with `file` writes the path of the
-image relative to the folder of the script, if both lie on the same drive, so that the folder can be
-moved with its images, and `ui_replay` with `screenshots: true` writes the images again, e.g. after
-a change of a dialog. An image of the window of the workbench is named by `workbench()` in the
-script, not by its title, which changes with the perspective and the editor. If the screen limits
-the size of the shell, the result says so, e.g.
-`The shell is 900 x 1460 instead of 900 x 3000: the screen limits its size.`; the image is written
-anyway, and `ui_replay` adds the sentence to the line of the script, that passed.
+**Images for the documentation.** The agent takes them in a test instance of a launch configuration
+*iAgentBridge Images 9.8 (en)* or *(de)*, the same for RDi 9.6 and 9.9, see [Test
+instances](#test-instances): by default the one of the version of the RDi, in which you work, in
+English. `ui_screenshot` with `file`, and with `width` and `height` for the same size of every
+image, is a step of the journal; the agent saves the flow with `ui_journal` in the folder
+`image-scripts` of the project of the image, or asks you, where, if the project has none.
+`ui_journal` with `file` writes the path of the image relative to the folder of the script, if both
+lie on the same drive, so that the folder can be moved with its images, and `ui_replay` with
+`screenshots: true` writes the images again, e.g. after a change of a dialog. An image of the window
+of the workbench is named by `workbench()` in the script, not by its title, which changes with the
+perspective and the editor. An image is the same byte for byte at every run, whether the test
+instance is in front or behind other windows: `git status` shows only the images, that changed.
+Not so with `titleBar: tinted`, which changes with the wallpaper and the place of the window.
+`ui_replay` adds a hint of an image, e.g. that a field without text is framed as a whole, to the
+line of the script, that passed.
+
+A script with images needs the field `language` and the field `rendering`, which `ui_journal`
+writes: the values, on which the look of an image depends - the version of SWT, the operating
+system, the DPI, the property `swt.autoScale`, the theme and the font of dialogs, e.g.
+
+```json
+"rendering": {"swt":4630,"os":"Windows 11 10.0","dpi":96,"autoScale":"default","theme":"default","font":"Segoe UI 9"}
+```
+
+`ui_replay` with `screenshots: true` plays such a script only in a test instance with the same
+values; else it fails before its first step and names the differences, e.g. `dpi 120 instead of
+96`. Images of a plug-in of your own need a launch configuration like *iAgentBridge Images 9.8 (en)*
+with your plug-ins, whose name contains `Images`, the version of RDi and the language like it, e.g.
+*My Plug-in Images 9.8 (en)*: the agent finds it by this name.
 
 | Error | Meaning |
 |---|---|
@@ -582,6 +634,16 @@ anyway, and `ui_replay` adds the sentence to the line of the script, that passed
 | `The journal has no actions ...` | `since` and `to` name no entry; the first line of a recorded call names its number |
 | `The file ... exists. Give 'overwrite': true to replace it.` | `ui_journal` does not replace a script without `overwrite` |
 | `There is no file or folder ...`, `The folder ... has no scripts (*.json).` | `file` of `ui_replay` names no script |
+| `The image ... belongs to the language 'de' (folder nl/de), the test instance runs in 'en'. ...` | take the image in a test instance with `-nl de`, e.g. *iAgentBridge Images 9.8 (de)* |
+| `The shell is ... instead of ...: the screen limits its size. The image is not written: ...` or `...: it cannot be smaller. The image is not written: ...` | give a size, that fits on the screen and is not below the minimum size of the shell; without `file` the image is taken with the size, that the shell got |
+| `No image: the title bar 'active' needs the function DwmSetWindowAttribute, ...` | RDi 9.6: give `titleBar` `inactive`, `tinted` or `none`; for images, that stay the same, `inactive` or `none` |
+| `No image: the shell is minimized, restore it.`, `No image: the shell is maximized, restore it.` | restore the window of the test instance |
+| `No image with the title bar: the image of the window differs from the one of its controls: ...` | Windows did not draw the window right; take it again, or give `titleBar: none` for the content only |
+| `The mark w17 is not in the image: ...`, `The mark w17 is not visible.`, `The mark w17 lies outside of the image.` | the widget of the mark lies in another shell, is hidden or outside of the image |
+| `The mark w17 is not visible in its parent, e.g. scrolled out of a tree: scroll it into view.` | scroll the widget of the mark into view, e.g. the item of a tree |
+| `The mark w17 is only partly visible in its parent: make the shell larger with 'width' and 'height' ...` | give a larger size, so that the parent shows all of the widget, e.g. a page without scroll bar |
+| `... a script with images needs the field 'language' ...`, `... a script with images needs the field 'rendering'. ...` | add the field: `language` with the language of the images, `rendering` with the values, that the message names |
+| `... its images are not written, the rendering differs from the script: ...` | play the script in a test instance with the same values, or record it again |
 
 ### Scripts as JUnit tests
 
@@ -694,10 +756,10 @@ The code has only the helper methods, that it calls:
 * `waitForText()` and `waitForJobs()` - `ui_wait` with `text` and `jobsIdle`.
 * `withoutMnemonic()` - a text of a button without `&`, as `ui_expect` compares it.
 
-What SWTBot cannot do - the LPEX editor, keys to a widget, images for the documentation - becomes a
-comment `// not in SWTBot: ...` with the step; the result names these steps. SWTBot compares the
-texts of menu items exactly, also `...` at the end, which `ui_menu` ignores: check the texts of a
-menu path.
+What SWTBot cannot do - the LPEX editor, keys to a widget, images for the documentation, a group by
+its text - becomes a comment `// not in SWTBot: ...` with the step; the result names these steps.
+SWTBot compares the texts of menu items exactly, also `...` at the end, which `ui_menu` ignores:
+check the texts of a menu path.
 
 **Installation of SWTBot.** SWTBot tests need SWTBot 3.1.0 in the RDi, in which you work; the
 scripts and their JUnit runner do not. Its installation is in [README.md](README.md#installation).
@@ -860,6 +922,15 @@ view *Error Log*. So give the launch configuration of a test instance these VM a
 process has no `-Diagentbridge...`, so that the RDi, in which you work, does not find the test
 instance. A launch configuration, that needs no server, e.g. a *JUnit Plug-in Test*, that
 `run_tests` starts, gets `-Diagentbridge.serverEnabled=false`, or the plug-in is removed from it.
+
+The launch configurations *iAgentBridge Images 9.8 (en)* and *(de)*, the same for RDi 9.6 and 9.9,
+in the projects *iAgentBridge Launches (RDi 9.6)*, *(RDi 9.8)* and *(RDi 9.9)* of the [repository of
+iAgentBridge](https://github.com/tools-400/iagentbridge-plugin/tree/main/eclipse), are for [images
+for the documentation](#scripts): copies of *iAgentBridge (en)* and *(de)* with a workspace of their
+own, `runtime-iagentbridge-images-en` or `-de`, that is cleared at every start without a question.
+So every image begins in the same state, e.g. a dialog of the preferences without the pages, that it
+showed last. The version of RDi is in the name, because an image of RDi 9.6 looks different from
+one of RDi 9.8.
 
 The test instance needs no entry in Claude Code. The RDi, in which you work, finds it among its
 running launches of the type *Eclipse Application*: by `-Diagentbridge.uiTools=true` in the command

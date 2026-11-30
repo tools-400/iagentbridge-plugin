@@ -23,10 +23,10 @@ import com.google.gson.JsonPrimitive;
 
 /**
  * A script of the UI tools, that ui_journal writes and ui_replay plays: JSON
- * with the fields 'format', 'description', 'language', the optional field
- * 'requires' and the steps. A step is named like its tool and has its
- * arguments, with 'scope' and 'locator' instead of 'ref'. The script is written
- * with one step per line.
+ * with the fields 'format', 'description', 'language', the optional fields
+ * 'requires' and 'rendering' (of a script with images) and the steps. A step is
+ * named like its tool and has its arguments, with 'scope' and 'locator' instead
+ * of 'ref'. The script is written with one step per line.
  */
 public final class UiScript {
 
@@ -35,6 +35,12 @@ public final class UiScript {
 
     /** Field of a step with the name of its tool */
     public static final String FIELD_TOOL = "tool"; //$NON-NLS-1$
+
+    /**
+     * The tool of an image for the documentation and its argument with the file
+     */
+    private static final String TOOL_SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$
+    private static final String ARGUMENT_FILE = "file"; //$NON-NLS-1$
 
     private static final String FIELD_FORMAT = "format"; //$NON-NLS-1$
     private static final String FIELD_DESCRIPTION = "description"; //$NON-NLS-1$
@@ -47,6 +53,7 @@ public final class UiScript {
     private final String description;
     private final String language;
     private final List<String> requires;
+    private final Rendering rendering;
     private final List<JsonObject> steps;
 
     /**
@@ -60,10 +67,26 @@ public final class UiScript {
      * @param aSteps - the steps
      */
     public UiScript(String aDescription, String aLanguage, List<String> aRequires, List<JsonObject> aSteps) {
+        this(aDescription, aLanguage, aRequires, null, aSteps);
+    }
+
+    private UiScript(String aDescription, String aLanguage, List<String> aRequires, Rendering aRendering, List<JsonObject> aSteps) {
         description = aDescription;
         language = aLanguage;
         requires = aRequires == null ? Collections.<String> emptyList() : Collections.unmodifiableList(new ArrayList<String>(aRequires));
+        rendering = aRendering;
         steps = Collections.unmodifiableList(new ArrayList<JsonObject>(aSteps));
+    }
+
+    /**
+     * Returns this script with the rendering of the test instance, in which its
+     * images were recorded.
+     *
+     * @param aRendering - the rendering or <code>null</code>
+     * @return the script
+     */
+    public UiScript withRendering(Rendering aRendering) {
+        return new UiScript(description, language, requires, aRendering, steps);
     }
 
     /**
@@ -111,7 +134,11 @@ public final class UiScript {
             steps.add(step.getAsJsonObject());
         }
 
-        return new UiScript(string(script, FIELD_DESCRIPTION), string(script, FIELD_LANGUAGE), requires(script.get(FIELD_REQUIRES)), steps);
+        JsonElement renderingElement = script.get(Rendering.FIELD);
+        Rendering rendering = renderingElement == null || renderingElement.isJsonNull() ? null : Rendering.fromJson(renderingElement);
+
+        return new UiScript(string(script, FIELD_DESCRIPTION), string(script, FIELD_LANGUAGE), requires(script.get(FIELD_REQUIRES)), rendering,
+            steps);
     }
 
     /**
@@ -161,8 +188,44 @@ public final class UiScript {
         return requires;
     }
 
+    /**
+     * Returns the rendering of the test instance, in which the images of the
+     * script were recorded.
+     *
+     * @return rendering or <code>null</code>
+     */
+    public Rendering getRendering() {
+        return rendering;
+    }
+
     public List<JsonObject> getSteps() {
         return steps;
+    }
+
+    /**
+     * Returns whether the script writes images for the documentation.
+     *
+     * @return <code>true</code>, if a step is one of ui_screenshot with 'file'
+     */
+    public boolean hasImages() {
+        return hasImages(steps);
+    }
+
+    /**
+     * Returns whether steps write images for the documentation: the one
+     * definition of an image of a script, a step of ui_screenshot with 'file'.
+     *
+     * @param aSteps - the steps
+     * @return <code>true</code>, if a step writes an image
+     */
+    private static boolean hasImages(List<JsonObject> aSteps) {
+        for (JsonObject step : aSteps) {
+            JsonElement tool = step.get(FIELD_TOOL);
+            if (tool != null && tool.isJsonPrimitive() && TOOL_SCREENSHOT.equals(tool.getAsString()) && step.has(ARGUMENT_FILE)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -186,6 +249,9 @@ public final class UiScript {
                 array.add(new JsonPrimitive(require));
             }
             field(json, FIELD_REQUIRES, array);
+        }
+        if (rendering != null) {
+            field(json, Rendering.FIELD, rendering.toJson());
         }
 
         json.append("  \"").append(FIELD_STEPS).append("\": [\n"); //$NON-NLS-1$ //$NON-NLS-2$

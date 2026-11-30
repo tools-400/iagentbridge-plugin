@@ -13,52 +13,76 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import org.eclipse.core.runtime.Platform;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.graphics.ImageLoader;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Widget;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.mcp.ToolArguments;
+import de.tools400.iagentbridge.ui.model.ImageLanguage;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.model.MarkArea;
+import de.tools400.iagentbridge.ui.model.PixelRect;
+import de.tools400.iagentbridge.ui.model.Rendering;
+import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.model.SnapshotWriter;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
+import de.tools400.iagentbridge.ui.swt.ImagePixels;
+import de.tools400.iagentbridge.ui.swt.MarkPainter;
+import de.tools400.iagentbridge.ui.swt.MarkTarget;
+import de.tools400.iagentbridge.ui.swt.RenderingReader;
 import de.tools400.iagentbridge.ui.swt.ShellPainter;
 import de.tools400.iagentbridge.ui.swt.ShellPicker;
 import de.tools400.iagentbridge.ui.swt.UiThread;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 import de.tools400.iagentbridge.ui.swt.WidgetModelBuilder;
 import de.tools400.iagentbridge.ui.swt.WidgetRefs;
+import de.tools400.iagentbridge.ui.swt.WindowPainter;
 import de.tools400.iagentbridge.ui.swt.WorkbenchScopeFinder;
 
 /**
- * Tool 'ui_screenshot': an image of a shell or a control of the test instance,
- * drawn by the controls themselves, so that it is right, also when the window
- * is covered, and the test instance is never brought to the front. With 'file'
- * it writes an image for the documentation in full size and is a step of the
- * journal; 'width' and 'height' set the size of the shell before.
+ * Tool 'ui_screenshot': an image of a shell with its title bar, or of a
+ * control, of the test instance, also when the window is covered, and the test
+ * instance is never brought to the front. A shell is drawn by Windows with
+ * PrintWindow, its title bar active by default; a control, or a shell with
+ * 'titleBar': 'none', is drawn by the controls themselves. With 'file' it
+ * writes an image for the documentation in full size and is a step of the
+ * journal; 'width' and 'height' set the size of the shell before; 'mark' draws
+ * red frames around widgets.
  */
 public class UiScreenshotTool extends AbstractUiTool {
 
     private static final String DESCRIPTION = "Returns a screenshot of a shell or a control of the test instance of RDi as PNG image " //$NON-NLS-1$
-        + "and saves it in a file. The controls draw themselves, so the image is right, also when other windows cover the test instance; " //$NON-NLS-1$
-        + "the test instance is not brought to the front. The image of a shell has no title bar and no menu bar. With 'file' the image " //$NON-NLS-1$
-        + "is also written there in full size, e.g. for the documentation, and the call is a step of the journal, which ui_replay " //$NON-NLS-1$
-        + "runs with 'screenshots': true; 'width' and 'height' set the size of the shell before, so that every image has the same size." //$NON-NLS-1$
+        + "and saves it in a file. The image is right, also when other windows cover the test instance; the test instance is not brought " //$NON-NLS-1$
+        + "to the front. A shell has its title bar and menu bar ('titleBar'), a control ('ref') is an area without title bar. With 'file' " //$NON-NLS-1$
+        + "the image is also written there in full size, e.g. for the documentation or a help page, and the call is a step of the journal, " //$NON-NLS-1$
+        + "which ui_replay runs with 'screenshots': true; 'width' and 'height' set the size of the shell before, so that every image has the " //$NON-NLS-1$
+        + "same size; a shell, that cannot have it, is an error. 'mark' draws red frames with round corners around widgets: around the " //$NON-NLS-1$
+        + "visible text of a text field, combo, label or item, around the whole control else, " + MarkArea.DEFAULT_PADDING //$NON-NLS-1$
+        + " pixels away ('padding'). An image under a folder nl/<language>, " //$NON-NLS-1$
+        + "the rule of the Eclipse help, is written only in a test instance of that language. No real host, system or user names, " //$NON-NLS-1$
+        + "tokens or passwords in an image for the documentation." //$NON-NLS-1$
         + DESCRIPTION_SUFFIX;
 
     private static final int MIN_SIZE = 100;
@@ -66,7 +90,7 @@ public class UiScreenshotTool extends AbstractUiTool {
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
         + "\"shell\":{\"type\":\"string\",\"description\":\"Reference or title of a shell. Default: the active shell.\"}," //$NON-NLS-1$
-        + "\"ref\":{\"type\":\"string\",\"description\":\"Reference of a control, e.g. w17, instead of a shell.\"}," //$NON-NLS-1$
+        + "\"ref\":{\"type\":\"string\",\"description\":\"Reference of a control, e.g. w17, instead of a shell: an area, e.g. a group, without title bar.\"}," //$NON-NLS-1$
         + "\"maxWidth\":{\"type\":\"integer\",\"description\":\"Wider images are scaled down to this width. Default: 1280.\"}," //$NON-NLS-1$
         + "\"returnImage\":{\"type\":\"boolean\",\"description\":\"Return the image in the result. false saves it only and returns " //$NON-NLS-1$
         + "the path, e.g. for screenshots for the developer, that you need not see; the folder keeps the newest " + ScreenshotFiles.KEEP //$NON-NLS-1$
@@ -76,7 +100,17 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "\"width\":{\"type\":\"integer\",\"minimum\":" + MIN_SIZE + ",\"maximum\":" + MAX_SIZE //$NON-NLS-1$ //$NON-NLS-2$
         + ",\"description\":\"Width of the shell, set before the image, with 'height'. The shell keeps the size.\"}," //$NON-NLS-1$
         + "\"height\":{\"type\":\"integer\",\"minimum\":" + MIN_SIZE + ",\"maximum\":" + MAX_SIZE //$NON-NLS-1$ //$NON-NLS-2$
-        + ",\"description\":\"Height of the shell, set before the image, with 'width'.\"}}}"; //$NON-NLS-1$
+        + ",\"description\":\"Height of the shell, set before the image, with 'width'.\"}," //$NON-NLS-1$
+        + "\"titleBar\":{\"type\":\"string\",\"enum\":[\"active\",\"inactive\",\"tinted\",\"none\"],\"description\":\"The title bar of a shell: " //$NON-NLS-1$
+        + "active (default) - without the tint of Windows 11, the same at every run, needs RDi 9.8 or later; inactive - gray; tinted - " //$NON-NLS-1$
+        + "active as Windows tints it, may differ by the place of the window and the wallpaper; none - only the content.\"}," //$NON-NLS-1$
+        + "\"titleBarColor\":{\"type\":\"string\",\"description\":\"Color #RRGGBB of the active title bar instead of the one of the system. " //$NON-NLS-1$
+        + "Needs RDi 9.8 or later.\"}," //$NON-NLS-1$
+        + "\"mark\":{\"type\":\"array\",\"description\":\"Red frames around widgets of the image, e.g. [{\\\"ref\\\":\\\"w17\\\"}]. 'area': " //$NON-NLS-1$
+        + "'text' frames the visible text, 'control' the whole control; default by the kind of the widget. 'padding': free pixels " //$NON-NLS-1$
+        + "between the area and the line, default " + MarkArea.DEFAULT_PADDING + ".\",\"items\":{\"type\":\"object\"," //$NON-NLS-1$ //$NON-NLS-2$
+        + "\"properties\":{\"ref\":{\"type\":\"string\"},\"area\":{\"type\":\"string\",\"enum\":[\"text\",\"control\"]}," //$NON-NLS-1$
+        + "\"padding\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":" + MarkArea.MAX_PADDING + "}},\"required\":[\"ref\"]}}}}"; //$NON-NLS-1$ //$NON-NLS-2$
 
     private static final String ARGUMENT_RETURN_IMAGE = "returnImage"; //$NON-NLS-1$
     private static final String ARGUMENT_SHELL = "shell"; //$NON-NLS-1$
@@ -85,10 +119,58 @@ public class UiScreenshotTool extends AbstractUiTool {
     private static final String ARGUMENT_FILE = "file"; //$NON-NLS-1$
     private static final String ARGUMENT_WIDTH = "width"; //$NON-NLS-1$
     private static final String ARGUMENT_HEIGHT = "height"; //$NON-NLS-1$
+    private static final String ARGUMENT_TITLE_BAR = "titleBar"; //$NON-NLS-1$
+    private static final String ARGUMENT_TITLE_BAR_COLOR = "titleBarColor"; //$NON-NLS-1$
+    private static final String ARGUMENT_MARK = "mark"; //$NON-NLS-1$
+    private static final String ARGUMENT_AREA = "area"; //$NON-NLS-1$
+    private static final String ARGUMENT_PADDING = "padding"; //$NON-NLS-1$
 
     private static final int DEFAULT_MAX_WIDTH = 1280;
     private static final int MIN_WIDTH = 100;
     private static final String MIME_PNG = "image/png"; //$NON-NLS-1$
+
+    /**
+     * Time, that Windows gets to draw a window again, after its size or its
+     * title bar changed, before the image (300 ms in check K1 of phase 6)
+     */
+    private static final long PAINT_MILLIS = 300;
+
+    /**
+     * The title bar of the image of a shell.
+     */
+    public enum TitleBar {
+
+        /** Active, without the tint of Windows 11 */
+        ACTIVE ("active"), //$NON-NLS-1$
+
+        /** Inactive, as a window in the background has it */
+        INACTIVE ("inactive"), //$NON-NLS-1$
+
+        /** Active, as Windows tints it by the wallpaper */
+        TINTED ("tinted"), //$NON-NLS-1$
+
+        /** None: only the content, drawn by the controls */
+        NONE ("none"); //$NON-NLS-1$
+
+        private final String text;
+
+        TitleBar(String aText) {
+            text = aText;
+        }
+
+        public String getText() {
+            return text;
+        }
+
+        static TitleBar parse(String aText) {
+            for (TitleBar titleBar : values()) {
+                if (titleBar.text.equals(aText)) {
+                    return titleBar;
+                }
+            }
+            throw new IllegalArgumentException("Argument '" + ARGUMENT_TITLE_BAR + "' must be 'active', 'inactive', 'tinted' or 'none'."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+    }
 
     @Override
     public String getName() {
@@ -113,10 +195,11 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
-     * Takes the screenshot. A hint, that the screen or the minimum size of the
-     * shell limited its size, is the first line of the result after the number
-     * of the journal and the failures of earlier actions and goes to the
-     * consumer, too, so that ui_replay names it.
+     * Takes the screenshot. A hint, e.g. that the screen limited the size of
+     * the shell of an image for the AI or that the title bar is missing, is the
+     * first line of the result after the number of the journal and the failures
+     * of earlier actions and goes to the consumer, too, so that ui_replay names
+     * it.
      *
      * @param anArguments - arguments of the tool
      * @param aHints - gets the hint
@@ -130,16 +213,48 @@ public class UiScreenshotTool extends AbstractUiTool {
     McpToolResult execute(JsonObject anArguments, Consumer<String> aHints) throws Exception {
 
         Request request = Request.parse(anArguments);
+        if (request.getFile() != null) {
+            String otherLanguage = ImageLanguage.check(request.getFile().getPath(), Platform.getNL());
+            if (otherLanguage != null) {
+                throw new IllegalArgumentException(otherLanguage);
+            }
+        }
         // An image for the documentation is a step of the journal; the steps
         // of ui_replay are not recorded.
         boolean recorded = request.getFile() != null && !UiArguments.isReplay(anArguments);
 
         Display display = getDisplay();
-        Capture capture;
+        Prepared prepared;
         try {
-            capture = UiThread.read(display, UI_TIMEOUT_SECONDS, () -> capture(display, request, recorded ? anArguments : null));
+            prepared = UiThread.read(display, UI_TIMEOUT_SECONDS, () -> prepare(display, request, recorded ? anArguments : null), aLate -> {
+                // This thread gave up: the title bar becomes as before.
+                if (aLate.activation != null) {
+                    undo(aLate.activation);
+                }
+            });
         } catch (UiThreadBusyException e) {
             return busy(e);
+        }
+
+        Capture capture = null;
+        try {
+            if (prepared.waitForPaint) {
+                // Outside of the UI thread: Windows draws the window again.
+                Thread.sleep(PAINT_MILLIS);
+            }
+            capture = UiThread.read(display, UI_TIMEOUT_SECONDS, () -> paint(display, request, prepared));
+        } catch (UiThreadBusyException e) {
+            if (prepared.entry == null) {
+                return busy(e);
+            }
+            return failedAfterRecord(getName(), prepared.entry, e);
+        } finally {
+            if (capture == null && prepared.activation != null && !display.isDisposed()) {
+                // The image was not drawn: the title bar becomes as before,
+                // when
+                // the UI thread is free.
+                display.asyncExec(() -> undo(prepared.activation));
+            }
         }
         if (capture.failure != null) {
             return failed(capture);
@@ -148,7 +263,7 @@ public class UiScreenshotTool extends AbstractUiTool {
         String journal = journalLine(capture.entry);
         String written;
         try {
-            written = write(request.getFile(), capture.data);
+            written = write(request.getFile(), capture.data, prepared.rendering);
         } catch (IOException e) {
             String text = "The image could not be written to " + request.getFile().getPath() + ": " + e; //$NON-NLS-1$ //$NON-NLS-2$
             setResult(capture.entry, text);
@@ -178,17 +293,26 @@ public class UiScreenshotTool extends AbstractUiTool {
             return copyNotSaved(getName(), capture.entry, request.getFile(), e);
         }
 
-        String sizeLimit = ""; //$NON-NLS-1$
-        if (capture.sizeLimit != null) {
-            aHints.accept(capture.sizeLimit);
-            sizeLimit = capture.sizeLimit + "\n"; //$NON-NLS-1$
+        String hints = ""; //$NON-NLS-1$
+        if (!capture.hints.isEmpty()) {
+            String hint = join(capture.hints);
+            aHints.accept(hint);
+            hints = hint + "\n"; //$NON-NLS-1$
         }
-        String text = journal + takePendingFailures() + sizeLimit + "Screenshot of " + capture.description + ", " + data.width + "x" + data.height //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        String text = journal + takePendingFailures() + hints + "Screenshot of " + capture.description + ", " + data.width + "x" + data.height //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + " pixels" //$NON-NLS-1$
             + (capture.data.width > maxWidth ? " (scaled down from " + capture.data.width + "x" + capture.data.height + ")" : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             + ", saved in " + file.getPath() + written; //$NON-NLS-1$
 
         return result(text, bytes, request.isReturnImage());
+    }
+
+    private static String join(List<String> aTexts) {
+        StringBuilder text = new StringBuilder();
+        for (String part : aTexts) {
+            text.append(text.length() == 0 ? "" : " ").append(part); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        return text.toString();
     }
 
     private static byte[] png(ImageData aData) {
@@ -205,7 +329,7 @@ public class UiScreenshotTool extends AbstractUiTool {
      *
      * @return the text for the result, or an empty text without a file
      */
-    private static String write(File aFile, ImageData aData) throws IOException {
+    private static String write(File aFile, ImageData aData, Rendering aRendering) throws IOException {
 
         if (aFile == null) {
             return ""; //$NON-NLS-1$
@@ -217,7 +341,22 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
         Files.write(aFile.toPath(), png(aData));
 
-        return ", written in full size (" + aData.width + "x" + aData.height + " pixels) to " + aFile.getPath(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        return written(aFile.getPath(), aData.width, aData.height, aRendering);
+    }
+
+    /**
+     * Returns the text about an image for the documentation, that was written.
+     *
+     * @param aPath - path of the file
+     * @param aWidth - width of the image
+     * @param aHeight - height of the image
+     * @param aRendering - the rendering, in which the image was taken, or
+     *        <code>null</code>, if it could not be read
+     * @return text
+     */
+    static String written(String aPath, int aWidth, int aHeight, Rendering aRendering) {
+        return ", written in full size (" + aWidth + "x" + aHeight + " pixels) to " + aPath //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + (aRendering == null ? "" : ", rendered with " + aRendering); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**
@@ -240,19 +379,23 @@ public class UiScreenshotTool extends AbstractUiTool {
      * window of the workbench changes with the perspective and the editor; the
      * file is the one, to which the image is written, e.g. 'C:/...' for
      * '/c/...' of Git Bash; the size of the image for the AI does not matter
-     * for a script.
+     * for a script. The title bar of a shell is always named, so that ui_replay
+     * draws it the same way, also if the default changes; the marks are named
+     * by their scope and locator.
      *
      * @param anArguments - arguments of the tool
      * @param aRequest - the request read from them
      * @param aWindow - <code>true</code>, if the shell is a window of the
      *        workbench
+     * @param aMarks - the marks for the journal, or <code>null</code> without
+     *        marks
      * @return the arguments as JSON
      */
-    static String journalArguments(JsonObject anArguments, Request aRequest, boolean aWindow) {
+    static String journalArguments(JsonObject anArguments, Request aRequest, boolean aWindow, JsonArray aMarks) {
 
         JsonObject arguments = new JsonParser().parse(UiArguments.forJournal(anArguments)).getAsJsonObject();
         JsonElement shell = arguments.get(ARGUMENT_SHELL);
-        if (aWindow || shell != null && shell.isJsonPrimitive() && shell.getAsString().trim().matches("w[0-9]+")) { //$NON-NLS-1$
+        if (aWindow || shell != null && shell.isJsonPrimitive() && ReplayStep.isReference(shell.getAsString())) {
             arguments.remove(ARGUMENT_SHELL);
         }
         if (aRequest.getFile() != null) {
@@ -260,8 +403,23 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
         arguments.remove(ARGUMENT_MAX_WIDTH);
         arguments.remove(ARGUMENT_RETURN_IMAGE);
+        if (aMarks != null) {
+            arguments.add(ARGUMENT_MARK, aMarks);
+        }
+        if (aRequest.getRef() == null) {
+            if (aRequest.getTitleBarColor() != null) {
+                arguments.addProperty(ARGUMENT_TITLE_BAR_COLOR, hex(aRequest.getTitleBarColor().intValue()));
+            }
+            if (!arguments.has(ARGUMENT_TITLE_BAR)) {
+                arguments.addProperty(ARGUMENT_TITLE_BAR, aRequest.getTitleBar().getText());
+            }
+        }
 
         return arguments.toString();
+    }
+
+    private static String hex(int aColor) {
+        return String.format(Locale.ROOT, "#%06X", Integer.valueOf(aColor)); //$NON-NLS-1$
     }
 
     /**
@@ -284,6 +442,17 @@ public class UiScreenshotTool extends AbstractUiTool {
         // minimum size.
         String reason = aShellWidth < aWidth || aShellHeight < aHeight ? "the screen limits its size." : "it cannot be smaller."; //$NON-NLS-1$ //$NON-NLS-2$
         return "The shell is " + aShellWidth + " x " + aShellHeight + " instead of " + aWidth + " x " + aHeight + ": " + reason; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+    }
+
+    /**
+     * Returns the error of an image for the documentation, whose shell has not
+     * the requested size: it would not look like the others.
+     *
+     * @param aSizeLimit - the text of {@link #sizeLimit(int, int, int, int)}
+     * @return text
+     */
+    static String sizeError(String aSizeLimit) {
+        return aSizeLimit + " The image is not written: give a size, that the shell can have."; //$NON-NLS-1$
     }
 
     /**
@@ -322,12 +491,15 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
-     * Sets the size of the shell, if asked, records the step, if the arguments
-     * of the tool are given, and draws the shell or the control in the UI
-     * thread. An exception of the drawing after the step was recorded is
-     * returned with the entry, so that the result names its number.
+     * Finds the shell or control and the widgets of the marks, checks them,
+     * sets the size of the shell, records the step, if the arguments of the
+     * tool are given, and lets Windows draw the title bar as asked. Runs in the
+     * UI thread. The checks of the shell, the marks, the title bar and the size
+     * come before the step is recorded and the title bar changes; whether
+     * Windows draws the window right and whether a frame lies in the image,
+     * paint() finds out after it, and the entry is marked as failed then.
      */
-    private Capture capture(Display aDisplay, Request aRequest, JsonObject anArguments) {
+    private Prepared prepare(Display aDisplay, Request aRequest, JsonObject anArguments) {
 
         String ref = aRequest.getRef();
         Control control;
@@ -349,49 +521,254 @@ public class UiScreenshotTool extends AbstractUiTool {
             }
         }
 
+        List<MarkTarget> marks = new ArrayList<MarkTarget>();
+        for (Mark mark : aRequest.getMarks()) {
+            marks.add(MarkTarget.of(mark.getRef(), mark.getArea(), mark.getPadding(), control.getShell()));
+        }
+
+        boolean file = aRequest.getFile() != null;
+        List<String> hints = new ArrayList<String>();
+        TitleBar titleBar = control instanceof Shell ? titleBar((Shell)control, aRequest, file, hints) : TitleBar.NONE;
+
         String sizeLimit = null;
         if (aRequest.getWidth() > 0) {
             Shell shell = control.getShell();
             shell.setSize(aRequest.getWidth(), aRequest.getHeight());
             Point size = shell.getSize();
             sizeLimit = sizeLimit(size.x, size.y, aRequest.getWidth(), aRequest.getHeight());
+            if (sizeLimit != null) {
+                if (file) {
+                    throw new IllegalArgumentException(sizeError(sizeLimit));
+                }
+                hints.add(0, sizeLimit);
+            }
         }
 
-        JournalEntry entry = anArguments == null ? null : record(control, aRequest, anArguments);
+        // After the size: the parents show the widgets of the marks.
+        for (MarkTarget mark : marks) {
+            mark.checkVisible();
+        }
+
+        JournalEntry entry = anArguments == null ? null : record(control, aRequest, anArguments, marks);
 
         String description;
         if (control instanceof Shell) {
-            description = "shell " + SnapshotWriter.quote(((Shell)control).getText()) + " [" + WidgetRefs.of(control) + "]"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            description = "shell " + SnapshotWriter.quote(((Shell)control).getText()) + " [" + WidgetRefs.of(control) + "]" //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                + (titleBar == TitleBar.NONE ? " without title bar" : " with title bar (" + titleBar.getText() + ")"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         } else {
             description = WidgetModelBuilder.typeName(control) + " [" + WidgetRefs.of(control) + "]"; //$NON-NLS-1$ //$NON-NLS-2$
         }
 
+        WindowPainter.Activation activation = null;
         try {
-            return Capture.painted(ShellPainter.paint(control), description, sizeLimit, entry);
+            if (titleBar != TitleBar.NONE) {
+                // Active or inactive, as asked, also if the window is the
+                // other.
+                activation = WindowPainter.drawTitleBar((Shell)control, titleBar != TitleBar.INACTIVE, titleBar == TitleBar.ACTIVE,
+                    aRequest.getTitleBarColor());
+                WindowPainter.redraw((Shell)control);
+            }
         } catch (RuntimeException | LinkageError e) {
             if (entry == null) {
                 throw e;
             }
-            return Capture.failed(entry, e);
+            return Prepared.failed(entry, e);
+        }
+
+        Rendering rendering = aRequest.getFile() == null ? null : rendering(aDisplay);
+        return new Prepared(control, titleBar, marks, description, hints, entry, activation, activation != null || aRequest.getWidth() > 0,
+            rendering);
+    }
+
+    /**
+     * Reads the rendering for the result of an image for the documentation
+     * (review 1.8 of phase 6). Runs in the UI thread.
+     *
+     * @return rendering or <code>null</code>, if it cannot be read: the image
+     *         is written all the same
+     */
+    private Rendering rendering(Display aDisplay) {
+        try {
+            return RenderingReader.read(aDisplay);
+        } catch (RuntimeException | LinkageError e) {
+            logError("The rendering of an image of " + getName() + " could not be read.", e); //$NON-NLS-1$ //$NON-NLS-2$
+            return null;
+        }
+    }
+
+    /**
+     * Returns the title bar, that the image of a shell gets: the requested one,
+     * if this RDi can draw it; for an image for the AI else the next best one
+     * with a hint, for an image for the documentation an error.
+     */
+    private static TitleBar titleBar(Shell aShell, Request aRequest, boolean aFile, List<String> aHints) {
+        return titleBar(aRequest.getTitleBar(), WindowPainter.isAvailable(), aShell.getMinimized(), aShell.getMaximized(),
+            WindowPainter.canFixTitleBar(), SWT.getVersion(), aFile, aHints);
+    }
+
+    /**
+     * Returns the title bar, that the image of a shell gets (review 1.10 of
+     * phase 6): the requested one, if this RDi can draw it; for an image for
+     * the AI else the next best one with a hint, for an image for the
+     * documentation an error.
+     *
+     * @param aRequested - the requested title bar
+     * @param aPrintWindow - whether the function PrintWindow is available
+     * @param aMinimized - whether the shell is minimized
+     * @param aMaximized - whether the shell is maximized
+     * @param aCanFix - whether an active title bar can be drawn without the
+     *        tint of Windows 11
+     * @param aSwtVersion - the version of SWT, for the text
+     * @param aFile - whether the image is one for the documentation
+     * @param aHints - gets the hint
+     * @return title bar
+     * @throws IllegalArgumentException if an image for the documentation cannot
+     *         get the requested title bar
+     */
+    static TitleBar titleBar(TitleBar aRequested, boolean aPrintWindow, boolean aMinimized, boolean aMaximized, boolean aCanFix, int aSwtVersion,
+        boolean aFile, List<String> aHints) {
+
+        TitleBar titleBar = aRequested;
+        if (titleBar == TitleBar.NONE) {
+            return titleBar;
+        }
+
+        String missing = null;
+        TitleBar instead = TitleBar.NONE;
+        if (!aPrintWindow) {
+            missing = "the title bar needs the function PrintWindow of Windows, that is not available"; //$NON-NLS-1$
+        } else if (aMinimized) {
+            missing = "the shell is minimized, restore it"; //$NON-NLS-1$
+        } else if (aMaximized) {
+            // Its window reaches over the edges of the screen (review F1.1 of
+            // phase 6).
+            missing = "the shell is maximized, restore it"; //$NON-NLS-1$
+        } else if (titleBar == TitleBar.ACTIVE && !aCanFix) {
+            missing = "the title bar 'active' needs the function DwmSetWindowAttribute, that SWT " + aSwtVersion //$NON-NLS-1$
+                + " of this RDi lacks (RDi 9.8 or later has it): give 'titleBar': 'inactive', 'tinted' or 'none'"; //$NON-NLS-1$
+            instead = TitleBar.TINTED;
+        }
+        if (missing == null) {
+            return titleBar;
+        }
+        if (aFile) {
+            throw new IllegalArgumentException("No image: " + missing + "."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        aHints.add("The title bar is " + instead.getText() + ": " + missing + "."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        return instead;
+    }
+
+    /**
+     * Draws the shell or the control and the marks, and lets Windows draw the
+     * title bar as before. Runs in the UI thread. An exception of the drawing
+     * after the step was recorded is returned with the entry, so that the
+     * result names its number.
+     */
+    private Capture paint(Display aDisplay, Request aRequest, Prepared aPrepared) {
+
+        if (aPrepared.failure != null) {
+            return Capture.failed(aPrepared.entry, aPrepared.failure);
+        }
+
+        List<String> hints = new ArrayList<String>(aPrepared.hints);
+        try {
+            ImageData data = null;
+            Point origin = null;
+            Control control = aPrepared.control;
+            if (aPrepared.titleBar != TitleBar.NONE) {
+                WindowPainter.Painted painted = WindowPainter.paint((Shell)control);
+                if (painted.getImage() == null) {
+                    withoutTitleBar(painted.getReason(), aRequest.getFile() != null, hints);
+                } else {
+                    data = painted.getImage();
+                    origin = painted.getOrigin();
+                }
+            }
+            if (data == null) {
+                data = ShellPainter.paint(control);
+                if (control instanceof Shell) {
+                    Rectangle client = ((Shell)control).getClientArea();
+                    origin = control.toDisplay(client.x, client.y);
+                } else {
+                    origin = aDisplay.map(control.getParent(), null, control.getLocation());
+                }
+            }
+
+            List<PixelRect> frames = new ArrayList<PixelRect>();
+            int[] rgb = aPrepared.marks.isEmpty() ? null : ImagePixels.toRgb(data);
+            for (MarkTarget mark : aPrepared.marks) {
+                frames.add(mark.frame(rgb, data.width, data.height, origin, hints));
+            }
+            data = MarkPainter.draw(aDisplay, data, frames);
+
+            return Capture.painted(data, aPrepared.description, hints, aPrepared.entry);
+        } catch (RuntimeException | LinkageError e) {
+            if (aPrepared.entry == null) {
+                throw e;
+            }
+            return Capture.failed(aPrepared.entry, e);
+        } finally {
+            if (aPrepared.activation != null) {
+                undo(aPrepared.activation);
+            }
+        }
+    }
+
+    /**
+     * Handles an image of a shell, that Windows did not draw right (review 1.10
+     * of phase 6): an error for an image for the documentation, else a hint;
+     * the controls draw the image then without title bar.
+     *
+     * @param aReason - why there is no image of the window
+     * @param aFile - whether the image is one for the documentation
+     * @param aHints - gets the hint
+     * @throws IllegalArgumentException for an image for the documentation
+     */
+    static void withoutTitleBar(String aReason, boolean aFile, List<String> aHints) {
+        if (aFile) {
+            throw new IllegalArgumentException("No image with the title bar: " + aReason + ". Give 'titleBar': 'none' for the content only."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        aHints.add("The image has no title bar: " + aReason + "."); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Lets Windows draw the title bar as before the image. A failure goes to
+     * the error log: the image is taken, only the title bar may stay active
+     * until the window is activated or deactivated again.
+     */
+    private void undo(WindowPainter.Activation anActivation) {
+        try {
+            anActivation.undo();
+        } catch (RuntimeException | LinkageError e) {
+            logError("The title bar of a window could not be restored after an image of " + getName() + ".", e); //$NON-NLS-1$ //$NON-NLS-2$
         }
     }
 
     /**
      * Records the image in the journal: a control with its locator, a shell by
-     * its scope. Runs in the UI thread.
+     * its scope, the marks with their scopes and locators. Runs in the UI
+     * thread.
      */
-    private JournalEntry record(Control aControl, Request aRequest, JsonObject anArguments) {
+    private JournalEntry record(Control aControl, Request aRequest, JsonObject anArguments, List<MarkTarget> aMarks) {
 
         WorkbenchScopeFinder scopes = new WorkbenchScopeFinder();
+        JsonArray marks = null;
+        if (!aMarks.isEmpty()) {
+            marks = new JsonArray();
+            for (MarkTarget mark : aMarks) {
+                marks.add(mark.getTarget().markOf(scopes, mark.getArea() == null ? null : mark.getArea().getText(), mark.getPadding()));
+            }
+        }
         if (aRequest.getRef() != null) {
-            return ActionTarget.of(aControl).record(getJournal(), scopes, getName(), journalArguments(anArguments, aRequest, false));
+            return ActionTarget.of(aControl).record(getJournal(), scopes, getName(), journalArguments(anArguments, aRequest, false, marks));
         }
 
         // ui_replay takes the active shell for a step of a window of the
         // workbench, after it has checked, that the window is active.
         Shell shell = (Shell)aControl;
         Scope scope = scopes.scopeOf(shell);
-        return getJournal().add(getName(), journalArguments(anArguments, aRequest, scopes.isWindow(shell)),
+        return getJournal().add(getName(), journalArguments(anArguments, aRequest, scopes.isWindow(shell), marks),
             JournalTarget.of(ARGUMENT_SHELL, shell.getText()).inShell(shell.getText()).inScope(scope == null ? null : scope.getText()));
     }
 
@@ -406,32 +783,114 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
-     * The image of a shell or a control with its description and the text, that
-     * the size of the shell is limited, or the exception, with which drawing it
-     * failed; and its entry of the journal.
+     * The shell or control, that is drawn, after the checks; the step in the
+     * journal and the title bar, that Windows draws active until the image is
+     * taken; or the exception, with which this failed after the step was
+     * recorded.
+     */
+    private static final class Prepared {
+
+        private final Control control;
+        private final TitleBar titleBar;
+        private final List<MarkTarget> marks;
+        private final String description;
+        private final List<String> hints;
+        private final JournalEntry entry;
+        private final WindowPainter.Activation activation;
+        private final boolean waitForPaint;
+        private final Rendering rendering;
+        private final Throwable failure;
+
+        private Prepared(Control aControl, TitleBar aTitleBar, List<MarkTarget> aMarks, String aDescription, List<String> aHints,
+            JournalEntry anEntry, WindowPainter.Activation anActivation, boolean aWaitForPaint, Rendering aRendering) {
+            this(aControl, aTitleBar, aMarks, aDescription, aHints, anEntry, anActivation, aWaitForPaint, aRendering, null);
+        }
+
+        private Prepared(Control aControl, TitleBar aTitleBar, List<MarkTarget> aMarks, String aDescription, List<String> aHints,
+            JournalEntry anEntry, WindowPainter.Activation anActivation, boolean aWaitForPaint, Rendering aRendering, Throwable aFailure) {
+            control = aControl;
+            titleBar = aTitleBar;
+            marks = aMarks;
+            description = aDescription;
+            hints = aHints;
+            entry = anEntry;
+            activation = anActivation;
+            waitForPaint = aWaitForPaint;
+            rendering = aRendering;
+            failure = aFailure;
+        }
+
+        static Prepared failed(JournalEntry anEntry, Throwable aFailure) {
+            return new Prepared(null, TitleBar.NONE, Collections.<MarkTarget> emptyList(), null, Collections.<String> emptyList(), anEntry, null,
+                false, null, aFailure);
+        }
+    }
+
+    /**
+     * The image of a shell or a control with its description and hints, or the
+     * exception, with which drawing it failed; and its entry of the journal.
      */
     private static final class Capture {
 
         private final ImageData data;
         private final String description;
-        private final String sizeLimit;
+        private final List<String> hints;
         private final JournalEntry entry;
         private final Throwable failure;
 
-        private Capture(ImageData aData, String aDescription, String aSizeLimit, JournalEntry anEntry, Throwable aFailure) {
+        private Capture(ImageData aData, String aDescription, List<String> aHints, JournalEntry anEntry, Throwable aFailure) {
             data = aData;
             description = aDescription;
-            sizeLimit = aSizeLimit;
+            hints = aHints;
             entry = anEntry;
             failure = aFailure;
         }
 
-        static Capture painted(ImageData aData, String aDescription, String aSizeLimit, JournalEntry anEntry) {
-            return new Capture(aData, aDescription, aSizeLimit, anEntry, null);
+        static Capture painted(ImageData aData, String aDescription, List<String> aHints, JournalEntry anEntry) {
+            return new Capture(aData, aDescription, aHints, anEntry, null);
         }
 
         static Capture failed(JournalEntry anEntry, Throwable aFailure) {
-            return new Capture(null, null, null, anEntry, aFailure);
+            return new Capture(null, null, Collections.<String> emptyList(), anEntry, aFailure);
+        }
+    }
+
+    /**
+     * A mark of the arguments: the reference of a widget, the area, that its
+     * frame encloses, and the free pixels around it.
+     */
+    static final class Mark {
+
+        private final String ref;
+        private final MarkArea.Area area;
+        private final Integer padding;
+
+        private Mark(String aRef, MarkArea.Area anArea, Integer aPadding) {
+            ref = aRef;
+            area = anArea;
+            padding = aPadding;
+        }
+
+        String getRef() {
+            return ref;
+        }
+
+        /**
+         * Returns the area, that the frame encloses.
+         *
+         * @return area or <code>null</code> for the default of the widget
+         */
+        MarkArea.Area getArea() {
+            return area;
+        }
+
+        /**
+         * Returns the free pixels between the area and the line of the frame.
+         *
+         * @return pixels or <code>null</code> for the default
+         */
+        Integer getPadding() {
+            return padding;
         }
     }
 
@@ -440,6 +899,9 @@ public class UiScreenshotTool extends AbstractUiTool {
      */
     static final class Request {
 
+        private static final String MARKS_INVALID = "Argument '" + ARGUMENT_MARK //$NON-NLS-1$
+            + "' must be an array of objects with 'ref' and optionally 'area' and 'padding', e.g. [{\"ref\":\"w17\",\"area\":\"text\"}]."; //$NON-NLS-1$
+
         private final String shell;
         private final String ref;
         private final int maxWidth;
@@ -447,8 +909,12 @@ public class UiScreenshotTool extends AbstractUiTool {
         private final File file;
         private final int width;
         private final int height;
+        private final TitleBar titleBar;
+        private final Integer titleBarColor;
+        private final List<Mark> marks;
 
-        private Request(String aShell, String aRef, int aMaxWidth, boolean aReturnImage, File aFile, int aWidth, int aHeight) {
+        private Request(String aShell, String aRef, int aMaxWidth, boolean aReturnImage, File aFile, int aWidth, int aHeight, TitleBar aTitleBar,
+            Integer aTitleBarColor, List<Mark> aMarks) {
             shell = aShell;
             ref = aRef;
             maxWidth = aMaxWidth;
@@ -456,6 +922,9 @@ public class UiScreenshotTool extends AbstractUiTool {
             file = aFile;
             width = aWidth;
             height = aHeight;
+            titleBar = aTitleBar;
+            titleBarColor = aTitleBarColor;
+            marks = aMarks;
         }
 
         /**
@@ -499,7 +968,55 @@ public class UiScreenshotTool extends AbstractUiTool {
             int width = hasWidth ? size(anArguments, ARGUMENT_WIDTH) : 0;
             int height = hasWidth ? size(anArguments, ARGUMENT_HEIGHT) : 0;
 
-            return new Request(shell, ref, maxWidth, returnImage, file, width, height);
+            String titleBarText = UiArguments.getOptionalString(anArguments, ARGUMENT_TITLE_BAR);
+            String colorText = UiArguments.getOptionalString(anArguments, ARGUMENT_TITLE_BAR_COLOR);
+            if (ref != null && (titleBarText != null || colorText != null)) {
+                throw new IllegalArgumentException("Arguments '" + ARGUMENT_TITLE_BAR + "' and '" + ARGUMENT_TITLE_BAR_COLOR //$NON-NLS-1$ //$NON-NLS-2$
+                    + "' are for the image of a shell, not of a control ('ref')."); //$NON-NLS-1$
+            }
+            TitleBar titleBar = ref != null ? TitleBar.NONE : titleBarText == null ? TitleBar.ACTIVE : TitleBar.parse(titleBarText);
+            Integer titleBarColor = null;
+            if (colorText != null) {
+                if (!colorText.matches("#[0-9A-Fa-f]{6}")) { //$NON-NLS-1$
+                    throw new IllegalArgumentException("Argument '" + ARGUMENT_TITLE_BAR_COLOR + "' must be a color #RRGGBB, e.g. #FFFFFF."); //$NON-NLS-1$ //$NON-NLS-2$
+                }
+                if (titleBar != TitleBar.ACTIVE) {
+                    throw new IllegalArgumentException("Argument '" + ARGUMENT_TITLE_BAR_COLOR + "' needs '" + ARGUMENT_TITLE_BAR + "': 'active'."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                }
+                titleBarColor = Integer.valueOf(Integer.parseInt(colorText.substring(1), 16));
+            }
+
+            return new Request(shell, ref, maxWidth, returnImage, file, width, height, titleBar, titleBarColor,
+                marks(anArguments.get(ARGUMENT_MARK)));
+        }
+
+        private static List<Mark> marks(JsonElement aMarks) {
+
+            if (aMarks == null || aMarks.isJsonNull()) {
+                return Collections.emptyList();
+            }
+            if (!aMarks.isJsonArray()) {
+                throw new IllegalArgumentException(MARKS_INVALID);
+            }
+            List<Mark> marks = new ArrayList<Mark>();
+            for (JsonElement element : aMarks.getAsJsonArray()) {
+                if (!element.isJsonObject()) {
+                    throw new IllegalArgumentException(MARKS_INVALID);
+                }
+                JsonObject mark = element.getAsJsonObject();
+                JsonElement markRef = mark.get(ARGUMENT_REF);
+                if (markRef == null || !markRef.isJsonPrimitive() || !markRef.getAsJsonPrimitive().isString()) {
+                    throw new IllegalArgumentException(MARKS_INVALID);
+                }
+                String text = markRef.getAsString().trim();
+                if (!ReplayStep.isReference(text)) {
+                    throw new IllegalArgumentException(
+                        "A mark names its widget by a reference of the latest snapshot, e.g. w17, not '" + text + "'."); //$NON-NLS-1$ //$NON-NLS-2$
+                }
+                marks.add(new Mark(text, MarkArea.Area.fromJson(mark.get(ARGUMENT_AREA)), MarkArea.padding(mark.get(ARGUMENT_PADDING))));
+            }
+
+            return Collections.unmodifiableList(marks);
         }
 
         private static boolean isGiven(JsonObject anArguments, String aName) {
@@ -551,6 +1068,33 @@ public class UiScreenshotTool extends AbstractUiTool {
 
         int getHeight() {
             return height;
+        }
+
+        /**
+         * Returns the title bar of the image of a shell.
+         *
+         * @return title bar; {@link TitleBar#NONE} for a control
+         */
+        TitleBar getTitleBar() {
+            return titleBar;
+        }
+
+        /**
+         * Returns the color of the active title bar.
+         *
+         * @return color as RGB or <code>null</code> for the one of the system
+         */
+        Integer getTitleBarColor() {
+            return titleBarColor;
+        }
+
+        /**
+         * Returns the marks.
+         *
+         * @return marks, empty without
+         */
+        List<Mark> getMarks() {
+            return marks;
         }
     }
 }

@@ -23,15 +23,15 @@ import org.junit.Test;
  * after its own instructions. Claude Code reads the first 4096 characters of
  * all instructions of a server, before version 2.1.296 the first 2048. The
  * instructions of the core have a budget of 1000 characters (see
- * InstructionsBudgetTest of the core), those of the UI plug-in 3000, so that
- * both fit into 4096 with the empty line between them.
+ * InstructionsBudgetTest of the core), those of the UI plug-in 3094, the rest,
+ * so that both fit into 4096 with the empty line between them.
  */
 public class UiInstructionsTest {
 
     /** The file, relative to a project of the folder 'eclipse' */
     private static final String FILE = "../iAgentBridge UI Plugin/instructions/ui-tools.txt"; //$NON-NLS-1$
 
-    private static final int UI_BUDGET = 3000;
+    private static final int UI_BUDGET = 3094;
     private static final int CORE_BUDGET = 1000;
     private static final int OLD_CLIENT_LIMIT = 2048;
 
@@ -124,6 +124,24 @@ public class UiInstructionsTest {
         String rule = "close dialogs with ui_key ENTER (default button) or ESC, not by the text of a button"; //$NON-NLS-1$
 
         assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
+    }
+
+    /**
+     * Images for the documentation and the help: in the test instance with an
+     * emptied workspace of the version of this RDi, in English unless told
+     * otherwise, with a script in image-scripts, that ui_replay renews; no real
+     * names in images. A step after the others: old clients need not read it.
+     */
+    @Test
+    public void testImages() throws IOException {
+
+        String text = words();
+        for (String rule : new String[] { "8. Images (other RDi asked: say so): instance \"Images <this version> (<lang>)\", default en", //$NON-NLS-1$
+            "ui_screenshot file, width, height, mark", "ui_journal to image-scripts of the file's project (none: ask)", //$NON-NLS-1$ //$NON-NLS-2$
+            "Renew: ui_replay screenshots:true", "No real host, system or user names in scripts or images - ask" }) { //$NON-NLS-1$ //$NON-NLS-2$
+            assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
+        }
+        assertTrue("The images are the last step.", text.indexOf("8. Images") > text.indexOf("7. Revert")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     @Test

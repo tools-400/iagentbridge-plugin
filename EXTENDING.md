@@ -177,8 +177,11 @@ not for a user. The agent sees the text of the result; JSON is easy for it to re
   text short and put the important part first: MCP clients may cut it. Claude Code reads the first
   4096 characters of all instructions of a server, before version 2.1.296 the first 2048, and marks
   the cut with `… [truncated]`. The instructions of iAgentBridge have at most 1000 characters,
-  those of its UI tools at most 3000. The client reads the instructions, when a session starts: a
-  changed text reaches the agent in a new session, not in a running one.
+  those of its UI tools at most 3094: the instructions of a further plug-in, whose ID sorts after
+  `de.tools400.iagentbridge.ui.plugin`, may then be cut; those of a plug-in, whose ID sorts before,
+  e.g. `com.example.iagentbridge.mytool`, come first and may cut the end of those of the UI tools.
+  The client reads the instructions, when a session starts: a changed text reaches the agent in a
+  new session, not in a running one.
 * **Life cycle**: the server creates the tools and reads the instructions, when it starts - when
   RDi starts, and when the preference page restarts it. Changes to the installed tools need a
   restart of RDi.

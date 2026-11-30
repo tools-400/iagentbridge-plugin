@@ -30,8 +30,8 @@ import java.util.Set;
  * '&amp;' are removed and, on the side of the widget, each CR LF is a line feed
  * and everything from a tab on is removed; '...WithLabel(L)' matches every
  * widget of the family, before which any label with the text L lies; the index
- * counts the matches in the order of the finder. The only form, that SWTBot
- * does not know, is <code>lpex()</code>.
+ * counts the matches in the order of the finder. The forms, that SWTBot does
+ * not know, are <code>lpex()</code> and <code>group()</code>.
  */
 public final class LocatorBuilder {
 
@@ -58,6 +58,14 @@ public final class LocatorBuilder {
     public static final String TOOLBAR_RADIO_BUTTON = "toolbarRadioButton"; //$NON-NLS-1$
     public static final String TOOLBAR_DROP_DOWN_BUTTON = "toolbarDropDownButton"; //$NON-NLS-1$
     public static final String LPEX = "lpex"; //$NON-NLS-1$
+    public static final String LABEL = "label"; //$NON-NLS-1$
+    public static final String CLABEL = "clabel"; //$NON-NLS-1$
+
+    /**
+     * A group by its text: a form of the UI tools, that SWTBot 3.1.0 does not
+     * know, for the marks of an image
+     */
+    public static final String GROUP = "group"; //$NON-NLS-1$
 
     private static final String WITH_ID = "withId"; //$NON-NLS-1$
     private static final String WITH_LABEL = "WithLabel"; //$NON-NLS-1$
@@ -76,6 +84,12 @@ public final class LocatorBuilder {
     private static final Set<String> LABEL_FORMS = set(BUTTON, CHECK_BOX, RADIO, TOGGLE_BUTTON, TEXT, COMBO_BOX, CCOMBO_BOX, SPINNER, STYLED_TEXT,
         LIST, SCALE, SLIDER, DATE_TIME, TREE, TABLE);
 
+    /**
+     * Families of labels and groups, that are found by their text, but are no
+     * targets of actions
+     */
+    private static final Set<String> TEXT_ONLY_FORMS = set(LABEL, CLABEL, GROUP);
+
     /** Families, that SWTBot finds by their index alone: tree(1) */
     private static final Set<String> INDEX_FORMS = set(BUTTON, CHECK_BOX, RADIO, TOGGLE_BUTTON, TEXT, COMBO_BOX, CCOMBO_BOX, SPINNER, STYLED_TEXT,
         LIST, SCALE, SLIDER, DATE_TIME, TREE, TABLE, LINK, CTAB_ITEM, TAB_ITEM, TOOLBAR_BUTTON, TOOLBAR_TOGGLE_BUTTON, TOOLBAR_RADIO_BUTTON,
@@ -91,8 +105,9 @@ public final class LocatorBuilder {
     }
 
     /**
-     * Sets the label and the locator of every target of a scope. A label is the
-     * nearest label in front of the target, which is neither empty nor '*';
+     * Sets the label and the locator of every target of a scope, and the
+     * locator of every label and group, e.g. for a mark of an image. A label is
+     * the nearest label in front of the target, which is neither empty nor '*';
      * containers, empty labels and labels '*' may lie between them, other
      * widgets not.
      *
@@ -104,6 +119,7 @@ public final class LocatorBuilder {
         for (int i = 0; i < anEntries.size(); i++) {
             ScopeEntry entry = anEntries.get(i);
             if (entry.getKind() != ScopeEntry.Kind.TARGET) {
+                buildTextOnly(anEntries, i);
                 continue;
             }
 
@@ -126,6 +142,26 @@ public final class LocatorBuilder {
             } else if (INDEX_FORMS.contains(family)) {
                 entry.setLocator(call(family, countFamily(anEntries, i)));
             }
+        }
+    }
+
+    /**
+     * Sets the locator of a label or a group: by its id or by its text, with
+     * the index among the entries of its family with the same text. A label or
+     * a group without text has none.
+     */
+    private static void buildTextOnly(List<ScopeEntry> anEntries, int anIndex) {
+
+        ScopeEntry entry = anEntries.get(anIndex);
+        String family = entry.getFamily();
+        if (family == null || !TEXT_ONLY_FORMS.contains(family)) {
+            return;
+        }
+        String text = display(entry.getText());
+        if (entry.getId() != null) {
+            entry.setLocator(call(WITH_ID, entry.getId(), countSameId(anEntries, anIndex, entry.getId())));
+        } else if (!text.trim().isEmpty()) {
+            entry.setLocator(call(family, text, countSameText(anEntries, anIndex)));
         }
     }
 
@@ -167,6 +203,14 @@ public final class LocatorBuilder {
             for (int i = 0; i < anEntries.size(); i++) {
                 ScopeEntry entry = anEntries.get(i);
                 if (isTarget(entry, family) && call.text.equals(entry.getTooltip())) {
+                    matches.add(Integer.valueOf(i));
+                }
+            }
+        } else if (call.text != null && TEXT_ONLY_FORMS.contains(call.method)) {
+            String text = argumentKey(call.text);
+            for (int i = 0; i < anEntries.size(); i++) {
+                ScopeEntry entry = anEntries.get(i);
+                if (call.method.equals(entry.getFamily()) && key(entry.getText()).equals(text)) {
                     matches.add(Integer.valueOf(i));
                 }
             }
@@ -296,7 +340,7 @@ public final class LocatorBuilder {
         int count = 0;
         for (int i = 0; i < aTarget; i++) {
             ScopeEntry entry = anEntries.get(i);
-            if (isTarget(entry, target.getFamily()) && key(entry.getText()).equals(text)) {
+            if (entry.getKind() == target.getKind() && target.getFamily().equals(entry.getFamily()) && key(entry.getText()).equals(text)) {
                 count++;
             }
         }

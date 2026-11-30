@@ -30,6 +30,9 @@ Further information is available on the
   its user interface like a user (`ui_snapshot`, `ui_click` and more), e.g. to check a new dialog,
   without touching the RDi, in which the developer works. A tested flow can be saved as a script
   and played again after the next change, also as JUnit tests without an agent or as a SWTBot test.
+* **Images for the documentation** (with *iAgentBridge UI*): images of dialogs with the title bar
+  and red frames around widgets, the same at every run; a script renews them after a change of a
+  dialog.
 * **Tools of other plug-ins**: other RDi plug-ins can add tools to the server, e.g. `format_rpg` of
   iRPGFormatter, which formats RPG sources with the settings of RDi, and `ifs_projects_compile` and
   `ifs_projects_check_syntax` of IFS Projects, which compile files of local IFS projects on the

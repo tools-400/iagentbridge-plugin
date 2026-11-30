@@ -18,7 +18,7 @@ import de.tools400.iagentbridge.IAgentBridgePlugin;
  * The instructions of the server for the AI agent. Claude Code reads the first
  * 4096 characters of all instructions of a server; the instructions of the core
  * have a budget of 1000 characters, so that the instructions of other plug-ins,
- * e.g. the 3000 characters of the UI plug-in, fit after them.
+ * e.g. the 3094 characters of the UI plug-in, fit after them.
  */
 public class InstructionsBudgetTest {
 

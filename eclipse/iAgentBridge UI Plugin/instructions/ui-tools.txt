@@ -27,7 +27,10 @@ Nobody can answer (no human, no question tool): do not test, say so.
    the instance's language. A failing script: report it; change it only when the developer agrees.
 6. Script: before stop_launch, ui_journal with since (number of the first step of the flow) and
    file into ui-scripts (no UI test project: ask), then ui_replay it once. No real host, system
-   or user names in scripts - ask.
+   or user names in scripts or images - ask.
 7. Revert only editors you changed; ask about other unsaved changes. stop_launch what you started.
    Report steps, findings, screenshot paths (returnImage:false for "After every step"), replay
    results, saved scripts, what you could not check, and an instance started before the change.
+8. Images (other RDi asked: say so): instance "Images <this version> (<lang>)", default
+   en; ui_screenshot file, width, height, mark; ui_journal to image-scripts of the file's
+   project (none: ask). Renew: ui_replay screenshots:true.

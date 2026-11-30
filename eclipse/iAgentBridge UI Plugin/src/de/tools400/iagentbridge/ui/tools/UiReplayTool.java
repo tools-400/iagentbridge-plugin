@@ -73,7 +73,9 @@ public class UiReplayTool extends AbstractUiTool {
         + "stayed open. The steps are not recorded in the journal. Claude Code ends a call after 60 s, unless the entry of the server " //$NON-NLS-1$
         + "has a \"timeout\" like the one of the command of the preference page iAgentBridge: without it give 'timeoutSeconds' at most " //$NON-NLS-1$
         + "28, because the call may take up to 30 s longer than the scripts; with it up to 600. While the scripts run, the server answers " //$NON-NLS-1$
-        + "no other call. Steps of ui_screenshot, which write images for the documentation, run only with 'screenshots': true." //$NON-NLS-1$
+        + "no other call. Steps of ui_screenshot, which write images for the documentation, run only with 'screenshots': true; then a " //$NON-NLS-1$
+        + "script with images needs 'language' and 'rendering' (ui_journal writes both) and fails without playing, if the test instance " //$NON-NLS-1$
+        + "renders otherwise (SWT, Windows, DPI, theme, font), so that an image looks the same at every run." //$NON-NLS-1$
         + DESCRIPTION_SUFFIX;
 
     private static final String SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$

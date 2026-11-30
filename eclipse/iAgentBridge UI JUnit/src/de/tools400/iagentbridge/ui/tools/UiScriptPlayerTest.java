@@ -23,7 +23,10 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import com.google.gson.JsonParser;
+
 import de.tools400.iagentbridge.ui.model.ClosedDialogs;
+import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 
@@ -37,6 +40,7 @@ public class UiScriptPlayerTest {
 
     private static final String COMMAND = "{\"tool\":\"ui_command\",\"scope\":\"workbench()\",\"id\":\"x\"}"; //$NON-NLS-1$
     private static final String CLICK = "{\"tool\":\"ui_click\",\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"button(\\\"OK\\\")\"}"; //$NON-NLS-1$
+    private static final String RENDERING = "{\"swt\":4950,\"dpi\":96}"; //$NON-NLS-1$
     private static final String SCREENSHOT = "{\"tool\":\"ui_screenshot\",\"scope\":\"shell(\\\"P\\\").bot()\",\"file\":\"images/p.png\"}"; //$NON-NLS-1$
 
     @Rule
@@ -261,7 +265,8 @@ public class UiScriptPlayerTest {
     }
 
     private static String script(String aLanguage, String... aSteps) {
-        StringBuilder json = new StringBuilder("{\"format\":\"iagentbridge-ui-script/1\",\"language\":\"").append(aLanguage).append("\",\"steps\":["); //$NON-NLS-1$ //$NON-NLS-2$
+        StringBuilder json = new StringBuilder("{\"format\":\"iagentbridge-ui-script/1\",\"language\":\"").append(aLanguage) //$NON-NLS-1$
+            .append("\",\"rendering\":").append(RENDERING).append(",\"steps\":["); //$NON-NLS-1$ //$NON-NLS-2$
         for (int i = 0; i < aSteps.length; i++) {
             json.append(i == 0 ? "" : ",").append(aSteps[i]); //$NON-NLS-1$ //$NON-NLS-2$
         }
@@ -287,6 +292,11 @@ public class UiScriptPlayerTest {
         @Override
         public String getLanguage() {
             return "de"; //$NON-NLS-1$
+        }
+
+        @Override
+        public Rendering getRendering() {
+            return Rendering.fromJson(new JsonParser().parse(RENDERING));
         }
 
         @Override
