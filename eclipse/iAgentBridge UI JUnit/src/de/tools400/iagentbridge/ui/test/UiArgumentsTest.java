@@ -64,7 +64,7 @@ public class UiArgumentsTest {
         JsonObject arguments = parse("{\"ref\":\"w17\"}");
 
         JsonObject forwarded = UiArguments.withMarkDefaults(arguments, MarkStyle.DEFAULT);
-        assertEquals("{\"ref\":\"w17\",\"markDefaults\":{\"color\":\"#FF0000\",\"lineWidth\":2,\"radius\":10,\"padding\":4}}", forwarded.toString());
+        assertEquals("{\"ref\":\"w17\",\"markDefaults\":{\"color\":\"#FF0000\",\"lineWidth\":2,\"radius\":10,\"padding\":3}}", forwarded.toString());
         assertFalse("the arguments of the caller stay unchanged", arguments.has("markDefaults"));
         JsonObject given = parse("{\"markDefaults\":{\"radius\":0}}");
         assertEquals("{\"markDefaults\":{\"radius\":0}}", UiArguments.withMarkDefaults(given, MarkStyle.DEFAULT).toString());

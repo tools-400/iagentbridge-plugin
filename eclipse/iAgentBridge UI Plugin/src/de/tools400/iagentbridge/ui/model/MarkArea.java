@@ -28,10 +28,11 @@ public final class MarkArea {
 
     /**
      * Free pixels between the area and the line of a frame in the style of
-     * Paint.NET ({@link MarkStyle#DEFAULT}): as in the images of the help, that
-     * were marked with Paint.net (check K2 of phase 6)
+     * Paint.NET ({@link MarkStyle#DEFAULT}): 3, so that the frames of a group
+     * and of the note below it do not overlap on the page 'UI tools' (developer
+     * 30.11.2026)
      */
-    public static final int DEFAULT_PADDING = 4;
+    public static final int DEFAULT_PADDING = 3;
 
     /** The most free pixels between the area and the line of a frame */
     public static final int MAX_PADDING = 50;

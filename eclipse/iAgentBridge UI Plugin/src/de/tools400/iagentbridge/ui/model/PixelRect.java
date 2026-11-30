@@ -49,6 +49,18 @@ public final class PixelRect {
         return height;
     }
 
+    /**
+     * Returns this rectangle moved, e.g. into the coordinates of another
+     * control.
+     *
+     * @param aDx - pixels to the right
+     * @param aDy - pixels down
+     * @return the moved rectangle
+     */
+    public PixelRect translate(int aDx, int aDy) {
+        return new PixelRect(x + aDx, y + aDy, width, height);
+    }
+
     @Override
     public boolean equals(Object anObject) {
         if (!(anObject instanceof PixelRect)) {

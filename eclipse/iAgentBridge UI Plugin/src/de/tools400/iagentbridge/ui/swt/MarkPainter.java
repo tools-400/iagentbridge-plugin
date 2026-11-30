@@ -65,9 +65,8 @@ public final class MarkPainter {
         try {
             GC gc = new GC(image);
             try {
-                gc.setAntialias(SWT.ON);
                 for (int i = 0; i < aFrames.size(); i++) {
-                    draw(gc, aFrames.get(i), aStyles.get(i));
+                    drawFrame(gc, aFrames.get(i), aStyles.get(i));
                 }
             } finally {
                 gc.dispose();
@@ -85,13 +84,24 @@ public final class MarkPainter {
         return ImagePixels.fromArgb(result, anImage.width, anImage.height);
     }
 
-    private static void draw(GC aGC, PixelRect aFrame, MarkStyle aStyle) {
+    /**
+     * Draws one frame: for an image and for the preview of the page 'UI tools',
+     * so that both look the same. Sets the antialiasing, the foreground and the
+     * line width of the GC.
+     *
+     * @param aGC - the GC, e.g. of an image or of a paint event
+     * @param aFrame - the frame, the outer edge of the line, in the coordinates
+     *        of the GC
+     * @param aStyle - the style, with all its values
+     */
+    public static void drawFrame(GC aGC, PixelRect aFrame, MarkStyle aStyle) {
 
         int rgb = aStyle.getColor().intValue();
         Color color = new Color(aGC.getDevice(), rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF);
         try {
             int lineWidth = aStyle.getLineWidth().intValue();
             int arc = aStyle.arc(aFrame.getWidth(), aFrame.getHeight());
+            aGC.setAntialias(SWT.ON);
             aGC.setForeground(color);
             aGC.setLineWidth(lineWidth);
             // The line is drawn on the middle of the path: inside the frame by

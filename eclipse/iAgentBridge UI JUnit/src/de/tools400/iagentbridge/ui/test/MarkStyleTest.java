@@ -34,8 +34,9 @@ public class MarkStyleTest {
         assertEquals(Integer.valueOf(0xFF0000), style.getColor());
         assertEquals(Integer.valueOf(2), style.getLineWidth());
         assertEquals(Integer.valueOf(10), style.getRadius());
-        assertEquals(Integer.valueOf(4), style.getPadding());
-        assertEquals("as in the images of the help, that were marked with Paint.net (check K2 of phase 6)", 4, MarkArea.DEFAULT_PADDING); //$NON-NLS-1$
+        assertEquals(Integer.valueOf(3), style.getPadding());
+        assertEquals("3, so that the frames of a group and of the note below it do not overlap on the page 'UI tools' (developer 30.11.2026)", 3, //$NON-NLS-1$
+            MarkArea.DEFAULT_PADDING);
     }
 
     @Test
@@ -103,7 +104,7 @@ public class MarkStyleTest {
         assertEquals(Integer.valueOf(0x0078D4), style.getColor());
         assertEquals(Integer.valueOf(2), style.getLineWidth());
         assertEquals(Integer.valueOf(4), style.getRadius());
-        assertEquals(Integer.valueOf(4), style.getPadding());
+        assertEquals(Integer.valueOf(3), style.getPadding());
     }
 
     /**
@@ -115,7 +116,7 @@ public class MarkStyleTest {
     public void testAddTo() {
         JsonObject mark = json("{\"scope\":\"shell(\\\"P\\\").bot()\"}"); //$NON-NLS-1$
         MarkStyle.fromJson(json("{\"color\":\"#0078d4\"}")).orElse(MarkStyle.DEFAULT).addTo(mark); //$NON-NLS-1$
-        assertEquals("{\"scope\":\"shell(\\\"P\\\").bot()\",\"color\":\"#0078D4\",\"lineWidth\":2,\"radius\":10,\"padding\":4}", //$NON-NLS-1$
+        assertEquals("{\"scope\":\"shell(\\\"P\\\").bot()\",\"color\":\"#0078D4\",\"lineWidth\":2,\"radius\":10,\"padding\":3}", //$NON-NLS-1$
             mark.toString());
 
         JsonObject partial = new JsonObject();

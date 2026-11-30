@@ -96,10 +96,10 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 |---|---|
 | `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
-| `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*); its texts in `de.tools400.iagentbridge.ui.Messages` |
+| `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks) and `RenderingReader` (what the look of an image depends on); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*) and `RenderingReader` (what the look of an image depends on); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
 `UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
@@ -417,19 +417,38 @@ more than 16 from the most frequent color of the inside of the widget, else the 
 control. The inside is the client area of a `Scrollable`, the text of a combo without its button
 (`ComboArea`, `GetComboBoxInfo` of Windows by reflection; the client area of a `CCombo` contains its
 button, which is cut off like the one of a `Spinner`) or `getTextBounds(0)` of a tree item or a row.
-`frame()` adds the free pixels (`padding`, default 4) and the line, within the part of the image
+`frame()` adds the free pixels (`padding`, default 3) and the line, within the part of the image
 inside the border of a window (`WindowImage.getInside()`), so that a frame never covers the border;
 an area outside of it has none. `MarkStyle` (without SWT types) holds the style of a frame - color,
 line width, radius, padding -, reads and checks it from a mark, fills missing values with
 `orElse()` and writes all values to a mark of the journal with `addTo()`. `ui_screenshot` takes a
 value of the mark, else for a step of a script (`replay`) `MarkStyle.DEFAULT` (red, line 2, radius
-10, padding 4), else the defaults, that the forwarding RDi passes as `markDefaults`
+10, padding 3), else the defaults, that the forwarding RDi passes as `markDefaults`
 (`UiArguments.withMarkDefaults()`, left out of the journal), else the preferences of the test
 instance (`UiPreferences.getMarkStyle()`, the color stored as `R,G,B` like the `ColorFieldEditor`).
-`MarkPainter` draws each frame with a `GC` (antialiasing) in its style and keeps the alpha of the
-image; `MarkStyle.arc()` limits the arc to the smaller side of the frame less the line width less 1,
-because from an arc as high as the path of the line SWT draws an ellipse, whose line leaves the
-frame and cuts the area.
+`MarkPainter.drawFrame()` draws a frame with a `GC` (antialiasing) in its style - for an image,
+whose alpha `draw()` keeps, and for the preview; `MarkStyle.arc()` limits the arc to the smaller
+side of the frame less the line width less 1, because from an arc as high as the path of the line
+SWT draws an ellipse, whose line leaves the frame and cuts the area.
+
+**Preview of the marks.** The toggle button *Preview* of `UiToolsPreferencePage` below the group of
+the marks is no field editor and is not stored; `setVisible(false)` switches it off. `MarkPreview`
+frames the group of the dialogs as a whole and the text of its note, found like in an image
+(`ShellPainter.paint()` and `MarkArea.textBounds()`), in the style of the fields
+(`fromPreferences()`). The numbers have spinners (`SpinnerFieldEditor`), which keep them within
+their ranges; a stored value out of the range shows the default, as `UiPreferences.getMarkStyle()`
+then uses it. The text of a spinner takes any digits, while its value stays the last valid one: a
+text, that is no whole number of the range (`WholeNumber.isInRange()`), makes the page invalid with
+the message of the range, so that OK and *Apply* do not store the value, that the developer does not
+see. A control draws only in its client area and not over its children: the frames are computed in
+the coordinates of the shell, limited by its client area, and a `PaintListener` draws them on every
+ancestor of the two controls up to the shell and on every control, whose bounds the rectangle of a
+frame cuts (`MarkArea.visiblePart()`), also inside the frame, where the arc of a corner runs.
+Listeners of `SWT.Move` and `SWT.Resize` on the ancestors and the controls compute the frames again,
+when the page scrolls or changes its size - not, when the shell moves, as the frames are in its
+coordinates; a control, that the client areas of its ancestors show only partly, gets no frame. The
+page redraws the preview after every `propertyChange` - a color comes as `colorValue`, a number as
+`VALUE` at every `Modify` and `Selection` of its spinner - and after `performDefaults()`.
 
 **Language and rendering of images.** `ImageLanguage` takes the language from the folder after the
 last segment `nl` of the path of an image, if it has the form of a language - two letters, maybe
@@ -847,6 +866,8 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `WindowPainterTest` | the color of a title bar as COLORREF of Windows, the values of `WM_UPDATEUISTATE`, that hide the keyboard cues and show them again |
 | `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image or inside the border of a window, no frame outside of it |
 | `MarkStyleTest` | the style of a mark: the defaults, reading and checking color, line width, radius and padding, the order of mark, preferences and default, what the journal writes, the preferences as `R,G,B`, and the limited arc |
+| `PixelRectTest` | a rectangle moved into the coordinates of another control, its text |
+| `WholeNumberTest` | the text of a spinner of the page *UI tools*: a whole number within the range, without trimming it |
 | `ImageLanguageTest`, `RenderingTest` | the language of the path of an image and the values, on which the look of an image depends |
 | `CommandLineTest` | the command line of a test instance |
 | `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding |

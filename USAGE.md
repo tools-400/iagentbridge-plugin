@@ -416,7 +416,7 @@ title bar `tinted` instead of `active` in RDi 9.6.
 
 An entry of `mark` names a widget of the latest snapshot with `ref`, and optionally `area`,
 `padding`, `color`, `lineWidth` and `radius`. Its frame has smoothed corners; by default it is red
-(`#FF0000`), 2 pixels wide, with the radius 10 and 4 pixels free, in the style of markings drawn by
+(`#FF0000`), 2 pixels wide, with the radius 10 and 3 pixels free, in the style of markings drawn by
 hand in Paint.NET. `color` is `#RRGGBB`, `lineWidth` 1 to 10 pixels, `radius` 0 to 50 pixels (0 for
 square corners; a radius larger than the frame allows becomes round ends). A value, that a mark
 does not name, comes from the page *iAgentBridge > UI tools* of the preferences, see
@@ -934,7 +934,8 @@ dialogs, that an action of the [UI tools](#ui-tools) opens in the test instance,
 | *Marks of images*: *Color* | red (`255,0,0`) | color of a frame, that names none |
 | *Marks of images*: *Line width (pixels)* | 2 | 1 to 10 |
 | *Marks of images*: *Radius of the corners (pixels)* | 10 | 0 to 50 |
-| *Marks of images*: *Space around the text or control (pixels)* | 4 | 0 to 50 |
+| *Marks of images*: *Space around the text or control (pixels)* | 3 | 0 to 50 |
+| *Preview* (button below *Marks of images*) | off | not stored: pressed, it frames the group of the dialogs and the text of its note with the values of the fields, also before *Apply*; goes off, when another page is shown. A control, that the page shows only partly, gets no frame; over the border and the arrows of a spinner and over a scroll bar the line is missing |
 
 Set them in the RDi, in which you work: it passes them to the test instance with every call of a
 UI tool. In the test instance they apply only to calls on its own port. The values of the marks
