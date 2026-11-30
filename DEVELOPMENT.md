@@ -414,9 +414,10 @@ more than 16 from the most frequent color of the inside of the widget, else the 
 control. The inside is the client area of a `Scrollable`, the text of a combo without its button
 (`ComboArea`, `GetComboBoxInfo` of Windows by reflection; the client area of a `CCombo` contains its
 button, which is cut off like the one of a `Spinner`) or `getTextBounds(0)` of a tree item or a row.
-`frame()` adds the free pixels (`padding`, default 4) and the line; an area outside of the image has
-none. `MarkPainter` draws the frames with a `GC` (antialiasing, line 2, arc 20, `FF0000`) and keeps
-the alpha of the image.
+`frame()` adds the free pixels (`padding`, default 4) and the line, within the part of the image
+inside the border of a window (`WindowImage.getInside()`), so that a frame never covers the border;
+an area outside of it has none. `MarkPainter` draws the frames with a `GC` (antialiasing, line 2,
+arc 20, `FF0000`) and keeps the alpha of the image.
 
 **Language and rendering of images.** `ImageLanguage` takes the language from the folder after the
 last segment `nl` of the path of an image, if it has the form of a language - two letters, maybe
@@ -830,9 +831,9 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `UiReplayToolTest` | the arguments and files of `ui_replay`, the time, that a look, the snapshot and the closing wait for the UI thread, and that writing to the error log outside of a platform does not fail |
 | `UiScreenshotToolTest` | the arguments of `ui_screenshot`, also `titleBar` and `mark`, the decision about the title bar and its fallback, the rendering in the result, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, the error of such a size for an image for the documentation, and the result, when the copy of an image could not be saved |
 | `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
-| `WindowImageTest` | the image of a window: the cut borders, the border with the round, transparent corners, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
+| `WindowImageTest` | the image of a window: the cut borders, the border with the round, transparent corners and the part inside it, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
 | `WindowPainterTest` | the color of a title bar as COLORREF of Windows |
-| `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image, no frame outside of it, the check of `padding` |
+| `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image or inside the border of a window, no frame outside of it, the check of `padding` |
 | `ImageLanguageTest`, `RenderingTest` | the language of the path of an image and the values, on which the look of an image depends |
 | `CommandLineTest` | the command line of a test instance |
 | `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding |

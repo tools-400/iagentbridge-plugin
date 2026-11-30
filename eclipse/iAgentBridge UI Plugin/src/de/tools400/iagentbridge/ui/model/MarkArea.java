@@ -269,28 +269,30 @@ public final class MarkArea {
 
     /**
      * Returns the frame around an area: the area, the free pixels around it and
-     * the line, within the image.
+     * the line, within the part of the image, in which marks lie.
      *
      * @param anArea - the area to mark
      * @param aPadding - free pixels between the area and the line
      * @param aLineWidth - width of the line
-     * @param anImageWidth - width of the image
-     * @param anImageHeight - height of the image
+     * @param anInside - the part of the image, in which marks lie: the whole
+     *        image, or the one inside the border of a window
      * @return the frame, the outer edge of the line, or <code>null</code>, if
-     *         the area lies outside of the image
+     *         the area lies outside of that part
      */
-    public static PixelRect frame(PixelRect anArea, int aPadding, int aLineWidth, int anImageWidth, int anImageHeight) {
+    public static PixelRect frame(PixelRect anArea, int aPadding, int aLineWidth, PixelRect anInside) {
 
-        if (anArea.getX() >= anImageWidth || anArea.getY() >= anImageHeight || anArea.getX() + anArea.getWidth() <= 0
-            || anArea.getY() + anArea.getHeight() <= 0) {
+        int insideRight = anInside.getX() + anInside.getWidth();
+        int insideBottom = anInside.getY() + anInside.getHeight();
+        if (anArea.getX() >= insideRight || anArea.getY() >= insideBottom || anArea.getX() + anArea.getWidth() <= anInside.getX()
+            || anArea.getY() + anArea.getHeight() <= anInside.getY()) {
             return null;
         }
 
         int around = aPadding + aLineWidth;
-        int left = Math.max(0, anArea.getX() - around);
-        int top = Math.max(0, anArea.getY() - around);
-        int right = Math.min(anImageWidth, anArea.getX() + anArea.getWidth() + around);
-        int bottom = Math.min(anImageHeight, anArea.getY() + anArea.getHeight() + around);
+        int left = Math.max(anInside.getX(), anArea.getX() - around);
+        int top = Math.max(anInside.getY(), anArea.getY() - around);
+        int right = Math.min(insideRight, anArea.getX() + anArea.getWidth() + around);
+        int bottom = Math.min(insideBottom, anArea.getY() + anArea.getHeight() + around);
         if (left >= right || top >= bottom) {
             return null;
         }

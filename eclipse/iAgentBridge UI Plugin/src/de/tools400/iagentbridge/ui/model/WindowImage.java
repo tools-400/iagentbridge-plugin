@@ -47,11 +47,15 @@ public final class WindowImage {
     private final int height;
     private final int left;
 
-    private WindowImage(int[] aPixels, int aWidth, int aHeight, int aLeft) {
+    /** Width of the border, that {@link #withBorder} draws around the image */
+    private final int borderWidth;
+
+    private WindowImage(int[] aPixels, int aWidth, int aHeight, int aLeft, int aBorderWidth) {
         pixels = aPixels;
         width = aWidth;
         height = aHeight;
         left = aLeft;
+        borderWidth = aBorderWidth;
     }
 
     /**
@@ -63,7 +67,7 @@ public final class WindowImage {
      * @return image
      */
     public static WindowImage of(int[] aPixels, int aWidth, int aHeight) {
-        return new WindowImage(aPixels, aWidth, aHeight, 0);
+        return new WindowImage(aPixels, aWidth, aHeight, 0, 0);
     }
 
     /**
@@ -99,7 +103,7 @@ public final class WindowImage {
             System.arraycopy(pixels, y * width + cutLeft, cropped, y * newWidth, newWidth);
         }
 
-        return new WindowImage(cropped, newWidth, newHeight, left + cutLeft);
+        return new WindowImage(cropped, newWidth, newHeight, left + cutLeft, borderWidth);
     }
 
     /**
@@ -133,7 +137,7 @@ public final class WindowImage {
         // another one (review 1.1 of the border).
         roundCorners(framed, newWidth, newHeight, Math.min(aRadius, Math.min(newWidth, newHeight) / 2), border);
 
-        return new WindowImage(framed, newWidth, newHeight, left - 1);
+        return new WindowImage(framed, newWidth, newHeight, left - 1, 1);
     }
 
     /**
@@ -173,7 +177,7 @@ public final class WindowImage {
             }
         }
 
-        return new WindowImage(taken, width, height, left);
+        return new WindowImage(taken, width, height, left, borderWidth);
     }
 
     /**
@@ -258,6 +262,17 @@ public final class WindowImage {
      */
     public int getLeft() {
         return left;
+    }
+
+    /**
+     * Returns the part of the image inside the border, that {@link #withBorder}
+     * draws: the marks of an image lie in it, so that they do not cover the
+     * border.
+     *
+     * @return the whole image without a border
+     */
+    public PixelRect getInside() {
+        return new PixelRect(borderWidth, borderWidth, width - 2 * borderWidth, height - 2 * borderWidth);
     }
 
     private boolean isBlackColumn(int aX, int aFromRow) {

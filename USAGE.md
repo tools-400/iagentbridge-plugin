@@ -420,13 +420,14 @@ that stand out from the background of the widget; `area: control` the whole cont
 depends on the kind of the widget: the text of text fields, combos (without the button of the list),
 labels, links, spinners, tree items and rows (without their icon), the whole control of groups,
 buttons, tables, trees and all others. A field without text is framed as a whole, with a hint.
-`padding` is the number of free pixels between the area and the line, 0 to 50, default 4. A widget
-in another shell, one that is not visible, one that its parent shows only partly or not at all,
-e.g. a tree item scrolled out of its tree, and a frame outside of the image are an error: else the
-frame would mark the widget, that lies at its place. A widget, that its parent shows only partly,
-e.g. a group under the scroll bar of a page, the agent shows by a larger shell (`width` and
-`height`); if the screen does not allow it, it reports it. `ui_screenshot` does not change the size
-by itself, so that an image keeps the size of its step.
+`padding` is the number of free pixels between the area and the line, 0 to 50, default 4. A frame
+stays inside the image, in an image with the title bar inside its gray border, and is cut off at
+its edge. A widget in another shell, one that is not visible, one that its parent shows only partly
+or not at all, e.g. a tree item scrolled out of its tree, and a frame outside of the image are an
+error: else the frame would mark the widget, that lies at its place. A widget, that its parent
+shows only partly, e.g. a group under the scroll bar of a page, the agent shows by a larger shell
+(`width` and `height`); if the screen does not allow it, it reports it. `ui_screenshot` does not
+change the size by itself, so that an image keeps the size of its step.
 
 ### Actions
 

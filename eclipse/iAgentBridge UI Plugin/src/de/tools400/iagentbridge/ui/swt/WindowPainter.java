@@ -251,7 +251,7 @@ public final class WindowPainter {
         WindowImage framed = cropped.withBorder(BORDER_COLOR, CORNER_RADIUS);
 
         return Painted.of(ImagePixels.fromArgb(framed.getPixels(), framed.getWidth(), framed.getHeight()),
-            new Point(window.x + framed.getLeft(), window.y));
+            new Point(window.x + framed.getLeft(), window.y), framed.getInside());
     }
 
     /**
@@ -407,20 +407,22 @@ public final class WindowPainter {
 
         private final ImageData image;
         private final Point origin;
+        private final PixelRect inside;
         private final String reason;
 
-        private Painted(ImageData anImage, Point anOrigin, String aReason) {
+        private Painted(ImageData anImage, Point anOrigin, PixelRect anInside, String aReason) {
             image = anImage;
             origin = anOrigin;
+            inside = anInside;
             reason = aReason;
         }
 
-        static Painted of(ImageData anImage, Point anOrigin) {
-            return new Painted(anImage, anOrigin, null);
+        static Painted of(ImageData anImage, Point anOrigin, PixelRect anInside) {
+            return new Painted(anImage, anOrigin, anInside, null);
         }
 
         static Painted none(String aReason) {
-            return new Painted(null, null, aReason);
+            return new Painted(null, null, null, aReason);
         }
 
         /**
@@ -439,6 +441,16 @@ public final class WindowPainter {
          */
         public Point getOrigin() {
             return origin;
+        }
+
+        /**
+         * Returns the part of the image inside the border of the window, in
+         * which the marks lie.
+         *
+         * @return area or <code>null</code>
+         */
+        public PixelRect getInside() {
+            return inside;
         }
 
         /**

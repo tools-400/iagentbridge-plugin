@@ -133,12 +133,14 @@ public final class MarkTarget {
      * @param anRgb - the pixels of the image
      * @param aWidth - width of the image
      * @param aHeight - height of the image
+     * @param anInside - the part of the image, in which the frame lies: the
+     *        whole image, or the one inside the border of a window
      * @param anOrigin - the left upper corner of the image on the screen
      * @param aHints - gets a hint, if a field without text is framed as a whole
      * @return frame
      * @throws IllegalArgumentException if the frame lies outside of the image
      */
-    public PixelRect frame(int[] anRgb, int aWidth, int aHeight, Point anOrigin, List<String> aHints) {
+    public PixelRect frame(int[] anRgb, int aWidth, int aHeight, PixelRect anInside, Point anOrigin, List<String> aHints) {
 
         Display display = target.getWidget().getDisplay();
         MarkArea.Area kind = area == null ? MarkArea.defaultArea(target.getType()) : area;
@@ -155,7 +157,7 @@ public final class MarkTarget {
         }
 
         int free = padding == null ? MarkArea.DEFAULT_PADDING : padding.intValue();
-        PixelRect frame = MarkArea.frame(marked, free, MarkPainter.LINE_WIDTH, aWidth, aHeight);
+        PixelRect frame = MarkArea.frame(marked, free, MarkPainter.LINE_WIDTH, anInside);
         if (frame == null) {
             throw new IllegalArgumentException("The mark " + ref + " lies outside of the image."); //$NON-NLS-1$ //$NON-NLS-2$
         }

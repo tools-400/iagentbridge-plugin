@@ -114,6 +114,8 @@ public class WindowImageTest {
         assertEquals(newWidth, framed.getWidth());
         assertEquals("one row at the bottom", 6, framed.getHeight()); //$NON-NLS-1$
         assertEquals("one column at the left", -1, framed.getLeft()); //$NON-NLS-1$
+        assertEquals("inside the border", new PixelRect(1, 1, 8, 4), framed.getInside()); //$NON-NLS-1$
+        assertEquals("without a border", new PixelRect(0, 0, 8, 5), WindowImage.of(pixels, width, 5).getInside()); //$NON-NLS-1$
         int[] framedPixels = framed.getPixels();
         assertEquals("top", OPAQUE | BORDER, framedPixels[5]); //$NON-NLS-1$
         assertEquals("left", OPAQUE | BORDER, framedPixels[3 * newWidth]); //$NON-NLS-1$

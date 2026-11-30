@@ -675,6 +675,7 @@ public class UiScreenshotTool extends AbstractUiTool {
         try {
             ImageData data = null;
             Point origin = null;
+            PixelRect inside = null;
             Control control = aPrepared.control;
             if (aPrepared.titleBar != TitleBar.NONE) {
                 WindowPainter.Painted painted = WindowPainter.paint((Shell)control);
@@ -683,6 +684,7 @@ public class UiScreenshotTool extends AbstractUiTool {
                 } else {
                     data = painted.getImage();
                     origin = painted.getOrigin();
+                    inside = painted.getInside();
                 }
             }
             if (data == null) {
@@ -693,12 +695,13 @@ public class UiScreenshotTool extends AbstractUiTool {
                 } else {
                     origin = aDisplay.map(control.getParent(), null, control.getLocation());
                 }
+                inside = new PixelRect(0, 0, data.width, data.height);
             }
 
             List<PixelRect> frames = new ArrayList<PixelRect>();
             int[] rgb = aPrepared.marks.isEmpty() ? null : ImagePixels.toRgb(data);
             for (MarkTarget mark : aPrepared.marks) {
-                frames.add(mark.frame(rgb, data.width, data.height, origin, hints));
+                frames.add(mark.frame(rgb, data.width, data.height, inside, origin, hints));
             }
             data = MarkPainter.draw(aDisplay, data, frames);
 

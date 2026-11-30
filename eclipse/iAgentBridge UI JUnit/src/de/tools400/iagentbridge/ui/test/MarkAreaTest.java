@@ -32,6 +32,9 @@ import de.tools400.iagentbridge.ui.model.PixelRect;
  */
 public class MarkAreaTest {
 
+    /** An image of 200 x 100 pixels without a border. */
+    private static final PixelRect IMAGE = new PixelRect(0, 0, 200, 100);
+
     private static final int WHITE = 0xFFFFFF;
     private static final int GRAY = 0xF0F0F0;
     private static final int TEXT = 0x202020;
@@ -103,17 +106,28 @@ public class MarkAreaTest {
 
     @Test
     public void testFrame() {
-        assertEquals(new PixelRect(7, 17, 16, 11), MarkArea.frame(new PixelRect(10, 20, 10, 5), 1, 2, 200, 100));
-        assertEquals("clipped at the image", new PixelRect(0, 0, 9, 8), MarkArea.frame(new PixelRect(1, 2, 5, 3), 1, 2, 200, 100)); //$NON-NLS-1$
-        assertEquals("clipped at the image", new PixelRect(194, 95, 6, 5), MarkArea.frame(new PixelRect(197, 98, 10, 10), 1, 2, 200, 100)); //$NON-NLS-1$
-        assertNull("outside of the image", MarkArea.frame(new PixelRect(210, 20, 10, 5), 1, 2, 200, 100)); //$NON-NLS-1$
+        assertEquals(new PixelRect(7, 17, 16, 11), MarkArea.frame(new PixelRect(10, 20, 10, 5), 1, 2, IMAGE));
+        assertEquals("clipped at the image", new PixelRect(0, 0, 9, 8), MarkArea.frame(new PixelRect(1, 2, 5, 3), 1, 2, IMAGE)); //$NON-NLS-1$
+        assertEquals("clipped at the image", new PixelRect(194, 95, 6, 5), MarkArea.frame(new PixelRect(197, 98, 10, 10), 1, 2, IMAGE)); //$NON-NLS-1$
+        assertNull("outside of the image", MarkArea.frame(new PixelRect(210, 20, 10, 5), 1, 2, IMAGE)); //$NON-NLS-1$
         assertEquals("the padding is free, the line lies outside of it", new PixelRect(4, 14, 22, 17), //$NON-NLS-1$
-            MarkArea.frame(new PixelRect(10, 20, 10, 5), 4, 2, 200, 100));
+            MarkArea.frame(new PixelRect(10, 20, 10, 5), 4, 2, IMAGE));
         // Review 1.2: an area outside of the image, but nearer to it than the
         // padding and the line, has no frame - not a strip at the edge.
-        assertNull("right of the image", MarkArea.frame(new PixelRect(201, 20, 10, 5), 4, 2, 200, 100)); //$NON-NLS-1$
-        assertNull("left of the image", MarkArea.frame(new PixelRect(-12, 20, 10, 5), 4, 2, 200, 100)); //$NON-NLS-1$
-        assertNull("below the image", MarkArea.frame(new PixelRect(10, 101, 10, 5), 50, 2, 200, 100)); //$NON-NLS-1$
+        assertNull("right of the image", MarkArea.frame(new PixelRect(201, 20, 10, 5), 4, 2, IMAGE)); //$NON-NLS-1$
+        assertNull("left of the image", MarkArea.frame(new PixelRect(-12, 20, 10, 5), 4, 2, IMAGE)); //$NON-NLS-1$
+        assertNull("below the image", MarkArea.frame(new PixelRect(10, 101, 10, 5), 50, 2, IMAGE)); //$NON-NLS-1$
+    }
+
+    /**
+     * A window image with its border of 1 pixel: the frame lies inside the
+     * border, so that the border stays visible (pilot images of phase 6).
+     */
+    @Test
+    public void testFrame_insideBorder() {
+        PixelRect inside = new PixelRect(1, 1, 18, 8); // image 20 x 10
+        assertEquals("clipped at the border", new PixelRect(4, 1, 15, 8), MarkArea.frame(new PixelRect(10, 3, 5, 2), 4, 2, inside)); //$NON-NLS-1$
+        assertNull("on the border", MarkArea.frame(new PixelRect(19, 3, 1, 2), 4, 2, inside)); //$NON-NLS-1$
     }
 
     /**
