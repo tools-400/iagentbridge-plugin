@@ -227,7 +227,8 @@ public class UiScreenshotTool extends AbstractUiTool {
         Prepared prepared;
         try {
             prepared = UiThread.read(display, UI_TIMEOUT_SECONDS, () -> prepare(display, request, recorded ? anArguments : null), aLate -> {
-                // This thread gave up: the title bar becomes as before.
+                // This thread gave up: the title bar and the cues become as
+                // before.
                 if (aLate.activation != null) {
                     undo(aLate.activation);
                 }
@@ -250,9 +251,8 @@ public class UiScreenshotTool extends AbstractUiTool {
             return failedAfterRecord(getName(), prepared.entry, e);
         } finally {
             if (capture == null && prepared.activation != null && !display.isDisposed()) {
-                // The image was not drawn: the title bar becomes as before,
-                // when
-                // the UI thread is free.
+                // The image was not drawn: the title bar and the cues become
+                // as before, when the UI thread is free.
                 display.asyncExec(() -> undo(prepared.activation));
             }
         }
@@ -563,10 +563,12 @@ public class UiScreenshotTool extends AbstractUiTool {
         try {
             if (titleBar != TitleBar.NONE) {
                 // Active or inactive, as asked, also if the window is the
-                // other.
+                // other; without keyboard cues.
                 activation = WindowPainter.drawTitleBar((Shell)control, titleBar != TitleBar.INACTIVE, titleBar == TitleBar.ACTIVE,
                     aRequest.getTitleBarColor());
                 WindowPainter.redraw((Shell)control);
+            } else {
+                activation = WindowPainter.hideKeyboardCues(control.getShell());
             }
         } catch (RuntimeException | LinkageError e) {
             if (entry == null) {
@@ -576,7 +578,7 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
 
         Rendering rendering = aRequest.getFile() == null ? null : rendering(aDisplay);
-        return new Prepared(control, titleBar, marks, description, hints, entry, activation, activation != null || aRequest.getWidth() > 0,
+        return new Prepared(control, titleBar, marks, description, hints, entry, activation, titleBar != TitleBar.NONE || aRequest.getWidth() > 0,
             rendering);
     }
 
@@ -736,15 +738,16 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
-     * Lets Windows draw the title bar as before the image. A failure goes to
-     * the error log: the image is taken, only the title bar may stay active
-     * until the window is activated or deactivated again.
+     * Lets Windows draw the title bar and the keyboard cues as before the
+     * image. A failure goes to the error log: the image is taken, only the
+     * title bar may stay active until the window is activated or deactivated
+     * again, and the cues hidden until the next key.
      */
     private void undo(WindowPainter.Activation anActivation) {
         try {
             anActivation.undo();
         } catch (RuntimeException | LinkageError e) {
-            logError("The title bar of a window could not be restored after an image of " + getName() + ".", e); //$NON-NLS-1$ //$NON-NLS-2$
+            logError("The title bar or the keyboard cues of a window could not be restored after an image of " + getName() + ".", e); //$NON-NLS-1$ //$NON-NLS-2$
         }
     }
 
@@ -787,9 +790,9 @@ public class UiScreenshotTool extends AbstractUiTool {
 
     /**
      * The shell or control, that is drawn, after the checks; the step in the
-     * journal and the title bar, that Windows draws active until the image is
-     * taken; or the exception, with which this failed after the step was
-     * recorded.
+     * journal, the title bar, that Windows draws active until the image is
+     * taken, and the hidden keyboard cues; or the exception, with which this
+     * failed after the step was recorded.
      */
     private static final class Prepared {
 

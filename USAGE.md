@@ -389,11 +389,12 @@ when other windows cover the test instance; the test instance is not brought to 
 draws a shell with its title bar, menu bar and frame, as on the screen; the invisible borders for
 resizing are cut off, the gray border of one pixel goes around it like on the screen, and outside of
 the round corners of Windows 11 the image is transparent. The controls draw the image of a control,
-and of a shell with `titleBar: none`, themselves, without title bar and menu bar. If Windows cannot
-draw the shell, e.g. when it is minimized or maximized, the image has no title bar, and the result
-says why; with `file` it is an error. With `file` the result names the values of the rendering, in
-which the image was taken, e.g. `rendered with {"swt":4950,"dpi":96,...}`, see [Images for the
-documentation](#images-for-the-documentation).
+and of a shell with `titleBar: none`, themselves, without title bar and menu bar. No image shows the
+underlines of the mnemonics or the focus rectangles, which Windows shows after a key, also one in
+another window. If Windows cannot draw the shell, e.g. when it is minimized or maximized, the image
+has no title bar, and the result says why; with `file` it is an error. With `file` the result names
+the values of the rendering, in which the image was taken, e.g. `rendered with
+{"swt":4950,"dpi":96,...}`, see [Images for the documentation](#images-for-the-documentation).
 
 | Argument | Type | Default | Content |
 |---|---|---|---|

@@ -376,15 +376,18 @@ on another platform or without a function the image of a window is not available
 
 * Before the image, `drawTitleBar()` sends `WM_NCACTIVATE`, so that Windows draws the title bar
   active or inactive, as asked, without changing the active window, also when the window has the
-  state already; it hides the blinking cursor of a text field (`HideCaret`). For `titleBar: active`
-  it switches the backdrop effect of Windows 11 off for this window, which tints an active title bar
-  by the wallpaper and the place of the window (`DwmSetWindowAttribute` with
-  `DWMWA_SYSTEMBACKDROP_TYPE` = `DWMSBT_NONE`), or sets `DWMWA_CAPTION_COLOR` for `titleBarColor`;
-  SWT 4630 of RDi 9.6 lacks the function. `RedrawWindow` lets the window draw itself again. The
-  tool waits 300 ms outside of the UI thread, so that Windows can draw, takes the image in the UI
-  thread, and `Activation.undo()` restores the title bar, the cursor and the attribute, once, also
-  if it is called again after a failure. A minimized or a maximized shell, whose window reaches over
-  the edges of the screen, gets no image with the title bar.
+  state already; it hides the blinking cursor of a text field (`HideCaret`) and the keyboard cues,
+  the underlines of the mnemonics and the focus rectangles (`WM_UPDATEUISTATE` with `UIS_SET`):
+  Windows shows them, when the last input was a key, also in another window. For an image without
+  title bar `hideKeyboardCues()` hides the cues only. For `titleBar: active` it switches the
+  backdrop effect of Windows 11 off for this window, which tints an active title bar by the
+  wallpaper and the place of the window (`DwmSetWindowAttribute` with `DWMWA_SYSTEMBACKDROP_TYPE` =
+  `DWMSBT_NONE`), or sets `DWMWA_CAPTION_COLOR` for `titleBarColor`; SWT 4630 of RDi 9.6 lacks the
+  function. `RedrawWindow` lets the window draw itself again. The tool waits 300 ms outside of the
+  UI thread, so that Windows can draw, takes the image in the UI thread, and `Activation.undo()`
+  restores the title bar, the cursor, the attribute and the cues, that were shown before
+  (`WM_QUERYUISTATE`), once, also if it is called again after a failure. A minimized or a maximized
+  shell, whose window reaches over the edges of the screen, gets no image with the title bar.
 * `WindowImage` works on the pixels without SWT types: `cropBorders()` cuts off the invisible
   borders for resizing (`SM_CXSIZEFRAME` + `SM_CXPADDEDBORDER`), which are black below the title bar
   (the title bar goes over the whole width), and `withBorder()` draws the visible border of one
@@ -832,7 +835,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `UiScreenshotToolTest` | the arguments of `ui_screenshot`, also `titleBar` and `mark`, the decision about the title bar and its fallback, the rendering in the result, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, the error of such a size for an image for the documentation, and the result, when the copy of an image could not be saved |
 | `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
 | `WindowImageTest` | the image of a window: the cut borders, the border with the round, transparent corners and the part inside it, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
-| `WindowPainterTest` | the color of a title bar as COLORREF of Windows |
+| `WindowPainterTest` | the color of a title bar as COLORREF of Windows, the values of `WM_UPDATEUISTATE`, that hide the keyboard cues and show them again |
 | `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image or inside the border of a window, no frame outside of it, the check of `padding` |
 | `ImageLanguageTest`, `RenderingTest` | the language of the path of an image and the values, on which the look of an image depends |
 | `CommandLineTest` | the command line of a test instance |

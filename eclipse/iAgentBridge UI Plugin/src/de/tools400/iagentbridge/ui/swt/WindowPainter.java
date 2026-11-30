@@ -43,7 +43,10 @@ import de.tools400.iagentbridge.ui.model.WindowImage;
  * for an active one switches off the backdrop effect of Windows 11, which tints
  * an active title bar by the wallpaper and the place of the window. The
  * function for that, DwmSetWindowAttribute, is missing in the SWT of RDi 9.6.
- * Used in the UI thread only.
+ * The keyboard cues - the underlines of the mnemonics and the focus rectangles
+ * - are hidden for every image: Windows shows them, when the last input was a
+ * key, also in another window, so that the same image would differ (pilot of
+ * phase 6). Used in the UI thread only.
  */
 public final class WindowPainter {
 
@@ -52,6 +55,12 @@ public final class WindowPainter {
 
     private static final int PW_RENDERFULLCONTENT = 2;
     private static final int WM_NCACTIVATE = 0x0086;
+    private static final int WM_UPDATEUISTATE = 0x0128;
+    private static final int WM_QUERYUISTATE = 0x0129;
+    private static final int UIS_SET = 1;
+    private static final int UIS_CLEAR = 2;
+    /** UISF_HIDEFOCUS | UISF_HIDEACCEL: the keyboard cues */
+    private static final int UISF_HIDE_CUES = 0x1 | 0x2;
     /**
      * RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME
      */
@@ -117,8 +126,8 @@ public final class WindowPainter {
      * background is inactive, but it may be active, e.g. after its start (check
      * K1b of phase 6). The message goes also, if the window has the state
      * already, so that every image is taken on the same way. The blinking
-     * cursor of a text field, that has the focus in an active window, is
-     * hidden.
+     * cursor of a text field, that has the focus in an active window, and the
+     * keyboard cues are hidden.
      *
      * @param aShell - the shell
      * @param anActive - <code>true</code>: active, <code>false</code>: inactive
@@ -143,8 +152,59 @@ public final class WindowPainter {
         ncActivate(hwnd, anActive);
         // The caret of the thread, if a field of it has one.
         boolean caretHidden = Boolean.TRUE.equals(invoke("HideCaret", new Class<?>[] { long.class }, Long.valueOf(0))); //$NON-NLS-1$
+        long cues = hideCuesOf(hwnd);
 
-        return new Activation(hwnd, attribute, active, anActive, caretHidden);
+        return new Activation(hwnd, attribute, active, anActive, caretHidden, cues);
+    }
+
+    /**
+     * Hides the keyboard cues of the window of a shell for an image without
+     * title bar, until {@link Activation#undo()}. The controls draw such an
+     * image themselves, also the underlines of the mnemonics.
+     *
+     * @param aShell - the shell of the control of the image
+     * @return the change, that shows the cues again, or <code>null</code>
+     *         without the function of Windows, e.g. on another platform
+     */
+    public static Activation hideKeyboardCues(Shell aShell) {
+        try {
+            os().getMethod("SendMessage", long.class, int.class, long.class, long.class); //$NON-NLS-1$
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return null;
+        }
+
+        long hwnd = handle(aShell);
+        return new Activation(hwnd, 0, false, false, false, hideCuesOf(hwnd));
+    }
+
+    /**
+     * Hides the keyboard cues of a window and its children (WM_UPDATEUISTATE).
+     *
+     * @return the wParam, that shows them again, 0 for none
+     */
+    private static long hideCuesOf(long aHwnd) {
+        int state = ((Number)sendMessage(aHwnd, WM_QUERYUISTATE, 0)).intValue();
+        sendMessage(aHwnd, WM_UPDATEUISTATE, hideCues());
+        return restoreCues(state);
+    }
+
+    /**
+     * Returns the wParam of WM_UPDATEUISTATE, that hides the keyboard cues.
+     */
+    static long hideCues() {
+        return (long)UISF_HIDE_CUES << 16 | UIS_SET;
+    }
+
+    /**
+     * Returns the wParam of WM_UPDATEUISTATE, that shows the keyboard cues
+     * again, which were shown before the image.
+     *
+     * @param aState - the state of WM_QUERYUISTATE before the image
+     * @return wParam, 0 if both were hidden
+     */
+    static long restoreCues(int aState) {
+        int shown = UISF_HIDE_CUES & ~aState;
+        return shown == 0 ? 0 : (long)shown << 16 | UIS_CLEAR;
     }
 
     /**
@@ -171,8 +231,12 @@ public final class WindowPainter {
      * without changing the active window.
      */
     private static void ncActivate(long aHwnd, boolean anActive) {
-        invoke("SendMessage", new Class<?>[] { long.class, int.class, long.class, long.class }, Long.valueOf(aHwnd), //$NON-NLS-1$
-            Integer.valueOf(WM_NCACTIVATE), Long.valueOf(anActive ? 1 : 0), Long.valueOf(0));
+        sendMessage(aHwnd, WM_NCACTIVATE, anActive ? 1 : 0);
+    }
+
+    private static Object sendMessage(long aHwnd, int aMessage, long aWParam) {
+        return invoke("SendMessage", new Class<?>[] { long.class, int.class, long.class, long.class }, Long.valueOf(aHwnd), //$NON-NLS-1$
+            Integer.valueOf(aMessage), Long.valueOf(aWParam), Long.valueOf(0));
     }
 
     /**
@@ -354,8 +418,9 @@ public final class WindowPainter {
     /**
      * What {@link WindowPainter#drawTitleBar} changed for an image: the title
      * bar, that Windows draws active or inactive, the effect or the color of an
-     * active one, and the hidden cursor of a text field. {@link #undo()}
-     * restores them.
+     * active one, the hidden cursor of a text field and the hidden keyboard
+     * cues; {@link WindowPainter#hideKeyboardCues} the cues only.
+     * {@link #undo()} restores them.
      */
     public static final class Activation {
 
@@ -364,26 +429,33 @@ public final class WindowPainter {
         private final boolean wasActive;
         private final boolean drawnActive;
         private final boolean caretHidden;
+        /** wParam of WM_UPDATEUISTATE, that shows the cues again, or 0 */
+        private final long cues;
         /**
          * undo() works once: it may be called after the image and at a failure
          */
         private final AtomicBoolean undone = new AtomicBoolean();
 
-        private Activation(long aHwnd, int anAttribute, boolean aWasActive, boolean aDrawnActive, boolean aCaretHidden) {
+        private Activation(long aHwnd, int anAttribute, boolean aWasActive, boolean aDrawnActive, boolean aCaretHidden, long aCues) {
             hwnd = aHwnd;
             attribute = anAttribute;
             wasActive = aWasActive;
             drawnActive = aDrawnActive;
             caretHidden = aCaretHidden;
+            cues = aCues;
         }
 
         /**
          * Lets Windows draw the title bar as before: as active or inactive, as
-         * the window is, and with the effect and the color of the system.
+         * the window is, and with the effect and the color of the system; and
+         * shows the keyboard cues again, that were shown.
          */
         public void undo() {
             if (!undone.compareAndSet(false, true)) {
                 return;
+            }
+            if (cues != 0) {
+                sendMessage(hwnd, WM_UPDATEUISTATE, cues);
             }
             if (caretHidden) {
                 invoke("ShowCaret", new Class<?>[] { long.class }, Long.valueOf(0)); //$NON-NLS-1$
