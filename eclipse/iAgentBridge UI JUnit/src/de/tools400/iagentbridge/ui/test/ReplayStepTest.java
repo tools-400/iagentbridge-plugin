@@ -211,15 +211,29 @@ public class ReplayStepTest {
         assertEquals("group(\"Debug\")", group.getLocator()); //$NON-NLS-1$
         assertNull(group.getItem());
         assertNull(group.getArea());
-        assertNull(group.getPadding());
+        assertNull(group.getStyle().getPadding());
         ReplayStep.Mark item = step.getMarks().get(1);
         assertEquals(Arrays.asList("General", "Appearance"), item.getItem()); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("text", item.getArea()); //$NON-NLS-1$
-        assertEquals(Integer.valueOf(8), item.getPadding());
+        assertEquals(Integer.valueOf(8), item.getStyle().getPadding());
 
         assertEquals(
             "{\"file\":\"p.png\",\"mark\":[{\"ref\":\"w7\"},{\"ref\":\"w9\",\"area\":\"text\",\"padding\":8}],\"returnImage\":false,\"replay\":true}", //$NON-NLS-1$
             step.toArguments(null, Arrays.asList("w7", "w9")).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+        // The style of a mark, as the journal writes it, goes to the tool;
+        // a mark without it gets the default of the code from the tool.
+        ReplayStep styled = ReplayStep.of(json("{\"tool\":\"ui_screenshot\",\"file\":\"p.png\",\"mark\":[" //$NON-NLS-1$
+            + "{\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"group(\\\"Debug\\\")\",\"color\":\"#0078D4\",\"lineWidth\":3,\"radius\":0,\"padding\":6}]}")); //$NON-NLS-1$
+        assertEquals(Integer.valueOf(0x0078D4), styled.getMarks().get(0).getStyle().getColor());
+        assertEquals("{\"file\":\"p.png\",\"mark\":[{\"ref\":\"w7\",\"color\":\"#0078D4\",\"lineWidth\":3,\"radius\":0,\"padding\":6}]," //$NON-NLS-1$
+            + "\"returnImage\":false,\"replay\":true}", styled.toArguments(null, Arrays.asList("w7")).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+        try {
+            ReplayStep.of(json("{\"tool\":\"ui_screenshot\",\"file\":\"p.png\",\"mark\":[" //$NON-NLS-1$
+                + "{\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"group(\\\"Debug\\\")\",\"lineWidth\":11}]}")); //$NON-NLS-1$
+            fail("a line width of 11 accepted"); //$NON-NLS-1$
+        } catch (IllegalArgumentException e) {
+            assertEquals("The line width of a mark must be a whole number of pixels from 1 to 10.", e.getMessage()); //$NON-NLS-1$
+        }
         assertTrue("a step of an image without marks", //$NON-NLS-1$
             ReplayStep.of(json("{\"tool\":\"ui_screenshot\",\"file\":\"p.png\"}")).getMarks().isEmpty()); //$NON-NLS-1$
     }

@@ -17,35 +17,38 @@ import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.widgets.Display;
 
+import de.tools400.iagentbridge.ui.model.MarkStyle;
 import de.tools400.iagentbridge.ui.model.PixelRect;
 
 /**
- * Draws the marks of an image for the documentation: red frames with round
- * corners, in the style, in which the developer marks images by hand in
- * Paint.net - color FF0000, a line of 2 pixels, corners of the size 10,
- * smoothed. The alpha of the image, e.g. the transparent corners of a window,
- * stays. Used in the UI thread only.
+ * Draws the marks of an image for the documentation: frames with round corners,
+ * smoothed, each in its style - by default the one, in which the developer
+ * marks images by hand in Paint.net: color FF0000, a line of 2 pixels, radius
+ * 10. A large radius is limited, so that the line stays within the frame
+ * ({@link MarkStyle#arc}). The alpha of the image, e.g. the transparent corners
+ * of a window, stays. Used in the UI thread only.
  */
 public final class MarkPainter {
-
-    /** Width of the line of a frame in pixels */
-    public static final int LINE_WIDTH = 2;
-
-    /** Width and height of the arc of a corner: twice the radius */
-    private static final int ARC = 20;
 
     private MarkPainter() {
     }
 
     /**
-     * Draws frames into an image.
+     * Draws frames into an image, each in its style.
      *
      * @param aDisplay - the display
      * @param anImage - the image, with or without alpha
      * @param aFrames - the frames in the image
+     * @param aStyles - the styles of the frames, in their order, each with all
+     *        its values
      * @return the image with the frames
+     * @throws IllegalArgumentException if the lists differ in their size
      */
-    public static ImageData draw(Display aDisplay, ImageData anImage, List<PixelRect> aFrames) {
+    public static ImageData draw(Display aDisplay, ImageData anImage, List<PixelRect> aFrames, List<MarkStyle> aStyles) {
+
+        if (aFrames.size() != aStyles.size()) {
+            throw new IllegalArgumentException("Each frame needs its style: " + aFrames.size() + " frames, " + aStyles.size() + " styles."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
 
         if (aFrames.isEmpty()) {
             return anImage;
@@ -61,19 +64,12 @@ public final class MarkPainter {
         Image image = new Image(aDisplay, ImagePixels.fromArgb(opaque, anImage.width, anImage.height));
         try {
             GC gc = new GC(image);
-            Color red = new Color(aDisplay, 255, 0, 0);
             try {
                 gc.setAntialias(SWT.ON);
-                gc.setForeground(red);
-                gc.setLineWidth(LINE_WIDTH);
-                for (PixelRect frame : aFrames) {
-                    // The line is drawn on the middle of the path: inside the
-                    // frame by its width.
-                    gc.drawRoundRectangle(frame.getX() + LINE_WIDTH / 2, frame.getY() + LINE_WIDTH / 2, frame.getWidth() - LINE_WIDTH,
-                        frame.getHeight() - LINE_WIDTH, ARC, ARC);
+                for (int i = 0; i < aFrames.size(); i++) {
+                    draw(gc, aFrames.get(i), aStyles.get(i));
                 }
             } finally {
-                red.dispose();
                 gc.dispose();
             }
             drawn = image.getImageData();
@@ -87,5 +83,23 @@ public final class MarkPainter {
         }
 
         return ImagePixels.fromArgb(result, anImage.width, anImage.height);
+    }
+
+    private static void draw(GC aGC, PixelRect aFrame, MarkStyle aStyle) {
+
+        int rgb = aStyle.getColor().intValue();
+        Color color = new Color(aGC.getDevice(), rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF);
+        try {
+            int lineWidth = aStyle.getLineWidth().intValue();
+            int arc = aStyle.arc(aFrame.getWidth(), aFrame.getHeight());
+            aGC.setForeground(color);
+            aGC.setLineWidth(lineWidth);
+            // The line is drawn on the middle of the path: inside the frame by
+            // its width.
+            aGC.drawRoundRectangle(aFrame.getX() + lineWidth / 2, aFrame.getY() + lineWidth / 2, aFrame.getWidth() - lineWidth,
+                aFrame.getHeight() - lineWidth, arc, arc);
+        } finally {
+            color.dispose();
+        }
     }
 }

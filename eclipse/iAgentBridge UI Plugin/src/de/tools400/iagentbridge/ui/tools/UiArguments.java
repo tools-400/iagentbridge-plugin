@@ -15,6 +15,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
 import de.tools400.iagentbridge.ui.forwarding.ForwardingClient;
+import de.tools400.iagentbridge.ui.model.MarkStyle;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 
 /**
@@ -34,6 +35,12 @@ public final class UiArguments {
      * dialogs of actions are put behind the other windows. Not in the schemas.
      */
     public static final String ARGUMENT_KEEP_DIALOGS_BEHIND = "keepDialogsBehind"; //$NON-NLS-1$
+
+    /**
+     * Argument of a forwarded call: the defaults of the marks of an image, as
+     * the preferences of the forwarding RDi say
+     */
+    public static final String ARGUMENT_MARK_DEFAULTS = "markDefaults"; //$NON-NLS-1$
 
     private UiArguments() {
     }
@@ -154,7 +161,7 @@ public final class UiArguments {
         JsonObject arguments = new JsonObject();
         for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
             if (!ForwardingClient.ARGUMENT_FORWARDED.equals(argument.getKey()) && !ARGUMENT_SNAPSHOT.equals(argument.getKey())
-                && !ARGUMENT_KEEP_DIALOGS_BEHIND.equals(argument.getKey())) {
+                && !ARGUMENT_KEEP_DIALOGS_BEHIND.equals(argument.getKey()) && !ARGUMENT_MARK_DEFAULTS.equals(argument.getKey())) {
                 arguments.add(argument.getKey(), argument.getValue());
             }
         }
@@ -190,6 +197,29 @@ public final class UiArguments {
         }
         if (!arguments.has(ARGUMENT_KEEP_DIALOGS_BEHIND)) {
             arguments.addProperty(ARGUMENT_KEEP_DIALOGS_BEHIND, Boolean.valueOf(aKeepDialogsBehind));
+        }
+
+        return arguments;
+    }
+
+    /**
+     * Returns the arguments for the test instance: a copy with the defaults of
+     * the marks of the forwarding RDi, unless the arguments have them already.
+     *
+     * @param anArguments - the arguments of the call
+     * @param aMarkDefaults - the preferences of the forwarding RDi
+     * @return the arguments to forward
+     */
+    public static JsonObject withMarkDefaults(JsonObject anArguments, MarkStyle aMarkDefaults) {
+
+        JsonObject arguments = new JsonObject();
+        for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
+            arguments.add(argument.getKey(), argument.getValue());
+        }
+        if (!arguments.has(ARGUMENT_MARK_DEFAULTS)) {
+            JsonObject defaults = new JsonObject();
+            aMarkDefaults.addTo(defaults);
+            arguments.add(ARGUMENT_MARK_DEFAULTS, defaults);
         }
 
         return arguments;

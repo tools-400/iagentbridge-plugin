@@ -85,7 +85,8 @@ public abstract class AbstractUiTool implements IMcpTool {
         List<String> configurations = running.isEmpty() ? TestInstanceFinder.findConfigurations() : Collections.<String> emptyList();
 
         ForwardingClient client = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, getForwardingTimeoutMillis(anArguments));
-        JsonObject arguments = UiArguments.withKeepDialogsBehind(anArguments, UiPreferences.isKeepDialogsBehind());
+        JsonObject arguments = UiArguments.withMarkDefaults(UiArguments.withKeepDialogsBehind(anArguments, UiPreferences.isKeepDialogsBehind()),
+            UiPreferences.getMarkStyle());
         return new Forwarding(client, System.getProperties()).forward(running, configurations, getName(), arguments);
     }
 

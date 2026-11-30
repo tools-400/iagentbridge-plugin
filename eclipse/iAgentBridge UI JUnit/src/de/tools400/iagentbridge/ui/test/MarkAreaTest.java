@@ -16,19 +16,13 @@ import java.util.Arrays;
 
 import org.junit.Test;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
-import com.google.gson.JsonPrimitive;
-
 import de.tools400.iagentbridge.ui.model.MarkArea;
 import de.tools400.iagentbridge.ui.model.PixelRect;
 
 /**
- * The area, that a red frame of ui_screenshot marks: by the kind of the widget
- * the visible text - the pixels, that stand out from the background - or the
- * whole control; and the frame around it, a few pixels away and within the
- * image.
+ * The area, that a frame of ui_screenshot marks: by the kind of the widget the
+ * visible text - the pixels, that stand out from the background - or the whole
+ * control; and the frame around it, a few pixels away and within the image.
  */
 public class MarkAreaTest {
 
@@ -184,30 +178,6 @@ public class MarkAreaTest {
             "The mark w7 is only partly visible in its parent: make the shell larger with 'width' and 'height' and take the " //$NON-NLS-1$
                 + "image again; if the screen does not allow it, report it.", //$NON-NLS-1$
             MarkArea.visibility("w7", new PixelRect(142, 275, 43, 18), Arrays.asList(tree))); //$NON-NLS-1$
-    }
-
-    /**
-     * The free pixels between the content and the line: by default 4, as in the
-     * images of the help, that were marked with Paint.net (check K2 of phase
-     * 6); a mark may give another number.
-     */
-    @Test
-    public void testPadding() {
-        assertEquals(4, MarkArea.DEFAULT_PADDING);
-        assertNull(MarkArea.padding(null));
-        assertNull(MarkArea.padding(JsonNull.INSTANCE));
-        assertEquals(Integer.valueOf(0), MarkArea.padding(new JsonPrimitive(Integer.valueOf(0))));
-        assertEquals(Integer.valueOf(50), MarkArea.padding(new JsonPrimitive(Double.valueOf(50.0))));
-
-        for (JsonElement invalid : new JsonElement[] { new JsonPrimitive(Integer.valueOf(-1)), new JsonPrimitive(Integer.valueOf(51)),
-            new JsonPrimitive(Double.valueOf(2.5)), new JsonPrimitive("4"), new JsonPrimitive(Boolean.TRUE), new JsonArray() }) { //$NON-NLS-1$
-            try {
-                MarkArea.padding(invalid);
-                fail("accepted: " + invalid); //$NON-NLS-1$
-            } catch (IllegalArgumentException e) {
-                assertEquals("The padding of a mark must be a whole number of pixels from 0 to 50.", e.getMessage()); //$NON-NLS-1$
-            }
-        }
     }
 
     private static int[] image(int aWidth, int aHeight, int aColor) {

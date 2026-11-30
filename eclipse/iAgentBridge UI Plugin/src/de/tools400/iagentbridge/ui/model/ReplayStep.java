@@ -62,7 +62,6 @@ public final class ReplayStep {
     private static final String FIELD_TIMEOUT_SECONDS = "timeoutSeconds"; //$NON-NLS-1$
     private static final String FIELD_MARK = "mark"; //$NON-NLS-1$
     private static final String FIELD_AREA = "area"; //$NON-NLS-1$
-    private static final String FIELD_PADDING = "padding"; //$NON-NLS-1$
 
     private final JsonObject step;
     private final String tool;
@@ -308,7 +307,7 @@ public final class ReplayStep {
 
     /**
      * Returns the marks of an image, around whose widgets ui_screenshot draws
-     * red frames.
+     * frames.
      *
      * @return marks, empty for a step without
      */
@@ -351,9 +350,7 @@ public final class ReplayStep {
                 if (marks.get(i).getArea() != null) {
                     mark.addProperty(FIELD_AREA, marks.get(i).getArea());
                 }
-                if (marks.get(i).getPadding() != null) {
-                    mark.addProperty(FIELD_PADDING, marks.get(i).getPadding());
-                }
+                marks.get(i).getStyle().addTo(mark);
                 marked.add(mark);
             }
             toolArguments.add(FIELD_MARK, marked);
@@ -440,9 +437,9 @@ public final class ReplayStep {
     }
 
     /**
-     * A mark of an image: the widget, around which ui_screenshot draws a red
-     * frame, by its scope and locator, a tree item or a row like a step, and
-     * the area, that the frame encloses.
+     * A mark of an image: the widget, around which ui_screenshot draws a frame,
+     * by its scope and locator, a tree item or a row like a step, the area,
+     * that the frame encloses, and its style.
      */
     public static final class Mark {
 
@@ -451,15 +448,15 @@ public final class ReplayStep {
         private final List<String> item;
         private final String row;
         private final String area;
-        private final Integer padding;
+        private final MarkStyle style;
 
-        private Mark(Scope aScope, String aLocator, List<String> anItem, String aRow, String anArea, Integer aPadding) {
+        private Mark(Scope aScope, String aLocator, List<String> anItem, String aRow, String anArea, MarkStyle aStyle) {
             scope = aScope;
             locator = aLocator;
             item = anItem;
             row = aRow;
             area = anArea;
-            padding = aPadding;
+            style = aStyle;
         }
 
         /**
@@ -486,7 +483,7 @@ public final class ReplayStep {
             checkLocator(scope, locator);
             MarkArea.Area.fromJson(mark.get(FIELD_AREA));
             String area = string(mark, FIELD_AREA);
-            Integer padding = MarkArea.padding(mark.get(FIELD_PADDING));
+            MarkStyle style = MarkStyle.fromJson(mark);
 
             List<String> item = item(mark.get(JournalExport.FIELD_ITEM));
             String row = string(mark, JournalExport.FIELD_ROW);
@@ -494,7 +491,7 @@ public final class ReplayStep {
                 throw new IllegalArgumentException("Give 'item' or 'row', not both."); //$NON-NLS-1$
             }
 
-            return new Mark(scope, locator, item, row, area, padding);
+            return new Mark(scope, locator, item, row, area, style);
         }
 
         public Scope getScope() {
@@ -534,12 +531,14 @@ public final class ReplayStep {
         }
 
         /**
-         * Returns the free pixels between the area and the line of the frame.
+         * Returns the style of the frame, as the step names it: ui_screenshot
+         * takes the default of the code for a missing value.
          *
-         * @return pixels or <code>null</code> for the default
+         * @return style, its values <code>null</code>, where the step names
+         *         none
          */
-        public Integer getPadding() {
-            return padding;
+        public MarkStyle getStyle() {
+            return style;
         }
     }
 }

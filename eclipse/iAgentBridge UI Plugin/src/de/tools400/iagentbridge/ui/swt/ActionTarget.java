@@ -32,6 +32,7 @@ import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalExport;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.model.MarkStyle;
 import de.tools400.iagentbridge.ui.model.Mnemonics;
 import de.tools400.iagentbridge.ui.model.ScopeEntry;
 
@@ -52,7 +53,6 @@ public final class ActionTarget {
     private static final String MARK_REF = "ref"; //$NON-NLS-1$
     private static final String MARK_TARGET = "target"; //$NON-NLS-1$
     private static final String MARK_AREA = "area"; //$NON-NLS-1$
-    private static final String MARK_PADDING = "padding"; //$NON-NLS-1$
 
     private static Predicate<Control> visibility = Control::isVisible;
 
@@ -299,10 +299,12 @@ public final class ActionTarget {
      * @param aScopes - finds the scope of the widget
      * @param anArea - the area of the mark, 'text' or 'control', or
      *        <code>null</code>
-     * @param aPadding - the free pixels around the area, or <code>null</code>
+     * @param aStyle - the style of the frame; the journal gets all its values,
+     *        so that a script draws the same frame, whatever the preferences
+     *        say
      * @return the mark
      */
-    public JsonObject markOf(AbstractScopeFinder aScopes, String anArea, Integer aPadding) {
+    public JsonObject markOf(AbstractScopeFinder aScopes, String anArea, MarkStyle aStyle) {
 
         Widget located = widget instanceof TreeItem || widget instanceof TableItem ? control : widget;
         ScopeScanner scanner = aScopes.scannerOf(located);
@@ -329,9 +331,7 @@ public final class ActionTarget {
         if (anArea != null) {
             mark.addProperty(MARK_AREA, anArea);
         }
-        if (aPadding != null) {
-            mark.addProperty(MARK_PADDING, aPadding);
-        }
+        aStyle.addTo(mark);
 
         return mark;
     }

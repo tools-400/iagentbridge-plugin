@@ -42,11 +42,13 @@ import de.tools400.iagentbridge.ui.model.ImageLanguage;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.MarkArea;
+import de.tools400.iagentbridge.ui.model.MarkStyle;
 import de.tools400.iagentbridge.ui.model.PixelRect;
 import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.model.SnapshotWriter;
+import de.tools400.iagentbridge.ui.preferences.UiPreferences;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.ImagePixels;
 import de.tools400.iagentbridge.ui.swt.MarkPainter;
@@ -69,7 +71,8 @@ import de.tools400.iagentbridge.ui.swt.WorkbenchScopeFinder;
  * 'titleBar': 'none', is drawn by the controls themselves. With 'file' it
  * writes an image for the documentation in full size and is a step of the
  * journal; 'width' and 'height' set the size of the shell before; 'mark' draws
- * red frames around widgets.
+ * frames around widgets, in the style of the mark, of the preferences or of
+ * Paint.NET.
  */
 public class UiScreenshotTool extends AbstractUiTool {
 
@@ -78,9 +81,11 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "to the front. A shell has its title bar and menu bar ('titleBar'), a control ('ref') is an area without title bar. With 'file' " //$NON-NLS-1$
         + "the image is also written there in full size, e.g. for the documentation or a help page, and the call is a step of the journal, " //$NON-NLS-1$
         + "which ui_replay runs with 'screenshots': true; 'width' and 'height' set the size of the shell before, so that every image has the " //$NON-NLS-1$
-        + "same size; a shell, that cannot have it, is an error. 'mark' draws red frames with round corners around widgets: around the " //$NON-NLS-1$
-        + "visible text of a text field, combo, label or item, around the whole control else, " + MarkArea.DEFAULT_PADDING //$NON-NLS-1$
-        + " pixels away ('padding'). An image under a folder nl/<language>, " //$NON-NLS-1$
+        + "same size; a shell, that cannot have it, is an error. 'mark' draws frames with round corners around widgets: around the " //$NON-NLS-1$
+        + "visible text of a text field, combo, label or item, around the whole control else; 'color', 'lineWidth', 'radius' and " //$NON-NLS-1$
+        + "'padding' (pixels between the area and the line) come from the mark, else from the page 'UI tools' of the preferences, " //$NON-NLS-1$
+        + "by default color " + MarkStyle.hex(MarkStyle.DEFAULT_COLOR) + ", line " + MarkStyle.DEFAULT_LINE_WIDTH + ", radius " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        + MarkStyle.DEFAULT_RADIUS + " and " + MarkArea.DEFAULT_PADDING + " pixels. An image under a folder nl/<language>, " //$NON-NLS-1$ //$NON-NLS-2$
         + "the rule of the Eclipse help, is written only in a test instance of that language. No real host, system or user names, " //$NON-NLS-1$
         + "tokens or passwords in an image for the documentation." //$NON-NLS-1$
         + DESCRIPTION_SUFFIX;
@@ -106,11 +111,16 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "active as Windows tints it, may differ by the place of the window and the wallpaper; none - only the content.\"}," //$NON-NLS-1$
         + "\"titleBarColor\":{\"type\":\"string\",\"description\":\"Color #RRGGBB of the active title bar instead of the one of the system. " //$NON-NLS-1$
         + "Needs RDi 9.8 or later.\"}," //$NON-NLS-1$
-        + "\"mark\":{\"type\":\"array\",\"description\":\"Red frames around widgets of the image, e.g. [{\\\"ref\\\":\\\"w17\\\"}]. 'area': " //$NON-NLS-1$
+        + "\"mark\":{\"type\":\"array\",\"description\":\"Frames around widgets of the image, e.g. [{\\\"ref\\\":\\\"w17\\\"}]. 'area': " //$NON-NLS-1$
         + "'text' frames the visible text, 'control' the whole control; default by the kind of the widget. 'padding': free pixels " //$NON-NLS-1$
-        + "between the area and the line, default " + MarkArea.DEFAULT_PADDING + ".\",\"items\":{\"type\":\"object\"," //$NON-NLS-1$ //$NON-NLS-2$
+        + "between the area and the line; 'color' #RRGGBB, 'lineWidth' and 'radius' in pixels; a missing value comes from the " //$NON-NLS-1$
+        + "preferences, by default " + MarkArea.DEFAULT_PADDING + " pixels, color " + MarkStyle.hex(MarkStyle.DEFAULT_COLOR) + ", line " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        + MarkStyle.DEFAULT_LINE_WIDTH + ", radius " + MarkStyle.DEFAULT_RADIUS + ".\",\"items\":{\"type\":\"object\"," //$NON-NLS-1$ //$NON-NLS-2$
         + "\"properties\":{\"ref\":{\"type\":\"string\"},\"area\":{\"type\":\"string\",\"enum\":[\"text\",\"control\"]}," //$NON-NLS-1$
-        + "\"padding\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":" + MarkArea.MAX_PADDING + "}},\"required\":[\"ref\"]}}}}"; //$NON-NLS-1$ //$NON-NLS-2$
+        + "\"padding\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":" + MarkArea.MAX_PADDING + "}," //$NON-NLS-1$ //$NON-NLS-2$
+        + "\"color\":{\"type\":\"string\"}," //$NON-NLS-1$
+        + "\"lineWidth\":{\"type\":\"integer\",\"minimum\":" + MarkStyle.MIN_LINE_WIDTH + ",\"maximum\":" + MarkStyle.MAX_LINE_WIDTH + "}," //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        + "\"radius\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":" + MarkStyle.MAX_RADIUS + "}},\"required\":[\"ref\"]}}}}"; //$NON-NLS-1$ //$NON-NLS-2$
 
     private static final String ARGUMENT_RETURN_IMAGE = "returnImage"; //$NON-NLS-1$
     private static final String ARGUMENT_SHELL = "shell"; //$NON-NLS-1$
@@ -123,7 +133,6 @@ public class UiScreenshotTool extends AbstractUiTool {
     private static final String ARGUMENT_TITLE_BAR_COLOR = "titleBarColor"; //$NON-NLS-1$
     private static final String ARGUMENT_MARK = "mark"; //$NON-NLS-1$
     private static final String ARGUMENT_AREA = "area"; //$NON-NLS-1$
-    private static final String ARGUMENT_PADDING = "padding"; //$NON-NLS-1$
 
     private static final int DEFAULT_MAX_WIDTH = 1280;
     private static final int MIN_WIDTH = 100;
@@ -212,7 +221,7 @@ public class UiScreenshotTool extends AbstractUiTool {
      */
     McpToolResult execute(JsonObject anArguments, Consumer<String> aHints) throws Exception {
 
-        Request request = Request.parse(anArguments);
+        Request request = Request.parse(anArguments, markDefaults(anArguments, UiPreferences.getMarkStyle()));
         if (request.getFile() != null) {
             String otherLanguage = ImageLanguage.check(request.getFile().getPath(), Platform.getNL());
             if (otherLanguage != null) {
@@ -408,7 +417,7 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
         if (aRequest.getRef() == null) {
             if (aRequest.getTitleBarColor() != null) {
-                arguments.addProperty(ARGUMENT_TITLE_BAR_COLOR, hex(aRequest.getTitleBarColor().intValue()));
+                arguments.addProperty(ARGUMENT_TITLE_BAR_COLOR, MarkStyle.hex(aRequest.getTitleBarColor().intValue()));
             }
             if (!arguments.has(ARGUMENT_TITLE_BAR)) {
                 arguments.addProperty(ARGUMENT_TITLE_BAR, aRequest.getTitleBar().getText());
@@ -416,10 +425,6 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
 
         return arguments.toString();
-    }
-
-    private static String hex(int aColor) {
-        return String.format(Locale.ROOT, "#%06X", Integer.valueOf(aColor)); //$NON-NLS-1$
     }
 
     /**
@@ -523,7 +528,7 @@ public class UiScreenshotTool extends AbstractUiTool {
 
         List<MarkTarget> marks = new ArrayList<MarkTarget>();
         for (Mark mark : aRequest.getMarks()) {
-            marks.add(MarkTarget.of(mark.getRef(), mark.getArea(), mark.getPadding(), control.getShell()));
+            marks.add(MarkTarget.of(mark.getRef(), mark.getArea(), mark.getStyle(), control.getShell()));
         }
 
         boolean file = aRequest.getFile() != null;
@@ -701,11 +706,13 @@ public class UiScreenshotTool extends AbstractUiTool {
             }
 
             List<PixelRect> frames = new ArrayList<PixelRect>();
+            List<MarkStyle> styles = new ArrayList<MarkStyle>();
             int[] rgb = aPrepared.marks.isEmpty() ? null : ImagePixels.toRgb(data);
             for (MarkTarget mark : aPrepared.marks) {
                 frames.add(mark.frame(rgb, data.width, data.height, inside, origin, hints));
+                styles.add(mark.getStyle());
             }
-            data = MarkPainter.draw(aDisplay, data, frames);
+            data = MarkPainter.draw(aDisplay, data, frames, styles);
 
             return Capture.painted(data, aPrepared.description, hints, aPrepared.entry);
         } catch (RuntimeException | LinkageError e) {
@@ -763,7 +770,7 @@ public class UiScreenshotTool extends AbstractUiTool {
         if (!aMarks.isEmpty()) {
             marks = new JsonArray();
             for (MarkTarget mark : aMarks) {
-                marks.add(mark.getTarget().markOf(scopes, mark.getArea() == null ? null : mark.getArea().getText(), mark.getPadding()));
+                marks.add(mark.getTarget().markOf(scopes, mark.getArea() == null ? null : mark.getArea().getText(), mark.getStyle()));
             }
         }
         if (aRequest.getRef() != null) {
@@ -862,19 +869,44 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
+     * Returns the defaults of the marks of an image (plan of the marks): for a
+     * step of a script the defaults of the code, so that a changed preference
+     * does not change the image of a script, that names no values; else the
+     * defaults, that the forwarding RDi passes, else the preferences of this
+     * test instance.
+     *
+     * @param anArguments - arguments of the tool
+     * @param aPreferences - the preferences of this RDi
+     * @return the defaults, with all values
+     * @throws IllegalArgumentException if the passed defaults are wrong
+     */
+    static MarkStyle markDefaults(JsonObject anArguments, MarkStyle aPreferences) {
+
+        if (UiArguments.isReplay(anArguments)) {
+            return MarkStyle.DEFAULT;
+        }
+        JsonElement forwarded = anArguments.get(UiArguments.ARGUMENT_MARK_DEFAULTS);
+        if (forwarded != null && forwarded.isJsonObject()) {
+            return MarkStyle.fromJson(forwarded.getAsJsonObject()).orElse(MarkStyle.DEFAULT);
+        }
+
+        return aPreferences;
+    }
+
+    /**
      * A mark of the arguments: the reference of a widget, the area, that its
-     * frame encloses, and the free pixels around it.
+     * frame encloses, and the style of the frame.
      */
     static final class Mark {
 
         private final String ref;
         private final MarkArea.Area area;
-        private final Integer padding;
+        private final MarkStyle style;
 
-        private Mark(String aRef, MarkArea.Area anArea, Integer aPadding) {
+        private Mark(String aRef, MarkArea.Area anArea, MarkStyle aStyle) {
             ref = aRef;
             area = anArea;
-            padding = aPadding;
+            style = aStyle;
         }
 
         String getRef() {
@@ -891,12 +923,13 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
 
         /**
-         * Returns the free pixels between the area and the line of the frame.
+         * Returns the style of the frame: the values of the mark, the others
+         * from the defaults.
          *
-         * @return pixels or <code>null</code> for the default
+         * @return style with all its values
          */
-        Integer getPadding() {
-            return padding;
+        MarkStyle getStyle() {
+            return style;
         }
     }
 
@@ -906,7 +939,8 @@ public class UiScreenshotTool extends AbstractUiTool {
     static final class Request {
 
         private static final String MARKS_INVALID = "Argument '" + ARGUMENT_MARK //$NON-NLS-1$
-            + "' must be an array of objects with 'ref' and optionally 'area' and 'padding', e.g. [{\"ref\":\"w17\",\"area\":\"text\"}]."; //$NON-NLS-1$
+            + "' must be an array of objects with 'ref' and optionally 'area', 'padding', 'color', 'lineWidth' and 'radius', " //$NON-NLS-1$
+            + "e.g. [{\"ref\":\"w17\",\"area\":\"text\"}]."; //$NON-NLS-1$
 
         private final String shell;
         private final String ref;
@@ -934,13 +968,27 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
 
         /**
-         * Reads the arguments.
+         * Reads the arguments, the marks with the default style of the code: a
+         * short form for the tests; the tool reads them with its defaults
+         * ({@link #parse(JsonObject, MarkStyle)}).
          *
          * @param anArguments - arguments of the tool
          * @return the request
          * @throws IllegalArgumentException if an argument is wrong
          */
         static Request parse(JsonObject anArguments) {
+            return parse(anArguments, MarkStyle.DEFAULT);
+        }
+
+        /**
+         * Reads the arguments.
+         *
+         * @param anArguments - arguments of the tool
+         * @param aMarkDefaults - the style of a mark, where it names no value
+         * @return the request
+         * @throws IllegalArgumentException if an argument is wrong
+         */
+        static Request parse(JsonObject anArguments, MarkStyle aMarkDefaults) {
 
             String shell = UiArguments.getOptionalString(anArguments, ARGUMENT_SHELL);
             String ref = UiArguments.getOptionalString(anArguments, ARGUMENT_REF);
@@ -993,10 +1041,10 @@ public class UiScreenshotTool extends AbstractUiTool {
             }
 
             return new Request(shell, ref, maxWidth, returnImage, file, width, height, titleBar, titleBarColor,
-                marks(anArguments.get(ARGUMENT_MARK)));
+                marks(anArguments.get(ARGUMENT_MARK), aMarkDefaults));
         }
 
-        private static List<Mark> marks(JsonElement aMarks) {
+        private static List<Mark> marks(JsonElement aMarks, MarkStyle aMarkDefaults) {
 
             if (aMarks == null || aMarks.isJsonNull()) {
                 return Collections.emptyList();
@@ -1019,7 +1067,7 @@ public class UiScreenshotTool extends AbstractUiTool {
                     throw new IllegalArgumentException(
                         "A mark names its widget by a reference of the latest snapshot, e.g. w17, not '" + text + "'."); //$NON-NLS-1$ //$NON-NLS-2$
                 }
-                marks.add(new Mark(text, MarkArea.Area.fromJson(mark.get(ARGUMENT_AREA)), MarkArea.padding(mark.get(ARGUMENT_PADDING))));
+                marks.add(new Mark(text, MarkArea.Area.fromJson(mark.get(ARGUMENT_AREA)), MarkStyle.fromJson(mark).orElse(aMarkDefaults)));
             }
 
             return Collections.unmodifiableList(marks);

@@ -206,6 +206,24 @@ public class JournalExportTest {
             export.getNotes());
     }
 
+    /**
+     * The style of a mark, as ui_screenshot records it with all four values,
+     * goes into the script unchanged, so that ui_replay draws the same frame,
+     * whatever the preferences say (review H1.2 of the marks).
+     */
+    @Test
+    public void testScript_markStyle() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        String marked = "{\"shell\":\"P\",\"file\":\"C:/images/p.png\",\"titleBar\":\"active\",\"mark\":[" //$NON-NLS-1$
+            + "{\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"group(\\\"Debug\\\")\",\"color\":\"#0078D4\",\"lineWidth\":3,\"radius\":0,\"padding\":6}]}"; //$NON-NLS-1$
+        ok(journal.add("ui_screenshot", marked, JournalTarget.of("shell", "P").inShell("P").inScope("shell(\"P\").bot()"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+
+        JournalExport.Script export = JournalExport.toScript(journal.getEntries(), null, "en"); //$NON-NLS-1$
+
+        assertEquals(Arrays.asList("{\"tool\":\"ui_screenshot\",\"scope\":\"shell(\\\"P\\\").bot()\"," + marked.substring(1)), steps(export)); //$NON-NLS-1$
+        assertTrue(export.getNotes().isEmpty());
+    }
+
     private static Journal journal() {
         Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
         ok(journal.add("ui_command", "{\"id\":\"org.eclipse.ui.window.preferences\"}",

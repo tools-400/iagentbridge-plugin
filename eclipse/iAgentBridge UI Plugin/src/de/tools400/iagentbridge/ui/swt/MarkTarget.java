@@ -28,6 +28,7 @@ import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.swt.widgets.Widget;
 
 import de.tools400.iagentbridge.ui.model.MarkArea;
+import de.tools400.iagentbridge.ui.model.MarkStyle;
 import de.tools400.iagentbridge.ui.model.PixelRect;
 import de.tools400.iagentbridge.ui.model.SnapshotWriter;
 
@@ -41,13 +42,13 @@ public final class MarkTarget {
     private final String ref;
     private final ActionTarget target;
     private final MarkArea.Area area;
-    private final Integer padding;
+    private final MarkStyle style;
 
-    private MarkTarget(String aRef, ActionTarget aTarget, MarkArea.Area anArea, Integer aPadding) {
+    private MarkTarget(String aRef, ActionTarget aTarget, MarkArea.Area anArea, MarkStyle aStyle) {
         ref = aRef;
         target = aTarget;
         area = anArea;
-        padding = aPadding;
+        style = aStyle;
     }
 
     /**
@@ -57,14 +58,13 @@ public final class MarkTarget {
      * @param aRef - the reference of the widget
      * @param anArea - the area, that the frame encloses, or <code>null</code>
      *        for the default of the widget
-     * @param aPadding - the free pixels around the area, or <code>null</code>
-     *        for the default
+     * @param aStyle - the style of the frame, with all its values
      * @param aShell - the shell of the image
      * @return the mark
      * @throws IllegalArgumentException if the widget is no control or item, is
      *         not visible or lies in another shell
      */
-    public static MarkTarget of(String aRef, MarkArea.Area anArea, Integer aPadding, Shell aShell) {
+    public static MarkTarget of(String aRef, MarkArea.Area anArea, MarkStyle aStyle, Shell aShell) {
 
         Widget widget = WidgetRefs.get(aRef);
         if (!(widget instanceof Control || widget instanceof TreeItem || widget instanceof TableItem)) {
@@ -79,7 +79,7 @@ public final class MarkTarget {
                 + SnapshotWriter.quote(target.getShell().getText()) + "."); //$NON-NLS-1$
         }
 
-        return new MarkTarget(aRef, target, anArea, aPadding);
+        return new MarkTarget(aRef, target, anArea, aStyle);
     }
 
     /**
@@ -101,12 +101,13 @@ public final class MarkTarget {
     }
 
     /**
-     * Returns the free pixels between the area and the line of the frame.
+     * Returns the style of the frame: color, line width, radius and the free
+     * pixels between the area and the line.
      *
-     * @return pixels or <code>null</code> for the default
+     * @return style with all its values
      */
-    public Integer getPadding() {
-        return padding;
+    public MarkStyle getStyle() {
+        return style;
     }
 
     /**
@@ -156,8 +157,7 @@ public final class MarkTarget {
             }
         }
 
-        int free = padding == null ? MarkArea.DEFAULT_PADDING : padding.intValue();
-        PixelRect frame = MarkArea.frame(marked, free, MarkPainter.LINE_WIDTH, anInside);
+        PixelRect frame = MarkArea.frame(marked, style.getPadding().intValue(), style.getLineWidth().intValue(), anInside);
         if (frame == null) {
             throw new IllegalArgumentException("The mark " + ref + " lies outside of the image."); //$NON-NLS-1$ //$NON-NLS-2$
         }

@@ -99,7 +99,7 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
 | `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks) and `RenderingReader` (what the look of an image depends on); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `PixelRect`, `ImageLanguage`, `Rendering`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
 `UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
@@ -419,8 +419,17 @@ control. The inside is the client area of a `Scrollable`, the text of a combo wi
 button, which is cut off like the one of a `Spinner`) or `getTextBounds(0)` of a tree item or a row.
 `frame()` adds the free pixels (`padding`, default 4) and the line, within the part of the image
 inside the border of a window (`WindowImage.getInside()`), so that a frame never covers the border;
-an area outside of it has none. `MarkPainter` draws the frames with a `GC` (antialiasing, line 2,
-arc 20, `FF0000`) and keeps the alpha of the image.
+an area outside of it has none. `MarkStyle` (without SWT types) holds the style of a frame - color,
+line width, radius, padding -, reads and checks it from a mark, fills missing values with
+`orElse()` and writes all values to a mark of the journal with `addTo()`. `ui_screenshot` takes a
+value of the mark, else for a step of a script (`replay`) `MarkStyle.DEFAULT` (red, line 2, radius
+10, padding 4), else the defaults, that the forwarding RDi passes as `markDefaults`
+(`UiArguments.withMarkDefaults()`, left out of the journal), else the preferences of the test
+instance (`UiPreferences.getMarkStyle()`, the color stored as `R,G,B` like the `ColorFieldEditor`).
+`MarkPainter` draws each frame with a `GC` (antialiasing) in its style and keeps the alpha of the
+image; `MarkStyle.arc()` limits the arc to the smaller side of the frame less the line width less 1,
+because from an arc as high as the path of the line SWT draws an ellipse, whose line leaves the
+frame and cuts the area.
 
 **Language and rendering of images.** `ImageLanguage` takes the language from the folder after the
 last segment `nl` of the path of an image, if it has the form of a language - two letters, maybe
@@ -825,7 +834,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `ScopeTest` | the scopes |
 | `WorkbenchScopeFinderTest` | the rule, that only the first of several parts with the same scope gets it |
 | `JournalTest` | the journal and `PendingFailures` |
-| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the field `rendering` only in a script with images, an image with a mark of a widget without a locator, and the files of `ui_journal` |
+| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, and the files of `ui_journal` |
 | `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the helper methods and imports, the comments for what SWTBot cannot do |
 | `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect` |
@@ -836,7 +845,8 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
 | `WindowImageTest` | the image of a window: the cut borders, the border with the round, transparent corners and the part inside it, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
 | `WindowPainterTest` | the color of a title bar as COLORREF of Windows, the values of `WM_UPDATEUISTATE`, that hide the keyboard cues and show them again |
-| `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image or inside the border of a window, no frame outside of it, the check of `padding` |
+| `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image or inside the border of a window, no frame outside of it |
+| `MarkStyleTest` | the style of a mark: the defaults, reading and checking color, line width, radius and padding, the order of mark, preferences and default, what the journal writes, the preferences as `R,G,B`, and the limited arc |
 | `ImageLanguageTest`, `RenderingTest` | the language of the path of an image and the values, on which the look of an image depends |
 | `CommandLineTest` | the command line of a test instance |
 | `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding |

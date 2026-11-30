@@ -12,6 +12,8 @@ import org.eclipse.core.runtime.preferences.InstanceScope;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.ui.preferences.ScopedPreferenceStore;
 
+import de.tools400.iagentbridge.ui.model.MarkStyle;
+
 /**
  * The preferences of the UI tools.
  */
@@ -29,6 +31,18 @@ public final class UiPreferences {
     /** Dialogs, that an action opens, stay on top of the other windows */
     public static final String DIALOGS_FOREGROUND = "foreground"; //$NON-NLS-1$
 
+    /** Preference: the color of the marks of an image, R,G,B */
+    public static final String MARK_COLOR = "markColor"; //$NON-NLS-1$
+
+    /** Preference: the line width of the marks of an image */
+    public static final String MARK_LINE_WIDTH = "markLineWidth"; //$NON-NLS-1$
+
+    /** Preference: the radius of the corners of the marks of an image */
+    public static final String MARK_RADIUS = "markRadius"; //$NON-NLS-1$
+
+    /** Preference: the free pixels between the area and the line of a mark */
+    public static final String MARK_PADDING = "markPadding"; //$NON-NLS-1$
+
     private static ScopedPreferenceStore store;
 
     private UiPreferences() {
@@ -45,6 +59,10 @@ public final class UiPreferences {
         if (store == null) {
             store = new ScopedPreferenceStore(InstanceScope.INSTANCE, PLUGIN_ID);
             store.setDefault(DIALOGS, DIALOGS_BACKGROUND);
+            store.setDefault(MARK_COLOR, MarkStyle.rgbText(MarkStyle.DEFAULT.getColor().intValue()));
+            store.setDefault(MARK_LINE_WIDTH, MarkStyle.DEFAULT.getLineWidth().intValue());
+            store.setDefault(MARK_RADIUS, MarkStyle.DEFAULT.getRadius().intValue());
+            store.setDefault(MARK_PADDING, MarkStyle.DEFAULT.getPadding().intValue());
         }
         return store;
     }
@@ -57,5 +75,17 @@ public final class UiPreferences {
      */
     public static boolean isKeepDialogsBehind() {
         return !DIALOGS_FOREGROUND.equals(getStore().getString(DIALOGS));
+    }
+
+    /**
+     * Returns the style of the marks of an image, that names no values of its
+     * own: color, line width, radius and padding.
+     *
+     * @return the style, with the default for a value, that is wrong
+     */
+    public static MarkStyle getMarkStyle() {
+        IPreferenceStore preferences = getStore();
+        return MarkStyle.fromPreferences(preferences.getString(MARK_COLOR), preferences.getInt(MARK_LINE_WIDTH), preferences.getInt(MARK_RADIUS),
+            preferences.getInt(MARK_PADDING));
     }
 }

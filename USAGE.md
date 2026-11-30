@@ -406,7 +406,7 @@ the values of the rendering, in which the image was taken, e.g. `rendered with
 | `width`, `height` | integer | – | size of the shell with its border and title bar, set before the image, so that every image has the same size; both together, 100 to 10000. The shell keeps the size after the image |
 | `titleBar` | string | `active` | the title bar of a shell: `active` - without the tint of Windows 11, the same at every run, needs RDi 9.8 or later; `inactive` - gray, as a window in the background has it; `tinted` - active, as Windows tints it by the wallpaper and the place of the window; `none` - the content only. Not with `ref` |
 | `titleBarColor` | string | – | color `#RRGGBB` of the active title bar instead of the one of the system; needs `titleBar: active` and RDi 9.8 or later |
-| `mark` | array | – | red frames around widgets of the image, e.g. `[{"ref":"w17"}]`, see [Marks](#marks) |
+| `mark` | array | – | frames around widgets of the image, e.g. `[{"ref":"w17"}]`, see [Marks](#marks) |
 
 With `file`, the image is a step of the journal, see [Scripts](#scripts). Without `file`, a title
 bar or a size, that the test instance cannot give, becomes the next best one with a hint, e.g. the
@@ -414,14 +414,20 @@ title bar `tinted` instead of `active` in RDi 9.6.
 
 #### Marks
 
-An entry of `mark` names a widget of the latest snapshot with `ref`, and optionally `area` and
-`padding`. Its frame is red (`FF0000`), 2 pixels wide, with smoothed corners of the radius 10, in
-the style of markings drawn by hand in Paint.NET. `area: text` frames the visible text, the pixels,
+An entry of `mark` names a widget of the latest snapshot with `ref`, and optionally `area`,
+`padding`, `color`, `lineWidth` and `radius`. Its frame has smoothed corners; by default it is red
+(`#FF0000`), 2 pixels wide, with the radius 10 and 4 pixels free, in the style of markings drawn by
+hand in Paint.NET. `color` is `#RRGGBB`, `lineWidth` 1 to 10 pixels, `radius` 0 to 50 pixels (0 for
+square corners; a radius larger than the frame allows becomes round ends). A value, that a mark
+does not name, comes from the page *iAgentBridge > UI tools* of the preferences, see
+[Preferences](#preferences). An image for the documentation records all four values in each mark,
+so that its script draws the same frames, whatever the preferences say; a script without them
+takes the defaults above. `area: text` frames the visible text, the pixels,
 that stand out from the background of the widget; `area: control` the whole control. The default
 depends on the kind of the widget: the text of text fields, combos (without the button of the list),
 labels, links, spinners, tree items and rows (without their icon), the whole control of groups,
 buttons, tables, trees and all others. A field without text is framed as a whole, with a hint.
-`padding` is the number of free pixels between the area and the line, 0 to 50, default 4. A frame
+`padding` is the number of free pixels between the area and the line, 0 to 50. A frame
 stays inside the image, in an image with the title bar inside its gray border, and is cut off at
 its edge. A widget in another shell, one that is not visible, one that its parent shows only partly
 or not at all, e.g. a tree item scrolled out of its tree, and a frame outside of the image are an
@@ -919,14 +925,20 @@ server: it only tells, whether RDi starts it. The group *Connection* shows:
   value, the field shows the error instead of a command.
 
 With the optional feature *iAgentBridge UI*, the page *iAgentBridge > UI tools* sets, where the
-dialogs, that an action of the [UI tools](#ui-tools) opens in the test instance, lie:
+dialogs, that an action of the [UI tools](#ui-tools) opens in the test instance, lie, and how the
+[marks](#marks) of an image look:
 
 | Preference | Default | Content |
 |---|---|---|
 | *Dialogs, that an action opens in the test instance* | *In the background* | *In the background*: they are put behind all other windows and flicker briefly, if they came on top. *In the foreground*: they stay, where Windows puts them, e.g. on top of the other windows, when the test instance runs in the debugger |
+| *Marks of images*: *Color* | red (`255,0,0`) | color of a frame, that names none |
+| *Marks of images*: *Line width (pixels)* | 2 | 1 to 10 |
+| *Marks of images*: *Radius of the corners (pixels)* | 10 | 0 to 50 |
+| *Marks of images*: *Space around the text or control (pixels)* | 4 | 0 to 50 |
 
-Set it in the RDi, in which you work: it passes the setting to the test instance with every call of
-a UI tool. In the test instance it applies only to calls on its own port.
+Set them in the RDi, in which you work: it passes them to the test instance with every call of a
+UI tool. In the test instance they apply only to calls on its own port. The values of the marks
+apply to new images: a script keeps the values, with which it was recorded.
 
 ## System properties
 

@@ -18,7 +18,7 @@ import java.util.Set;
 import com.google.gson.JsonElement;
 
 /**
- * The area, that a red frame of ui_screenshot marks, without SWT types: for a
+ * The area, that a frame of ui_screenshot marks, without SWT types: for a
  * widget, that shows a text - a text field, a combo, a label, a tree item -
  * only the visible text, the pixels, that stand out from its background; for
  * the others, e.g. a group or a button, the whole control. The frame lies a few
@@ -27,9 +27,9 @@ import com.google.gson.JsonElement;
 public final class MarkArea {
 
     /**
-     * Free pixels between the area and the line of a frame, if a mark gives
-     * none: as in the images of the help, that were marked with Paint.net
-     * (check K2 of phase 6)
+     * Free pixels between the area and the line of a frame in the style of
+     * Paint.NET ({@link MarkStyle#DEFAULT}): as in the images of the help, that
+     * were marked with Paint.net (check K2 of phase 6)
      */
     public static final int DEFAULT_PADDING = 4;
 
@@ -168,32 +168,6 @@ public final class MarkArea {
         }
 
         return new PixelRect(left, top, right - left + 1, bottom - top + 1);
-    }
-
-    /**
-     * Checks the field 'padding' of a mark: the free pixels between the area
-     * and the line of the frame.
-     *
-     * @param aPadding - the value of the field, or <code>null</code>
-     * @return the padding, or <code>null</code>, if the mark gives none: then
-     *         {@link #DEFAULT_PADDING} holds
-     * @throws IllegalArgumentException if it is no whole number from 0 to
-     *         {@link #MAX_PADDING}
-     */
-    public static Integer padding(JsonElement aPadding) {
-
-        if (aPadding == null || aPadding.isJsonNull()) {
-            return null;
-        }
-        double value = Double.NaN;
-        if (aPadding.isJsonPrimitive() && aPadding.getAsJsonPrimitive().isNumber()) {
-            value = aPadding.getAsDouble();
-        }
-        if (value != Math.rint(value) || value < 0 || value > MAX_PADDING) {
-            throw new IllegalArgumentException("The padding of a mark must be a whole number of pixels from 0 to " + MAX_PADDING + "."); //$NON-NLS-1$ //$NON-NLS-2$
-        }
-
-        return Integer.valueOf((int)value);
     }
 
     /**

@@ -35,6 +35,7 @@ import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalExport;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.MarkArea;
+import de.tools400.iagentbridge.ui.model.MarkStyle;
 import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.UiScript;
@@ -205,11 +206,11 @@ public class UiScreenshotToolTest {
         assertEquals(3, request.getMarks().size());
         assertEquals("w3", request.getMarks().get(0).getRef()); //$NON-NLS-1$
         assertNull(request.getMarks().get(0).getArea());
-        assertNull(request.getMarks().get(0).getPadding());
+        assertEquals("the default of the code", MarkStyle.DEFAULT.getPadding(), request.getMarks().get(0).getStyle().getPadding()); //$NON-NLS-1$
         assertEquals("w4", request.getMarks().get(1).getRef()); //$NON-NLS-1$
         assertEquals(MarkArea.Area.CONTROL, request.getMarks().get(1).getArea());
         assertEquals(MarkArea.Area.TEXT, request.getMarks().get(2).getArea());
-        assertEquals(Integer.valueOf(0), request.getMarks().get(2).getPadding());
+        assertEquals(Integer.valueOf(0), request.getMarks().get(2).getStyle().getPadding());
 
         assertEquals(UiScreenshotTool.TitleBar.INACTIVE, UiScreenshotTool.Request.parse(arguments("{\"titleBar\":\"inactive\"}")).getTitleBar()); //$NON-NLS-1$
         assertEquals(UiScreenshotTool.TitleBar.TINTED, UiScreenshotTool.Request.parse(arguments("{\"titleBar\":\"tinted\"}")).getTitleBar()); //$NON-NLS-1$
@@ -220,7 +221,7 @@ public class UiScreenshotToolTest {
 
     @Test
     public void testTitleBarAndMarks_invalid() {
-        String marks = "Argument 'mark' must be an array of objects with 'ref' and optionally 'area' and 'padding', e.g. [{\"ref\":\"w17\",\"area\":\"text\"}]."; //$NON-NLS-1$
+        String marks = "Argument 'mark' must be an array of objects with 'ref' and optionally 'area', 'padding', 'color', 'lineWidth' and 'radius', e.g. [{\"ref\":\"w17\",\"area\":\"text\"}]."; //$NON-NLS-1$
         String[][] cases = { { "{\"titleBar\":\"grey\"}", "Argument 'titleBar' must be 'active', 'inactive', 'tinted' or 'none'." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"titleBarColor\":\"white\"}", "Argument 'titleBarColor' must be a color #RRGGBB, e.g. #FFFFFF." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"titleBarColor\":\"#FFF\"}", "Argument 'titleBarColor' must be a color #RRGGBB, e.g. #FFFFFF." }, //$NON-NLS-1$ //$NON-NLS-2$
@@ -231,6 +232,7 @@ public class UiScreenshotToolTest {
             { "{\"mark\":[{\"ref\":\"Library:\"}]}", "A mark names its widget by a reference of the latest snapshot, e.g. w17, not 'Library:'." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"mark\":[{\"ref\":\"w1\",\"area\":\"all\"}]}", "The area of a mark must be 'text' or 'control'." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"mark\":[{\"ref\":\"w1\",\"padding\":-1}]}", "The padding of a mark must be a whole number of pixels from 0 to 50." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"mark\":[{\"ref\":\"w1\",\"color\":\"red\"}]}", "The color of a mark must be a color #RRGGBB, e.g. #FF0000." }, //$NON-NLS-1$ //$NON-NLS-2$
             // Review 1.4: an area, that is no string.
             { "{\"mark\":[{\"ref\":\"w1\",\"area\":{}}]}", "The area of a mark must be 'text' or 'control'." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"mark\":[{\"ref\":\"w1\",\"area\":[\"text\"]}]}", "The area of a mark must be 'text' or 'control'." } }; //$NON-NLS-1$ //$NON-NLS-2$
@@ -242,6 +244,36 @@ public class UiScreenshotToolTest {
                 assertEquals(invalid[0], invalid[1], e.getMessage());
             }
         }
+    }
+
+    /**
+     * The style of a mark (plan of the marks): a value of the mark, else the
+     * defaults, that the forwarding RDi passes, else the preferences of the
+     * test instance; a step of a script without a value takes the default of
+     * the code, so that a changed preference does not change its image.
+     */
+    @Test
+    public void testMarkStyle() {
+        MarkStyle preferences = MarkStyle.fromPreferences("0,120,212", 3, 4, 6); //$NON-NLS-1$
+
+        assertEquals("the preferences of the test instance", preferences, //$NON-NLS-1$
+            UiScreenshotTool.markDefaults(arguments("{}"), preferences)); //$NON-NLS-1$
+        MarkStyle forwarded = UiScreenshotTool
+            .markDefaults(arguments("{\"markDefaults\":{\"color\":\"#00FF00\",\"lineWidth\":5,\"radius\":0,\"padding\":1}}"), preferences); //$NON-NLS-1$
+        assertEquals("the defaults of the forwarding RDi", Integer.valueOf(0x00FF00), forwarded.getColor()); //$NON-NLS-1$
+        assertEquals(Integer.valueOf(5), forwarded.getLineWidth());
+        assertEquals(MarkStyle.DEFAULT, UiScreenshotTool.markDefaults(arguments("{\"replay\":true}"), preferences)); //$NON-NLS-1$
+        assertEquals("a step of a script ignores also forwarded defaults", MarkStyle.DEFAULT, //$NON-NLS-1$
+            UiScreenshotTool.markDefaults(arguments("{\"replay\":true,\"markDefaults\":{\"lineWidth\":5}}"), preferences)); //$NON-NLS-1$
+
+        UiScreenshotTool.Request request = UiScreenshotTool.Request
+            .parse(arguments("{\"mark\":[{\"ref\":\"w3\"},{\"ref\":\"w4\",\"color\":\"#112233\",\"radius\":2}]}"), preferences); //$NON-NLS-1$
+        assertEquals(preferences, request.getMarks().get(0).getStyle());
+        MarkStyle own = request.getMarks().get(1).getStyle();
+        assertEquals(Integer.valueOf(0x112233), own.getColor());
+        assertEquals(Integer.valueOf(3), own.getLineWidth());
+        assertEquals(Integer.valueOf(2), own.getRadius());
+        assertEquals(Integer.valueOf(6), own.getPadding());
     }
 
     /**

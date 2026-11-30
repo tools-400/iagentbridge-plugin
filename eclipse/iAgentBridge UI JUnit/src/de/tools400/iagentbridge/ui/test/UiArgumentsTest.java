@@ -19,6 +19,7 @@ import org.junit.Test;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import de.tools400.iagentbridge.ui.model.MarkStyle;
 import de.tools400.iagentbridge.ui.tools.UiArguments;
 
 public class UiArgumentsTest {
@@ -52,6 +53,22 @@ public class UiArgumentsTest {
         } catch (IllegalArgumentException e) {
             assertEquals("Argument 'text' must be true or false.", e.getMessage());
         }
+    }
+
+    /**
+     * The forwarding RDi adds its defaults of the marks (plan of the marks),
+     * unless the call has them; the journal leaves them out.
+     */
+    @Test
+    public void testWithMarkDefaults() {
+        JsonObject arguments = parse("{\"ref\":\"w17\"}");
+
+        JsonObject forwarded = UiArguments.withMarkDefaults(arguments, MarkStyle.DEFAULT);
+        assertEquals("{\"ref\":\"w17\",\"markDefaults\":{\"color\":\"#FF0000\",\"lineWidth\":2,\"radius\":10,\"padding\":4}}", forwarded.toString());
+        assertFalse("the arguments of the caller stay unchanged", arguments.has("markDefaults"));
+        JsonObject given = parse("{\"markDefaults\":{\"radius\":0}}");
+        assertEquals("{\"markDefaults\":{\"radius\":0}}", UiArguments.withMarkDefaults(given, MarkStyle.DEFAULT).toString());
+        assertEquals("{\"ref\":\"w17\"}", UiArguments.forJournal(forwarded));
     }
 
     /**
