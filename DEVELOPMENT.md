@@ -1,8 +1,8 @@
 # iAgentBridge – Developer notes
 
-How the plug-in works, how to add a tool and how to run the tests. For its use, see
-[USAGE.md](USAGE.md), for its installation [README.md](README.md), for plug-ins, that add tools,
-[EXTENDING.md](EXTENDING.md).
+How the plug-in works, how to add a tool, how to run the tests and how it is translated. For its
+use, see [USAGE.md](USAGE.md), for its installation [README.md](README.md), for plug-ins, that add
+tools, [EXTENDING.md](EXTENDING.md).
 
 ## Setup
 
@@ -12,7 +12,7 @@ How the plug-in works, how to add a tool and how to run the tests. For its use, 
   platform (RDi).
 * Projects:
   * `eclipse/iAgentBridge Core Plugin` (`de.tools400.iagentbridge.core.plugin`) is the plug-in,
-    with `eclipse/iAgentBridge Core Feature` the product.
+    with `eclipse/iAgentBridge Core Feature` the feature.
   * `eclipse/iAgentBridge JUnit` (`de.tools400.iagentbridge.junit`) is a fragment with the unit
     tests.
   * `eclipse/iAgentBridge UI Plugin` (`de.tools400.iagentbridge.ui.plugin`) is the optional plug-in
@@ -80,7 +80,7 @@ Packages of `iAgentBridge Core Plugin`:
 |---|---|
 | `de.tools400.iagentbridge` | `IAgentBridgePlugin` (activator, starts, stops and restarts the server), `IAgentBridgeStartup` (`org.eclipse.ui.startup`), `ServerSettings` (port and token), `ClientCommands` (command for Claude Code), `ToolCollection` (the tools and the instructions of the server), `ContributedTools` (the tools and the instructions of other plug-ins), `Messages` |
 | `de.tools400.iagentbridge.mcp` | the protocol: `McpHttpServer`, `McpDispatcher`, `McpResponse`, `IMcpErrorLog`, `IMcpTool`, `McpToolResult`, `ToolArguments`, and `ToolJobs` (runs a job and waits for it); exported for the tools of other plug-ins |
-| `de.tools400.iagentbridge.tools` | the tools: `CleanUpTool`, `GetProblemsTool`, `ImportProjectsTool`, `RunTestsTool`, `WorkspaceInfoTool` and their helpers, e.g. `WorkspaceFiles` (file of the workspace for a path of the client, unsaved changes), `WorkspaceProjects` (projects and the projects, that they reference), `WorkspaceJobs` (runs an operation on the resources in a job and waits for it), `StatusMessages`, `ProblemReport` (result of `get_problems`), `ProjectDirectories` (search of `import_projects`), `ImportReport` (result of `import_projects`), `TestRun` (launch and listeners of `run_tests`), `TestRunReport` (result of `run_tests`) and `RunTestsArguments` (arguments and input schema of `run_tests`) |
+| `de.tools400.iagentbridge.tools` | the tools: `CleanUpTool`, `GetProblemsTool`, `ImportProjectsTool`, `RunTestsTool`, `WorkspaceInfoTool` and their helpers, e.g. `WorkspaceFiles` (file of the workspace for a path of the client, unsaved changes), `WorkspaceProjects` (projects and the projects, that they reference), `WorkspaceJobs` (runs an operation on the resources in a job and waits for it), `CleanUpProfiles` (which clean-up profile applies to a project), `CleanUpProfileNames` (the text, that names that profile), `JsonTexts` (the JSON texts of the tools), `StatusMessages`, `ProblemReport` (result of `get_problems`), `ProjectDirectories` (search of `import_projects`), `ImportReport` (result of `import_projects`), `TestRun` (launch and listeners of `run_tests`), `TestRunReport` (result of `run_tests`) and `RunTestsArguments` (arguments and input schema of `run_tests`) |
 | `de.tools400.iagentbridge.preferences` | `Preferences` and their defaults |
 | `de.tools400.iagentbridge.preferencepages` | `IAgentBridgePreferencePage` |
 
@@ -388,7 +388,7 @@ on another platform or without a function the image of a window is not available
 * `WindowImage` works on the pixels without SWT types: `cropBorders()` cuts off the invisible
   borders for resizing (`SM_CXSIZEFRAME` + `SM_CXPADDEDBORDER`), which are black below the title bar
   (the title bar goes over the whole width), and `withBorder()` draws the visible border of one
-  pixel around it, which PrintWindow draws only at the top and black, in the gray of the screen
+  pixel around it, which `PrintWindow` draws only at the top and black, in the gray of the screen
   (`#AAAAAA`), and makes the outside of the round corners of Windows 11 transparent. `compare()`
   checks the content against the image of `ShellPainter` in the areas of the children of the shell,
   with a tolerance of 2 per channel: the image is bad, if more than 10 % of all these pixels or
@@ -421,14 +421,15 @@ the alpha of the image.
 **Language and rendering of images.** `ImageLanguage` takes the language from the folder after the
 last segment `nl` of the path of an image, if it has the form of a language - two letters, maybe
 with a country (`nl/de/`, `nl/de_DE/`, `nl/es_419/`, not `nl/images/` or `nl/img/`) -, and compares
-it with `Platform.getNL()` before anything changes. `RenderingReader` reads in the UI thread what the look
-of an image depends on: `SWT.getVersion()`, `os.name` and `os.version`, the DPI of the display, the
-property `swt.autoScale`, the theme of the preference `org.eclipse.e4.ui.css.swt.theme/themeid` and
-the font of dialogs. `Rendering` writes and compares these values without SWT types; `ui_journal`
-puts them into a script with images, `ReplayRunner` checks them and the language before the first
-step of such a script, if it writes images. `UiScript.hasImages()` is the one definition of a script
-with images (a step of `ui_screenshot` with `file`): `ui_journal` reads the rendering in the UI
-thread only for such a script. The result of an image with `file` names the rendering, too.
+it with `Platform.getNL()` before anything changes. `RenderingReader` reads in the UI thread what
+the look of an image depends on: `SWT.getVersion()`, `os.name` and `os.version`, the DPI of the
+display, the property `swt.autoScale`, the theme of the preference
+`org.eclipse.e4.ui.css.swt.theme/themeid` and the font of dialogs. `Rendering` writes and compares
+these values without SWT types; `ui_journal` puts them into a script with images, `ReplayRunner`
+checks them and the language before the first step of such a script, if it writes images.
+`UiScript.hasImages()` is the one definition of a script with images (a step of `ui_screenshot` with
+`file`): `ui_journal` reads the rendering in the UI thread only for such a script. The result of an
+image with `file` names the rendering, too.
 
 **Actions.** `AbstractActionTool` checks the arguments outside of the UI thread, then
 `UiThread.act()` passes one runnable to the UI thread: it checks the target, records the action in
@@ -764,10 +765,9 @@ all tools, as UTF-8 without a byte order mark; `ToolCollection.addInstructions()
 ends into `\n`, removes the white space at the start and the end, and leaves out a text, that is
 empty, the second one of a plug-in, and the one of a plug-in, of which no tool was added; such
 errors and a missing or unreadable file go to the error log. `getInstructions()` joins the texts
-ordered by the IDs of the plug-ins, each after an empty line. Claude Code reads the first 4096
-characters, before version 2.1.296 the first 2048, so the text of the core has a budget of 1000
-characters and the one of the UI plug-in 3094 (4096 - 1000 - the empty line), see *Instructions*
-in [EXTENDING.md](EXTENDING.md#4-rules).
+ordered by the IDs of the plug-ins, each after an empty line. The text of the core has a budget of
+1000 characters and the one of the UI plug-in 3094: together with the empty line between them they
+fill the limit of Claude Code, see *Instructions* in [EXTENDING.md](EXTENDING.md#4-rules).
 
 The package `de.tools400.iagentbridge.mcp` is exported with `uses:="com.google.gson"`, because
 `IMcpTool` has Gson types in its methods: a plug-in with a tool then gets the same Gson as
@@ -882,3 +882,23 @@ claude -p "Call the tool echo of the MCP server test." --mcp-config mcp-test.jso
 
 `mcp-test.json` contains the server with `"type": "http"`, its `url` and the `Authorization`
 header.
+
+## Translations
+
+The texts for the user are in English and German; the locale of RDi decides:
+
+* `messages.properties` and `messages_de.properties` of the classes `Messages` of the packages
+  `de.tools400.iagentbridge` and `de.tools400.iagentbridge.ui`: the preference pages and the names
+  of the jobs, that the view *Progress* shows;
+* `plugin.properties` and `plugin_de.properties` of the core plug-in, the UI plug-in and the test
+  runner: the names of the bundles, of the preference pages and of the extension point;
+* `feature.properties` and `feature_de.properties` of both features: the description, the copyright
+  and the license, that the installation shows.
+
+What the agent reads is in English only: the descriptions and input schemas of the tools, their
+results and error texts (string constants with `//$NON-NLS-1$`), and the instructions
+(`IAgentBridgePlugin.INSTRUCTIONS` and `instructions/ui-tools.txt` of the UI plug-in). The
+instructions tell the agent to ask the developer in the developer's language, see *Instructions* in
+[UI tools](#ui-tools). The messages of the server in the view *Error Log* are English, too.
+`CheckNLSMessages` and `UiMessagesTest` check the keys of both languages against the classes
+`Messages`.

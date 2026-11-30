@@ -279,9 +279,9 @@ any other plug-in and restart RDi; the agent sees them in a new session, e.g. as
 
 | Tool | Plug-in | Content |
 |---|---|---|
-| `format_rpg` | optional feature *iRPGFormatter iAgentBridge* of iRPGFormatter | formats RPG sources like *iFormat* of RDi, see the usage of iRPGFormatter |
-| `ifs_projects_compile` | optional feature *IFS Projects iAgentBridge* of IFS Projects | compiles a file of a local IFS project on the IBM i like *Build on IBM i*, see the usage of IFS Projects |
-| `ifs_projects_check_syntax` | optional feature *IFS Projects iAgentBridge* of IFS Projects | checks the syntax of an RPGLE or SQLRPGLE file of a local IFS project on the IBM i like *Check Syntax*, see the usage of IFS Projects |
+| `format_rpg` | optional feature *iRPGFormatter iAgentBridge* of iRPGFormatter | formats RPG sources like *iFormat* of RDi, see the [usage of iRPGFormatter](https://github.com/tools-400/irpgformatter-plugin/blob/main/USAGE.md#formatting-by-ai-agents-iagentbridge) |
+| `ifs_projects_compile` | optional feature *IFS Projects iAgentBridge* of IFS Projects | compiles a file of a local IFS project on the IBM i like *Build on IBM i*, see the [usage of IFS Projects](https://github.com/tools-400/ifs-projects-plugin/blob/main/USAGE.md#ai-agents-iagentbridge) |
+| `ifs_projects_check_syntax` | optional feature *IFS Projects iAgentBridge* of IFS Projects | checks the syntax of an RPGLE or SQLRPGLE file of a local IFS project on the IBM i like *Check Syntax*, see the [usage of IFS Projects](https://github.com/tools-400/ifs-projects-plugin/blob/main/USAGE.md#ai-agents-iagentbridge) |
 
 The message `iAgentBridge server listening on ...` in the view *Error Log* ends with the names of
 all tools, that the server offers. A tool of another plug-in, that fails to start, is left out;
@@ -303,8 +303,10 @@ answers; the first line of the answer names the test instance. Only `start_launc
 and `list_launches` run in the RDi, in which you work. So Claude Code needs only the entry of your
 RDi, e.g. `rdi096`, and a restart of the test instance needs no reconnect.
 
-**Workflow.** The server tells the agent at the start of a session, how to test with the UI tools;
-no skill is needed. After a change of the user interface of a plug-in project of the workspace of
+### Workflow
+
+The server tells the agent at the start of a session, how to test with the UI tools; no skill is
+needed. After a change of the user interface of a plug-in project of the workspace of
 this RDi, the agent asks you in your language:
 
 * whether to test it: *Yes, this time*, *Yes, this session*, *No, not this time* or *No, not this
@@ -317,7 +319,7 @@ When you tell it to test, it does not ask, and it saves a script only, if you sa
 
 1. builds the projects with `get_problems`,
 2. starts a test instance with `start_launch`,
-3. opens and checks the new user interface and reads `ui_error_log`,
+3. opens and checks the new user interface and reads [`ui_error_log`](#ui_error_log),
 4. plays the scripts of the plug-in in the language of the test instance,
 5. saves the flow as a script, if you want it,
 6. stops the test instance, if it started it, and reports the steps, the findings, the paths of the
@@ -334,24 +336,25 @@ the background and without taking the focus.
   without the scripts, or to skip the test.
 * A failing script the agent reports; it changes the script only, when you agree.
 * In a script the agent closes dialogs with ENTER (the default button) or ESC, not with the text of
-  a button, see *A good script* in [Scripts](#scripts).
+  a button, see [A good script](#a-good-script).
 * You answer the sign-on to the IBM i, native dialogs and password prompts yourself. When nobody can
   answer, e.g. in `claude -p`, the agent does not test.
 * `workspace_info` lists only Java projects: for a plug-in project without Java code, e.g. one with
   help pages only, tell the agent to test.
-* For images for the documentation it starts a test instance like *iAgentBridge Images 9.8 (en)* of
-  the version of this RDi, in English unless you name another language, and saves the flow in
-  `image-scripts`, see *Images for the documentation* in [Scripts](#scripts). A launch runs with the
-  RDi, that starts it: asked for images of another version of RDi, the agent tells you so.
+* Images for the documentation need a test instance of a launch configuration for images, see
+  [Images for the documentation](#images-for-the-documentation). A launch runs with the RDi, that
+  starts it: asked for images of another version of RDi, the agent tells you so.
 * A changed text of the instructions reaches the agent in a new session, not in a running one.
 
-**ui_snapshot** returns the user interface as indented text: first the workbench (active shell,
+### ui_snapshot
+
+`ui_snapshot` returns the user interface as indented text: first the workbench (active shell,
 focus, perspective, views, editors with *dirty*, shells, an open native dialog), then the widget
 tree of a shell, one line per widget: type, text, reference like `[w17]`, label, value, state
-(`disabled`, `selected`, `focus`, `default`, ...), a [locator](#scripts) in the style of SWTBot,
-e.g. `textWithLabel("Port:")` or `button("Browse...", 1)`, and the tooltip. Tables show their
-columns and the first 50 rows (a virtual table only its visible rows), lists their first 50 items,
-trees their expanded items, progress bars, scales and sliders their value and range, e.g.
+(`disabled`, `selected`, `focus`, `default`, ...), a [locator](#locators-and-scopes) in the style
+of SWTBot, e.g. `textWithLabel("Port:")` or `button("Browse...", 1)`, and the tooltip. Tables show
+their columns and the first 50 rows (a virtual table only its visible rows), lists their first 50
+items, trees their expanded items, progress bars, scales and sliders their value and range, e.g.
 `value="40" range=0..100`, the LPEX editor its name, number of lines and cursor. A reference stays
 valid, as long as the widget lives.
 
@@ -378,7 +381,9 @@ shell "Preferences" [w1] modal active
 | `maxNodes` | integer | 400 | number of widgets, after which the snapshot is cut |
 | `toolItems` | boolean | false | also show the tool bars and their items |
 
-**ui_screenshot** returns a PNG image of a shell or a control and saves it in
+### ui_screenshot
+
+`ui_screenshot` returns a PNG image of a shell or a control and saves it in
 `%TEMP%\iagentbridge\screenshots\` (the folder keeps the newest 50 images). The image is right, also
 when other windows cover the test instance; the test instance is not brought to the front. Windows
 draws a shell with its title bar, menu bar and frame, as on the screen; the invisible borders for
@@ -387,8 +392,8 @@ the round corners of Windows 11 the image is transparent. The controls draw the 
 and of a shell with `titleBar: none`, themselves, without title bar and menu bar. If Windows cannot
 draw the shell, e.g. when it is minimized or maximized, the image has no title bar, and the result
 says why; with `file` it is an error. With `file` the result names the values of the rendering, in
-which the image was taken, e.g. `rendered with {"swt":4950,"dpi":96,...}`, see *Images for the
-documentation* in [Scripts](#scripts).
+which the image was taken, e.g. `rendered with {"swt":4950,"dpi":96,...}`, see [Images for the
+documentation](#images-for-the-documentation).
 
 | Argument | Type | Default | Content |
 |---|---|---|---|
@@ -400,28 +405,32 @@ documentation* in [Scripts](#scripts).
 | `width`, `height` | integer | – | size of the shell with its border and title bar, set before the image, so that every image has the same size; both together, 100 to 10000. The shell keeps the size after the image |
 | `titleBar` | string | `active` | the title bar of a shell: `active` - without the tint of Windows 11, the same at every run, needs RDi 9.8 or later; `inactive` - gray, as a window in the background has it; `tinted` - active, as Windows tints it by the wallpaper and the place of the window; `none` - the content only. Not with `ref` |
 | `titleBarColor` | string | – | color `#RRGGBB` of the active title bar instead of the one of the system; needs `titleBar: active` and RDi 9.8 or later |
-| `mark` | array | – | red frames around widgets of the image, e.g. `[{"ref":"w17"}]`, see below |
+| `mark` | array | – | red frames around widgets of the image, e.g. `[{"ref":"w17"}]`, see [Marks](#marks) |
 
 With `file`, the image is a step of the journal, see [Scripts](#scripts). Without `file`, a title
 bar or a size, that the test instance cannot give, becomes the next best one with a hint, e.g. the
 title bar `tinted` instead of `active` in RDi 9.6.
 
-**Marks.** An entry of `mark` names a widget of the latest snapshot with `ref`, and optionally
-`area` and `padding`. Its frame is red (`FF0000`), 2 pixels wide, with smoothed corners of the
-radius 10, in the style of markings drawn by hand in Paint.NET. `area: text` frames the visible
-text, the pixels, that stand out from the background of the widget; `area: control` the whole
-control. The default depends on the kind of the widget: the text of text fields, combos (without
-the button of the list), labels, links, spinners, tree items and rows (without their icon), the
-whole control of groups, buttons, tables, trees and all others. A field without text is framed as a
-whole, with a hint. `padding` is the number of free pixels between the area and the line, 0 to 50,
-default 4. A widget in another shell, one that is not visible, one that its parent shows only
-partly or not at all, e.g. a tree item scrolled out of its tree, and a frame outside of the image
-are an error: else the frame would mark the widget, that lies at its place. A widget, that its parent
-shows only partly, e.g. a group under the scroll bar of a page, the agent shows by a larger shell
-(`width` and `height`); if the screen does not allow it, it reports it. `ui_screenshot` does not
-change the size by itself, so that an image keeps the size of its step.
+#### Marks
 
-**Actions** operate the test instance like a user. They send the events of the mouse and the
+An entry of `mark` names a widget of the latest snapshot with `ref`, and optionally `area` and
+`padding`. Its frame is red (`FF0000`), 2 pixels wide, with smoothed corners of the radius 10, in
+the style of markings drawn by hand in Paint.NET. `area: text` frames the visible text, the pixels,
+that stand out from the background of the widget; `area: control` the whole control. The default
+depends on the kind of the widget: the text of text fields, combos (without the button of the list),
+labels, links, spinners, tree items and rows (without their icon), the whole control of groups,
+buttons, tables, trees and all others. A field without text is framed as a whole, with a hint.
+`padding` is the number of free pixels between the area and the line, 0 to 50, default 4. A widget
+in another shell, one that is not visible, one that its parent shows only partly or not at all,
+e.g. a tree item scrolled out of its tree, and a frame outside of the image are an error: else the
+frame would mark the widget, that lies at its place. A widget, that its parent shows only partly,
+e.g. a group under the scroll bar of a page, the agent shows by a larger shell (`width` and
+`height`); if the screen does not allow it, it reports it. `ui_screenshot` does not change the size
+by itself, so that an image keeps the size of its step.
+
+### Actions
+
+The actions operate the test instance like a user. They send the events of the mouse and the
 keyboard to the widgets in the order, in which SWTBot sends them, without the mouse and the keyboard
 of the operating system, so you can go on working, while an agent operates the test instance. Before
 an action, the tool checks, that the widget is visible and enabled, that no dialog blocks its shell,
@@ -445,7 +454,7 @@ page *iAgentBridge > UI tools* of the preferences lets it lie on top instead, se
 | `ui_key` | `keys`, `ref` | without `ref` ESC, which closes the active dialog, or ENTER, which clicks its default button; with `ref` keys like `Ctrl+S`, `F5` or `Shift+Tab` to that widget. They work in widgets, that draw themselves, like the LPEX editor, not in native text fields (use `ui_type`), and they never trigger shortcuts of the workbench (use `ui_command`, e.g. `org.eclipse.ui.edit.delete` for DELETE in the LPEX editor) |
 | `ui_command` | `id`, `parameters` | executes an Eclipse command, e.g. `org.eclipse.ui.window.preferences`, independent of the language |
 | `ui_wait` | one of `shell`, `text`, `gone`, `jobsIdle`; `timeoutSeconds` (10, at most 60) | waits for a shell with a title, a text in the active shell (searched like the snapshot shows it), the end of a shell or a widget (an unknown reference is an error), or the end of all jobs, and returns the snapshot. While it waits, the server of the RDi, in which you work, answers no other call |
-| `ui_lpex` | `ref`, `from`, `to`, `line`, `column`, `text` | reads lines of the LPEX editor with their numbers, the cursor and the changes, or sets the cursor and inserts text at it; the text is inserted also in replace mode, not into a read-only document. Keys like ENTER with `ui_key`; DELETE is no key of LPEX in RDi, use `ui_command` with `org.eclipse.ui.edit.delete` |
+| `ui_lpex` | `ref`, `from` (1), `to` (`from` + 199, at most 500 lines), `line`, `column` (1), `text` | reads lines of the LPEX editor with their numbers, the cursor and the changes, or sets the cursor and inserts text at it; the text is inserted also in replace mode, not into a read-only document. Keys like ENTER with `ui_key`; DELETE is no key of LPEX in RDi, use `ui_command` with `org.eclipse.ui.edit.delete` |
 
 When an action opens a modal dialog, it returns only, when the dialog is closed. The tool then
 answers `The action has not returned yet - a dialog is open.` with the snapshot of the dialog; if
@@ -454,12 +463,30 @@ the journal, if the call is recorded. Commands, that depend on the active part, 
 disabled, while the test instance is in the background: save in the LPEX editor with `ui_key` and
 `Ctrl+S`.
 
-Limits: password fields have no value, also those, that only show an echo character like the
-sign-on dialog of RSE, and the actions never type into them. Native dialogs of Windows, e.g. *Open
-File*, are no widgets: the snapshot only reports `native dialog open`, and the actions are rejected,
-until you close the dialog. When RDi is not in the foreground, the operating system shows
-no active shell; then the deepest visible shell, that no modal dialog blocks, counts as active,
-modal shells first. Of two modal dialogs side by side the one opened last is active.
+### ui_error_log
+
+`ui_error_log` returns the newest entries of the error log of the test instance (`.metadata/.log`),
+e.g. exceptions, that the user interface does not show, with their child entries (at most 20 per
+entry) and stack traces (at most 30 lines; messages at most 2000 characters). It answers also,
+while the UI thread is busy. It reads the current log only; the first line says, when earlier
+entries of the session are in a backup `.bak_*.log`. Failures of earlier actions come at the top of
+the result, like with the other UI tools, which put them after the number of the journal, if the
+call is recorded.
+
+| Argument | Type | Default | Content |
+|---|---|---|---|
+| `since` | string | `session` | `session` for the entries since the start of the test instance, or a time like `2026-11-26T08:00:00` in the time zone of the computer |
+| `severity` | string | `warning` | `error` for errors only, `warning` for errors and warnings, `info` for all entries |
+| `maxEntries` | integer | 20 | number of the newest entries, that are returned, at most 100 |
+
+### Limits and errors
+
+Password fields have no value, also those, that only show an echo character like the sign-on
+dialog of RSE, and the actions never type into them. Native dialogs of Windows, e.g. *Open File*,
+are no widgets: the snapshot only reports `native dialog open`, and the actions are rejected, until
+you close the dialog. When RDi is not in the foreground, the operating system shows no active
+shell; then the deepest visible shell, that no modal dialog blocks, counts as active, modal shells
+first. Of two modal dialogs side by side the one opened last is active.
 
 Most error texts of the UI tools and of the tools, that start and stop the test instance, end with a
 hint for the agent, what to do next, e.g. to check the result with `ui_snapshot` before it repeats
@@ -483,7 +510,7 @@ an action, or to ask you.
 | `UI thread busy for 20 s - the action is still running. ...` | the action runs; take a snapshot later instead of repeating it |
 | `The earlier action ... failed: ...` | an action, that had opened a dialog, failed after the dialog was closed |
 | `A listener of the action failed: ...` | code of the test instance threw an exception during the action |
-| `The command '...' is not enabled in the current state of the workbench. ...` | the command has no enabled handler now, see above |
+| `The command '...' is not enabled in the current state of the workbench. ...` | the command has no enabled handler now, see [Actions](#actions) |
 
 ### Scripts
 
@@ -496,7 +523,7 @@ each step. The journal ends with the test instance: the agent reads it before `s
 |---|---|---|
 | `ui_expect` | `ref` with `text`, `value`, `state` and `contains` (false); or `shell`; or `gone` | checks a state and records the check, so that a script checks it, too: the text, the value or the state words of a widget, a row or a tree item, as the snapshot shows them - `selected`, `checked`, `disabled`, `expanded`, `collapsed`, `default`, `focus`, `active`, `modal`, negated with `not`, e.g. `not disabled` for a button; `contains: true` compares text and value by containing. `shell`: a visible shell with this title; `gone`: the title of a shell or a reference, that is closed or hidden. It sends no events. A check, that is not met, is an error and stays out of a script |
 | `ui_journal` | `since` (1), `to` (the last), `format` (`script`, `text` or `swtbot`), `file`, `overwrite` (false), `description` | returns the journal as a script for `ui_replay`, as one line per entry, also the failed and pending ones, or as the code of a [SWTBot test](#swtbot-tests). `since` and `to` are numbers of the journal, which the first line of every recorded call names: of the actions, `ui_wait`, `ui_expect` and `ui_screenshot` with `file`. With `file`, an absolute path, it writes the script there - missing folders are created, an existing file only with `overwrite: true` - and returns a summary. The script has the language of the test instance |
-| `ui_replay` | `file`, `waitSeconds` (10, at most 60), `timeoutSeconds` (50, at most 600), `screenshots` (false) | plays a script, or all scripts `*.json` of a folder by their names, see below |
+| `ui_replay` | `file`, `waitSeconds` (10, at most 60), `timeoutSeconds` (50, at most 600), `screenshots` (false) | plays a script, or all scripts `*.json` of a folder by their names, see [Replay](#replay) |
 
 A script is JSON with one step per line. A step has the arguments of its tool, with `scope` and
 `locator` instead of `ref`; for a tree item or a row, whose locator names its tree or table, also
@@ -525,19 +552,26 @@ array of strings, e.g. `"requires": "host"` for a script, that needs a connectio
 `ui_journal` does not write it: add it by hand. `ui_replay` plays such a script all the same; the
 [JUnit runner](#scripts-as-junit-tests) skips it.
 
-**Locators and scopes.** A locator names a widget, as SWTBot 3.1.0 finds it in its scope: by its
-text (`button("OK")`, `checkBox("Replace")`, `cTabItem("General")`, `label("Port:")`), by the label
-in front of it (`textWithLabel("Port:")`), by its tooltip (`toolbarButtonWithTooltip("Refresh")`),
-by its ID (`withId("...")`) or by its type and index (`tree(1)`). A group has the locator
-`group("...")` with its text, e.g. for a mark around it, see *Marks* in [UI tools](#ui-tools);
-SWTBot has none, so its code has a comment there. The index counts the widgets, that the same
-locator finds before it, e.g. `button("Browse...", 1)` for the second one. The scope is the object
-of SWTBot, in which the widget lies: `shell("...").bot()` for a dialog, `viewById("...").bot()` for
-a view, `viewById("...")` for the items of the tool bar of a view, `editorByTitle("...").bot()` for
-an editor and `workbench()` for the rest of the window of the workbench. The snapshot shows the
-locator, the journal adds the scope. A step of `ui_wait` has neither: its condition names, what it
-waits for. A locator with a text or a label depends on the language of the test instance, and an
-index changes, when a widget is added in front: give important widgets of your plug-in an ID with
+**Not in a script** are actions, waits, checks and images, that failed, actions on a widget without
+a locator, e.g. *Minimize* of a part stack, which SWTBot does not see either, images with a mark of
+such a widget, which `ui_replay` could not renew, and `gone` with a reference, which is valid in one
+session only; `ui_journal` names them and pending actions in its result.
+
+#### Locators and scopes
+
+A locator names a widget, as SWTBot 3.1.0 finds it in its scope: by its text (`button("OK")`,
+`checkBox("Replace")`, `cTabItem("General")`, `label("Port:")`), by the label in front of it
+(`textWithLabel("Port:")`), by its tooltip (`toolbarButtonWithTooltip("Refresh")`), by its ID
+(`withId("...")`) or by its type and index (`tree(1)`). A group has the locator `group("...")` with
+its text, e.g. for a mark around it, see [Marks](#marks); SWTBot has none, so its code has a comment
+there. The index counts the widgets, that the same locator finds before it, e.g.
+`button("Browse...", 1)` for the second one. The scope is the object of SWTBot, in which the widget
+lies: `shell("...").bot()` for a dialog, `viewById("...").bot()` for a view, `viewById("...")` for
+the items of the tool bar of a view, `editorByTitle("...").bot()` for an editor and `workbench()`
+for the rest of the window of the workbench. The snapshot shows the locator, the journal adds the
+scope. A step of `ui_wait` has neither: its condition names, what it waits for. A locator with a
+text or a label depends on the language of the test instance, and an index changes, when a widget is
+added in front: give important widgets of your plug-in an ID with
 `setData("org.eclipse.swtbot.widget.key", "...")`, then the locator is `withId("...")`. SWTBot finds
 only the first of two editors with the same name or of two views with the same ID: the widgets of
 the later one get the scope `workbench()`, in which their locator separates them, e.g. by an index;
@@ -545,26 +579,23 @@ the items of the tool bar of such a view get no locator. A view, that was dragge
 lies in a shell without title: its scope is `shell("").bot()`, which fits every dialog without a
 title.
 
-**Not in a script** are actions, waits, checks and images, that failed, actions on a widget without
-a locator, e.g. *Minimize* of a part stack, which SWTBot does not see either, images with a mark of
-such a widget, which `ui_replay` could not renew, and `gone` with a reference, which is valid in one
-session only; `ui_journal` names them and pending actions in its result.
+#### Replay
 
-**Replay.** `ui_replay` plays the steps of each script with the tools. A step waits up to
-`waitSeconds` for its target: its scope and its widget are there and visible, for an action also
-enabled. A step without a widget, e.g. ESC or a command, waits, until the shell of its scope is
-active, and `ui_expect` with `shell` or `gone` for the shell. A script ends at its first failing
-step; then `ui_replay` closes the dialogs, that the script opened, like *Cancel*, so that the next
-script begins clean; a question, that a dialog asks then, is closed like ESC, and dialogs, that stay
-open, e.g. a wizard, that refuses *Cancel*, or a dialog, whose closing throws an exception, are
-named, the latter with the exception, because the next script begins with them. A script, whose
-steps passed, fails, if the error log has new errors; a script is skipped, if it was recorded in
-another language than the one of the test instance (the language counts, not the country: `de` fits
-`de_DE`). Steps of `ui_screenshot` write their images only with `screenshots: true`. The steps are
-not recorded in the journal. A failure of an earlier action, that ended after its tool had returned,
-comes first in the result; a failure of an action of a script, that ends after the script, e.g.
-because the closing of the dialogs lets the action go on, is named under the script. A failed script
-is a result, not an error of the tool:
+`ui_replay` plays the steps of each script with the tools. A step waits up to `waitSeconds` for its
+target: its scope and its widget are there and visible, for an action also enabled. A step without a
+widget, e.g. ESC or a command, waits, until the shell of its scope is active, and `ui_expect` with
+`shell` or `gone` for the shell. A script ends at its first failing step; then `ui_replay` closes
+the dialogs, that the script opened, like *Cancel*, so that the next script begins clean; a
+question, that a dialog asks then, is closed like ESC, and dialogs, that stay open, e.g. a wizard,
+that refuses *Cancel*, or a dialog, whose closing throws an exception, are named, the latter with
+the exception, because the next script begins with them. A script, whose steps passed, fails, if the
+error log has new errors; a script is skipped, if it was recorded in another language than the one
+of the test instance (the language counts, not the country: `de` fits `de_DE`). Steps of
+`ui_screenshot` write their images only with `screenshots: true`. The steps are not recorded in the
+journal. A failure of an earlier action, that ended after its tool had returned, comes first in the
+result; a failure of an action of a script, that ends after the script, e.g. because the closing of
+the dialogs lets the action go on, is named under the script. A failed script is a result, not an
+error of the tool:
 
 ```
 Scripts: 1 passed, 1 failed, 0 stopped, 1 skipped, 0 not run.
@@ -590,7 +621,9 @@ work, waits up to 30 s longer than the scripts, and its own answer needs time, t
 limits of Claude Code](#time-limits-of-claude-code). While the scripts run, the server answers no
 other call.
 
-**A good script** starts with `ui_expect` on the state, from which it starts, e.g. that a radio
+#### A good script
+
+A good script starts with `ui_expect` on the state, from which it starts, e.g. that a radio
 button is selected, checks with `ui_expect`, what the change shall show, and leaves the test
 instance in the state, in which it found it, e.g. with *Restore Defaults* and *Apply*. A script runs
 in the state of the test instance, in which it starts. Texts may differ between the versions of
@@ -598,21 +631,22 @@ RDi, e.g. *OK* in RDi 9.6 and *Apply and Close* in RDi 9.8 and 9.9 for the same 
 preferences: close a dialog with ENTER (its default button) or ESC instead of the button, and give
 important widgets an ID.
 
-**Images for the documentation.** The agent takes them in a test instance of a launch configuration
-*iAgentBridge Images 9.8 (en)* or *(de)*, the same for RDi 9.6 and 9.9, see [Test
-instances](#test-instances): by default the one of the version of the RDi, in which you work, in
-English. `ui_screenshot` with `file`, and with `width` and `height` for the same size of every
-image, is a step of the journal; the agent saves the flow with `ui_journal` in the folder
-`image-scripts` of the project of the image, or asks you, where, if the project has none.
-`ui_journal` with `file` writes the path of the image relative to the folder of the script, if both
-lie on the same drive, so that the folder can be moved with its images, and `ui_replay` with
-`screenshots: true` writes the images again, e.g. after a change of a dialog. An image of the window
-of the workbench is named by `workbench()` in the script, not by its title, which changes with the
-perspective and the editor. An image is the same byte for byte at every run, whether the test
-instance is in front or behind other windows: `git status` shows only the images, that changed.
-Not so with `titleBar: tinted`, which changes with the wallpaper and the place of the window.
-`ui_replay` adds a hint of an image, e.g. that a field without text is framed as a whole, to the
-line of the script, that passed.
+#### Images for the documentation
+
+The agent takes these images in a test instance of a launch configuration *iAgentBridge Images 9.8
+(en)* or *(de)*, the same for RDi 9.6 and 9.9, see [Test instances](#test-instances): by default the
+one of the version of the RDi, in which you work, in English. `ui_screenshot` with `file`, and with
+`width` and `height` for the same size of every image, is a step of the journal; the agent saves the
+flow with `ui_journal` in the folder `image-scripts` of the project of the image, or asks you,
+where, if the project has none. `ui_journal` with `file` writes the path of the image relative to
+the folder of the script, if both lie on the same drive, so that the folder can be moved with its
+images, and `ui_replay` with `screenshots: true` writes the images again, e.g. after a change of a
+dialog. An image of the window of the workbench is named by `workbench()` in the script, not by its
+title, which changes with the perspective and the editor. An image is the same byte for byte at
+every run, whether the test instance is in front or behind other windows: `git status` shows only
+the images, that changed. Not so with `titleBar: tinted`, which changes with the wallpaper and the
+place of the window. `ui_replay` adds a hint of an image, e.g. that a field without text is framed
+as a whole, to the line of the script, that passed.
 
 A script with images needs the field `language` and the field `rendering`, which `ui_journal`
 writes: the values, on which the look of an image depends - the version of SWT, the operating
@@ -627,6 +661,8 @@ values; else it fails before its first step and names the differences, e.g. `dpi
 96`. Images of a plug-in of your own need a launch configuration like *iAgentBridge Images 9.8 (en)*
 with your plug-ins, whose name contains `Images`, the version of RDi and the language like it, e.g.
 *My Plug-in Images 9.8 (en)*: the agent finds it by this name.
+
+#### Errors of the scripts and the images
 
 | Error | Meaning |
 |---|---|
@@ -725,8 +761,8 @@ defaultButton(bot.shell("Benutzervorgaben")).click();
 waitForShell("Benutzervorgaben", false, 10000);
 ```
 
-A step is `bot.`, its scope, its locator and the call of SWTBot, see *Locators and scopes* in
-[Scripts](#scripts): one bot per scope, no keys and no `activate()`.
+A step is `bot.`, its scope, its locator and the call of SWTBot, see [Locators and
+scopes](#locators-and-scopes): one bot per scope, no keys and no `activate()`.
 
 | Step | SWTBot code |
 |---|---|
@@ -786,8 +822,8 @@ the agent runs SWTBot tests only, when you tell it to.
 ### Start and stop the test instance
 
 Three tools run in the RDi, in which you work: they start and stop its launch configurations of the
-types *Eclipse Application* and *JUnit Plug-in Test*, without a build and without a dialog. Two more
-tools run in the test instance, like the other UI tools.
+types *Eclipse Application* and *JUnit Plug-in Test*, without a build and without a dialog. One more
+tool, `ui_close`, runs in the test instance, like the other UI tools.
 
 | Tool | Arguments | Content |
 |---|---|---|
@@ -795,8 +831,6 @@ tools run in the test instance, like the other UI tools.
 | `start_launch` | `name`, `mode` (`run` or `debug`, default `run`), `timeoutSeconds` (180, at most 600) | starts the launch configuration `name`, e.g. `iAgentBridge (de)`, as it is saved, but without a splash screen, which would take the focus from your work: it adds `-nosplash` to the program arguments, unless they contain it. It clears the configuration area of the launch, if it is the one of PDE (the default), because the extension registry keeps the names of `plugin.xml`, translated with `plugin*.properties`, in a cache there, which a change of the properties alone does not renew: the test instance would show the old names. A configuration area of your own stays as it is. With `-Diagentbridge.port` in its VM arguments (also with a variable) it waits, until that port answers, checks, that the instance at the port has the workspace of the launch configuration, and names a modal dialog, that the test instance shows, e.g. the sign-on to the IBM i, which you answer yourself; without the port it checks, that the process runs. The time counts from the call |
 | `stop_launch` | `name` (default: the only running test instance with the UI tools), `force` (false), `timeoutSeconds` (60, at most 600) | a test instance with the UI tools closes its workbench with `ui_close`, and the tool waits for its end; with unsaved changes it rejects and names them. Everything else ends with *Terminate*: without the UI tools, with `force: true`, stopped in the debugger, when its server does not answer or its port belongs to another process, and after `timeoutSeconds` |
 | `ui_close` | – | in the test instance: closes its workbench without a question. Open dialogs, e.g. the sign-on to the IBM i, it closes first like with *Cancel*. With unsaved changes in an editor or a view it rejects and names them. `stop_launch` calls it and waits for the end |
-| `ui_error_log` | `since` (`session` or a time like `2026-11-26T08:00:00`), `severity` (`error`, `warning` or `info`, default `warning`), `maxEntries` (20, at most 100) | in the test instance: the newest entries of its error log (`.metadata/.log`) since its start or since the time in the time zone of the computer, with their child entries (at most 20 per entry) and stack traces (at most 30 lines; messages at most 2000 characters), e.g. exceptions, that the user interface does not show. It answers also, while the UI thread is busy. It reads the current log only; the first line says, when earlier entries of the session are in a backup `.bak_*.log`. Failures of earlier actions come at the top of the result, like with the other UI tools, which put them after the number of the journal, if the call is recorded |
-
 Before the start, `start_launch` checks, what RDi would ask about in a dialog, and rejects then with
 the reason:
 
@@ -834,8 +868,8 @@ Preferences > Run/Debug > Launching > Launch in debug mode when workspace contai
 set to *Prompt*.
 
 At its start RDi 9.6 usually logs, that the workspace exited with unsaved changes in the previous
-session, also after `stop_launch` closed it cleanly; `ui_error_log` shows it as a warning, but it is
-no error.
+session, also after `stop_launch` closed it cleanly; [`ui_error_log`](#ui_error_log) shows it as a
+warning, but it is no error.
 
 | Error | Meaning |
 |---|---|
@@ -927,11 +961,11 @@ instance. A launch configuration, that needs no server, e.g. a *JUnit Plug-in Te
 The launch configurations *iAgentBridge Images 9.8 (en)* and *(de)*, the same for RDi 9.6 and 9.9,
 in the projects *iAgentBridge Launches (RDi 9.6)*, *(RDi 9.8)* and *(RDi 9.9)* of the [repository of
 iAgentBridge](https://github.com/tools-400/iagentbridge-plugin/tree/main/eclipse), are for [images
-for the documentation](#scripts): copies of *iAgentBridge (en)* and *(de)* with a workspace of their
-own, `runtime-iagentbridge-images-en` or `-de`, that is cleared at every start without a question.
-So every image begins in the same state, e.g. a dialog of the preferences without the pages, that it
-showed last. The version of RDi is in the name, because an image of RDi 9.6 looks different from
-one of RDi 9.8.
+for the documentation](#images-for-the-documentation): copies of *iAgentBridge (en)* and *(de)* with
+a workspace of their own, `runtime-iagentbridge-images-en` or `-de`, that is cleared at every start
+without a question. So every image begins in the same state, e.g. a dialog of the preferences
+without the pages, that it showed last. The version of RDi is in the name, because an image of RDi
+9.6 looks different from one of RDi 9.8.
 
 The test instance needs no entry in Claude Code. The RDi, in which you work, finds it among its
 running launches of the type *Eclipse Application*: by `-Diagentbridge.uiTools=true` in the command
