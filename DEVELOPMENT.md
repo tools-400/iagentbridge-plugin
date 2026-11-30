@@ -387,12 +387,13 @@ on another platform or without a function the image of a window is not available
   the edges of the screen, gets no image with the title bar.
 * `WindowImage` works on the pixels without SWT types: `cropBorders()` cuts off the invisible
   borders for resizing (`SM_CXSIZEFRAME` + `SM_CXPADDEDBORDER`), which are black below the title bar
-  (the title bar goes over the whole width), and `roundCorners()` makes the black outside of the
-  round corners of Windows 11 transparent. `compare()` checks the content against the image of
-  `ShellPainter` in the areas of the children of the shell, with a tolerance of 2 per channel: the
-  image is bad, if more than 10 % of all these pixels or more than half of one child differ, e.g. a
-  white image. `Control.print` draws the border of a `Text` in the classic style, so some pixels
-  always differ.
+  (the title bar goes over the whole width), and `withBorder()` draws the visible border of one
+  pixel around it, which PrintWindow draws only at the top and black, in the gray of the screen
+  (`#AAAAAA`), and makes the outside of the round corners of Windows 11 transparent. `compare()`
+  checks the content against the image of `ShellPainter` in the areas of the children of the shell,
+  with a tolerance of 2 per channel: the image is bad, if more than 10 % of all these pixels or
+  more than half of one child differ, e.g. a white image. `Control.print` draws the border of a
+  `Text` in the classic style, so some pixels always differ.
 * Windows draws the texts of a `Label` (a native static control) in an active window by 1 in a color
   value of ClearType differently than in an inactive one and than `Control.print`. So that an image
   does not depend on whether the test instance is in front, `takeFromContent()` takes the pixels in
@@ -829,7 +830,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `UiReplayToolTest` | the arguments and files of `ui_replay`, the time, that a look, the snapshot and the closing wait for the UI thread, and that writing to the error log outside of a platform does not fail |
 | `UiScreenshotToolTest` | the arguments of `ui_screenshot`, also `titleBar` and `mark`, the decision about the title bar and its fallback, the rendering in the result, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, the error of such a size for an image for the documentation, and the result, when the copy of an image could not be saved |
 | `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
-| `WindowImageTest` | the image of a window: the cut borders, the transparent corners, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
+| `WindowImageTest` | the image of a window: the cut borders, the border with the round, transparent corners, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
 | `WindowPainterTest` | the color of a title bar as COLORREF of Windows |
 | `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image, no frame outside of it, the check of `padding` |
 | `ImageLanguageTest`, `RenderingTest` | the language of the path of an image and the values, on which the look of an image depends |

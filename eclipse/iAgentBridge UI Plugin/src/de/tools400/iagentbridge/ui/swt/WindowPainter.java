@@ -70,6 +70,12 @@ public final class WindowPainter {
     /** Radius of the round corners of a window of Windows 11 */
     private static final int CORNER_RADIUS = 8;
 
+    /**
+     * Color of the visible border of a window of Windows 11, as in the images
+     * of the help, that were taken from the screen (167 to 176)
+     */
+    private static final int BORDER_COLOR = 0xAAAAAA;
+
     private WindowPainter() {
     }
 
@@ -171,11 +177,12 @@ public final class WindowPainter {
 
     /**
      * Draws the whole window of a shell. The invisible borders are cut off, the
-     * outside of the round corners becomes transparent. The content is compared
-     * with the image, that the controls draw themselves: if they differ too
-     * much, e.g. a white image, there is no image. The texts of the labels are
-     * taken from that image: Windows draws them in an active window a little
-     * differently (check K1b of phase 6).
+     * visible border of Windows 11 goes around it, and the outside of the round
+     * corners becomes transparent. The content is compared with the image, that
+     * the controls draw themselves: if they differ too much, e.g. a white
+     * image, there is no image. The texts of the labels are taken from that
+     * image: Windows draws them in an active window a little differently (check
+     * K1b of phase 6).
      *
      * @param aShell - the shell, not minimized
      * @return the image and the reason, why there is none
@@ -241,10 +248,10 @@ public final class WindowPainter {
         int border = metric(SM_CXSIZEFRAME) + metric(SM_CXPADDEDBORDER);
         // Below the title bar and the menu bar the borders are black.
         WindowImage cropped = whole.cropBorders(border, offsetY);
-        WindowImage rounded = cropped.roundCorners(CORNER_RADIUS);
+        WindowImage framed = cropped.withBorder(BORDER_COLOR, CORNER_RADIUS);
 
-        return Painted.of(ImagePixels.fromArgb(rounded.getPixels(), rounded.getWidth(), rounded.getHeight()),
-            new Point(window.x + rounded.getLeft(), window.y));
+        return Painted.of(ImagePixels.fromArgb(framed.getPixels(), framed.getWidth(), framed.getHeight()),
+            new Point(window.x + framed.getLeft(), window.y));
     }
 
     /**

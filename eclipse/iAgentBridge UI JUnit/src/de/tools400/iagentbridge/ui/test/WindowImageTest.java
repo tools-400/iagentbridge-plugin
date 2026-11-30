@@ -24,9 +24,10 @@ import de.tools400.iagentbridge.ui.model.WindowImage;
 /**
  * The image of a whole window, that PrintWindow draws (check K1 of phase 6):
  * the invisible borders for resizing are black and are cut off at the left, the
- * right and the bottom; the black pixels outside of the round corners of
- * Windows 11 become transparent; and the content is compared with the image of
- * Control.print, so that a white or black image is not taken.
+ * right and the bottom; the visible border of one pixel goes around the image,
+ * with round corners, outside of which it is transparent; and the content is
+ * compared with the image of Control.print, so that a white or black image is
+ * not taken.
  */
 public class WindowImageTest {
 
@@ -34,6 +35,7 @@ public class WindowImageTest {
     private static final int BLACK = OPAQUE;
     private static final int WHITE = OPAQUE | 0xFFFFFF;
     private static final int GRAY = OPAQUE | 0xF0F0F0;
+    private static final int BORDER = 0xAAAAAA;
 
     /**
      * As PrintWindow draws a dialog of RDi 9.6 (test instance, check K1b of
@@ -62,7 +64,7 @@ public class WindowImageTest {
         assertEquals(5, cropped.getWidth());
         assertEquals(3, cropped.getHeight());
         assertEquals("one column cut off at the left", 1, cropped.getLeft()); //$NON-NLS-1$
-        assertEquals("the corners keep it", 1, cropped.roundCorners(3).getLeft()); //$NON-NLS-1$
+        assertEquals("the border lies left of it", 0, cropped.withBorder(BORDER, 3).getLeft()); //$NON-NLS-1$
         List<Integer> expected = new ArrayList<Integer>(Collections.nCopies(5, Integer.valueOf(GRAY)));
         expected.addAll(Collections.nCopies(10, Integer.valueOf(WHITE)));
         assertEquals(expected, list(cropped.getPixels()));
@@ -87,30 +89,64 @@ public class WindowImageTest {
     }
 
     /**
-     * The black pixels outside of a round corner, that touch the corner, become
-     * transparent; a black pixel of the content stays.
+     * The visible border of a window of Windows 11 (developer 30.11.2026, help
+     * page of iRPGUnit: "die schwarze Linie an der linken Seite fehlt"):
+     * PrintWindow draws it black at the top only; cropBorders cuts the black
+     * columns and rows at the left, the right and the bottom. One pixel in the
+     * color of the border goes around: outside of the content at the left, the
+     * right and the bottom, over the black line at the top. The corners are
+     * round; outside of them the image is transparent.
      */
     @Test
-    public void testRoundCorners() {
+    public void testWithBorder() {
+        // 8 x 5 after the crop: the black line at the top, the content below.
         int width = 8;
-        int[] pixels = fill(width, 6, GRAY);
-        int[] corner = { 0, 1, 2, width, 2 * width };
-        for (int index : corner) {
-            pixels[index] = BLACK;
+        int[] pixels = fill(width, 5, GRAY);
+        for (int x = 0; x < width; x++) {
+            pixels[x] = BLACK;
         }
-        pixels[width - 1] = BLACK;
-        pixels[5 * width] = BLACK;
-        pixels[3 * width + 4] = BLACK; // content, not at a corner
-        pixels[6 * width - 1] = BLACK; // the fourth corner (review H1.6)
-        pixels[6 * width - 2] = BLACK;
+        pixels[0] = OPAQUE | 0x000001; // the black corner outside of the window
+        pixels[2 * width + 4] = BLACK; // content
 
-        int[] rounded = WindowImage.of(pixels, width, 6).roundCorners(3).getPixels();
+        WindowImage framed = WindowImage.of(pixels, width, 5).withBorder(BORDER, 3);
 
-        for (int index : new int[] { 0, 1, 2, width, 2 * width, width - 1, 5 * width, 6 * width - 1, 6 * width - 2 }) {
-            assertEquals("pixel " + index, 0, rounded[index] >>> 24); //$NON-NLS-1$
+        int newWidth = width + 2;
+        assertEquals(newWidth, framed.getWidth());
+        assertEquals("one row at the bottom", 6, framed.getHeight()); //$NON-NLS-1$
+        assertEquals("one column at the left", -1, framed.getLeft()); //$NON-NLS-1$
+        int[] framedPixels = framed.getPixels();
+        assertEquals("top", OPAQUE | BORDER, framedPixels[5]); //$NON-NLS-1$
+        assertEquals("left", OPAQUE | BORDER, framedPixels[3 * newWidth]); //$NON-NLS-1$
+        assertEquals("right", OPAQUE | BORDER, framedPixels[3 * newWidth + newWidth - 1]); //$NON-NLS-1$
+        assertEquals("bottom", OPAQUE | BORDER, framedPixels[5 * newWidth + 5]); //$NON-NLS-1$
+        assertEquals("content", GRAY, framedPixels[3 * newWidth + 4]); //$NON-NLS-1$
+        assertEquals("content", BLACK, framedPixels[2 * newWidth + 5]); //$NON-NLS-1$
+        // The corners: radius 3, the circle around the point 3,3 from each
+        // corner; outside of it transparent, on its edge the border.
+        for (int index : new int[] { 0, newWidth - 1, 5 * newWidth, 6 * newWidth - 1 }) {
+            assertEquals("corner " + index, 0, framedPixels[index] >>> 24); //$NON-NLS-1$
         }
-        assertEquals(BLACK, rounded[3 * width + 4]);
-        assertEquals(GRAY, rounded[3]);
+        for (int index : new int[] { newWidth + 1, 2 * newWidth - 2, 4 * newWidth + 1, 5 * newWidth - 2 }) {
+            assertEquals("edge of the corner " + index, OPAQUE | BORDER, framedPixels[index]); //$NON-NLS-1$
+        }
+        assertEquals("inside of the corner", GRAY, framedPixels[2 * newWidth + 2]); //$NON-NLS-1$
+    }
+
+    /**
+     * Review 1.1 of the border: an image, that is smaller than twice the
+     * radius, gets smaller corners - no exception, no corner over another.
+     */
+    @Test
+    public void testWithBorder_small() {
+        WindowImage tiny = WindowImage.of(fill(1, 1, GRAY), 1, 1).withBorder(BORDER, 8);
+        assertEquals(3, tiny.getWidth());
+        assertEquals(2, tiny.getHeight());
+
+        // 10 x 41 after the border: radius 5 instead of 8, the same pixels as
+        // with the radius 5.
+        int[] narrow = WindowImage.of(fill(8, 40, GRAY), 8, 40).withBorder(BORDER, 8).getPixels();
+        int[] large = WindowImage.of(fill(8, 40, GRAY), 8, 40).withBorder(BORDER, 5).getPixels();
+        assertEquals(list(large), list(narrow));
     }
 
     @Test

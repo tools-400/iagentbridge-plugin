@@ -8,8 +8,7 @@
 
 package de.tools400.iagentbridge.ui.model;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -17,10 +16,11 @@ import java.util.List;
  * of Windows draws, without SWT types: pixels as ARGB, row by row. Windows 10
  * and 11 give a window invisible borders for resizing at the left, the right
  * and the bottom, which PrintWindow draws black; Windows 11 rounds the corners
- * and draws black outside of them. They are cut off or become transparent.
- * Before an image is taken, its content is compared with the one, that the
- * controls draw themselves (Control.print): a white or black image of
- * PrintWindow is not taken.
+ * and draws black outside of them. They are cut off or become transparent, and
+ * the visible border of one pixel, which PrintWindow draws black at the top
+ * only, goes around the image. Before an image is taken, its content is
+ * compared with the one, that the controls draw themselves (Control.print): a
+ * white or black image of PrintWindow is not taken.
  */
 public final class WindowImage {
 
@@ -103,21 +103,37 @@ public final class WindowImage {
     }
 
     /**
-     * Makes the black pixels outside of the round corners transparent: those,
-     * that touch a corner through black pixels within a square of the radius.
+     * Draws the visible border of a window of Windows 11 around the image
+     * (developer 30.11.2026 at the help page of iRPGUnit: "die schwarze Linie
+     * an der linken Seite fehlt"): PrintWindow draws it black at the top only,
+     * and {@link #cropBorders} cuts off the black columns and rows at the left,
+     * the right and the bottom. One pixel in the color of the border goes
+     * around: outside of the content at the left, the right and the bottom,
+     * over the black line at the top. The corners are round; outside of them
+     * the image is transparent.
      *
-     * @param aRadius - the radius of the corners
-     * @return the image with transparent corners
+     * @param aColor - the color of the border as RGB
+     * @param aRadius - the radius of the round corners; at most half of the
+     *        smaller side of the image with the border is taken
+     * @return the image with the border: one column wider at the left and at
+     *         the right, one row higher at the bottom
      */
-    public WindowImage roundCorners(int aRadius) {
+    public WindowImage withBorder(int aColor, int aRadius) {
 
-        int[] rounded = pixels.clone();
-        clearCorner(rounded, 0, 0, 1, 1, aRadius);
-        clearCorner(rounded, width - 1, 0, -1, 1, aRadius);
-        clearCorner(rounded, 0, height - 1, 1, -1, aRadius);
-        clearCorner(rounded, width - 1, height - 1, -1, -1, aRadius);
+        int newWidth = width + 2;
+        int newHeight = height + 1;
+        int border = OPAQUE | aColor & RGB;
+        int[] framed = new int[newWidth * newHeight];
+        Arrays.fill(framed, border);
+        // The first row is the black line at the top: it becomes the border.
+        for (int y = 1; y < height; y++) {
+            System.arraycopy(pixels, y * width, framed, y * newWidth + 1, width);
+        }
+        // A small image gets smaller corners, so that no corner reaches into
+        // another one (review 1.1 of the border).
+        roundCorners(framed, newWidth, newHeight, Math.min(aRadius, Math.min(newWidth, newHeight) / 2), border);
 
-        return new WindowImage(rounded, width, height, left);
+        return new WindowImage(framed, newWidth, newHeight, left - 1);
     }
 
     /**
@@ -234,8 +250,9 @@ public final class WindowImage {
     }
 
     /**
-     * Returns the columns, that were cut off at the left: the left edge of this
-     * image in the image of the whole window.
+     * Returns the left edge of this image in the image of the whole window: the
+     * columns, that were cut off at the left, less the column of the border; it
+     * may be negative.
      *
      * @return columns
      */
@@ -265,29 +282,31 @@ public final class WindowImage {
     }
 
     /**
-     * Makes the black pixels transparent, that touch a corner through black
-     * pixels within the square of the radius at that corner.
+     * Makes the pixels outside of the round corners transparent and draws the
+     * border on their edge: around the point at the radius from each corner, a
+     * pixel, whose middle lies farther than the radius, is outside, one within
+     * the last pixel inside is the border.
      */
-    private void clearCorner(int[] aPixels, int aCornerX, int aCornerY, int aStepX, int aStepY, int aRadius) {
+    private static void roundCorners(int[] aPixels, int aWidth, int aHeight, int aRadius, int aBorder) {
 
-        Deque<int[]> open = new ArrayDeque<int[]>();
-        open.push(new int[] { aCornerX, aCornerY });
-        while (!open.isEmpty()) {
-            int[] point = open.pop();
-            int x = point[0];
-            int y = point[1];
-            int dx = (x - aCornerX) * aStepX;
-            int dy = (y - aCornerY) * aStepY;
-            if (dx < 0 || dy < 0 || dx >= aRadius || dy >= aRadius || x < 0 || y < 0 || x >= width || y >= height) {
-                continue;
+        for (int y = 0; y < aRadius; y++) {
+            for (int x = 0; x < aRadius; x++) {
+                double dx = aRadius - (x + 0.5);
+                double dy = aRadius - (y + 0.5);
+                double distance = Math.sqrt(dx * dx + dy * dy);
+                int value;
+                if (distance > aRadius) {
+                    value = 0;
+                } else if (distance > aRadius - 1) {
+                    value = aBorder;
+                } else {
+                    continue;
+                }
+                aPixels[y * aWidth + x] = value;
+                aPixels[y * aWidth + aWidth - 1 - x] = value;
+                aPixels[(aHeight - 1 - y) * aWidth + x] = value;
+                aPixels[(aHeight - 1 - y) * aWidth + aWidth - 1 - x] = value;
             }
-            int index = y * width + x;
-            if ((aPixels[index] & OPAQUE) == 0 || (aPixels[index] & RGB) != 0) {
-                continue;
-            }
-            aPixels[index] = 0;
-            open.push(new int[] { x + aStepX, y });
-            open.push(new int[] { x, y + aStepY });
         }
     }
 

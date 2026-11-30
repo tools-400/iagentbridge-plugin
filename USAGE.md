@@ -382,12 +382,13 @@ shell "Preferences" [w1] modal active
 `%TEMP%\iagentbridge\screenshots\` (the folder keeps the newest 50 images). The image is right, also
 when other windows cover the test instance; the test instance is not brought to the front. Windows
 draws a shell with its title bar, menu bar and frame, as on the screen; the invisible borders for
-resizing are cut off, and outside of the round corners of Windows 11 the image is transparent. The
-controls draw the image of a control, and of a shell with `titleBar: none`, themselves, without
-title bar and menu bar. If Windows cannot draw the shell, e.g. when it is minimized or maximized,
-the image has no title bar, and the result says why; with `file` it is an error. With `file` the
-result names the values of the rendering, in which the image was taken, e.g. `rendered with
-{"swt":4950,"dpi":96,...}`, see *Images for the documentation* in [Scripts](#scripts).
+resizing are cut off, the gray border of one pixel goes around it like on the screen, and outside of
+the round corners of Windows 11 the image is transparent. The controls draw the image of a control,
+and of a shell with `titleBar: none`, themselves, without title bar and menu bar. If Windows cannot
+draw the shell, e.g. when it is minimized or maximized, the image has no title bar, and the result
+says why; with `file` it is an error. With `file` the result names the values of the rendering, in
+which the image was taken, e.g. `rendered with {"swt":4950,"dpi":96,...}`, see *Images for the
+documentation* in [Scripts](#scripts).
 
 | Argument | Type | Default | Content |
 |---|---|---|---|
