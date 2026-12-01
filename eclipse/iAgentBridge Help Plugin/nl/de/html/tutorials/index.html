@@ -11,19 +11,25 @@
 <h1>Anleitungen</h1>
 
 <p class="shortdesc">Die Anleitungen zeigen Schritt für Schritt, wie Sie mit dem Agenten in RDi
-arbeiten und Ihre Plug-ins von ihm testen lassen.</p>
+arbeiten, Ihre Plug-ins von ihm testen lassen und die Tests auch ohne ihn ausführen.</p>
 
-<h2>Mit dem Agenten arbeiten</h2>
+<p>Für alle Kapitel gilt diese Anleitung:</p>
 
 <table>
    <tr><th>Thema</th><th>Inhalt</th></tr>
    <tr><td><a href="claude_settings.html">Claude Code für iAgentBridge einstellen</a></td><td>In dieser Anleitung erlauben Sie Claude Code die Tools von iAgentBridge, die keine Quellen ändern, ohne Rückfrage und halten in <code>CLAUDE.md</code> fest, was der Agent über Ihr Projekt wissen muss.</td></tr>
+</table>
+
+<h2 id="agent">Mit dem Agenten arbeiten</h2>
+
+<table>
+   <tr><th>Thema</th><th>Inhalt</th></tr>
    <tr><td><a href="java_change.html">Eine Java-Änderung bis zu grünen Tests bringen</a></td><td>In dieser Anleitung lassen Sie Claude Code eine Java-Klasse ändern und die Änderung mit den Tools von iAgentBridge erstellen, bereinigen und testen, bis alle Tests grün sind.</td></tr>
    <tr><td><a href="git_projects.html">Mit Git-Arbeitskopien und Worktrees arbeiten</a></td><td>In dieser Anleitung lassen Sie den Agenten die Projekte einer Git-Arbeitskopie in den Arbeitsbereich importieren. Außerdem erfahren Sie, warum die Tools Dateien eines Git-Worktrees ablehnen und wie Sie trotzdem mit mehreren Arbeitskopien arbeiten.</td></tr>
    <tr><td><a href="rpg_sources.html">RPG-Quellen mit dem Agenten bearbeiten</a></td><td>In dieser Anleitung lassen Sie den Agenten eine RPG-Quelle eines lokalen IFS-Projekts ändern, mit iRPGFormatter formatieren, ihre Syntax auf der IBM i prüfen und sie dort kompilieren.</td></tr>
 </table>
 
-<h2>Plug-ins mit dem Agenten testen</h2>
+<h2 id="plugins">Plug-ins mit dem Agenten testen</h2>
 
 <p>Für Entwickler von RDi-Plug-ins, mit dem Feature <i>iAgentBridge UI</i>. Beginnen Sie mit
 <a href="../gettingstarted/test_dialog.html">Den Agenten einen Dialog testen lassen</a>.</p>
@@ -31,10 +37,20 @@ arbeiten und Ihre Plug-ins von ihm testen lassen.</p>
 <table>
    <tr><th>Thema</th><th>Inhalt</th></tr>
    <tr><td><a href="save_script.html">Einen geprüften Ablauf als Skript speichern</a></td><td>In dieser Anleitung lassen Sie den Agenten einen Test in der Testinstanz als Skript speichern und nach der nächsten Änderung Ihres Plug-ins wieder abspielen.</td></tr>
-   <tr><td><a href="script_junit.html">Skripte als JUnit-Test ohne Agenten ausführen</a></td><td>In dieser Anleitung lassen Sie die Skripte Ihres UI-Testprojekts als JUnit-Plug-in-Test laufen, von Hand oder durch den Agenten, ohne dass jemand die Testinstanz bedient.</td></tr>
-   <tr><td><a href="swtbot_test.html">Einen geprüften Ablauf als SWTBot-Test speichern</a></td><td>In dieser Anleitung lassen Sie den Agenten einen geprüften Ablauf als Test mit SWTBot speichern, der ohne iAgentBridge läuft.</td></tr>
    <tr><td><a href="doc_images.html">Bilder für die Dokumentation erzeugen</a></td><td>In dieser Anleitung lassen Sie den Agenten ein Bild eines Dialogs mit roten Rahmen für die Dokumentation erzeugen und es nach einer Änderung des Dialogs mit einem Skript erneuern.</td></tr>
    <tr><td><a href="new_field.html">Ein neues Feld vom Auftrag bis zum Bild</a></td><td>Dieser Leitfaden zeigt an einem neuen Feld von „Mein Plug-in“, wie die Anleitungen zusammenpassen: vom Auftrag an den Agenten über Tests und Skripte bis zum erneuerten Bild.</td></tr>
+</table>
+
+<h2 id="without_agent">Tests ohne Agenten ausführen</h2>
+
+<p>Tests, die der Agent aufgenommen hat, laufen auch ohne ihn: als Skripte mit dem JUnit-Runner von
+iAgentBridge oder als SWTBot-Test. Worin sich beide unterscheiden, steht unter
+<a href="swtbot_test.html#compare">Skripte oder SWTBot?</a>.</p>
+
+<table>
+   <tr><th>Thema</th><th>Inhalt</th></tr>
+   <tr><td><a href="script_junit.html">Skripte als JUnit-Test ohne Agenten ausführen</a></td><td>In dieser Anleitung lassen Sie die Skripte Ihres UI-Testprojekts als JUnit-Plug-in-Test laufen, von Hand oder durch den Agenten, ohne dass jemand die Testinstanz bedient.</td></tr>
+   <tr><td><a href="swtbot_test.html">Einen geprüften Ablauf als SWTBot-Test speichern</a></td><td>In dieser Anleitung lassen Sie den Agenten einen geprüften Ablauf als Test mit SWTBot speichern, der ohne iAgentBridge läuft.</td></tr>
 </table>
 
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
