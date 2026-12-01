@@ -31,6 +31,9 @@ public class Messages extends NLS {
     public static String Note_Marks;
     public static String Error_Whole_number_from_A_to_B;
     public static String Label_Preview;
+    public static String Label_Title_bar_of_images;
+    public static String Label_Own_color_of_the_active_title_bar;
+    public static String Note_Not_available_in_this_RDi;
     public static String Task_Starting_A;
 
     static {

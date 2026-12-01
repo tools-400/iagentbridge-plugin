@@ -105,7 +105,7 @@ public final class MarkStyle {
      * @return the complete style
      */
     public static MarkStyle fromPreferences(String aColor, int aLineWidth, int aRadius, int aPadding) {
-        Integer color = rgb(aColor);
+        Integer color = parseRgbText(aColor);
         return new MarkStyle(color == null ? DEFAULT.color : color,
             inRange(aLineWidth, MIN_LINE_WIDTH, MAX_LINE_WIDTH) ? Integer.valueOf(aLineWidth) : DEFAULT.lineWidth,
             inRange(aRadius, 0, MAX_RADIUS) ? Integer.valueOf(aRadius) : DEFAULT.radius,
@@ -232,10 +232,11 @@ public final class MarkStyle {
         if (aColor == null || aColor.isJsonNull()) {
             return null;
         }
-        if (!aColor.isJsonPrimitive() || !aColor.getAsJsonPrimitive().isString() || !aColor.getAsString().matches("#[0-9A-Fa-f]{6}")) { //$NON-NLS-1$
+        Integer color = aColor.isJsonPrimitive() && aColor.getAsJsonPrimitive().isString() ? parseHex(aColor.getAsString()) : null;
+        if (color == null) {
             throw new IllegalArgumentException("The color of a mark must be a color #RRGGBB, e.g. #FF0000."); //$NON-NLS-1$
         }
-        return Integer.valueOf(Integer.parseInt(aColor.getAsString().substring(1), 16));
+        return color;
     }
 
     private static Integer whole(JsonElement aValue, int aMin, int aMax, String aName) {
@@ -252,7 +253,13 @@ public final class MarkStyle {
         return Integer.valueOf((int)value);
     }
 
-    private static Integer rgb(String aText) {
+    /**
+     * Returns a color, that the ColorFieldEditor stored as R,G,B.
+     *
+     * @param aText - the color as R,G,B, e.g. 255,0,0
+     * @return color as RGB or <code>null</code>, if the text is no color
+     */
+    public static Integer parseRgbText(String aText) {
         if (aText == null) {
             return null;
         }
@@ -288,6 +295,23 @@ public final class MarkStyle {
      */
     public static String hex(int aColor) {
         return String.format(Locale.ROOT, "#%06X", Integer.valueOf(aColor & RGB)); //$NON-NLS-1$
+    }
+
+    /**
+     * Returns a color, that is given as #RRGGBB, the counterpart of
+     * {@link #hex(int)}: the one place of this format, which the marks, the
+     * arguments of ui_screenshot and the color, that the forwarding RDi passes,
+     * share.
+     *
+     * @param aText - the color as #RRGGBB, e.g. #FF0000 or #0078d4
+     * @return color as RGB or <code>null</code>, if the text is no color
+     *         #RRGGBB
+     */
+    public static Integer parseHex(String aText) {
+        if (aText == null || !aText.matches("#[0-9A-Fa-f]{6}")) { //$NON-NLS-1$
+            return null;
+        }
+        return Integer.valueOf(Integer.parseInt(aText.substring(1), 16));
     }
 
     private static boolean same(Integer aFirst, Integer aSecond) {

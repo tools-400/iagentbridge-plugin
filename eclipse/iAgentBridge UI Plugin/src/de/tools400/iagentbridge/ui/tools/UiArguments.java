@@ -42,6 +42,13 @@ public final class UiArguments {
      */
     public static final String ARGUMENT_MARK_DEFAULTS = "markDefaults"; //$NON-NLS-1$
 
+    /**
+     * Argument of a forwarded call: the color of the active title bar of an
+     * image, that names none, as the preferences of the forwarding RDi say -
+     * #RRGGBB, or an empty text for none. Not in the schemas.
+     */
+    public static final String ARGUMENT_TITLE_BAR_COLOR_DEFAULT = "titleBarColorDefault"; //$NON-NLS-1$
+
     private UiArguments() {
     }
 
@@ -151,7 +158,7 @@ public final class UiArguments {
     /**
      * Returns the arguments of an action for the journal: without the
      * arguments, that do not describe the action ('forwarded', 'snapshot',
-     * 'keepDialogsBehind').
+     * 'keepDialogsBehind', 'markDefaults', 'titleBarColorDefault').
      *
      * @param anArguments - the arguments
      * @return arguments as JSON
@@ -161,7 +168,8 @@ public final class UiArguments {
         JsonObject arguments = new JsonObject();
         for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
             if (!ForwardingClient.ARGUMENT_FORWARDED.equals(argument.getKey()) && !ARGUMENT_SNAPSHOT.equals(argument.getKey())
-                && !ARGUMENT_KEEP_DIALOGS_BEHIND.equals(argument.getKey()) && !ARGUMENT_MARK_DEFAULTS.equals(argument.getKey())) {
+                && !ARGUMENT_KEEP_DIALOGS_BEHIND.equals(argument.getKey()) && !ARGUMENT_MARK_DEFAULTS.equals(argument.getKey())
+                && !ARGUMENT_TITLE_BAR_COLOR_DEFAULT.equals(argument.getKey())) {
                 arguments.add(argument.getKey(), argument.getValue());
             }
         }
@@ -191,10 +199,7 @@ public final class UiArguments {
      */
     public static JsonObject withKeepDialogsBehind(JsonObject anArguments, boolean aKeepDialogsBehind) {
 
-        JsonObject arguments = new JsonObject();
-        for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
-            arguments.add(argument.getKey(), argument.getValue());
-        }
+        JsonObject arguments = copy(anArguments);
         if (!arguments.has(ARGUMENT_KEEP_DIALOGS_BEHIND)) {
             arguments.addProperty(ARGUMENT_KEEP_DIALOGS_BEHIND, Boolean.valueOf(aKeepDialogsBehind));
         }
@@ -212,16 +217,41 @@ public final class UiArguments {
      */
     public static JsonObject withMarkDefaults(JsonObject anArguments, MarkStyle aMarkDefaults) {
 
-        JsonObject arguments = new JsonObject();
-        for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
-            arguments.add(argument.getKey(), argument.getValue());
-        }
+        JsonObject arguments = copy(anArguments);
         if (!arguments.has(ARGUMENT_MARK_DEFAULTS)) {
             JsonObject defaults = new JsonObject();
             aMarkDefaults.addTo(defaults);
             arguments.add(ARGUMENT_MARK_DEFAULTS, defaults);
         }
 
+        return arguments;
+    }
+
+    /**
+     * Returns the arguments for the test instance: a copy with the color of the
+     * active title bar of the forwarding RDi, unless the arguments have it
+     * already.
+     *
+     * @param anArguments - the arguments of the call
+     * @param aColor - the preference of the forwarding RDi as RGB, or
+     *        <code>null</code> for none
+     * @return the arguments to forward
+     */
+    public static JsonObject withTitleBarColorDefault(JsonObject anArguments, Integer aColor) {
+
+        JsonObject arguments = copy(anArguments);
+        if (!arguments.has(ARGUMENT_TITLE_BAR_COLOR_DEFAULT)) {
+            arguments.addProperty(ARGUMENT_TITLE_BAR_COLOR_DEFAULT, aColor == null ? "" : MarkStyle.hex(aColor.intValue())); //$NON-NLS-1$
+        }
+
+        return arguments;
+    }
+
+    private static JsonObject copy(JsonObject anArguments) {
+        JsonObject arguments = new JsonObject();
+        for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
+            arguments.add(argument.getKey(), argument.getValue());
+        }
         return arguments;
     }
 

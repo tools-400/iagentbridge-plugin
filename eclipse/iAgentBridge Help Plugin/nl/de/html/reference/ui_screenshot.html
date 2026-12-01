@@ -57,9 +57,13 @@ keine Titelleiste, und das Ergebnis sagt warum; mit <code>file</code> ist das ei
       neuer; <code>inactive</code> grau wie bei einem Fenster im Hintergrund; <code>tinted</code>
       aktiv, wie Windows sie nach Hintergrundbild und Ort des Fensters tönt; <code>none</code> nur
       der Inhalt. Nicht mit <code>ref</code>.</td></tr>
-   <tr><td><code>titleBarColor</code></td><td>–</td><td>Farbe <code>#RRGGBB</code> der aktiven
-      Titelleiste statt der des Systems; braucht <code>titleBar: active</code> und RDi 9.8 oder
-      neuer</td></tr>
+   <tr><td><code>titleBarColor</code></td><td>Benutzervorgaben</td><td>Farbe <code>#RRGGBB</code>
+      der aktiven Titelleiste; ohne sie die Farbe der Seite <i>iAgentBridge &gt; UI-Tools</i> der
+      Benutzervorgaben, wenn sie eine setzt, sonst keine: Windows zeichnet die Titelleiste ohne
+      ihre Tönung, bei seinen Standardeinstellungen weiß; braucht
+      <code>titleBar: active</code> und RDi 9.8 oder neuer. Ein Bild für die Dokumentation schreibt
+      die Farbe, die es bekam, in sein Skript, damit das Skript dieselbe Titelleiste zeichnet, egal
+      was die Benutzervorgaben sagen.</td></tr>
    <tr><td><code>mark</code></td><td>–</td><td>Rahmen um Widgets des Bildes, z. B.
       <code>[{"ref":"w17"}]</code>, siehe unten</td></tr>
 </table>

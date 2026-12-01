@@ -11,7 +11,9 @@ package de.tools400.iagentbridge.ui.preferences;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.eclipse.jface.preference.BooleanFieldEditor;
 import org.eclipse.jface.preference.ColorFieldEditor;
+import org.eclipse.jface.preference.FieldEditor;
 import org.eclipse.jface.preference.FieldEditorPreferencePage;
 import org.eclipse.jface.preference.RadioGroupFieldEditor;
 import org.eclipse.jface.util.PropertyChangeEvent;
@@ -31,13 +33,15 @@ import de.tools400.iagentbridge.ui.Messages;
 import de.tools400.iagentbridge.ui.model.MarkArea;
 import de.tools400.iagentbridge.ui.model.MarkStyle;
 import de.tools400.iagentbridge.ui.swt.MarkPreview;
+import de.tools400.iagentbridge.ui.swt.WindowPainter;
 
 /**
  * Preference page 'iAgentBridge > UI tools': whether the dialogs, that an
  * action of the UI tools opens in the test instance, are put behind the other
- * windows, and the style of the marks of an image, that names no values of its
- * own, with a preview of the marks on two controls of the page, that is not
- * stored and goes off, when another page is shown.
+ * windows, the style of the marks of an image, that names no values of its own,
+ * with a preview of the marks on two controls of the page, that is not stored
+ * and goes off, when another page is shown, and the color of the active title
+ * bar of an image, that names none, disabled in an RDi, that cannot set it.
  */
 public class UiToolsPreferencePage extends FieldEditorPreferencePage implements IWorkbenchPreferencePage {
 
@@ -58,6 +62,23 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
 
     /** The preview of the marks */
     private MarkPreview markPreview;
+
+    /** The group of the title bar, whose layout the field editors replace */
+    private Group titleBar;
+
+    /** Whether the active title bar has the color below */
+    private BooleanFieldEditor titleBarOwnColor;
+
+    /** The color of the active title bar, enabled by its check box */
+    private ColorFieldEditor titleBarColor;
+
+    /**
+     * Whether this RDi can set the color of the title bar: the SWT of RDi 9.6
+     * lacks the function for it. Else the fields of the title bar are disabled,
+     * and a short note says so, without a version or a reason, because the
+     * check names none (developer 01.12.2026)
+     */
+    private boolean canColorTitleBar;
 
     /**
      * Creates the page.
@@ -83,14 +104,7 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
 
         Label dialogsNote = note(getFieldEditorParent(), Messages.Note_Setting_is_forwarded);
 
-        // The field editors of the group make the page two columns wide: the
-        // note and the group span both, else the group lies beside the note
-        // (review H1.1 of the plan of the marks).
-        marks = new Group(getFieldEditorParent(), SWT.NONE);
-        marks.setText(Messages.Label_Marks_of_images);
-        GridData groupLayout = new GridData(SWT.FILL, SWT.TOP, true, false);
-        groupLayout.horizontalSpan = 2;
-        marks.setLayoutData(groupLayout);
+        marks = group(Messages.Label_Marks_of_images);
         color = new ColorFieldEditor(UiPreferences.MARK_COLOR, Messages.Label_Color_colon, marks);
         addField(color);
         addField(spinner(UiPreferences.MARK_LINE_WIDTH, Messages.Label_Line_width_pixels_colon, MarkStyle.MIN_LINE_WIDTH, MarkStyle.MAX_LINE_WIDTH));
@@ -106,29 +120,67 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
         preview.addListener(SWT.Selection, anEvent -> markPreview.setOn(preview.getSelection()));
 
         note(marks, Messages.Note_Marks);
+
+        canColorTitleBar = WindowPainter.canFixTitleBar();
+        titleBar = group(Messages.Label_Title_bar_of_images);
+        titleBarOwnColor = new BooleanFieldEditor(UiPreferences.TITLE_BAR_OWN_COLOR, Messages.Label_Own_color_of_the_active_title_bar, titleBar);
+        addField(titleBarOwnColor);
+        titleBarColor = new ColorFieldEditor(UiPreferences.TITLE_BAR_COLOR, Messages.Label_Color_colon, titleBar);
+        addField(titleBarColor);
+        if (!canColorTitleBar) {
+            note(titleBar, Messages.Note_Not_available_in_this_RDi);
+        }
+    }
+
+    /**
+     * Enables the fields of the title bar: the color by the stored state of its
+     * check box.
+     */
+    @Override
+    protected void initialize() {
+        super.initialize();
+        enableTitleBar();
     }
 
     /**
      * Draws the preview again after every change of a field: a new color comes
      * as 'colorValue', not as VALUE (review 1.3 of the plan of the preview), a
-     * number at every change of its spinner.
+     * number at every change of its spinner. The check box of the title bar
+     * enables its color.
      */
     @Override
     public void propertyChange(PropertyChangeEvent anEvent) {
         super.propertyChange(anEvent);
+        if (anEvent.getSource() == titleBarOwnColor && FieldEditor.VALUE.equals(anEvent.getProperty())) {
+            enableTitleBar();
+        }
         if (markPreview != null) {
             markPreview.update();
         }
     }
 
     /**
-     * Draws the preview again: the color is set back without an event.
+     * Draws the preview again: the color is set back without an event; the
+     * check box of the title bar, too.
      */
     @Override
     protected void performDefaults() {
         super.performDefaults();
+        enableTitleBar();
         if (markPreview != null) {
             markPreview.update();
+        }
+    }
+
+    /**
+     * Enables the check box of the title bar, if this RDi can set the color,
+     * and the color, if the check box is checked, too. The note, that only an
+     * RDi, that cannot set it, shows, stays enabled, so that it can be read.
+     */
+    private void enableTitleBar() {
+        if (titleBarOwnColor != null) {
+            titleBarOwnColor.setEnabled(canColorTitleBar, titleBar);
+            titleBarColor.setEnabled(canColorTitleBar && titleBarOwnColor.getBooleanValue(), titleBar);
         }
     }
 
@@ -168,18 +220,20 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
     }
 
     /**
-     * Gives the group of the marks its margins again - every field editor sets
-     * the layout of its parent to one without margins -, and gives the spinners
-     * of the numbers the width of the button of the color (developer
-     * 30.11.2026: „Sieht dann besser aus.“).
+     * Gives the groups their margins again - every field editor sets the layout
+     * of its parent to one without margins -, and gives the spinners of the
+     * numbers the width of the button of the color (developer 30.11.2026:
+     * „Sieht dann besser aus.“).
      */
     @Override
     protected void adjustGridLayout() {
         super.adjustGridLayout();
-        if (marks != null) {
-            GridLayout layout = (GridLayout)marks.getLayout();
-            layout.marginWidth = MARGIN;
-            layout.marginHeight = MARGIN;
+        for (Group group : new Group[] { marks, titleBar }) {
+            if (group != null) {
+                GridLayout layout = (GridLayout)group.getLayout();
+                layout.marginWidth = MARGIN;
+                layout.marginHeight = MARGIN;
+            }
         }
         if (color != null) {
             Button button = color.getColorSelector().getButton();
@@ -198,6 +252,20 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
                 }
             }
         }
+    }
+
+    /**
+     * Returns a new group of field editors. Their field editors make the page
+     * two columns wide: a group spans both, else it lies beside the note above
+     * it (review H1.1 of the plan of the marks).
+     */
+    private Group group(String aText) {
+        Group group = new Group(getFieldEditorParent(), SWT.NONE);
+        group.setText(aText);
+        GridData layout = new GridData(SWT.FILL, SWT.TOP, true, false);
+        layout.horizontalSpan = 2;
+        group.setLayoutData(layout);
+        return group;
     }
 
     private SpinnerFieldEditor spinner(String aName, String aLabel, int aMin, int aMax) {

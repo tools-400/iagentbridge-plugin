@@ -267,13 +267,66 @@ public class UiScreenshotToolTest {
             UiScreenshotTool.markDefaults(arguments("{\"replay\":true,\"markDefaults\":{\"lineWidth\":5}}"), preferences)); //$NON-NLS-1$
 
         UiScreenshotTool.Request request = UiScreenshotTool.Request
-            .parse(arguments("{\"mark\":[{\"ref\":\"w3\"},{\"ref\":\"w4\",\"color\":\"#112233\",\"radius\":2}]}"), preferences); //$NON-NLS-1$
+            .parse(arguments("{\"mark\":[{\"ref\":\"w3\"},{\"ref\":\"w4\",\"color\":\"#112233\",\"radius\":2}]}"), preferences, null); //$NON-NLS-1$
         assertEquals(preferences, request.getMarks().get(0).getStyle());
         MarkStyle own = request.getMarks().get(1).getStyle();
         assertEquals(Integer.valueOf(0x112233), own.getColor());
         assertEquals(Integer.valueOf(3), own.getLineWidth());
         assertEquals(Integer.valueOf(2), own.getRadius());
         assertEquals(Integer.valueOf(6), own.getPadding());
+    }
+
+    /**
+     * The color of the active title bar of an image, that names none, like the
+     * defaults of the marks: the color, that the forwarding RDi passes, else
+     * the preference of the test instance; a step of a script takes none, so
+     * that a changed preference does not change its image.
+     */
+    @Test
+    public void testTitleBarColorDefault() {
+        Integer preference = Integer.valueOf(0x0078D4);
+
+        assertEquals("the preference of the test instance", preference, UiScreenshotTool.titleBarColorDefault(arguments("{}"), preference)); //$NON-NLS-1$ //$NON-NLS-2$
+        assertNull(UiScreenshotTool.titleBarColorDefault(arguments("{}"), null)); //$NON-NLS-1$
+        assertEquals("the color of the forwarding RDi", Integer.valueOf(0x00FF00), //$NON-NLS-1$
+            UiScreenshotTool.titleBarColorDefault(arguments("{\"titleBarColorDefault\":\"#00ff00\"}"), preference)); //$NON-NLS-1$
+        assertNull("the forwarding RDi takes none", //$NON-NLS-1$
+            UiScreenshotTool.titleBarColorDefault(arguments("{\"titleBarColorDefault\":\"\"}"), preference)); //$NON-NLS-1$
+        assertNull("a step of a script ignores also a forwarded color", //$NON-NLS-1$
+            UiScreenshotTool.titleBarColorDefault(arguments("{\"replay\":true,\"titleBarColorDefault\":\"#00FF00\"}"), preference)); //$NON-NLS-1$
+
+        for (String invalid : new String[] { "{\"titleBarColorDefault\":\"white\"}", "{\"titleBarColorDefault\":null}", //$NON-NLS-1$ //$NON-NLS-2$
+            "{\"titleBarColorDefault\":255}" }) { //$NON-NLS-1$
+            try {
+                UiScreenshotTool.titleBarColorDefault(arguments(invalid), preference);
+                fail("accepted: " + invalid); //$NON-NLS-1$
+            } catch (IllegalArgumentException e) {
+                assertEquals(invalid, "Argument 'titleBarColorDefault' must be a color #RRGGBB or empty.", e.getMessage()); //$NON-NLS-1$
+            }
+        }
+    }
+
+    /**
+     * The color of the active title bar: the one of the call, else the default;
+     * another title bar and a control ignore the default, and the journal names
+     * the color, that the image got.
+     */
+    @Test
+    public void testTitleBarColorFromDefault() {
+        Integer white = Integer.valueOf(0xFFFFFF);
+
+        assertEquals(white, UiScreenshotTool.Request.parse(arguments("{}"), MarkStyle.DEFAULT, white).getTitleBarColor()); //$NON-NLS-1$
+        assertEquals("the color of the call", Integer.valueOf(0x112233), //$NON-NLS-1$
+            UiScreenshotTool.Request.parse(arguments("{\"titleBarColor\":\"#112233\"}"), MarkStyle.DEFAULT, white).getTitleBarColor()); //$NON-NLS-1$
+        for (String other : new String[] { "{\"titleBar\":\"inactive\"}", "{\"titleBar\":\"tinted\"}", "{\"titleBar\":\"none\"}", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            "{\"ref\":\"w1\"}" }) { //$NON-NLS-1$
+            assertNull(other, UiScreenshotTool.Request.parse(arguments(other), MarkStyle.DEFAULT, white).getTitleBarColor());
+        }
+
+        String file = quote(new File(folder.getRoot(), "p.png").getPath()); //$NON-NLS-1$
+        JsonObject image = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColorDefault\":\"#FFFFFF\"}"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColor\":\"#FFFFFF\",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+            UiScreenshotTool.journalArguments(image, UiScreenshotTool.Request.parse(image, MarkStyle.DEFAULT, white), false, null));
     }
 
     /**

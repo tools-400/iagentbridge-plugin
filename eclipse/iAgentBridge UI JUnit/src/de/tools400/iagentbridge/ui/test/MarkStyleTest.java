@@ -133,6 +133,9 @@ public class MarkStyleTest {
     public void testPreferences() {
         assertEquals("255,0,0", MarkStyle.rgbText(0xFF0000)); //$NON-NLS-1$
         assertEquals("0,120,212", MarkStyle.rgbText(0x0078D4)); //$NON-NLS-1$
+        assertEquals(Integer.valueOf(0x0078D4), MarkStyle.parseRgbText(" 0, 120 ,212")); //$NON-NLS-1$
+        assertNull(MarkStyle.parseRgbText("256,0,0")); //$NON-NLS-1$
+        assertNull(MarkStyle.parseRgbText(null));
 
         MarkStyle style = MarkStyle.fromPreferences("0,120,212", 3, 4, 6); //$NON-NLS-1$
         assertEquals(Integer.valueOf(0x0078D4), style.getColor());
@@ -147,6 +150,20 @@ public class MarkStyleTest {
         assertEquals(MarkStyle.DEFAULT.getPadding(), wrong.getPadding());
         assertEquals(MarkStyle.DEFAULT.getColor(), MarkStyle.fromPreferences("256,0,0", 2, 10, 4).getColor()); //$NON-NLS-1$
         assertEquals(MarkStyle.DEFAULT.getColor(), MarkStyle.fromPreferences("1,2", 2, 10, 4).getColor()); //$NON-NLS-1$
+    }
+
+    /**
+     * The one place of the format #RRGGBB, the counterpart of hex(): the marks,
+     * the arguments of ui_screenshot and the color of the title bar, that the
+     * forwarding RDi passes, use it (hint H1.1 of the review of the title bar).
+     */
+    @Test
+    public void testParseHex() {
+        assertEquals(Integer.valueOf(0x0078D4), MarkStyle.parseHex("#0078d4")); //$NON-NLS-1$
+        assertEquals(Integer.valueOf(0xFF0000), MarkStyle.parseHex(MarkStyle.hex(0xFF0000)));
+        for (String invalid : new String[] { "#FFF", "FF0000", "#FF00000", "#GG0000", " #FF0000", "", null }) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+            assertNull(String.valueOf(invalid), MarkStyle.parseHex(invalid));
+        }
     }
 
     /**

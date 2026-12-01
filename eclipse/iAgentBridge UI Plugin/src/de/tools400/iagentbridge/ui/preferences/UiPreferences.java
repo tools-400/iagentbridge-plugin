@@ -43,6 +43,19 @@ public final class UiPreferences {
     /** Preference: the free pixels between the area and the line of a mark */
     public static final String MARK_PADDING = "markPadding"; //$NON-NLS-1$
 
+    /**
+     * Preference: whether the active title bar of an image has the color of
+     * {@link #TITLE_BAR_COLOR}; off by default, so that Windows draws it as
+     * before, without its tint
+     */
+    public static final String TITLE_BAR_OWN_COLOR = "titleBarOwnColor"; //$NON-NLS-1$
+
+    /** Preference: the color of the active title bar of an image, R,G,B */
+    public static final String TITLE_BAR_COLOR = "titleBarColor"; //$NON-NLS-1$
+
+    /** The color of the title bar, when the own color is switched on: white */
+    public static final int DEFAULT_TITLE_BAR_COLOR = 0xFFFFFF;
+
     private static ScopedPreferenceStore store;
 
     private UiPreferences() {
@@ -63,6 +76,8 @@ public final class UiPreferences {
             store.setDefault(MARK_LINE_WIDTH, MarkStyle.DEFAULT.getLineWidth().intValue());
             store.setDefault(MARK_RADIUS, MarkStyle.DEFAULT.getRadius().intValue());
             store.setDefault(MARK_PADDING, MarkStyle.DEFAULT.getPadding().intValue());
+            store.setDefault(TITLE_BAR_OWN_COLOR, false);
+            store.setDefault(TITLE_BAR_COLOR, MarkStyle.rgbText(DEFAULT_TITLE_BAR_COLOR));
         }
         return store;
     }
@@ -87,5 +102,21 @@ public final class UiPreferences {
         IPreferenceStore preferences = getStore();
         return MarkStyle.fromPreferences(preferences.getString(MARK_COLOR), preferences.getInt(MARK_LINE_WIDTH), preferences.getInt(MARK_RADIUS),
             preferences.getInt(MARK_PADDING));
+    }
+
+    /**
+     * Returns the color of the active title bar of an image, that names no
+     * color of its own.
+     *
+     * @return color as RGB, the default for a stored value, that is no color,
+     *         or <code>null</code> for none
+     */
+    public static Integer getTitleBarColor() {
+        IPreferenceStore preferences = getStore();
+        if (!preferences.getBoolean(TITLE_BAR_OWN_COLOR)) {
+            return null;
+        }
+        Integer color = MarkStyle.parseRgbText(preferences.getString(TITLE_BAR_COLOR));
+        return color == null ? Integer.valueOf(DEFAULT_TITLE_BAR_COLOR) : color;
     }
 }

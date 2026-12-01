@@ -87,6 +87,7 @@ public abstract class AbstractUiTool implements IMcpTool {
         ForwardingClient client = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, getForwardingTimeoutMillis(anArguments));
         JsonObject arguments = UiArguments.withMarkDefaults(UiArguments.withKeepDialogsBehind(anArguments, UiPreferences.isKeepDialogsBehind()),
             UiPreferences.getMarkStyle());
+        arguments = UiArguments.withTitleBarColorDefault(arguments, UiPreferences.getTitleBarColor());
         return new Forwarding(client, System.getProperties()).forward(running, configurations, getName(), arguments);
     }
 

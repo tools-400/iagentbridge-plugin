@@ -68,7 +68,8 @@ import de.tools400.iagentbridge.ui.swt.WorkbenchScopeFinder;
  * control, of the test instance, also when the window is covered, and the test
  * instance is never brought to the front. A shell is drawn by Windows with
  * PrintWindow, its title bar active by default; a control, or a shell with
- * 'titleBar': 'none', is drawn by the controls themselves. With 'file' it
+ * 'titleBar': 'none', is drawn by the controls themselves; the active title bar
+ * has the color of the call, else of the preferences, else none. With 'file' it
  * writes an image for the documentation in full size and is a step of the
  * journal; 'width' and 'height' set the size of the shell before; 'mark' draws
  * frames around widgets, in the style of the mark, of the preferences or of
@@ -109,8 +110,9 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "\"titleBar\":{\"type\":\"string\",\"enum\":[\"active\",\"inactive\",\"tinted\",\"none\"],\"description\":\"The title bar of a shell: " //$NON-NLS-1$
         + "active (default) - without the tint of Windows 11, the same at every run, needs RDi 9.8 or later; inactive - gray; tinted - " //$NON-NLS-1$
         + "active as Windows tints it, may differ by the place of the window and the wallpaper; none - only the content.\"}," //$NON-NLS-1$
-        + "\"titleBarColor\":{\"type\":\"string\",\"description\":\"Color #RRGGBB of the active title bar instead of the one of the system. " //$NON-NLS-1$
-        + "Needs RDi 9.8 or later.\"}," //$NON-NLS-1$
+        + "\"titleBarColor\":{\"type\":\"string\",\"description\":\"Color #RRGGBB of the active title bar. Default: the one of the page " //$NON-NLS-1$
+        + "'UI tools' of the preferences, if it sets one, else none: Windows draws the title bar without its tint, white with its default " //$NON-NLS-1$
+        + "settings. Needs RDi 9.8 or later.\"}," //$NON-NLS-1$
         + "\"mark\":{\"type\":\"array\",\"description\":\"Frames around widgets of the image, e.g. [{\\\"ref\\\":\\\"w17\\\"}]. 'area': " //$NON-NLS-1$
         + "'text' frames the visible text, 'control' the whole control; default by the kind of the widget. 'padding': free pixels " //$NON-NLS-1$
         + "between the area and the line; 'color' #RRGGBB, 'lineWidth' and 'radius' in pixels; a missing value comes from the " //$NON-NLS-1$
@@ -221,7 +223,8 @@ public class UiScreenshotTool extends AbstractUiTool {
      */
     McpToolResult execute(JsonObject anArguments, Consumer<String> aHints) throws Exception {
 
-        Request request = Request.parse(anArguments, markDefaults(anArguments, UiPreferences.getMarkStyle()));
+        Request request = Request.parse(anArguments, markDefaults(anArguments, UiPreferences.getMarkStyle()),
+            titleBarColorDefault(anArguments, UiPreferences.getTitleBarColor()));
         if (request.getFile() != null) {
             String otherLanguage = ImageLanguage.check(request.getFile().getPath(), Platform.getNL());
             if (otherLanguage != null) {
@@ -389,8 +392,8 @@ public class UiScreenshotTool extends AbstractUiTool {
      * file is the one, to which the image is written, e.g. 'C:/...' for
      * '/c/...' of Git Bash; the size of the image for the AI does not matter
      * for a script. The title bar of a shell is always named, so that ui_replay
-     * draws it the same way, also if the default changes; the marks are named
-     * by their scope and locator.
+     * draws it the same way, also if the default changes, and its color, also
+     * one of the preferences; the marks are named by their scope and locator.
      *
      * @param anArguments - arguments of the tool
      * @param aRequest - the request read from them
@@ -894,6 +897,42 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
+     * Returns the color of the active title bar of an image, that names none,
+     * like the defaults of the marks: for a step of a script none, so that a
+     * changed preference does not change the image of a script, that names no
+     * color; else the color, that the forwarding RDi passes, else the
+     * preference of this test instance. Without a color Windows draws the title
+     * bar without its tint, as before.
+     *
+     * @param anArguments - arguments of the tool
+     * @param aPreference - the preference of this RDi as RGB, or
+     *        <code>null</code> for none
+     * @return color as RGB, or <code>null</code> for none
+     * @throws IllegalArgumentException if the passed color is wrong
+     */
+    static Integer titleBarColorDefault(JsonObject anArguments, Integer aPreference) {
+
+        if (UiArguments.isReplay(anArguments)) {
+            return null;
+        }
+        if (anArguments.has(UiArguments.ARGUMENT_TITLE_BAR_COLOR_DEFAULT)) {
+            JsonElement forwarded = anArguments.get(UiArguments.ARGUMENT_TITLE_BAR_COLOR_DEFAULT);
+            String text = forwarded.isJsonPrimitive() && forwarded.getAsJsonPrimitive().isString() ? forwarded.getAsString() : null;
+            if (text != null && text.isEmpty()) {
+                return null;
+            }
+            Integer color = MarkStyle.parseHex(text);
+            if (color == null) {
+                throw new IllegalArgumentException(
+                    "Argument '" + UiArguments.ARGUMENT_TITLE_BAR_COLOR_DEFAULT + "' must be a color #RRGGBB or empty."); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+            return color;
+        }
+
+        return aPreference;
+    }
+
+    /**
      * A mark of the arguments: the reference of a widget, the area, that its
      * frame encloses, and the style of the frame.
      */
@@ -968,16 +1007,17 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
 
         /**
-         * Reads the arguments, the marks with the default style of the code: a
-         * short form for the tests; the tool reads them with its defaults
-         * ({@link #parse(JsonObject, MarkStyle)}).
+         * Reads the arguments, the marks with the default style of the code and
+         * the active title bar without a color: a short form for the tests; the
+         * tool reads them with its defaults
+         * ({@link #parse(JsonObject, MarkStyle, Integer)}).
          *
          * @param anArguments - arguments of the tool
          * @return the request
          * @throws IllegalArgumentException if an argument is wrong
          */
         static Request parse(JsonObject anArguments) {
-            return parse(anArguments, MarkStyle.DEFAULT);
+            return parse(anArguments, MarkStyle.DEFAULT, null);
         }
 
         /**
@@ -985,10 +1025,13 @@ public class UiScreenshotTool extends AbstractUiTool {
          *
          * @param anArguments - arguments of the tool
          * @param aMarkDefaults - the style of a mark, where it names no value
+         * @param aTitleBarColorDefault - the color of the active title bar,
+         *        where the arguments name none, or <code>null</code> for none;
+         *        another title bar ignores it
          * @return the request
          * @throws IllegalArgumentException if an argument is wrong
          */
-        static Request parse(JsonObject anArguments, MarkStyle aMarkDefaults) {
+        static Request parse(JsonObject anArguments, MarkStyle aMarkDefaults, Integer aTitleBarColorDefault) {
 
             String shell = UiArguments.getOptionalString(anArguments, ARGUMENT_SHELL);
             String ref = UiArguments.getOptionalString(anArguments, ARGUMENT_REF);
@@ -1031,13 +1074,15 @@ public class UiScreenshotTool extends AbstractUiTool {
             TitleBar titleBar = ref != null ? TitleBar.NONE : titleBarText == null ? TitleBar.ACTIVE : TitleBar.parse(titleBarText);
             Integer titleBarColor = null;
             if (colorText != null) {
-                if (!colorText.matches("#[0-9A-Fa-f]{6}")) { //$NON-NLS-1$
+                titleBarColor = MarkStyle.parseHex(colorText);
+                if (titleBarColor == null) {
                     throw new IllegalArgumentException("Argument '" + ARGUMENT_TITLE_BAR_COLOR + "' must be a color #RRGGBB, e.g. #FFFFFF."); //$NON-NLS-1$ //$NON-NLS-2$
                 }
                 if (titleBar != TitleBar.ACTIVE) {
                     throw new IllegalArgumentException("Argument '" + ARGUMENT_TITLE_BAR_COLOR + "' needs '" + ARGUMENT_TITLE_BAR + "': 'active'."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                 }
-                titleBarColor = Integer.valueOf(Integer.parseInt(colorText.substring(1), 16));
+            } else if (titleBar == TitleBar.ACTIVE) {
+                titleBarColor = aTitleBarColorDefault;
             }
 
             return new Request(shell, ref, maxWidth, returnImage, file, width, height, titleBar, titleBarColor,
@@ -1136,7 +1181,8 @@ public class UiScreenshotTool extends AbstractUiTool {
         /**
          * Returns the color of the active title bar.
          *
-         * @return color as RGB or <code>null</code> for the one of the system
+         * @return color as RGB or <code>null</code> for none: Windows draws the
+         *         active title bar without its tint
          */
         Integer getTitleBarColor() {
             return titleBarColor;

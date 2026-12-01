@@ -72,6 +72,23 @@ public class UiArgumentsTest {
     }
 
     /**
+     * The forwarding RDi adds its color of the title bar, an empty text for
+     * none, unless the call has it; the journal leaves it out.
+     */
+    @Test
+    public void testWithTitleBarColorDefault() {
+        JsonObject arguments = parse("{\"shell\":\"P\"}");
+
+        JsonObject forwarded = UiArguments.withTitleBarColorDefault(arguments, Integer.valueOf(0x0078D4));
+        assertEquals("{\"shell\":\"P\",\"titleBarColorDefault\":\"#0078D4\"}", forwarded.toString());
+        assertFalse("the arguments of the caller stay unchanged", arguments.has("titleBarColorDefault"));
+        assertEquals("{\"shell\":\"P\",\"titleBarColorDefault\":\"\"}", UiArguments.withTitleBarColorDefault(arguments, null).toString());
+        JsonObject given = parse("{\"titleBarColorDefault\":\"\"}");
+        assertEquals("{\"titleBarColorDefault\":\"\"}", UiArguments.withTitleBarColorDefault(given, Integer.valueOf(0xFFFFFF)).toString());
+        assertEquals("{\"shell\":\"P\"}", UiArguments.forJournal(forwarded));
+    }
+
+    /**
      * The forwarding RDi adds its preference, unless the call has it.
      */
     @Test
