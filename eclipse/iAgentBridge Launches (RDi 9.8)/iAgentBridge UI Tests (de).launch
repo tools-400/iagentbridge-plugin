@@ -274,7 +274,6 @@
         <setEntry value="com.ibm.rdi.lum.kit.trynbuy*9.8.0.202312141238@default:default"/>
         <setEntry value="com.ibm.semeru.certified.jdk.x64.windows@default:default"/>
         <setEntry value="com.jcraft.jsch@default:default"/>
-        <setEntry value="com.linoma.rpgtoolbox@default:default"/>
         <setEntry value="com.sun.el@default:default"/>
         <setEntry value="com.sun.jna.platform@default:default"/>
         <setEntry value="com.sun.jna@default:default"/>
@@ -336,10 +335,6 @@
         <setEntry value="org.eclipse.ant.launching@default:default"/>
         <setEntry value="org.eclipse.ant.ui.nl1@default:false"/>
         <setEntry value="org.eclipse.ant.ui@default:default"/>
-        <setEntry value="org.eclipse.cdt.core.native@default:default"/>
-        <setEntry value="org.eclipse.cdt.core.win32.x86_64@default:false"/>
-        <setEntry value="org.eclipse.cdt.core.win32@default:false"/>
-        <setEntry value="org.eclipse.cdt.native.serial@default:default"/>
         <setEntry value="org.eclipse.compare.core.nl1@default:false"/>
         <setEntry value="org.eclipse.compare.core@default:default"/>
         <setEntry value="org.eclipse.compare.nl1@default:false"/>
@@ -700,8 +695,6 @@
         <setEntry value="org.eclipse.platform.doc.user@default:default"/>
         <setEntry value="org.eclipse.platform@default:default"/>
         <setEntry value="org.eclipse.rcp@default:default"/>
-        <setEntry value="org.eclipse.remote.core@default:default"/>
-        <setEntry value="org.eclipse.remote.ui@default:default"/>
         <setEntry value="org.eclipse.rse.connectorservice.dstore.nl1@default:false"/>
         <setEntry value="org.eclipse.rse.connectorservice.dstore@default:default"/>
         <setEntry value="org.eclipse.rse.connectorservice.local.nl1@default:false"/>
@@ -763,16 +756,7 @@
         <setEntry value="org.eclipse.tips.ide@default:default"/>
         <setEntry value="org.eclipse.tips.json@default:default"/>
         <setEntry value="org.eclipse.tips.ui@default:default"/>
-        <setEntry value="org.eclipse.tm.terminal.connector.cdtserial@default:default"/>
-        <setEntry value="org.eclipse.tm.terminal.connector.local@default:default"/>
-        <setEntry value="org.eclipse.tm.terminal.connector.process@default:default"/>
-        <setEntry value="org.eclipse.tm.terminal.connector.remote@default:default"/>
-        <setEntry value="org.eclipse.tm.terminal.connector.ssh@default:default"/>
-        <setEntry value="org.eclipse.tm.terminal.connector.telnet@default:default"/>
-        <setEntry value="org.eclipse.tm.terminal.control@default:default"/>
         <setEntry value="org.eclipse.tm.terminal.nl1@default:false"/>
-        <setEntry value="org.eclipse.tm.terminal.view.core@default:default"/>
-        <setEntry value="org.eclipse.tm.terminal.view.ui@default:default"/>
         <setEntry value="org.eclipse.tm.terminal@default:default"/>
         <setEntry value="org.eclipse.tools.layout.spy@default:default"/>
         <setEntry value="org.eclipse.ui.browser.nl1@default:false"/>
