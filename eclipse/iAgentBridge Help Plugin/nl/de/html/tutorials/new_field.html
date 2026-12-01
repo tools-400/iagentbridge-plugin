@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Ein neues Feld vom Auftrag bis zum Bild</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Ein neues Feld vom Auftrag bis zum Bild</h1>
+
+<p class="shortdesc">Dieser Leitfaden zeigt an einem neuen Feld von „Mein Plug-in“, wie die
+Anleitungen zusammenpassen: vom Auftrag an den Agenten über Tests und Skripte bis zum erneuerten
+Bild.</p>
+
+<p>Jeder Schritt verweist auf die Anleitung, die ihn genau beschreibt. Hier steht nur, was der
+Schritt zum Ganzen beiträgt.</p>
+
+<h2>Was Sie brauchen</h2>
+
+<p>Ihr Plug-in ist so eingerichtet, wie es die anderen Anleitungen beschreiben:</p>
+
+<table>
+   <tr><th>Was</th><th>Name im Beispiel</th><th>Anleitung</th></tr>
+   <tr><td>Startkonfiguration der Unit-Tests</td><td><code>PortValidatorTest</code></td>
+      <td><a href="java_change.html">Eine Java-Änderung bis zu grünen Tests bringen</a></td></tr>
+   <tr><td>Testinstanz</td><td><code>Mein Plug-in (de)</code></td>
+      <td><a href="../gettingstarted/test_dialog.html">Den Agenten einen Dialog testen
+      lassen</a></td></tr>
+   <tr><td>UI-Testprojekt mit Skripten</td><td><code>Mein Plug-in UI Tests</code>, Ordner
+      <code>ui-scripts</code></td><td><a href="save_script.html">Einen geprüften Ablauf als Skript
+      speichern</a></td></tr>
+   <tr><td>Startkonfiguration der Skripte als JUnit-Test</td><td><code>Mein Plug-in UI Tests
+      (de)</code></td><td><a href="script_junit.html">Skripte als JUnit-Test ohne Agenten
+      ausführen</a></td></tr>
+   <tr><td>Testinstanz für Bilder und Bildskripte</td><td><code>Mein Plug-in Images 9.8
+      (en)</code>, Ordner <code>image-scripts</code> von <code>Mein Plug-in Help</code></td>
+      <td><a href="doc_images.html">Bilder für die Dokumentation erzeugen</a></td></tr>
+</table>
+
+<p>Stehen diese Namen in <code>CLAUDE.md</code>, müssen Sie sie nicht in jedem Auftrag nennen, siehe
+<a href="claude_settings.html">Claude Code für iAgentBridge einstellen</a>.</p>
+
+<h2>1. Den Auftrag geben</h2>
+
+<p>Beschreiben Sie das Feld und alles, was der Agent danach erledigen soll, in einem Auftrag:</p>
+
+<pre><code>Ergänze auf der Benutzervorgabenseite "Mein Plug-in" in der Gruppe "Server" das Feld
+"Zeitlimit (Sekunden):" mit dem Standardwert 30 und dem Bereich 1 bis 600, mit Texten in Deutsch
+und Englisch und einer ID für SWTBot. Teste es, speichere den Test als Skript, lass alle Skripte
+als JUnit-Test laufen und erneuere die Bilder von "Mein Plug-in Help".</code></pre>
+
+<p>Weil Sie den Test und das Skript ausdrücklich verlangen, fragt der Agent nicht danach.</p>
+
+<h2>2. Code und Unit-Tests</h2>
+
+<p>Der Agent schreibt das Feld und einen Unit-Test für die Prüfung des Bereichs. Dann erstellt er
+mit <code>get_problems</code>, bereinigt mit <code>clean_up</code> und testet mit
+<code>run_tests</code>, bis alle Tests grün sind, wie in
+<a href="java_change.html">Eine Java-Änderung bis zu grünen Tests bringen</a>.</p>
+
+<h2>3. In der Testinstanz prüfen</h2>
+
+<p>Der Agent startet <code>Mein Plug-in (de)</code>, öffnet die Seite und prüft das neue Feld im
+Snapshot und im Fehlerprotokoll, wie in <a href="../gettingstarted/test_dialog.html">Den Agenten
+einen Dialog testen lassen</a>. Dabei spielt er auch die vorhandenen Skripte aus
+<code>ui-scripts</code> ab. Scheitert eines, hat das neue Feld etwas Bestehendes verändert, z. B.
+die Lage des Felds <i>Port:</i>.</p>
+
+<h2>4. Den Test als Skript speichern</h2>
+
+<p>Bevor er die Testinstanz stoppt, schreibt der Agent den geprüften Ablauf mit
+<code>ui_journal</code> als neues Skript nach <code>ui-scripts</code> und spielt es einmal ab, wie
+in <a href="save_script.html">Einen geprüften Ablauf als Skript speichern</a>. Weil das Feld eine ID
+hat, findet das Skript es über <code>withId(...)</code>, unabhängig von seinem Text.</p>
+
+<h2>5. Alle Skripte als JUnit-Test</h2>
+
+<p>Der Agent lässt <code>Mein Plug-in UI Tests (de)</code> mit <code>run_tests</code> laufen, wie in
+<a href="script_junit.html">Skripte als JUnit-Test ohne Agenten ausführen</a>. So laufen das alte
+und das neue Skript in einem frischen Arbeitsbereich, unabhängig von dem, was der Test in Schritt 3
+hinterlassen hat.</p>
+
+<h2>6. Die Bilder erneuern</h2>
+
+<p>Der Agent spielt die Bildskripte mit <code>ui_replay</code> und <code>screenshots: true</code> in
+<code>Mein Plug-in Images 9.8 (en)</code> ab, wie in <a href="doc_images.html">Bilder für die
+Dokumentation erzeugen</a>. Das Bild der Seite zeigt danach das neue Feld mit seinem englischen
+Text.</p>
+
+<div class="note"><b>Hinweis:</b> Wird die Seite durch das neue Feld höher, liegt ein eingerahmtes
+Widget vielleicht nur noch zum Teil im Bild. Dann schreibt das Bildskript kein Bild, und der Agent
+meldet es. Lassen Sie ihn das Bild mit einer größeren Höhe neu aufnehmen.</div>
+
+<h2>7. Vor dem Commit durchsehen</h2>
+
+<p>Der Agent berichtet, was er geändert, geprüft und nicht prüfen konnte. <code>git status</code>
+zeigt dann:</p>
+
+<ul>
+   <li>den Code und die Texte des Felds in beiden Sprachen,</li>
+   <li>den neuen Unit-Test,</li>
+   <li>das neue Skript in <code>ui-scripts</code>,</li>
+   <li>die Bilder, die sich wirklich geändert haben. Die anderen sind Byte für Byte gleich
+      geblieben.</li>
+</ul>
+
+<div class="important"><b>Wichtig:</b> Prüfen Sie Skripte und Bilder vor dem Commit auf Hostnamen,
+Bibliotheken und Benutzerprofile.</div>
+
+<h2>Ergebnis</h2>
+
+<p>Ein Auftrag hat das Feld gebaut, mit Unit-Tests und in der Testinstanz geprüft, als Skript für
+die nächste Änderung festgehalten und in die Bilder der Dokumentation gebracht.</p>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="index.html">Anleitungen</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

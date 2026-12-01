@@ -9,4 +9,5 @@
    <topic label="Einen geprüften Ablauf als Skript speichern" href="html/tutorials/save_script.html" />
    <topic label="Skripte als JUnit-Test ohne Agenten ausführen" href="html/tutorials/script_junit.html" />
    <topic label="Bilder für die Dokumentation erzeugen" href="html/tutorials/doc_images.html" />
+   <topic label="Ein neues Feld vom Auftrag bis zum Bild" href="html/tutorials/new_field.html" />
 </toc>
