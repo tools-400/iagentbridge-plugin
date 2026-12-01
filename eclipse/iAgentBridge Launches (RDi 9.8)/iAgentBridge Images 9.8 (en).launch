@@ -899,8 +899,6 @@
         <setEntry value="de.tools400.ifsprojects.junit@default:false"/>
         <setEntry value="de.tools400.ifsprojects.strpreprc.junit@default:false"/>
         <setEntry value="de.tools400.ifsprojects.strpreprc.plugin@default:default"/>
-        <setEntry value="de.tools400.iagentbridge.ui.testrunner@default:default"/>
-        <setEntry value="de.tools400.iagentbridge.ui.tests@default:default"/>
         <setEntry value="de.tools400.lpex.irpgformatter.core.plugin@default:default"/>
         <setEntry value="de.tools400.lpex.irpgformatter.iagentbridge.junit@default:false"/>
         <setEntry value="de.tools400.lpex.irpgformatter.iagentbridge.plugin@default:default"/>
