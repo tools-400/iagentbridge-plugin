@@ -10,8 +10,8 @@
 
 <h1>ui_check<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz,</span></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
 
-<p class="shortdesc">Kreuzt ein Ankreuzfeld, einen Umschaltknopf, einen Radioknopf oder eine Zeile
-bzw. ein Baumelement mit Ankreuzfeld in der Testinstanz an oder ab.</p>
+<p class="shortdesc">Kreuzt ein Kontrollkästchen, eine Umschaltfläche, ein Optionsfeld oder eine
+Zeile bzw. ein Baumelement mit Kontrollkästchen in der Testinstanz an oder ab.</p>
 
 <p><code>ui_check</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
 <a href="actions.html">Aktionen</a>.</p>
@@ -23,7 +23,7 @@ bzw. ein Baumelement mit Ankreuzfeld in der Testinstanz an oder ab.</p>
    <tr><td><code>ref</code></td><td>–</td><td>Referenz des Widgets aus dem letzten Snapshot,
       z. B. <code>w17</code></td></tr>
    <tr><td><code>checked</code></td><td>–</td><td><code>true</code> kreuzt an,
-      <code>false</code> kreuzt ab. Ein Radioknopf nimmt nur <code>true</code>.</td></tr>
+      <code>false</code> kreuzt ab. Ein Optionsfeld nimmt nur <code>true</code>.</td></tr>
    <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
       danach keinen Snapshot</td></tr>
 </table>
@@ -32,11 +32,12 @@ bzw. ein Baumelement mit Ankreuzfeld in der Testinstanz an oder ab.</p>
 
 <table>
    <tr><th>Widget</th><th>Wirkung</th></tr>
-   <tr><td>Ankreuzfeld</td><td>kreuzt an oder ab</td></tr>
-   <tr><td>Umschaltknopf</td><td>drückt oder löst ihn</td></tr>
-   <tr><td>Radioknopf</td><td>wählt ihn aus. Abwählen geht nur, indem Sie einen anderen Radioknopf
+   <tr><td>Kontrollkästchen</td><td>kreuzt an oder ab</td></tr>
+   <tr><td>Umschaltfläche</td><td>drückt oder löst sie</td></tr>
+   <tr><td>Optionsfeld</td><td>wählt es aus. Abwählen geht nur, indem Sie ein anderes Optionsfeld
       der Gruppe auswählen.</td></tr>
-   <tr><td>Zeile einer Tabelle, Element eines Baums</td><td>kreuzt ihr Ankreuzfeld an oder ab</td></tr>
+   <tr><td>Zeile einer Tabelle, Element eines Baums</td><td>kreuzt ihr Kontrollkästchen an oder
+      ab</td></tr>
 </table>
 
 <p>Hat das Widget den gewünschten Zustand schon, tut das Tool nichts.</p>
@@ -48,8 +49,8 @@ bzw. ein Baumelement mit Ankreuzfeld in der Testinstanz an oder ab.</p>
 <pre><code>{"tool":"ui_check","scope":"shell(\"Benutzervorgaben\").bot()","locator":"radio(\"Im Vordergrund: über den anderen Fenstern liegen lassen\")","checked":true}</code></pre>
 
 <p>Ein SWTBot-Test macht daraus <code>select()</code> oder <code>deselect()</code> bei einem
-Ankreuzfeld, <code>press()</code> oder <code>unpress()</code> bei einem Umschaltknopf,
-<code>click()</code> bei einem Radioknopf und <code>check()</code> oder <code>uncheck()</code> bei
+Kontrollkästchen, <code>press()</code> oder <code>unpress()</code> bei einer Umschaltfläche,
+<code>click()</code> bei einem Optionsfeld und <code>check()</code> oder <code>uncheck()</code> bei
 einer Zeile oder einem Baumelement.</p>
 
 <h2>Fehlermeldungen</h2>
@@ -58,10 +59,10 @@ einer Zeile oder einem Baumelement.</p>
    <tr><th>Meldung</th><th>Ursache</th></tr>
    <tr><td><code>... has no state to check. ui_check works on checkboxes, toggle and radio buttons
       and on rows and tree items of a table or tree with check boxes. ...</code></td><td>das Widget
-      hat keinen Zustand zum Ankreuzen, z. B. ein Druckknopf, oder die Tabelle bzw. der Baum der
-      Zeile hat keine Ankreuzfelder</td></tr>
+      hat keinen Zustand zum Ankreuzen, z. B. eine Schaltfläche, oder die Tabelle bzw. der Baum der
+      Zeile hat keine Kontrollkästchen</td></tr>
    <tr><td><code>A radio button cannot be unchecked; select another radio button of its
-      group.</code></td><td><code>checked: false</code> bei einem Radioknopf</td></tr>
+      group.</code></td><td><code>checked: false</code> bei einem Optionsfeld</td></tr>
 </table>
 
 <p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>

@@ -19,8 +19,8 @@ Skript speichern und nach der nächsten Änderung Ihres Plug-ins wieder abspiele
    <li>Die Startkonfiguration <code>Mein Plug-in (de)</code> aus
       <a href="../gettingstarted/test_dialog.html">Den Agenten einen Dialog testen lassen</a>.</li>
    <li>Ihr Plug-in mit der Benutzervorgabenseite <i>Mein Plug-in</i>: Gruppe <i>Server</i>,
-      Ankreuzfeld <i>Beim Start aktivieren</i> und Feld <i>Port:</i> mit dem Standardwert 4711. Ein
-      Port über 65535 soll abgelehnt werden.</li>
+      Kontrollkästchen <i>Beim Start aktivieren</i> und Feld <i>Port:</i> mit dem Standardwert 4711.
+      Ein Port über 65535 soll abgelehnt werden.</li>
 </ul>
 
 <h2>1. Ein UI-Testprojekt anlegen</h2>
@@ -80,8 +80,7 @@ testen lassen</a> und zusätzlich:</p>
     {"tool":"ui_click","scope":"shell(\"Benutzervorgaben\").bot()","locator":"button(\"Standardwerte wiederherstellen\")"},
     {"tool":"ui_key","scope":"shell(\"Benutzervorgaben\").bot()","keys":"ESC"},
     {"tool":"ui_wait","gone":"Benutzervorgaben"}
-  ]
-}</code></pre>
+] }</code></pre>
 
 <p>Ein Schritt hat die Argumente seines Tools. Statt einer Referenz aus dem Snapshot nennt er mit
 <code>scope</code>, wo das Widget liegt, z. B. im Dialog <i>Benutzervorgaben</i>, und mit
@@ -102,8 +101,9 @@ sich der Text ändert. Geben Sie wichtigen Widgets Ihres Plug-ins eine ID mit
       beweist nur, dass sie lief.</li>
    <li>Es hinterlässt die Testinstanz, wie es sie vorgefunden hat, z. B. mit <i>Standardwerte
       wiederherstellen</i>.</li>
-   <li>Es schließt Dialoge mit ENTER (Standardknopf) oder ESC, nicht über den Text eines Knopfs:
-      Derselbe Knopf heißt in RDi 9.6 <i>OK</i>, in RDi 9.8 und 9.9 <i>Anwenden und
+   <li>Es schließt Dialoge mit ENTER (Standardschaltfläche) oder ESC, nicht über den Text einer
+      Schaltfläche:
+      Dieselbe Schaltfläche heißt in RDi 9.6 <i>OK</i>, in RDi 9.8 und 9.9 <i>Anwenden und
       schließen</i>.</li>
    <li>Braucht es eine Verbindung zum IBM i, tragen Sie von Hand <code>"requires": "host"</code>
       ein. <code>ui_replay</code> spielt es trotzdem ab, der JUnit-Runner überspringt es.</li>

@@ -36,7 +36,8 @@ ein Widget.</p>
 <table>
    <tr><th>Aufruf</th><th>Wirkung</th></tr>
    <tr><td>ESC ohne <code>ref</code></td><td>schließt den aktiven Dialog wie die Taste</td></tr>
-   <tr><td>ENTER ohne <code>ref</code></td><td>klickt den Standardknopf des aktiven Dialogs</td></tr>
+   <tr><td>ENTER ohne <code>ref</code></td><td>klickt die Standardschaltfläche des aktiven
+      Dialogs</td></tr>
    <tr><td>Tasten mit <code>ref</code></td><td>schickt sie als Tastenereignisse an das Widget.
       Sie wirken in Widgets, die sich selbst zeichnen, wie dem LPEX-Editor und StyledText. Native
       Textfelder übergehen sie; nehmen Sie dort <a href="ui_type.html"><code>ui_type</code></a>.</td></tr>
@@ -46,9 +47,9 @@ ein Widget.</p>
 <a href="ui_command.html"><code>ui_command</code></a>, z. B. <code>org.eclipse.ui.edit.delete</code>
 für ENTF im LPEX-Editor.</p>
 
-<p>Schließen Sie Dialoge in einem Skript mit ENTER oder ESC statt über den Text eines Knopfs: Die
-Texte unterscheiden sich zwischen den Versionen von RDi, z. B. <i>OK</i> in RDi 9.6 und <i>Anwenden
-und schließen</i> in RDi 9.8 und 9.9.</p>
+<p>Schließen Sie Dialoge in einem Skript mit ENTER oder ESC statt über den Text einer
+Schaltfläche: Die Texte unterscheiden sich zwischen den Versionen von RDi, z. B. <i>OK</i> in
+RDi 9.6 und <i>Anwenden und schließen</i> in RDi 9.8 und 9.9.</p>
 
 <h2>Skript und SWTBot</h2>
 
@@ -62,10 +63,10 @@ und schließen</i> in RDi 9.8 und 9.9.</p>
 <table>
    <tr><th>Meldung</th><th>Ursache</th></tr>
    <tr><td><code>ESC did not close .... ...</code></td><td>die Shell schließt nicht mit ESC, z. B.
-      das Fenster der Workbench. Schließen Sie einen Dialog mit seinem Knopf <i>Abbrechen</i>
+      das Fenster der Workbench. Schließen Sie einen Dialog mit seiner Schaltfläche <i>Abbrechen</i>
       oder <i>Schließen</i>.</td></tr>
    <tr><td><code>The shell "..." has no default button. Use ui_click.</code></td><td>ENTER ohne
-      Standardknopf</td></tr>
+      Standardschaltfläche</td></tr>
    <tr><td><code>... is an item. Give the reference of its tree, table or tool
       bar.</code></td><td><code>ref</code> nennt ein Element statt seines Widgets</td></tr>
 </table>

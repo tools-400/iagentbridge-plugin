@@ -101,8 +101,7 @@ command("org.eclipse.ui.window.preferences");
 waitForShell("Benutzervorgaben", true, 15000);
 // #6 ui_select
 treeItem(bot.shell("Benutzervorgaben").bot().tree(), "iAgentBridge", "UI-Tools").select();
-...
-// #15 ui_key
+... // #15 ui_key
 defaultButton(bot.shell("Benutzervorgaben")).click();
 // #16 ui_expect
 waitForShell("Benutzervorgaben", false, 10000);</code></pre>
@@ -111,8 +110,9 @@ waitForShell("Benutzervorgaben", false, 10000);</code></pre>
    <li>Die Hilfsmethoden, z. B. <code>command()</code>, <code>treeItem()</code> und
       <code>defaultButton()</code>, bilden das Verhalten der UI-Tools nach. Der Code enthält nur
       die, die er aufruft.</li>
-   <li>ENTER in einem Dialog wird zu einem Klick auf seinen Standardknopf, ESC zum Schließen des
-      Dialogs. Prüfungen mit <code>ui_expect</code> auf Text, Wert oder Zustand eines Widgets werden
+   <li>ENTER in einem Dialog wird zu einem Klick auf seine Standardschaltfläche, ESC zum
+      Schließen des Dialogs. Prüfungen mit <code>ui_expect</code> auf Text, Wert oder Zustand eines
+      Widgets werden
       zu <code>assertEquals()</code>, <code>assertTrue()</code> oder <code>assertFalse()</code>,
       Prüfungen mit <code>shell</code> oder <code>gone</code> zu <code>waitForShell()</code> mit 10
       Sekunden.</li>

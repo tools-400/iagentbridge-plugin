@@ -10,8 +10,8 @@
 
 <h1>ui_click<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz,</span></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
 
-<p class="shortdesc">Klickt in der Testinstanz einen Knopf, einen Link, ein Register, ein
-Werkzeugleistenelement, eine Zeile einer Tabelle oder ein Element eines Baums an.</p>
+<p class="shortdesc">Klickt in der Testinstanz eine Schaltfläche, einen Link, eine Registerkarte,
+ein Werkzeugleistenelement, eine Zeile einer Tabelle oder ein Element eines Baums an.</p>
 
 <p><code>ui_click</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
 <a href="actions.html">Aktionen</a>.</p>
@@ -32,12 +32,12 @@ Werkzeugleistenelement, eine Zeile einer Tabelle oder ein Element eines Baums an
 
 <table>
    <tr><th>Widget</th><th>Wirkung</th></tr>
-   <tr><td>Druckknopf</td><td>klickt ihn</td></tr>
-   <tr><td>Ankreuzfeld, Umschaltknopf, Radioknopf</td><td>klickt ihn wie ein echter Klick: Er
+   <tr><td>Schaltfläche</td><td>klickt sie</td></tr>
+   <tr><td>Kontrollkästchen, Umschaltfläche, Optionsfeld</td><td>klickt es wie ein echter Klick: Es
       ändert seinen Zustand bzw. wird ausgewählt. Einen bestimmten Zustand setzt
       <a href="ui_check.html"><code>ui_check</code></a>.</td></tr>
    <tr><td>Link</td><td>klickt seinen ersten Hyperlink</td></tr>
-   <tr><td>Register, Werkzeugleistenelement</td><td>klickt es</td></tr>
+   <tr><td>Registerkarte, Werkzeugleistenelement</td><td>klickt darauf</td></tr>
    <tr><td>Zeile einer Tabelle, Element eines Baums</td><td>wählt sie aus; mit
       <code>double</code> öffnet es sie wie ein Doppelklick</td></tr>
 </table>
@@ -50,9 +50,9 @@ Werkzeugleistenelement, eine Zeile einer Tabelle oder ein Element eines Baums an
 
 <pre><code>{"tool":"ui_click","scope":"shell(\"Benutzervorgaben\").bot()","locator":"button(\"Anwenden\")"}</code></pre>
 
-<p>Ein SWTBot-Test macht daraus <code>click()</code> bei Knöpfen, Links und
-Werkzeugleistenelementen, <code>activate()</code> bei einem Register und <code>select()</code> oder
-<code>doubleClick()</code> bei einer Zeile oder einem Baumelement.</p>
+<p>Ein SWTBot-Test macht daraus <code>click()</code> bei Schaltflächen, Links und
+Werkzeugleistenelementen, <code>activate()</code> bei einer Registerkarte und <code>select()</code>
+oder <code>doubleClick()</code> bei einer Zeile oder einem Baumelement.</p>
 
 <h2>Fehlermeldungen</h2>
 
