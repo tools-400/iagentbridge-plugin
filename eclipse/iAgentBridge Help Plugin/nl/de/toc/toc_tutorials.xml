@@ -2,10 +2,10 @@
 <?NLS TYPE="org.eclipse.help.toc"?>
 
 <toc label="Anleitungen" link_to="toc/toc.xml#tutorials">
+   <topic label="Claude Code für iAgentBridge einstellen" href="html/tutorials/claude_settings.html" />
    <topic label="Eine Java-Änderung bis zu grünen Tests bringen" href="html/tutorials/java_change.html" />
    <topic label="Mit Git-Arbeitskopien und Worktrees arbeiten" href="html/tutorials/git_projects.html" />
    <topic label="RPG-Quellen mit dem Agenten bearbeiten" href="html/tutorials/rpg_sources.html" />
-   <topic label="Claude Code für iAgentBridge einstellen" href="html/tutorials/claude_settings.html" />
    <topic label="Einen geprüften Ablauf als Skript speichern" href="html/tutorials/save_script.html" />
    <topic label="Skripte als JUnit-Test ohne Agenten ausführen" href="html/tutorials/script_junit.html" />
    <topic label="Bilder für die Dokumentation erzeugen" href="html/tutorials/doc_images.html" />
