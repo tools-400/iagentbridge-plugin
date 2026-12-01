@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Einen geprüften Ablauf als SWTBot-Test speichern</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Einen geprüften Ablauf als SWTBot-Test speichern</h1>
+
+<p class="shortdesc">In dieser Anleitung lassen Sie den Agenten einen geprüften Ablauf als Test mit
+SWTBot speichern, der ohne iAgentBridge läuft.</p>
+
+<h2>Skripte oder SWTBot?</h2>
+
+<p>SWTBot ist die verbreitete Bibliothek des Eclipse-Projekts für Tests der Oberfläche von
+Eclipse-Anwendungen: Tests in Java, die ohne iAgentBridge laufen. Die Skripte von iAgentBridge sind
+ein eigenes Format, das der Agent aus einem geprüften Ablauf aufnimmt. Beide laufen als
+JUnit-Plug-in-Test ohne Agenten, unterscheiden sich aber so:</p>
+
+<table>
+   <tr><th></th><th>Skript von iAgentBridge</th><th>SWTBot-Test</th></tr>
+   <tr><td>Form</td><td>JSON mit einem Schritt je Zeile</td><td>Java-Code</td></tr>
+   <tr><td>Entsteht</td><td>Der Agent nimmt es aus einem geprüften Ablauf auf.</td><td>Der Agent
+      erzeugt den Code aus demselben Ablauf; danach pflegen Sie ihn wie anderen Code.</td></tr>
+   <tr><td>Braucht</td><td>das Feature <i>iAgentBridge UI</i> mit seinem Runner</td><td>SWTBot
+      3.1.0, kein iAgentBridge</td></tr>
+   <tr><td>Kann</td><td>nur die Schritte der UI-Tools, ohne Variablen, Schleifen und Bedingungen,
+      dafür auch den LPEX-Editor und Bilder für die Dokumentation</td><td>alles, was Java kann,
+      z. B. Testdaten über eine API anlegen; nicht den LPEX-Editor und keine Bilder</td></tr>
+   <tr><td>Fokus</td><td>Läuft im Hintergrund und lässt Ihnen den Fokus.</td><td>Kann Ihnen den
+      Fokus nehmen.</td></tr>
+   <tr><td>Nach einer Änderung</td><td>Der Agent spielt es von sich aus ab und passt es mit Ihrer
+      Zustimmung an.</td><td>Sie lassen den Test ausdrücklich laufen und ändern den Code
+      selbst oder lassen ihn ändern.</td></tr>
+</table>
+
+<p>Für die Prüfung nach einer Änderung und für Bilder sind Skripte der einfachere Weg, siehe
+<a href="script_junit.html">Skripte als JUnit-Test ohne Agenten ausführen</a>. Ein SWTBot-Test lohnt
+sich, wenn der Test auch dort laufen soll, wo iAgentBridge nicht installiert ist, wenn er Logik in
+Java braucht oder wenn Ihr Plug-in schon SWTBot-Tests hat.</p>
+
+<h2>Was Sie brauchen</h2>
+
+<ul>
+   <li>SWTBot 3.1.0 im RDi, in dem Sie arbeiten, siehe <a href="../installation/swtbot.html">SWTBot
+      installieren</a>.</li>
+   <li>Die Startkonfiguration <code>Mein Plug-in (de)</code> aus
+      <a href="../gettingstarted/test_dialog.html">Den Agenten einen Dialog testen lassen</a>.</li>
+</ul>
+
+<h2>1. Ein SWTBot-Testprojekt anlegen</h2>
+
+<p>Legen Sie für die SWTBot-Tests ein eigenes Plug-in-Projekt an, z. B. <code>Mein Plug-in UI
+SWTBot Tests</code>, getrennt vom UI-Testprojekt mit den Skripten. Das UI-Testprojekt braucht dann
+kein SWTBot. Tragen Sie in <code>META-INF/MANIFEST.MF</code> ein:</p>
+
+<pre><code>Require-Bundle: org.junit,
+ org.hamcrest.core,
+ org.apache.log4j,
+ org.eclipse.swtbot.swt.finder,
+ org.eclipse.swtbot.eclipse.finder,
+ org.eclipse.core.runtime,
+ org.eclipse.ui</code></pre>
+
+<p><code>org.apache.log4j</code> ist nötig, weil die Klassen von SWTBot den Logger von log4j in
+ihren Signaturen nennen. Ohne das Bundle meldet RDi bei manchen Aufrufen <code>The type
+org.apache.log4j.Logger cannot be resolved</code>.</p>
+
+<h2>2. Den Ablauf aufnehmen lassen</h2>
+
+<p>Der SWTBot-Code entsteht aus dem Journal der Testinstanz, also aus einem Ablauf, den der Agent
+gerade bedient hat. Schreiben Sie in einer Sitzung von Claude Code:</p>
+
+<pre><code>Teste in der Testinstanz "Mein Plug-in (de)" die Benutzervorgabenseite "Mein Plug-in"
+und speichere den Ablauf als SWTBot-Test in der Klasse MeinPluginPortTest
+von "Mein Plug-in UI SWTBot Tests".</code></pre>
+
+<p>Der Agent prüft die Seite wie in <a href="save_script.html">Einen geprüften Ablauf als Skript
+speichern</a>. Bevor er die Testinstanz stoppt, ruft er
+<a href="../reference/ui_journal.html"><code>ui_journal</code></a> mit <code>format: swtbot</code>
+auf und legt den Code in der Klasse ab. Auf Wunsch speichert er denselben Ablauf zugleich als
+Skript.</p>
+
+<div class="note"><b>Hinweis:</b> Aus einem gespeicherten Skript allein entsteht kein SWTBot-Test:
+<code>ui_replay</code> nimmt seine Schritte nicht ins Journal auf. Der Agent muss den Ablauf in der
+Testinstanz noch einmal bedienen.</div>
+
+<h2>3. Den Code lesen</h2>
+
+<p>Der Code ist reines SWTBot 3.1.0 ohne iAgentBridge, für den Runner von JUnit 4: die Imports und
+die Hilfsmethoden der Testklasse, dann der Rumpf einer Testmethode mit einem Kommentar je Schritt.
+So beginnt und endet der Test einer Seite der Benutzervorgaben in einer deutschen Testinstanz:</p>
+
+<pre><code>SWTWorkbenchBot bot = new SWTWorkbenchBot();
+// #4 ui_command
+command("org.eclipse.ui.window.preferences");
+// #5 ui_wait
+waitForShell("Benutzervorgaben", true, 15000);
+// #6 ui_select
+treeItem(bot.shell("Benutzervorgaben").bot().tree(), "iAgentBridge", "UI-Tools").select();
+...
+// #15 ui_key
+defaultButton(bot.shell("Benutzervorgaben")).click();
+// #16 ui_expect
+waitForShell("Benutzervorgaben", false, 10000);</code></pre>
+
+<ul>
+   <li>Die Hilfsmethoden, z. B. <code>command()</code>, <code>treeItem()</code> und
+      <code>defaultButton()</code>, bilden das Verhalten der UI-Tools nach. Der Code enthält nur
+      die, die er aufruft.</li>
+   <li>ENTER in einem Dialog wird zu einem Klick auf seinen Standardknopf, ESC zum Schließen des
+      Dialogs. Prüfungen mit <code>ui_expect</code> auf Text, Wert oder Zustand eines Widgets werden
+      zu <code>assertEquals()</code>, <code>assertTrue()</code> oder <code>assertFalse()</code>,
+      Prüfungen mit <code>shell</code> oder <code>gone</code> zu <code>waitForShell()</code> mit 10
+      Sekunden.</li>
+   <li>Was SWTBot nicht kann, wird ein Kommentar <code>// not in SWTBot: ...</code> mit dem
+      Schritt, z. B. der LPEX-Editor, Tasten an ein Widget, Bilder für die Dokumentation und eine
+      Gruppe über ihren Text. Das Ergebnis von <code>ui_journal</code> nennt diese Schritte.</li>
+   <li>SWTBot vergleicht die Texte von Menüeinträgen genau, ohne <code>&amp;</code> und
+      Tastenkürzel, aber mit <code>...</code> am Ende, das <code>ui_menu</code> übergeht. Prüfen
+      Sie die Texte eines Menüpfads.</li>
+</ul>
+
+<h2>4. Eine Startkonfiguration anlegen</h2>
+
+<p>Legen Sie eine Startkonfiguration vom Typ <i>JUnit-Plug-in-Test</i> (in RDi 9.8: <i>JUnit Plug-in
+Test</i>) an, z. B. <code>Mein Plug-in UI SWTBot Tests (de)</code>. Stellen Sie sie ein wie in
+<a href="script_junit.html">Skripte als JUnit-Test ohne Agenten ausführen</a>, mit zwei
+Unterschieden:</p>
+
+<ul>
+   <li>Auf der Registerkarte <i>Test</i> wählen Sie die Tests des Projekts <code>Mein Plug-in UI
+      SWTBot Tests</code>.</li>
+   <li>Auf der Registerkarte <i>Plug-ins</i> nehmen Sie statt des Runners und des UI-Testprojekts
+      das SWTBot-Testprojekt auf, dazu <code>org.eclipse.swtbot.swt.finder</code>,
+      <code>org.eclipse.swtbot.eclipse.finder</code>, <code>org.hamcrest.library</code> und
+      <code>org.apache.log4j</code>.</li>
+</ul>
+
+<h2>5. Den Test ausführen</h2>
+
+<p>SWTBot kann Ihnen den Fokus nehmen: Manche Aufrufe, z. B. das Auswählen eines Baumelements,
+holen die Shell nach vorn. Starten Sie den Test deshalb, wenn niemand am Rechner arbeitet. Der Agent
+startet SWTBot-Tests nur, wenn Sie es ausdrücklich verlangen:</p>
+
+<pre><code>Führe die SWTBot-Tests mit der Startkonfiguration
+"Mein Plug-in UI SWTBot Tests (de)" aus.</code></pre>
+
+<p>Er ruft dann <a href="../reference/run_tests.html"><code>run_tests</code></a> auf. Die Ansicht
+<i>JUnit</i> zeigt das Ergebnis wie bei jedem anderen Test.</p>
+
+<h2>Ergebnis</h2>
+
+<p>Ihr Plug-in hat einen SWTBot-Test, der denselben Ablauf prüft wie der Agent, ohne iAgentBridge.
+Für die tägliche Prüfung nach einer Änderung bleiben die Skripte der bequemere Weg, weil sie Ihnen
+den Fokus lassen.</p>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="script_junit.html">Skripte als JUnit-Test ohne Agenten ausführen</a></li>
+   <li><a href="../reference/ui_journal.html">Referenz von ui_journal</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

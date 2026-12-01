@@ -8,6 +8,7 @@
    <topic label="Editing RPG Sources with the Agent" href="html/tutorials/rpg_sources.html" />
    <topic label="Saving a Checked Flow as a Script" href="html/tutorials/save_script.html" />
    <topic label="Running Scripts as JUnit Tests without an Agent" href="html/tutorials/script_junit.html" />
+   <topic label="Saving a Checked Flow as an SWTBot Test" href="html/tutorials/swtbot_test.html" />
    <topic label="Creating Images for the Documentation" href="html/tutorials/doc_images.html" />
    <topic label="A New Field from the Request to the Image" href="html/tutorials/new_field.html" />
 </toc>
