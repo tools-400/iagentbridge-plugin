@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>get_problems</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>get_problems<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Liefert die Fehler und Warnungen, die RDi in der Ansicht <i>Fehler</i> zeigt:
+Kompilierfehler und Warnungen von Java-Dateien, Fehler des Erstellungspfads und die Fehler der
+Plug-in-Entwicklungstools, z. B. in <code>MANIFEST.MF</code>, <code>plugin.xml</code> und
+<code>build.properties</code>.</p>
+
+<p>Ein Agent ruft das Tool auf, nachdem er Dateien außerhalb von RDi geändert hat, um zu prüfen, dass
+der Code kompiliert.</p>
+
+<h2>Arbeitsweise</h2>
+
+<p>Bevor das Tool die Fehler liest, liest es die Projekte und die Projekte, von denen sie abhängen,
+von der Platte ein und erstellt sie. Dann wartet es auf die automatische Erstellung von RDi, damit
+keine Fehler fehlen.</p>
+
+<p>Einlesen und Erstellen laufen als Jobs <i>iAgentBridge: Projekte aktualisieren</i> und
+<i>iAgentBridge: Projekte erstellen</i>. Die Ansicht <i>Fortschritt</i> zeigt sie, und Sie können sie
+dort abbrechen.</p>
+
+<h2>Argumente</h2>
+
+<p>Alle Argumente sind optional.</p>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>projects</code></td><td>alle offenen Projekte</td><td>Namen von Projekten des
+      Arbeitsbereichs</td></tr>
+   <tr><td><code>files</code></td><td>–</td><td>absolute Pfade von Dateien, wie bei
+      <a href="clean_up.html"><code>clean_up</code></a>. Das Tool erstellt ihre Projekte und liefert nur die Fehler dieser
+      Dateien und ihrer Projekte, z. B. einen Fehler des Erstellungspfads. Fehler, die eine Änderung
+      in anderen Dateien verursacht, z. B. in den Aufrufern einer geänderten Methode, liefert es nur
+      mit <code>projects</code>. Nicht zusammen mit <code>projects</code>.</td></tr>
+   <tr><td><code>build</code></td><td><code>incremental</code></td><td><code>incremental</code>
+      liest die Projekte von der Platte ein und erstellt die Änderungen, <code>full</code> erstellt
+      die Projekte vollständig neu, <code>none</code> liefert die Fehler, die RDi gerade zeigt, ohne
+      Einlesen und ohne Erstellen</td></tr>
+   <tr><td><code>minSeverity</code></td><td><code>warning</code></td><td>niedrigster
+      Schweregrad, der geliefert wird: <code>error</code>, <code>warning</code> oder
+      <code>info</code></td></tr>
+   <tr><td><code>maxProblems</code></td><td><code>200</code></td><td>höchste Zahl der gelieferten
+      Fehler</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<pre><code>{
+  "build": "incremental",
+  "counts": { "error": 1, "warning": 3 },
+  "truncated": false,
+  "problems": [
+    { "severity": "error", "file": "C:/ws/p/src/a/B.java", "project": "p", "line": 42,
+      "message": "The method foo() is undefined for the type B",
+      "type": "org.eclipse.jdt.core.problem", "id": 67108964 }
+  ],
+  "warnings": [ "C:/ws/p/src/a/C.java has unsaved changes in an RDi editor. Its problems are those of the file on disk." ]
+}</code></pre>
+
+<table>
+   <tr><th>Feld</th><th>Inhalt</th></tr>
+   <tr><td><code>counts</code></td><td>die Zahl der Fehler je Schweregrad, von <code>error</code>
+      bis <code>minSeverity</code>, auch der Fehler, die <code>maxProblems</code>
+      abschneidet</td></tr>
+   <tr><td><code>truncated</code></td><td><code>true</code>, wenn es mehr Fehler gibt als
+      <code>maxProblems</code></td></tr>
+   <tr><td><code>problems</code></td><td>sortiert nach Schweregrad, Datei und Zeile.
+      <code>file</code> ist der absolute Pfad der Datei, oder des Ordners oder Projekts, z. B. bei
+      einem Fehler des Erstellungspfads. <code>line</code> fehlt, wenn der Fehler keine Zeile hat.
+      <code>type</code> ist der Typ der Markierung, z. B. <code>org.eclipse.jdt.core.problem</code>
+      des Java-Compilers oder <code>org.eclipse.pde.core.problem</code> der
+      Plug-in-Entwicklungstools. <code>id</code> ist die ID eines Fehlers des Java-Compilers.</td></tr>
+   <tr><td><code>warnings</code></td><td>Dateien mit ungesicherten Änderungen in einem Editor von
+      RDi. Ihre Fehler sind die der Datei auf der Platte, nicht des Textes im Editor. Außerdem Fehler
+      beim Einlesen oder beim Erstellen, z. B. eines Builders eines Projekts, mit den Meldungen von
+      RDi: <code>The build failed, the problems may be incomplete: ...</code></td></tr>
+</table>
+
+<p>Scheitert ein Builder, macht RDi mit den anderen Buildern und Projekten weiter. Das Tool liefert
+die Fehler deshalb trotzdem. RDi zeigt für einen solchen Fehler keinen Dialog: Die Ansicht
+<i>Fortschritt</i> behält ihn, und der Fehler eines Builders steht außerdem im
+<i>Fehlerprotokoll</i>.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<p>Das Tool scheitert mit einer dieser Meldungen:</p>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>Project '...' is not an open project of the RDi workspace ...</code></td><td>das
+      Projekt gibt es nicht, oder es ist geschlossen</td></tr>
+   <tr><td><code>&lt;path&gt;: File not found.</code></td><td>den Pfad gibt es nicht</td></tr>
+   <tr><td><code>&lt;path&gt;: The file does not belong to an open project of the RDi workspace
+      ...</code></td><td>die Datei liegt außerhalb der Projekte des Arbeitsbereichs, z. B. in einem
+      Git-Worktree oder in einem geschlossenen Projekt</td></tr>
+   <tr><td><code>Pass either 'projects' or 'files', not both.</code></td><td>beide Argumente sind
+      angegeben</td></tr>
+   <tr><td><code>Argument '...' must be ...</code></td><td>ein Argument hat einen falschen Typ oder
+      Wert</td></tr>
+   <tr><td><code>The refresh or the build was cancelled in RDi.</code></td><td>der Job wurde in der
+      Ansicht <i>Fortschritt</i> abgebrochen</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

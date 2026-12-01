@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>run_tests</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>run_tests<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Führt eine Startkonfiguration vom Typ <i>JUnit</i> oder <i>JUnit Plug-in
+Test</i> aus, wie <i>Ausführen</i> in RDi, wartet auf das Ende der Tests und liefert ihre
+Ergebnisse.</p>
+
+<h2>Arbeitsweise</h2>
+
+<p>Die Ansicht <i>JUnit</i> von RDi zeigt den Testlauf wie gewohnt. Das Tool läuft als Job
+<i>iAgentBridge: Tests von ... ausführen</i> mit dem Namen der Startkonfiguration. Die Ansicht
+<i>Fortschritt</i> zeigt ihn, und Sie können ihn dort abbrechen.</p>
+
+<p>Das Tool erstellt nicht: Rufen Sie vorher <a href="get_problems.html"><code>get_problems</code></a>
+auf, das die geänderten Dateien von der Platte liest und erstellt. Das Tool startet die Tests nicht,
+wenn das Projekt der Startkonfiguration oder ein Projekt, auf das es verweist, Kompilierfehler hat
+oder Dateien mit ungesicherten Änderungen in einem Editor von RDi, weil RDi sonst erst in einem Dialog
+fragen würde. Bei einem <i>JUnit Plug-in Test</i> prüft RDi auch die anderen Plug-ins des
+Arbeitsbereichs, die der Test startet; deren Kompilierfehler öffnen den Dialog trotzdem, und Sie
+müssen ihn in RDi beantworten.</p>
+
+<div class="note"><b>Hinweis:</b> Der Server bearbeitet einen Aufruf nach dem anderen. Solange die
+Tests laufen, warten die Aufrufe anderer Tools, auch die anderer Agenten.</div>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>launch</code></td><td>–</td><td>Name der Startkonfiguration, wie RDi ihn in
+      <i>Ausführen &gt; Ausführungskonfigurationen...</i> zeigt</td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>600</code></td><td>höchste Dauer des
+      Testlaufs, mit dem Start der Test-VM, aber ohne einen Dialog von RDi vor dem Start; danach
+      beendet das Tool den Testlauf</td></tr>
+   <tr><td><code>maxFailures</code></td><td><code>20</code></td><td>höchste Zahl der gelieferten
+      fehlgeschlagenen Tests und der ignorierten Tests mit Grund</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<pre><code>{
+  "launch": "my tests",
+  "result": "failed",
+  "counts": { "run": 3, "failures": 1, "errors": 1, "ignored": 1 },
+  "seconds": 1.0,
+  "truncated": false,
+  "failures": [
+    { "result": "error", "class": "a.BTest", "method": "testFoo",
+      "trace": "java.lang.NullPointerException\n\tat a.BTest.testFoo(BTest.java:18)" },
+    { "result": "failure", "class": "a.BTest", "method": "testBar",
+      "expected": "expected text", "actual": "actual text",
+      "trace": "org.junit.ComparisonFailure: expected:&lt;[expected] text&gt; but was:&lt;[actual] text&gt;\n\tat a.BTest.testBar(BTest.java:12)" }
+  ]
+}</code></pre>
+
+<table>
+   <tr><th>Feld</th><th>Inhalt</th></tr>
+   <tr><td><code>result</code></td><td><code>passed</code>, wenn alle Tests liefen und keiner
+      fehlschlug; <code>failed</code>, wenn alle liefen und mindestens einer fehlschlug.
+      Fehlgeschlagene Tests sind ein Ergebnis, kein Fehler des Tools.</td></tr>
+   <tr><td><code>counts</code></td><td>die gelaufenen Tests (ohne die ignorierten), die
+      fehlgeschlagenen Zusicherungen (<code>failures</code>), die Ausnahmen (<code>errors</code>)
+      und die ignorierten Tests, auch der Tests, die <code>maxFailures</code> abschneidet</td></tr>
+   <tr><td><code>failures</code></td><td><code>result</code> ist <code>failure</code> oder
+      <code>error</code>. <code>method</code> fehlt bei einem Fehler der ganzen Testklasse, z. B. in
+      einer Methode mit <code>@BeforeClass</code>. <code>expected</code> und <code>actual</code>
+      sind die Werte eines fehlgeschlagenen Vergleichs, z. B. von <code>assertEquals</code> mit
+      Zeichenketten. <code>trace</code> ist der Stack-Trace ohne die Frames von JUnit und
+      Reflection, wie der Filter der Ansicht <i>JUnit</i>, nach 30 Zeilen abgeschnitten; lange Werte
+      nach 4000 Zeichen.</td></tr>
+   <tr><td><code>ignored</code></td><td>nur wenn es welche gibt: die ignorierten Tests mit Grund,
+      z. B. eine fehlgeschlagene Annahme (<code>Assume</code>, ein übersprungenes Skript des
+      JUnit-Runners), mit <code>result</code> <code>ignored</code>, <code>class</code>,
+      <code>method</code> und <code>trace</code>, dessen erste Zeile den Grund nennt. Ein Test mit
+      <code>@Ignore</code> hat in RDi keinen Grund und wird nur gezählt.</td></tr>
+   <tr><td><code>truncated</code></td><td><code>true</code>, wenn mehr Tests fehlschlugen oder
+      mehr ignorierte Tests einen Grund haben als <code>maxFailures</code></td></tr>
+   <tr><td><code>running</code></td><td>nur wenn der Testlauf nicht normal endete: die Tests, die
+      begonnen und nicht geendet haben</td></tr>
+   <tr><td><code>warnings</code></td><td>nur wenn der Testlauf nicht normal endete: warum</td></tr>
+</table>
+
+<p>In diesen Fällen scheitert das Tool, mit demselben JSON:</p>
+
+<table>
+   <tr><th><code>result</code></th><th>Ursache</th></tr>
+   <tr><td><code>timeout</code></td><td>der Testlauf dauerte länger als
+      <code>timeoutSeconds</code>; das Tool hat den Start beendet</td></tr>
+   <tr><td><code>stopped</code></td><td>der Testlauf wurde in der Ansicht <i>JUnit</i> gestoppt.
+      JUnit stoppt erst nach dem laufenden Test; ein Test, der hängt, endet nur mit dem Zeitlimit
+      oder mit <i>Beenden</i> in der Ansicht <i>Konsole</i>.</td></tr>
+   <tr><td><code>aborted</code></td><td>der Start endete, bevor alle Tests liefen, z. B. weil ein
+      Test <code>System.exit()</code> aufrief, die Test-VM nicht startete oder der Start in RDi
+      beendet wurde; die Ansicht <i>Konsole</i> zeigt die Ausgabe der Test-VM. Auch wenn RDi den
+      Start nicht ausführte, z. B. weil ein Dialog abgebrochen wurde.</td></tr>
+</table>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>Launch configuration '...' not found. JUnit launch configurations of RDi:
+      ...</code></td><td>es gibt keine Startkonfiguration dieses Namens</td></tr>
+   <tr><td><code>Launch configuration '...' is of type '...', not of type JUnit or JUnit Plug-in
+      Test. ...</code></td><td>die Startkonfiguration führt keine JUnit-Tests aus</td></tr>
+   <tr><td><code>The tests were not started, because RDi would ask in a dialog first.
+      ...</code></td><td>Kompilierfehler oder Dateien mit ungesicherten Änderungen, siehe
+      oben</td></tr>
+   <tr><td><code>The test run was cancelled in RDi.</code></td><td>der Job wurde in der Ansicht
+      <i>Fortschritt</i> abgebrochen; das Tool hat den Start beendet</td></tr>
+   <tr><td><code>The launch failed: ...</code></td><td>RDi konnte den Start nicht ausführen, z. B.
+      weil das Projekt der Startkonfiguration fehlt</td></tr>
+   <tr><td><code>Argument '...' is missing.</code>, <code>Argument '...' must be
+      ...</code></td><td><code>launch</code> fehlt, oder ein Argument hat einen falschen Typ oder
+      Wert</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

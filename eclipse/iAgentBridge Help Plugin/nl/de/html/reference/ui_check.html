@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_check</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_check<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Kreuzt ein Ankreuzfeld, einen Umschaltknopf, einen Radioknopf oder eine Zeile
+bzw. ein Baumelement mit Ankreuzfeld in der Testinstanz an oder ab.</p>
+
+<p><code>ui_check</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>Referenz des Widgets aus dem letzten Snapshot,
+      z. B. <code>w17</code></td></tr>
+   <tr><td><code>checked</code></td><td>–</td><td><code>true</code> kreuzt an,
+      <code>false</code> kreuzt ab. Ein Radioknopf nimmt nur <code>true</code>.</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
+      danach keinen Snapshot</td></tr>
+</table>
+
+<h2>Wirkung</h2>
+
+<table>
+   <tr><th>Widget</th><th>Wirkung</th></tr>
+   <tr><td>Ankreuzfeld</td><td>kreuzt an oder ab</td></tr>
+   <tr><td>Umschaltknopf</td><td>drückt oder löst ihn</td></tr>
+   <tr><td>Radioknopf</td><td>wählt ihn aus. Abwählen geht nur, indem Sie einen anderen Radioknopf
+      der Gruppe auswählen.</td></tr>
+   <tr><td>Zeile einer Tabelle, Element eines Baums</td><td>kreuzt ihr Ankreuzfeld an oder ab</td></tr>
+</table>
+
+<p>Hat das Widget den gewünschten Zustand schon, tut das Tool nichts.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<p>Als Schritt eines Skripts steht die Aktion so im Journal:</p>
+
+<pre><code>{"tool":"ui_check","scope":"shell(\"Benutzervorgaben\").bot()","locator":"radio(\"Im Vordergrund: über den anderen Fenstern liegen lassen\")","checked":true}</code></pre>
+
+<p>Ein SWTBot-Test macht daraus <code>select()</code> oder <code>deselect()</code> bei einem
+Ankreuzfeld, <code>press()</code> oder <code>unpress()</code> bei einem Umschaltknopf,
+<code>click()</code> bei einem Radioknopf und <code>check()</code> oder <code>uncheck()</code> bei
+einer Zeile oder einem Baumelement.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<p><code>ui_check</code> hat keine eigenen Fehlermeldungen. Es meldet die Fehler aller Aktionen,
+siehe <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_lpex</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_lpex<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Liest in der Testinstanz Zeilen des LPEX-Editors, setzt die Schreibmarke oder
+fügt Text an der Schreibmarke ein.</p>
+
+<p><code>ui_lpex</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>ref</code></td><td>der LPEX-Editor, der in der aktiven Shell sichtbar
+      ist</td><td>Referenz des LPEX-Editors aus dem letzten Snapshot</td></tr>
+   <tr><td><code>from</code></td><td><code>1</code></td><td>erste Zeile, die gelesen
+      wird</td></tr>
+   <tr><td><code>to</code></td><td><code>from</code> + 199</td><td>letzte Zeile, die gelesen wird;
+      höchstens 500 Zeilen je Aufruf</td></tr>
+   <tr><td><code>line</code></td><td>–</td><td>Zeile, auf die die Schreibmarke geht</td></tr>
+   <tr><td><code>column</code></td><td><code>1</code></td><td>Spalte, auf die die Schreibmarke
+      geht, mit <code>line</code></td></tr>
+   <tr><td><code>text</code></td><td>–</td><td>Text, der an der Schreibmarke eingefügt
+      wird</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>false</code></td><td><code>true</code> liefert
+      danach einen Snapshot. Anders als bei den anderen Aktionen ist der Standard
+      <code>false</code>.</td></tr>
+</table>
+
+<h2>Wirkung</h2>
+
+<table>
+   <tr><th>Aufruf</th><th>Wirkung</th></tr>
+   <tr><td>ohne <code>line</code> und <code>text</code></td><td>liefert die Zeilen
+      <code>from</code> bis <code>to</code> mit ihren Nummern, die Schreibmarke und die Zahl der
+      Änderungen</td></tr>
+   <tr><td>mit <code>line</code> (und <code>column</code>)</td><td>setzt die Schreibmarke</td></tr>
+   <tr><td>mit <code>text</code></td><td>fügt den Text an der Schreibmarke ein, immer, auch im
+      Überschreibmodus, aber nicht in ein schreibgeschütztes Dokument</td></tr>
+</table>
+
+<p>Nach dem Setzen oder Einfügen liefert das Tool die Zeilen um die Schreibmarke. Tasten wie ENTER
+oder <code>Ctrl+S</code> schicken Sie mit <a href="ui_key.html"><code>ui_key</code></a> an die
+Referenz des LPEX-Editors. ENTF ist in RDi keine Taste von LPEX: Nehmen Sie
+<a href="ui_command.html"><code>ui_command</code></a> mit
+<code>org.eclipse.ui.edit.delete</code>.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<p>Das Journal nimmt <code>ui_lpex</code> als Schritt auf. SWTBot kennt den LPEX-Editor nicht: Ein
+SWTBot-Test macht aus dem Schritt einen Kommentar <code>// not in SWTBot: ...</code>.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>No LPEX editor is visible in the active shell. ...</code></td><td>ein Dialog ist
+      aktiv, oder die Quelle ist nicht geöffnet</td></tr>
+   <tr><td><code>Several LPEX editors are visible: .... Give 'ref'.</code></td><td>mehrere
+      LPEX-Editoren sind sichtbar</td></tr>
+   <tr><td><code>Ref ... is no LPEX editor.</code></td><td><code>ref</code> nennt ein anderes
+      Widget</td></tr>
+   <tr><td><code>The LPEX editor [...] shows no document. ...</code></td><td>die Quelle lädt noch.
+      Warten Sie, z. B. mit <a href="ui_wait.html"><code>ui_wait</code></a>.</td></tr>
+   <tr><td><code>At most 500 lines per call.</code></td><td><code>from</code> bis
+      <code>to</code> umfasst mehr als 500 Zeilen</td></tr>
+   <tr><td><code>Line ... does not exist; the editor has ... lines.</code></td><td>die Zeile gibt
+      es nicht</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

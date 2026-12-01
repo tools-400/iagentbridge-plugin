@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Was ist iAgentBridge?</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Was ist iAgentBridge?</h1>
+
+<p class="shortdesc">iAgentBridge lässt KI-Agenten wie Claude Code Funktionen von RDi nutzen, mit
+den Einstellungen, die in RDi gelten.</p>
+
+<h2>Wie iAgentBridge arbeitet</h2>
+
+<p>iAgentBridge ist ein Plug-in für IBM Rational Developer for i (RDi). Es betreibt in RDi einen
+Server des <i>Model Context Protocol</i> (MCP). Über dieses Protokoll ruft ein KI-Agent Funktionen
+von RDi als <i>Tools</i> auf. Die Tools arbeiten im RDi, in dem Sie arbeiten, mit dessen
+Arbeitsbereich und dessen Einstellungen: Ein Java-Quelltext, den der Agent geschrieben hat, wird zum
+Beispiel mit dem Bereinigungsprofil des Projekts bereinigt, das auch Sie verwenden.</p>
+
+<p>Jedes RDi betreibt seinen eigenen Server auf einem eigenen Port. RDi 9.6, 9.8 und 9.9 haben
+verschiedene Standard-Ports (39096, 39098 und 39099) und können ihre Server gleichzeitig
+betreiben.</p>
+
+<h2>Die Tools</h2>
+
+<table>
+   <tr><th>Tool</th><th>Inhalt</th></tr>
+   <tr><td><a href="../reference/clean_up.html"><code>clean_up</code></a></td><td>führt <i>Quelle &gt; Bereinigen</i> auf Java-Dateien aus,
+      mit dem Bereinigungsprofil des Projekts oder des Arbeitsbereichs, einschließlich des
+      Formatierers</td></tr>
+   <tr><td><a href="../reference/get_problems.html"><code>get_problems</code></a></td><td>erstellt Projekte und liefert die Fehler und Warnungen
+      der Ansicht <i>Fehler</i>, z. B. Java-Kompilierfehler und Fehler in
+      <code>MANIFEST.MF</code></td></tr>
+   <tr><td><a href="../reference/run_tests.html"><code>run_tests</code></a></td><td>führt eine Startkonfiguration vom Typ <i>JUnit</i> oder
+      <i>JUnit-Plug-in-Test</i> aus und liefert die Ergebnisse</td></tr>
+   <tr><td><a href="../reference/import_projects.html"><code>import_projects</code></a></td><td>importiert vorhandene Projekte, z. B. aus einer
+      Git-Arbeitskopie, in den Arbeitsbereich</td></tr>
+   <tr><td><a href="../reference/workspace_info.html"><code>workspace_info</code></a></td><td>sagt dem Agenten, mit welchem RDi, Arbeitsbereich
+      und welchen Java-Projekten er spricht</td></tr>
+</table>
+
+<p>Andere Plug-ins können weitere Tools hinzufügen, z. B. <code>format_rpg</code> von iRPGFormatter,
+das RPG-Quellen mit den Einstellungen von RDi formatiert, oder <code>ifs_projects_compile</code>
+und <code>ifs_projects_check_syntax</code> von IFS Projects.</p>
+
+<h2>Für Entwickler von RDi-Plug-ins: iAgentBridge UI</h2>
+
+<p>Das optionale Feature <i>iAgentBridge UI</i> lässt den Agenten eine <i>Testinstanz</i> von RDi
+starten, die Sie aus dem Arbeitsbereich heraus starten können, und ihre Oberfläche lesen und bedienen
+wie ein Benutzer, z. B. um einen neuen Dialog zu prüfen. Das RDi, in dem Sie arbeiten, bleibt dabei
+unberührt. Ein geprüfter Ablauf lässt sich als Skript speichern und nach der nächsten Änderung
+wieder abspielen, auch als JUnit-Test ohne Agenten oder als SWTBot-Test. Dieselben Skripte erzeugen
+Bilder von Dialogen für die Dokumentation, die bei jedem Lauf gleich aussehen.</p>
+
+<h2>Sicherheit in Kürze</h2>
+
+<ul>
+   <li>Der Server horcht nur auf <code>127.0.0.1</code>. Andere Rechner erreichen ihn nicht.</li>
+   <li>Jede Anfrage muss ein Token mitschicken. Das Token liegt in einer Datei in Ihrem
+      Benutzerverzeichnis.</li>
+   <li>Anfragen von Webseiten anderer Hosts weist der Server ab.</li>
+   <li>Die UI-Tools lesen und bedienen nur eine Testinstanz, nie das RDi, in dem Sie arbeiten.</li>
+</ul>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="../installation/installation.html">Voraussetzungen und Installation</a></li>
+   <li><a href="../gettingstarted/connect.html">Claude Code mit RDi verbinden</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_expect</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_expect<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Prüft einen Zustand der Testinstanz und nimmt die Prüfung ins Journal auf, damit
+ein Skript sie ebenfalls prüft.</p>
+
+<p>Das Tool schickt
+keine Ereignisse.</p>
+
+<h2>Argumente</h2>
+
+<p>Geben Sie genau eines an: <code>ref</code>, <code>shell</code> oder <code>gone</code>.</p>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>Referenz eines Widgets, einer Zeile oder eines
+      Baumelements aus dem letzten Snapshot; dazu <code>text</code>, <code>value</code> oder
+      <code>state</code></td></tr>
+   <tr><td><code>text</code></td><td>–</td><td>erwarteter Text, ohne Mnemonic, nicht
+      gekürzt</td></tr>
+   <tr><td><code>value</code></td><td>–</td><td>erwarteter Wert eines Felds, einer Auswahl oder
+      eines Drehfelds</td></tr>
+   <tr><td><code>state</code></td><td>–</td><td>erwartete Zustandswörter, wie der Snapshot sie
+      zeigt: <code>selected</code>, <code>checked</code>, <code>disabled</code>,
+      <code>expanded</code>, <code>collapsed</code>, <code>default</code>, <code>focus</code>,
+      <code>active</code>, <code>modal</code>; <code>not</code> davor verneint eines, z. B.
+      <code>not disabled</code> für einen Knopf</td></tr>
+   <tr><td><code>contains</code></td><td><code>false</code></td><td><code>true</code> vergleicht
+      Text und Wert mit „enthält“</td></tr>
+   <tr><td><code>shell</code></td><td>–</td><td>Titel einer Shell, die offen und sichtbar
+      ist</td></tr>
+   <tr><td><code>gone</code></td><td>–</td><td>Titel einer Shell oder Referenz, die geschlossen
+      oder verborgen ist. Eine Referenz gilt nur in einer Sitzung: Ein Skript kann sie nicht
+      abspielen.</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<p>Die Nummer im Journal und <code>Expectation met: ...</code>. Eine Prüfung, die nicht erfüllt ist,
+ist ein Fehler und kommt nicht in ein Skript.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<pre><code>{"tool":"ui_expect","scope":"shell(\"Benutzervorgaben\").bot()","locator":"radio(\"Im Hintergrund: hinter alle anderen Fenster legen (sie flackern kurz)\")","state":["selected"]}
+{"tool":"ui_expect","gone":"Benutzervorgaben"}</code></pre>
+
+<p>Ein gutes Skript beginnt mit <code>ui_expect</code> auf dem Zustand, von dem es ausgeht, und
+prüft mit <code>ui_expect</code>, was die Änderung zeigen soll.</p>
+
+<p>Ein SWTBot-Test macht daraus <code>assertEquals()</code>, <code>assertTrue()</code> oder
+<code>assertFalse()</code> für Text, Wert und jeden Zustand, aus <code>shell</code> und
+<code>gone</code> die Hilfsmethode <code>waitForShell()</code> mit 10 Sekunden, so lange, wie der
+JUnit-Runner auf ein Ziel wartet.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>Expectation not met: ...</code></td><td>der Zustand ist ein anderer als erwartet;
+      prüfen Sie den Code oder die Erwartung</td></tr>
+   <tr><td><code>Give one of 'ref', 'shell' and 'gone'.</code>, <code>Give 'text', 'value' or
+      'state' with 'ref'.</code>, <code>Unknown state '...'. ...</code></td><td>falsche
+      Argumente</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

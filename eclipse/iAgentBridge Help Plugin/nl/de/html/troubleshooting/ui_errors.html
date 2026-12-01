@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Fehlermeldungen der UI-Tools</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Fehlermeldungen der UI-Tools</h1>
+
+<p class="shortdesc">Fehler, die jedes UI-Tool melden kann, weil das RDi, in dem Sie arbeiten, den
+Aufruf an die Testinstanz weiterleitet.</p>
+
+<p>Ein UI-Tool läuft in der Testinstanz. Ruft der Agent es auf, leitet das RDi, in dem Sie arbeiten,
+den Aufruf an die Testinstanz weiter. Die folgenden Meldungen entstehen auf diesem Weg oder weil die
+Workbench der Testinstanz nicht bereit ist. Fehler einzelner Tools stehen auf deren Seiten, Fehler
+aller Aktionen unter <a href="../reference/actions.html">Aktionen</a>.</p>
+
+<h2>Keine oder mehrere Testinstanzen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>No test instance with the UI tools is running. Start one of the launch
+      configurations with -Diagentbridge.uiTools=true: "..."</code></td><td>keine Testinstanz läuft.
+      Der Agent startet eine der genannten Startkonfigurationen mit
+      <a href="../reference/start_launch.html"><code>start_launch</code></a>.</td></tr>
+   <tr><td><code>No test instance with the UI tools is running. Start an Eclipse Application with
+      the VM arguments -Diagentbridge.uiTools=true and -Diagentbridge.port=&lt;port&gt;.</code></td>
+      <td>keine Startkonfiguration des Arbeitsbereichs hat <code>-Diagentbridge.uiTools=true</code>.
+      Legen Sie eine an, siehe <a href="../gettingstarted/test_dialog.html">Den Agenten einen
+      Dialog testen lassen</a>.</td></tr>
+   <tr><td><code>Several test instances with the UI tools are running: ... Stop all but
+      one.</code></td><td>mehr als eine Testinstanz läuft. Beenden Sie alle bis auf eine, z. B. mit
+      <a href="../reference/stop_launch.html"><code>stop_launch</code></a>.</td></tr>
+</table>
+
+<h2>Startkonfiguration und Token</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>The test instance ... has no valid -Diagentbridge.port in its command line.
+      ...</code></td><td>der Startkonfiguration fehlt <code>-Diagentbridge.port</code> in den
+      VM-Argumenten, oder der Wert ist keine Portnummer</td></tr>
+   <tr><td><code>The token for the test instance ... could not be read: ...</code></td><td>die
+      Token-Datei von iAgentBridge fehlt oder ist nicht lesbar, und die Startkonfiguration setzt kein
+      <code>-Diagentbridge.token</code></td></tr>
+   <tr><td><code>The test instance ... rejected the token (HTTP 401). ...</code></td><td>die
+      Startkonfiguration setzt mit <code>-Diagentbridge.token</code> ein anderes Token</td></tr>
+   <tr><td><code>This RDi got a forwarded call of ..., but it is no test instance:
+      -Diagentbridge.uiTools=true is missing. ...</code></td><td>der Port in
+      <code>-Diagentbridge.port</code> der Testinstanz gehört einem RDi ohne
+      <code>-Diagentbridge.uiTools=true</code>, z. B. dem, in dem Sie arbeiten</td></tr>
+</table>
+
+<h2>Verbindung zur Testinstanz</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>The test instance ... does not accept connections yet - still starting?
+      ...</code></td><td>die Testinstanz startet noch oder endet gerade. Der Aufruf wurde nicht
+      gesendet und kann wiederholt werden.</td></tr>
+   <tr><td><code>The test instance ... did not answer within ... s - stopped in the debugger?
+      ...</code></td><td>die Testinstanz hält im Debugger an, oder der Port gehört dem RDi, in dem
+      Sie arbeiten. <a href="../reference/list_launches.html"><code>list_launches</code></a> zeigt,
+      ob sie im Debugger angehalten ist. Eine Aktion kann trotzdem gelaufen sein.</td></tr>
+   <tr><td><code>The test instance ... answered with HTTP 413 ... too large ...</code></td><td>die
+      Argumente sind zu groß, z. B. ein sehr langer Text für
+      <a href="../reference/ui_type.html"><code>ui_type</code></a> oder
+      <a href="../reference/ui_lpex.html"><code>ui_lpex</code></a>. Senden Sie ihn in Teilen.</td></tr>
+   <tr><td><code>The test instance ... answered with HTTP 500 ... Its server failed.
+      ...</code></td><td>der Server der Testinstanz ist außerhalb eines Tools gescheitert. Eine
+      Aktion kann trotzdem gelaufen sein.</td></tr>
+   <tr><td><code>The test instance ... answered with HTTP ...</code>, <code>... answered with no
+      JSON object</code>, <code>... answered with invalid JSON: ...</code></td><td>der Port in
+      <code>-Diagentbridge.port</code> gehört einem anderen Programm</td></tr>
+   <tr><td><code>The call of the test instance ... failed: ...</code></td><td>die Verbindung brach
+      während des Aufrufs ab. Eine Aktion kann trotzdem gelaufen sein.</td></tr>
+</table>
+
+<h2>Workbench der Testinstanz</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>The workbench of the test instance has ended. ...</code></td><td>die Testinstanz
+      wurde beendet, z. B. durch <a href="../reference/ui_close.html"><code>ui_close</code></a> oder
+      eine Aktion, die den letzten Dialog einer schließenden Workbench schloss</td></tr>
+   <tr><td><code>No shell of the test instance is visible. It may be starting or ending:
+      ...</code></td><td>die Testinstanz startet noch oder endet gerade</td></tr>
+</table>
+
+<p>Meldet ein Tool, dass eine Aktion gelaufen sein kann, prüft der Agent ihr Ergebnis in einem
+<a href="../reference/ui_snapshot.html">Snapshot</a>, bevor er sie wiederholt.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

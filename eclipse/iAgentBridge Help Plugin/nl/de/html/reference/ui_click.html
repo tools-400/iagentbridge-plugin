@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_click</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_click<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Klickt in der Testinstanz einen Knopf, einen Link, ein Register, ein
+Werkzeugleistenelement, eine Zeile einer Tabelle oder ein Element eines Baums an.</p>
+
+<p><code>ui_click</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>Referenz des Widgets aus dem letzten Snapshot,
+      z. B. <code>w17</code></td></tr>
+   <tr><td><code>double</code></td><td><code>false</code></td><td><code>true</code> doppelklickt
+      eine Zeile oder ein Baumelement, z. B. um eine Datei zu öffnen</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
+      danach keinen Snapshot</td></tr>
+</table>
+
+<h2>Wirkung</h2>
+
+<table>
+   <tr><th>Widget</th><th>Wirkung</th></tr>
+   <tr><td>Druckknopf</td><td>klickt ihn</td></tr>
+   <tr><td>Ankreuzfeld, Umschaltknopf, Radioknopf</td><td>klickt ihn wie ein echter Klick: Er
+      ändert seinen Zustand bzw. wird ausgewählt. Einen bestimmten Zustand setzt
+      <a href="ui_check.html"><code>ui_check</code></a>.</td></tr>
+   <tr><td>Link</td><td>klickt seinen ersten Hyperlink</td></tr>
+   <tr><td>Register, Werkzeugleistenelement</td><td>klickt es</td></tr>
+   <tr><td>Zeile einer Tabelle, Element eines Baums</td><td>wählt sie aus; mit
+      <code>double</code> öffnet es sie wie ein Doppelklick</td></tr>
+</table>
+
+<p>Für Kontextmenüs nehmen Sie <a href="ui_menu.html"><code>ui_menu</code></a> mit <code>ref</code>, für Textfelder
+<a href="ui_type.html"><code>ui_type</code></a>, für Kombinationsfelder und Listen <a href="ui_select.html"><code>ui_select</code></a>, für Tasten
+<a href="ui_key.html"><code>ui_key</code></a>.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<pre><code>{"tool":"ui_click","scope":"shell(\"Benutzervorgaben\").bot()","locator":"button(\"Anwenden\")"}</code></pre>
+
+<p>Ein SWTBot-Test macht daraus <code>click()</code> bei Knöpfen, Links und
+Werkzeugleistenelementen, <code>activate()</code> bei einem Register und <code>select()</code> oder
+<code>doubleClick()</code> bei einer Zeile oder einem Baumelement.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>... cannot be clicked. ui_click works on buttons, links, tabs, tool items, rows of
+      tables and items of trees; ...</code></td><td>das Widget ist z. B. ein Textfeld oder eine
+      Liste</td></tr>
+   <tr><td><code>'double' works on rows of tables and items of trees only, ...</code></td><td>
+      <code>double</code> bei einem anderen Widget</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

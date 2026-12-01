@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_key</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_key<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Schickt in der Testinstanz ESC oder ENTER an den aktiven Dialog oder Tasten an
+ein Widget.</p>
+
+<p><code>ui_key</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>keys</code></td><td>–</td><td>Tasten, getrennt durch Leerzeichen, z. B.
+      <code>ESC</code>, <code>ENTER</code>, <code>Ctrl+S</code>, <code>Shift+F10 a</code>. Eine
+      Taste ist ein Zeichen oder eine von ESC, ENTER, TAB, SPACE, BACKSPACE, DELETE, INSERT, HOME,
+      END, PAGE_UP, PAGE_DOWN, UP, DOWN, LEFT, RIGHT, F1 bis F12; Umschalttasten sind Ctrl, Shift
+      und Alt.</td></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>Referenz des Widgets, das die Tasten bekommt. Ohne
+      <code>ref</code> nur ESC oder ENTER für die aktive Shell.</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
+      danach keinen Snapshot</td></tr>
+</table>
+
+<h2>Wirkung</h2>
+
+<table>
+   <tr><th>Aufruf</th><th>Wirkung</th></tr>
+   <tr><td>ESC ohne <code>ref</code></td><td>schließt den aktiven Dialog wie die Taste</td></tr>
+   <tr><td>ENTER ohne <code>ref</code></td><td>klickt den Standardknopf des aktiven Dialogs</td></tr>
+   <tr><td>Tasten mit <code>ref</code></td><td>schickt sie als Tastenereignisse an das Widget.
+      Sie wirken in Widgets, die sich selbst zeichnen, wie dem LPEX-Editor und StyledText. Native
+      Textfelder übergehen sie; nehmen Sie dort <a href="ui_type.html"><code>ui_type</code></a>.</td></tr>
+</table>
+
+<p>Tastenkürzel der Workbench löst <code>ui_key</code> nie aus. Dafür gibt es
+<a href="ui_command.html"><code>ui_command</code></a>, z. B. <code>org.eclipse.ui.edit.delete</code>
+für ENTF im LPEX-Editor.</p>
+
+<p>Schließen Sie Dialoge in einem Skript mit ENTER oder ESC statt über den Text eines Knopfs: Die
+Texte unterscheiden sich zwischen den Versionen von RDi, z. B. <i>OK</i> in RDi 9.6 und <i>Anwenden
+und schließen</i> in RDi 9.8 und 9.9.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<pre><code>{"tool":"ui_key","scope":"shell(\"Benutzervorgaben\").bot()","keys":"ENTER"}</code></pre>
+
+<p>Ein SWTBot-Test macht aus ESC <code>close()</code> der Shell und aus ENTER
+<code>defaultButton(...).click()</code>. Tasten an ein Widget werden ein Kommentar.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>ESC did not close .... ...</code></td><td>die Shell schließt nicht mit ESC, z. B.
+      das Fenster der Workbench. Schließen Sie einen Dialog mit seinem Knopf <i>Abbrechen</i>
+      oder <i>Schließen</i>.</td></tr>
+   <tr><td><code>The shell "..." has no default button. Use ui_click.</code></td><td>ENTER ohne
+      Standardknopf</td></tr>
+   <tr><td><code>... is an item. Give the reference of its tree, table or tool
+      bar.</code></td><td><code>ref</code> nennt ein Element statt seines Widgets</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

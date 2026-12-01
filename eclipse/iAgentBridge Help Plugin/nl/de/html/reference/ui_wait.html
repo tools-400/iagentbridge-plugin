@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_wait</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_wait<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Wartet in der Testinstanz auf eine Shell, einen Text, das Ende einer Shell oder
+eines Widgets oder das Ende aller Jobs.</p>
+
+<p><code>ui_wait</code> steht bei den <a href="actions.html">Aktionen</a>, bedient aber nichts: Es
+prüft nur, ob eine Bedingung eintritt. Deshalb hat es kein <code>ref</code> und kein
+<code>snapshot</code>, und die Prüfungen vor einer Aktion entfallen.</p>
+
+<h2>Argumente</h2>
+
+<p>Geben Sie genau eine Bedingung an.</p>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>shell</code></td><td>–</td><td>Titel einer Shell, die sichtbar wird</td></tr>
+   <tr><td><code>text</code></td><td>–</td><td>Text, der in der aktiven Shell erscheint. Das Tool
+      sucht in denselben Texten, die der Snapshot zeigt: in Tabellen und Listen nur in den ersten
+      50 Zeilen, in Kennwortfeldern nie.</td></tr>
+   <tr><td><code>gone</code></td><td>–</td><td>Referenz eines Widgets oder Titel einer Shell, das
+      bzw. die geschlossen oder verborgen wird</td></tr>
+   <tr><td><code>jobsIdle</code></td><td>–</td><td><code>true</code>: wartet, bis kein Job mehr
+      läuft</td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>10</code></td><td>Wartezeit, 1 bis 60
+      Sekunden</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<p>Das Tool liefert den Snapshot der aktiven Shell, sobald die Bedingung eintritt. Tritt sie nicht
+innerhalb von <code>timeoutSeconds</code> ein, liefert es einen Fehler mit dem Snapshot;
+<a href="ui_error_log.html"><code>ui_error_log</code></a> zeigt dann oft, warum nichts geschah.</p>
+
+<div class="important"><b>Wichtig:</b> Solange <code>ui_wait</code> wartet, beantwortet der Server
+keinen anderen Aufruf, auch nicht der des RDi, in dem Sie arbeiten.</div>
+
+<h2>Skript und SWTBot</h2>
+
+<p>Ein Schritt von <code>ui_wait</code> hat weder <code>scope</code> noch <code>locator</code>:
+Seine Bedingung sagt, worauf er wartet.</p>
+
+<pre><code>{"tool":"ui_wait","shell":"Benutzervorgaben"}
+{"tool":"ui_wait","gone":"Benutzervorgaben"}</code></pre>
+
+<p>Beim Abspielen wartet der Schritt höchstens so lange, wie von der Zeit aller Skripte noch übrig
+ist. Ein SWTBot-Test macht daraus die Hilfsmethoden <code>waitForShell()</code>,
+<code>waitForText()</code> oder <code>waitForJobs()</code>, mit der Wartezeit des Schritts.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>Ref ... is unknown. Take a snapshot.</code></td><td><code>gone</code> nennt eine
+      Referenz, die es nicht gibt</td></tr>
+   <tr><td>Zeitüberschreitung mit Snapshot</td><td>die Bedingung ist nicht eingetreten</td></tr>
+   <tr><td><code>Waiting for ... stopped. ...</code></td><td>die Workbench der Testinstanz endete
+      während des Wartens</td></tr>
+</table>
+
+<p>Fehler, die alle UI-Tools melden können, z. B. dass keine Testinstanz läuft, stehen unter
+<a href="../troubleshooting/ui_errors.html">Fehlermeldungen der UI-Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

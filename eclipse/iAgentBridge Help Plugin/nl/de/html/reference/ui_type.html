@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_type</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_type<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Tippt in der Testinstanz Text in ein Textfeld, ein editierbares
+Kombinationsfeld, einen StyledText oder ein Drehfeld.</p>
+
+<p><code>ui_type</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>Referenz des Felds aus dem letzten Snapshot</td></tr>
+   <tr><td><code>text</code></td><td>–</td><td>der Text; bei einem Drehfeld sein Wert als ganze
+      Zahl</td></tr>
+   <tr><td><code>clear</code></td><td><code>true</code></td><td>ersetzt den Text;
+      <code>false</code> fügt ihn an der Schreibmarke ein (nur Textfelder und StyledText)</td></tr>
+   <tr><td><code>submit</code></td><td><code>false</code></td><td><code>true</code> schickt danach
+      <i>DefaultSelection</i> an das Feld, wie ENTER in einem Feld, das ENTER selbst behandelt,
+      z. B. ein Filterfeld</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
+      danach keinen Snapshot</td></tr>
+</table>
+
+<h2>Wirkung</h2>
+
+<p>Nach dem Text bekommt das Feld <i>KeyUp</i> und <i>FocusOut</i>. So prüft z. B. eine
+Benutzervorgabenseite den Wert wie nach einer Eingabe von Hand. Das Ergebnis nennt den Wert, den
+das Feld danach hat.</p>
+
+<p>Einen Dialog bestätigen Sie nicht mit <code>submit</code>, sondern mit <a href="ui_key.html"><code>ui_key</code></a> und
+ENTER. Kombinationsfelder, die nur lesen, bedient <a href="ui_select.html"><code>ui_select</code></a>, den LPEX-Editor
+<a href="ui_lpex.html"><code>ui_lpex</code></a>. In Kennwortfelder tippt <code>ui_type</code> nie.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<p>Als Schritt eines Skripts steht die Aktion so im Journal, hier die Eingabe in das Filterfeld der
+Benutzervorgaben:</p>
+
+<pre><code>{"tool":"ui_type","scope":"shell(\"Benutzervorgaben\").bot()","locator":"text()","text":"iAgentBridge"}</code></pre>
+
+<p>Ein SWTBot-Test macht daraus <code>setText()</code>, bei einem Drehfeld
+<code>setSelection()</code>, und danach die Hilfsmethode <code>typed()</code>, mit
+<code>submit</code> auch <code>submit()</code>. <code>setText()</code> von SWTBot allein schickt
+weder <i>KeyUp</i> noch <i>FocusOut</i>.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>... is no field. ui_type works on text fields, editable combos, StyledText and
+      spinners. ...</code></td><td>das Widget ist z. B. ein Knopf oder eine Liste</td></tr>
+   <tr><td><code>... is the LPEX editor. Use ui_lpex.</code></td><td>der LPEX-Editor nimmt Text
+      nur über <a href="ui_lpex.html"><code>ui_lpex</code></a></td></tr>
+   <tr><td><code>'clear': false works on text fields and StyledText only, ...</code></td><td>
+      Einfügen bei einem Kombinationsfeld oder Drehfeld</td></tr>
+   <tr><td><code>A spinner takes an integer, not '...'.</code></td><td>der Text ist keine ganze
+      Zahl</td></tr>
+   <tr><td><code>The value ... is not in the range ... of the spinner.</code></td><td>der Wert
+      liegt außerhalb des Bereichs des Drehfelds</td></tr>
+   <tr><td><code>... is a password field. ...</code></td><td>geben Sie Kennwörter in der
+      Testinstanz selbst ein</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

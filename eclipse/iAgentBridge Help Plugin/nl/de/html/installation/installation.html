@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Voraussetzungen und Installation</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Voraussetzungen und Installation</h1>
+
+<p class="shortdesc">Sie installieren iAgentBridge über die Update-Site in RDi. Entwickler von
+RDi-Plug-ins installieren zusätzlich das Feature <i>iAgentBridge UI</i>.</p>
+
+<h2>Voraussetzungen</h2>
+
+<ul>
+   <li>RDi 9.6, 9.8 oder 9.9.</li>
+   <li>Ein MCP-Client mit dem Transport <i>Streamable HTTP</i> und eigenen HTTP-Headern,
+      z. B. Claude Code.</li>
+   <li>Nur für SWTBot-Tests der UI-Tools: SWTBot 3.1.0 in RDi, siehe
+      <a href="swtbot.html">SWTBot installieren</a>.</li>
+</ul>
+
+<h2>Installieren</h2>
+
+<ol>
+   <li>Wählen Sie in RDi <i>Hilfe &gt; Neue Software installieren...</i>.</li>
+   <li>Fügen Sie die Update-Site
+      <code>https://tools-400.github.io/iagentbridge/update-site/eclipse/rdi8.0/</code> hinzu.</li>
+   <li>Wählen Sie <i>iAgentBridge</i> aus. Wenn Sie RDi-Plug-ins entwickeln, wählen Sie zusätzlich
+      <i>iAgentBridge UI</i>.</li>
+   <li>Schließen Sie den Assistenten ab und starten Sie RDi neu.</li>
+</ol>
+
+<p>Das Feature <i>iAgentBridge</i> bringt die Tools unter <i>Referenz &gt; Tools</i>, das Feature
+<i>iAgentBridge UI</i> die UI-Tools. Dazu gehören auch <a href="../reference/list_launches.html"><code>list_launches</code></a>,
+<a href="../reference/start_launch.html"><code>start_launch</code></a> und
+<a href="../reference/stop_launch.html"><code>stop_launch</code></a>, die im RDi laufen, in dem Sie
+arbeiten, und die Testinstanz starten und beenden.</p>
+
+<h2>Ergebnis</h2>
+
+<p>Nach dem Neustart läuft der Server. Die Ansicht <i>Fehlerprotokoll</i> zeigt seine Adresse in
+der Meldung:</p>
+
+<pre><code>iAgentBridge server listening on http://127.0.0.1:39098/mcp, token: ...</code></pre>
+
+<p>Der Port hängt von der Version von RDi ab: 39096 für RDi 9.6, 39098 für 9.8 und 39099 für 9.9.
+Die Meldung endet mit den Namen aller Tools, die der Server anbietet.</p>
+
+<p>Sie öffnen die Ansicht mit <i>Fenster &gt; Ansicht anzeigen &gt; Andere... &gt; Allgemein &gt;
+Fehlerprotokoll</i>.</p>
+
+<h2>Weiter</h2>
+
+<p><a href="../gettingstarted/connect.html">Claude Code mit RDi verbinden</a></p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

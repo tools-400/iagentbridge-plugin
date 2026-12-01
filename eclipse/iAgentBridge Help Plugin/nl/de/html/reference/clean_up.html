@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>clean_up</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>clean_up<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Führt <i>Quelle &gt; Bereinigen</i> von RDi auf Java-Dateien aus und speichert
+sie, wie das Menü mit den eingestellten Profilen.</p>
+
+<h2>Arbeitsweise</h2>
+
+<p>Das Bereinigungsprofil ist das der Projekteinstellungen, wenn das Projekt eigene Einstellungen
+hat, sonst das des Arbeitsbereichs. Der Formatierer gehört zur Bereinigung, wenn das Profil ihn
+einschaltet.</p>
+
+<p>Das Tool liest die Dateien vor der Bereinigung von der Platte. Änderungen, die ein Agent außerhalb
+von RDi gemacht hat, werden also berücksichtigt.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>files</code></td><td>–</td><td>absolute Pfade der <code>.java</code>-Dateien,
+      z. B. <code>C:/workspaces/project/src/a/B.java</code> oder
+      <code>/c/workspaces/project/src/a/B.java</code> (Git Bash)</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<p>Für jede Datei das Projekt, das Bereinigungsprofil und ob die Bereinigung die Datei geändert hat,
+oder der Grund, warum die Datei übersprungen wurde. Meldungen der Bedingungsprüfungen der
+Bereinigung, z. B. über Kompilierfehler, stehen in <code>messages</code>.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<p>Eine Datei wird mit einer dieser Meldungen übersprungen:</p>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>File not found.</code></td><td>den Pfad gibt es nicht</td></tr>
+   <tr><td><code>The file does not belong to an open project of the RDi workspace
+      ...</code></td><td>die Datei liegt außerhalb der Projekte des Arbeitsbereichs, z. B. in einem
+      Git-Worktree oder in einem geschlossenen Projekt</td></tr>
+   <tr><td><code>The file is not a Java source file on the build path of project
+      ...</code></td><td>die Datei liegt in keinem Quellenordner eines Java-Projekts</td></tr>
+   <tr><td><code>The file has unsaved changes in an RDi editor.</code></td><td>sichern oder
+      verwerfen Sie die Änderungen in RDi zuerst</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

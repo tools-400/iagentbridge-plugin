@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?NLS TYPE="org.eclipse.help.toc"?>
+
+<toc label="Erste Schritte" link_to="toc/toc.xml#gettingstarted">
+   <topic label="Claude Code mit RDi verbinden" href="html/gettingstarted/connect.html" />
+   <topic label="Den Agenten einen Dialog testen lassen" href="html/gettingstarted/test_dialog.html" />
+</toc>

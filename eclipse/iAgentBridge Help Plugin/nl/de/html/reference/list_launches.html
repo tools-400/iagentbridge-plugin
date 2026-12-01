@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>list_launches</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>list_launches<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Listet die laufenden Starts vom Typ <i>Eclipse Application</i> und <i>JUnit
+Plug-in Test</i> und die Startkonfigurationen, die
+<a href="start_launch.html"><code>start_launch</code></a> starten kann.</p>
+
+<p>Das Tool hat keine Argumente.</p>
+
+<h2>Ergebnis</h2>
+
+<pre><code>Running:
+  "iAgentBridge (de)" Eclipse Application, debug, port 39198, UI tools, started 22:35:44, hot code replace: unknown - only results after the start of the listener are known
+Launch configurations, that start_launch can start:
+  "iAgentBridge (de)" Eclipse Application, test instance with the UI tools, port 39198
+  "iAgentBridge (en)" Eclipse Application, test instance with the UI tools, port 39198
+  "iAgentBridge UI Tests (de)" JUnit Plug-in Test
+  ...</code></pre>
+
+<table>
+   <tr><th>Teil</th><th>Inhalt</th></tr>
+   <tr><td>laufende Starts</td><td>Name, Typ, Modus, Port von iAgentBridge, ob es die UI-Tools
+      ausführt, und Startzeit. Im Debug-Modus auch <i>stopped in the debugger</i> und das letzte
+      Ergebnis von Hot Code Replace mit seiner Zeit, z. B. <code>hot code replace: succeeded at
+      10:15:02</code>; es kann zu einem früheren Build gehören.</td></tr>
+   <tr><td>wartende Starts</td><td>ein Start, der noch auf einen Dialog von RDi wartet</td></tr>
+   <tr><td>Startkonfigurationen</td><td>die Konfigurationen der beiden Typen; Testinstanzen mit den
+      UI-Tools sind markiert</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

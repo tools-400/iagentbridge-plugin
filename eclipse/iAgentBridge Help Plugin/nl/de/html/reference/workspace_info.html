@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>workspace_info</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>workspace_info<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Beschreibt das RDi, in dem der Server läuft: Produkt und Version,
+Eclipse-Plattform, Java, Ort des Arbeitsbereichs, Adresse des Servers und die offenen
+Java-Projekte.</p>
+
+<p>Ein Agent prüft damit, mit welchem RDi und welchem Arbeitsbereich er spricht. Das Tool hat keine
+Argumente.</p>
+
+<h2>Ergebnis</h2>
+
+<pre><code>{
+  "product": "IBM Rational Developer for i",
+  "productVersion": "9.8.5.202508181812",
+  "eclipsePlatform": "4.23.0.v20220720-0442",
+  "java": "11.0.28 (IBM Corporation)",
+  "workspace": "C:\\workspaces\\rdi98\\workspace",
+  "serverUrl": "http://127.0.0.1:39098/mcp",
+  "javaProjects": [
+    {
+      "name": "My Plugin",
+      "location": "C:\\git\\my-plugin\\eclipse\\My Plugin",
+      "cleanUpProfile": "My Clean Up Profile (project settings)"
+    }
+  ]
+}</code></pre>
+
+<p>Jedes offene Java-Projekt steht mit seinem Ort und dem Bereinigungsprofil, das für es gilt, mit
+der Angabe, ob das Profil aus den Projekteinstellungen (<code>project settings</code>) oder aus den
+Einstellungen des Arbeitsbereichs (<code>workspace settings</code>) kommt.</p>
+
+<div class="note"><b>Hinweis:</b> Das Tool nennt nur Java-Projekte. Ein Plug-in-Projekt ohne
+Java-Code, z. B. eines nur mit Hilfeseiten, fehlt in der Liste.</div>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

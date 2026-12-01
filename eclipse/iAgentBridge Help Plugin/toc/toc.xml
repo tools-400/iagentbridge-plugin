@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?NLS TYPE="org.eclipse.help.toc"?>
+
+<toc label="iAgentBridge" topic="html/introduction/introduction.html">
+   <topic label="Introduction" href="html/introduction/introduction.html">
+      <anchor id="introduction" />
+   </topic>
+   <topic label="Installation">
+      <anchor id="installation" />
+   </topic>
+   <topic label="Getting Started">
+      <anchor id="gettingstarted" />
+   </topic>
+   <topic label="Reference">
+      <anchor id="reference" />
+   </topic>
+   <topic label="Troubleshooting">
+      <anchor id="troubleshooting" />
+   </topic>
+</toc>

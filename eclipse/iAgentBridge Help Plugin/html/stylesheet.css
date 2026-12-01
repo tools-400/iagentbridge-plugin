@@ -1,0 +1,65 @@
+/*
+ * Stylesheet of the iAgentBridge help pages.
+ * The German pages (nl/de/html/...) link to this file, too.
+ */
+
+body       { font-family: Arial, Helvetica, sans-serif; font-size: 0.8em; }
+
+h1         { font-size: 1.8em; color: #f26721; line-height: 1.4em; }
+h2         { color: #000000; line-height: 1.6em; font-weight: bold; }
+h3         { color: #000000; line-height: 1.6em; font-weight: bold; font-style: italic; }
+
+code       { color: #003399; }
+pre        { margin-left: 20px; padding: 6px; background-color: #f4f4f4; border: 1px solid #d0d0d0; }
+pre code   { color: #000000; }
+
+ol, ul     { text-align: left; }
+
+table      { margin-left: 20px; border-collapse: collapse; font-family: Arial, Helvetica, sans-serif; font-size: 1.0em; }
+th, td     { border: 1px solid #d0d0d0; padding: 4px 8px; text-align: left; vertical-align: top; }
+th         { background-color: #eeeeee; }
+
+img        { margin-left: 20px; }
+
+/* Short description below the title (DITA "shortdesc") */
+.shortdesc { font-size: 1.1em; }
+
+/* Notes: <div class="note">, <div class="important">, <div class="tip"> */
+.note,
+.important,
+.tip       { margin: 10px 20px; padding: 10px; border: thin solid #000000; color: #000000; }
+.note      { background-color: #F3F781; }
+.important { background-color: #FA5858; }
+.tip       { background-color: #9FF781; }
+
+/* Related links at the end of a page */
+.related   { margin-top: 20px; }
+
+/* Footer: every page ends with
+     <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+   The help server of Eclipse and the help builder of the Internet help put the element
+   <div id="copyright"> of copyright.html there. The build sets version and year in copyright.html.
+   An iframe would add an entry to the history of the help view, so that "Back" showed only it. */
+#copyright    { margin-top: 20px; }
+.copyright    { font-style: italic; }
+
+/* Badges in the title: where a tool runs. The short form on the page comes from CSS, so the
+   search does not see it. An active badge (env-on) holds the long form, hidden on the page, for
+   the search and the summary of a hit; an inactive one (env-off) holds only a comment, so that
+   the help server does not write it as <span/>. German page:
+     <h1>name<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+   English page: title "Runs in the development RDi" / "Does not run in the test instance",
+   long form "Development RDi:" / "Test instance:".
+   The long form ends with ":", which separates it from the short description in the summary;
+   if a tool runs in both, the first long form ends with "," instead ("Entwicklungs-RDi,
+   Testinstanz: ..."). The punctuation stays in the text of the long form, because the index puts
+   a blank between the texts of two elements. The short form is English, German on pages with
+   lang="de". */
+.env       { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 9px;
+             font-size: 0.5em; font-weight: normal; line-height: 1.4em; vertical-align: middle; }
+.env-on    { color: #27500a; background-color: #eaf3de; border: 1px solid #97c459; }
+.env-off   { color: #a0a0a0; border: 1px dashed #c0c0c0; text-decoration: line-through; }
+.env-dev:before           { content: "Dev"; }
+.env-test:before          { content: "Test"; }
+:lang(de) .env-dev:before { content: "Entw."; }
+.env-long  { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

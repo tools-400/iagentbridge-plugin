@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_screenshot</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_screenshot<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Liefert ein PNG-Bild einer Shell oder eines Controls der Testinstanz und
+speichert es, auf Wunsch auch in voller Größe als Bild für die Dokumentation, mit Titelleiste und
+roten Markierungen.</p>
+
+
+<h2>Arbeitsweise</h2>
+
+<p>Das Bild landet in <code>%TEMP%\iagentbridge\screenshots\</code>; der Ordner behält die neuesten
+50 Bilder. Das Bild stimmt auch, wenn andere Fenster die Testinstanz verdecken; die Testinstanz
+kommt dafür nicht nach vorn.</p>
+
+<p>Eine Shell zeichnet Windows mit Titelleiste, Menüleiste und Rahmen wie auf dem Bildschirm. Die
+unsichtbaren Ränder zum Ziehen sind abgeschnitten, der graue Rand von einem Pixel liegt wie auf dem
+Bildschirm um das Bild, und außerhalb der runden Ecken von Windows 11 ist das Bild transparent. Ein
+Control und eine Shell mit <code>titleBar: none</code> zeichnen sich selbst, ohne Titelleiste und
+Menüleiste. Kein Bild zeigt die Unterstriche der Mnemonics oder die Fokusrechtecke, die Windows nach
+einem Tastendruck zeigt.</p>
+
+<p>Kann Windows die Shell nicht zeichnen, z. B. weil sie minimiert oder maximiert ist, hat das Bild
+keine Titelleiste, und das Ergebnis sagt warum; mit <code>file</code> ist das ein Fehler.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>shell</code></td><td>die aktive Shell</td><td>Referenz oder Titel einer
+      Shell</td></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>Referenz eines Controls statt einer Shell, z. B.
+      einer Gruppe; nicht zusammen mit <code>shell</code></td></tr>
+   <tr><td><code>maxWidth</code></td><td><code>1280</code></td><td>breitere Bilder werden auf
+      diese Breite verkleinert</td></tr>
+   <tr><td><code>returnImage</code></td><td><code>true</code></td><td><code>false</code>
+      speichert das Bild nur und liefert seinen Pfad, z. B. für Screenshots, die der Agent nicht
+      sehen muss</td></tr>
+   <tr><td><code>file</code></td><td>–</td><td>absoluter Pfad einer PNG-Datei, in die das Bild in
+      voller Größe geschrieben wird, z. B. für die Dokumentation. Fehlende Ordner werden angelegt,
+      eine vorhandene Datei wird ersetzt. Ein Bild unter einem Ordner <code>nl/&lt;Sprache&gt;</code>,
+      z. B. <code>nl/de/</code>, schreibt das Tool nur in einer Testinstanz dieser Sprache, nach der
+      Regel der Eclipse-Hilfe.</td></tr>
+   <tr><td><code>width</code>, <code>height</code></td><td>–</td><td>Größe der Shell mit Rahmen
+      und Titelleiste, gesetzt vor dem Bild, damit jedes Bild gleich groß ist; beide zusammen, 100
+      bis 10000. Die Shell behält die Größe danach.</td></tr>
+   <tr><td><code>titleBar</code></td><td><code>active</code></td><td>die Titelleiste einer Shell:
+      <code>active</code> ohne die Tönung von Windows 11, bei jedem Lauf gleich, braucht RDi 9.8 oder
+      neuer; <code>inactive</code> grau wie bei einem Fenster im Hintergrund; <code>tinted</code>
+      aktiv, wie Windows sie nach Hintergrundbild und Ort des Fensters tönt; <code>none</code> nur
+      der Inhalt. Nicht mit <code>ref</code>.</td></tr>
+   <tr><td><code>titleBarColor</code></td><td>–</td><td>Farbe <code>#RRGGBB</code> der aktiven
+      Titelleiste statt der des Systems; braucht <code>titleBar: active</code> und RDi 9.8 oder
+      neuer</td></tr>
+   <tr><td><code>mark</code></td><td>–</td><td>Rahmen um Widgets des Bildes, z. B.
+      <code>[{"ref":"w17"}]</code>, siehe unten</td></tr>
+</table>
+
+<p>Ohne <code>file</code> wird eine Titelleiste oder Größe, die die Testinstanz nicht liefern kann,
+durch die nächstbeste ersetzt, mit einem Hinweis, z. B. <code>tinted</code> statt
+<code>active</code> in RDi 9.6.</p>
+
+<h2>Markierungen</h2>
+
+<p>Ein Eintrag von <code>mark</code> nennt mit <code>ref</code> ein Widget des letzten Snapshots,
+dazu wahlweise:</p>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>area</code></td><td>nach Art des Widgets</td><td><code>text</code> rahmt den
+      sichtbaren Text ein, <code>control</code> das ganze Control. Standard ist der Text bei
+      Textfeldern, Kombinationsfeldern (ohne den Knopf der Liste), Beschriftungen, Links, Drehfeldern,
+      Baumelementen und Zeilen (ohne ihr Symbol), das ganze Control bei Gruppen, Knöpfen, Tabellen,
+      Bäumen und allen anderen. Ein Feld ohne Text wird als Ganzes eingerahmt, mit Hinweis.</td></tr>
+   <tr><td><code>padding</code></td><td><code>3</code></td><td>freie Pixel zwischen Bereich und
+      Linie, 0 bis 50</td></tr>
+   <tr><td><code>color</code></td><td><code>#FF0000</code></td><td>Farbe der Linie</td></tr>
+   <tr><td><code>lineWidth</code></td><td><code>2</code></td><td>Breite der Linie, 1 bis 10
+      Pixel</td></tr>
+   <tr><td><code>radius</code></td><td><code>10</code></td><td>Radius der Ecken, 0 bis 50 Pixel; 0
+      für eckige Ecken</td></tr>
+</table>
+
+<p>Der Rahmen hat geglättete Ecken, im Stil von Markierungen, die man in Paint.NET von Hand zeichnet.
+Was eine Markierung nicht nennt, kommt von der Seite <i>iAgentBridge &gt; UI-Tools</i> der
+Benutzervorgaben; die Werte oben sind deren Standard. Ein Bild für die Dokumentation schreibt alle
+vier Werte in jede Markierung seines Skripts, damit das Skript dieselben Rahmen zeichnet, egal was
+die Benutzervorgaben sagen.</p>
+
+<p>Ein Rahmen bleibt im Bild, in einem Bild mit Titelleiste innerhalb seines grauen Rands, und wird an
+dessen Kante abgeschnitten. Ein Widget in einer anderen Shell, ein unsichtbares, eines, das sein
+Elternelement nicht oder nur teilweise zeigt, und ein Rahmen außerhalb des Bildes sind ein Fehler:
+Sonst würde der Rahmen das Widget markieren, das an seiner Stelle liegt.</p>
+
+<h2>Ergebnis</h2>
+
+<p>Das Bild, oder mit <code>returnImage: false</code> nur sein Pfad. Mit <code>file</code> ist der
+Aufruf ein Schritt des Journals, und das Ergebnis nennt die Werte des Renderings, in dem das Bild
+entstand, z. B. <code>rendered with {"swt":4950,"dpi":96,...}</code>.
+<a href="ui_replay.html"><code>ui_replay</code></a> schreibt die Bilder eines Skripts nur mit
+<code>screenshots: true</code> neu.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>The image ... belongs to the language 'de' (folder nl/de), the test instance runs
+      in 'en'. ...</code></td><td>nehmen Sie das Bild in einer Testinstanz mit <code>-nl de</code>
+      auf</td></tr>
+   <tr><td><code>The shell is ... instead of ...: the screen limits its size. The image is not
+      written: ...</code> oder <code>...: it cannot be smaller. The image is not written:
+      ...</code></td><td>geben Sie eine Größe an, die auf den Bildschirm passt und nicht unter der
+      Mindestgröße der Shell liegt</td></tr>
+   <tr><td><code>No image: the title bar 'active' needs the function DwmSetWindowAttribute,
+      ...</code></td><td>RDi 9.6: nehmen Sie <code>inactive</code>, <code>tinted</code> oder
+      <code>none</code></td></tr>
+   <tr><td><code>No image: the shell is minimized, restore it.</code>, <code>No image: the shell is
+      maximized, restore it.</code></td><td>stellen Sie das Fenster der Testinstanz wieder
+      her</td></tr>
+   <tr><td><code>No image with the title bar: the image of the window differs from the one of its
+      controls: ...</code></td><td>Windows hat das Fenster nicht richtig gezeichnet; nehmen Sie das
+      Bild noch einmal auf, oder nehmen Sie <code>titleBar: none</code></td></tr>
+   <tr><td><code>The mark w17 is not in the image: ...</code>, <code>The mark w17 is not
+      visible.</code>, <code>The mark w17 lies outside of the image.</code></td><td>das Widget der
+      Markierung liegt in einer anderen Shell, ist verborgen oder außerhalb des Bildes</td></tr>
+   <tr><td><code>The mark w17 is not visible in its parent, e.g. scrolled out of a tree: scroll it
+      into view.</code></td><td>scrollen Sie das Widget in den sichtbaren Bereich</td></tr>
+   <tr><td><code>The mark w17 is only partly visible in its parent: make the shell larger with
+      'width' and 'height' ...</code></td><td>geben Sie eine Größe an, bei der das Elternelement das
+      ganze Widget zeigt</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

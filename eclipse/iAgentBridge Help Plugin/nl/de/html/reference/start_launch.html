@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>start_launch</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>start_launch<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Startet eine Startkonfiguration vom Typ <i>Eclipse Application</i> oder
+<i>JUnit Plug-in Test</i>, so wie sie gespeichert ist, ohne Build und ohne Dialog.</p>
+
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>name</code></td><td>–</td><td>Name der Startkonfiguration, z. B.
+      <code>iAgentBridge (de)</code>; <a href="list_launches.html"><code>list_launches</code></a>
+      nennt sie</td></tr>
+   <tr><td><code>mode</code></td><td><code>run</code></td><td><code>run</code> oder
+      <code>debug</code></td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>180</code></td><td>Zeit für den ganzen
+      Aufruf, höchstens 600; sie zählt ab dem Aufruf</td></tr>
+</table>
+
+<h2>Arbeitsweise</h2>
+
+<ul>
+   <li>Das Tool hängt <code>-nosplash</code> an die Programmargumente, wenn sie es nicht enthalten:
+      Ein Begrüßungsbildschirm würde Ihnen den Fokus nehmen.</li>
+   <li>Es leert den Konfigurationsbereich des Starts, wenn es der von PDE ist (der Standard). Die
+      Extension Registry hält dort die Namen aus <code>plugin.xml</code>, übersetzt mit
+      <code>plugin*.properties</code>, in einem Cache, den eine Änderung der Properties allein nicht
+      erneuert. Einen eigenen Konfigurationsbereich lässt es, wie er ist.</li>
+   <li>Mit <code>-Diagentbridge.port</code> in den VM-Argumenten (auch mit einer Variablen) wartet
+      es, bis der Port antwortet, prüft, dass die Instanz an dem Port den Arbeitsbereich der
+      Startkonfiguration hat, und nennt einen modalen Dialog der Testinstanz, z. B. die Anmeldung
+      am IBM i, die Sie selbst beantworten. Ohne Port prüft es nur, dass der Prozess läuft.</li>
+   <li>Solange es wartet, beantwortet der Server keinen anderen Aufruf.</li>
+</ul>
+
+<p>Vor dem Start prüft das Tool, wonach RDi in einem Dialog fragen würde, und lehnt dann mit dem Grund
+ab:</p>
+
+<ul>
+   <li>die Startkonfiguration fragt beim Start nach einem Wert (<code>${string_prompt}</code>,
+      <code>${password_prompt}</code>, ...) oder ob ihr Arbeitsbereich geleert werden soll;</li>
+   <li>ein anderer Prozess hat ihren Arbeitsbereich gesperrt;</li>
+   <li>Projekte des Starts haben Fehler: Kompilierfehler und bei einer <i>Eclipse Application</i>
+      Fehler von PDE, z. B. ein fehlendes Bundle in einer <code>MANIFEST.MF</code>.
+      <a href="get_problems.html"><code>get_problems</code></a> erstellt die Projekte und zeigt die
+      Fehler;</li>
+   <li>Dateien dieser Projekte haben ungesicherte Änderungen in einem Editor;</li>
+   <li>sie läuft schon, eine andere Testinstanz mit den UI-Tools läuft, oder ihr Port ist von einem
+      anderen Prozess belegt;</li>
+   <li>ein früherer Start wartet noch auf eine Antwort in einem Dialog von RDi.</li>
+</ul>
+
+<p>PDE prüft die Plug-ins beim Start nicht: Ein Plug-in, das sich nicht auflösen lässt, fehlt in der
+Testinstanz ohne Dialog.</p>
+
+<h2>Nach einer Änderung</h2>
+
+<p>Nach einer Änderung eines Plug-ins der Testinstanz erstellt <a href="get_problems.html"><code>get_problems</code></a> es, und
+<a href="stop_launch.html"><code>stop_launch</code></a> und <code>start_launch</code> starten die
+Testinstanz neu. Im Debug-Modus übernimmt Hot Code Replace geänderte Methodenrümpfe beim Build ohne
+Neustart; <a href="list_launches.html"><code>list_launches</code></a> zeigt das Ergebnis. Es kann aber zu einem früheren Build gehören:
+Starten Sie die Testinstanz neu, um eine Änderung zu testen.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>... is a launch configuration of the type ...</code></td><td>das Tool startet nur
+      <i>Eclipse Applications</i> und <i>JUnit Plug-in Tests</i></td></tr>
+   <tr><td><code>... asks for a value at the start ...</code>, <code>... asks, whether its workspace
+      shall be cleared ...</code></td><td>starten Sie sie von Hand, oder schalten Sie die Frage in
+      der Startkonfiguration aus</td></tr>
+   <tr><td><code>Projects of the launch have errors, ...</code></td><td>beheben Sie sie;
+      <a href="get_problems.html"><code>get_problems</code></a> zeigt sie</td></tr>
+   <tr><td><code>Files of the launch have unsaved changes in an editor, ...</code></td><td>sichern
+      Sie sie im RDi, in dem Sie arbeiten</td></tr>
+   <tr><td><code>... runs already. ...</code></td><td>stoppen Sie den laufenden Start zuerst mit
+      <a href="stop_launch.html"><code>stop_launch</code></a></td></tr>
+   <tr><td><code>Port 39196 of ... is in use by another process. ...</code></td><td>ein anderes
+      Programm hat den Port, z. B. eine von Hand gestartete Testinstanz mit einem anderen
+      Arbeitsbereich</td></tr>
+   <tr><td><code>... uses the workspace ..., which another process has locked.
+      ...</code></td><td>eine andere Instanz läuft mit diesem Arbeitsbereich</td></tr>
+   <tr><td><code>RDi is probably waiting for an answer in a dialog: ...</code>, <code>A start of ...
+      is still waiting ...</code>, <code>The start of ... still waits ...</code></td><td>RDi zeigt
+      einen Dialog für den Start; beantworten Sie ihn im RDi, in dem Sie arbeiten</td></tr>
+   <tr><td><code>RDi did not start ... (a dialog cancelled?).</code></td><td>ein Dialog für den
+      Start wurde abgebrochen</td></tr>
+   <tr><td><code>The process of ... ended with exit code ...</code></td><td>der Start endete
+      während des Startens; die Ansicht <i>Konsole</i> zeigt seine Ausgabe, die Datei
+      <code>.metadata/.log</code> seines Arbeitsbereichs seine Fehler</td></tr>
+   <tr><td><code>... runs, but port ... did not answer within ...</code></td><td>sein Server ist in
+      seinem Arbeitsbereich ausgeschaltet (<code>iagentbridge.serverEnabled</code>), oder er startet
+      langsam; der Start läuft weiter</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

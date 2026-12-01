@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Den Agenten einen Dialog testen lassen</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Den Agenten einen Dialog testen lassen</h1>
+
+<p class="shortdesc">In diesem Tutorial richten Sie eine Testinstanz für Ihr Plug-in ein und lassen
+Claude Code darin eine Benutzervorgabenseite Ihres Plug-ins öffnen und prüfen. Das RDi, in dem Sie
+arbeiten, bleibt dabei unberührt.</p>
+
+<h2>Was Sie brauchen</h2>
+
+<ul>
+   <li>Das Feature <i>iAgentBridge UI</i> im RDi, in dem Sie arbeiten, siehe
+      <a href="../installation/installation.html">Voraussetzungen und Installation</a>.</li>
+   <li>Claude Code, verbunden mit diesem RDi, siehe <a href="connect.html">Claude Code mit RDi
+      verbinden</a>.</li>
+   <li>Ein Plug-in-Projekt im Arbeitsbereich, das eine Benutzervorgabenseite hat. Das Beispiel nennt
+      es <i>Mein Plug-in</i>, die Seite <i>Mein Plug-in</i>.</li>
+</ul>
+
+<h2>1. Eine Startkonfiguration für die Testinstanz anlegen</h2>
+
+<p>Die UI-Tools arbeiten nur mit einer Testinstanz, deren Startkonfiguration sie dafür
+freigibt.</p>
+
+<ol>
+   <li>Wählen Sie <i>Ausführen &gt; Ausführungskonfigurationen...</i>.</li>
+   <li>Legen Sie unter <i>Eclipse Application</i> eine neue Konfiguration an und nennen Sie sie
+      <code>Mein Plug-in (de)</code>.</li>
+   <li>Tragen Sie auf der Registerkarte <i>Argumente</i> bei <i>Programmargumente</i>
+      <code>-nl de</code> ein und bei <i>VM-Argumente</i>:
+      <pre><code>-Diagentbridge.port=39198 -Diagentbridge.uiTools=true -Diagentbridge.serverName=rdi098test</code></pre>
+      Der eigene Port verhindert, dass die Testinstanz den Port Ihres RDi belegt.
+      <code>-Diagentbridge.uiTools=true</code> macht sie zur Testinstanz der UI-Tools. Lassen Sie
+      <i>@argfile beim Starten verwenden</i> ausgeschaltet, sonst findet Ihr RDi die Testinstanz
+      nicht.</li>
+   <li>Wählen Sie auf der Registerkarte <i>Plug-ins</i> Ihr Plug-in und die Plug-ins von
+      iAgentBridge und iAgentBridge UI aus.</li>
+   <li>Klicken Sie auf <i>Anwenden</i> und schließen Sie den Dialog, ohne die Testinstanz zu
+      starten. Das übernimmt der Agent.</li>
+</ol>
+
+<h2>2. Den Agenten beauftragen</h2>
+
+<p>Schreiben Sie in einer neuen Sitzung von Claude Code:</p>
+
+<pre><code>Teste in der Testinstanz "Mein Plug-in (de)" die Benutzervorgabenseite "Mein Plug-in":
+Öffne sie, prüfe, ob alle Felder da sind, und schließe sie wieder. Keine Screenshots, kein Skript.</code></pre>
+
+<p>Weil Sie den Test ausdrücklich verlangen, fragt der Agent nicht nach. Ändert er selbst die
+Oberfläche eines Plug-ins, fragt er Sie vorher, ob er testen soll, welche Screenshots Sie möchten und
+ob er den Ablauf als Skript speichern soll.</p>
+
+<h2>3. Dem Agenten zusehen</h2>
+
+<p>Der Agent arbeitet die Schritte ab, die er auch bei jedem anderen Test geht:</p>
+
+<ol>
+   <li>Er erstellt die Projekte mit <a href="../reference/get_problems.html"><code>get_problems</code></a> und prüft, dass sie fehlerfrei
+      sind.</li>
+   <li>Er startet die Testinstanz mit <a href="../reference/start_launch.html"><code>start_launch</code></a>. Sie erscheint als eigenes Fenster
+      und bleibt im Hintergrund.</li>
+   <li>Er öffnet <i>Fenster &gt; Benutzervorgaben</i>, wählt die Seite aus und liest sie mit
+      <a href="../reference/ui_snapshot.html"><code>ui_snapshot</code></a>.</li>
+   <li>Er liest das Fehlerprotokoll der Testinstanz mit <a href="../reference/ui_error_log.html"><code>ui_error_log</code></a>.</li>
+   <li>Er schließt den Dialog, stoppt die Testinstanz mit <a href="../reference/stop_launch.html"><code>stop_launch</code></a> und
+      berichtet.</li>
+</ol>
+
+<p>Sie können währenddessen weiterarbeiten. Die UI-Tools benutzen nicht die Maus und die Tastatur
+von Windows, sondern schicken die Ereignisse direkt an die Widgets der Testinstanz.</p>
+
+<div class="note"><b>Hinweis:</b> Die Anmeldung am IBM i, native Dialoge von Windows und
+Kennwortabfragen in der Testinstanz beantworten Sie selbst. Der Agent tippt nie in
+Kennwortfelder.</div>
+
+<h2>4. Den Bericht lesen</h2>
+
+<p>Am Ende nennt der Agent die Schritte, das Ergebnis und was er nicht prüfen konnte, z. B.:</p>
+
+<pre><code>Geprüft in "Mein Plug-in (de)":
+- Die Seite "Mein Plug-in" öffnet sich ohne Fehler.
+- Gruppe "Server": Ankreuzfeld "Beim Start aktivieren" und Feld "Port:" (Wert 4711) sind da.
+- Das Fehlerprotokoll der Testinstanz hat keine neuen Fehler.
+Nicht geprüft: das Speichern mit "Anwenden".</code></pre>
+
+<h2>Ergebnis</h2>
+
+<p>Sie haben eine Testinstanz eingerichtet, die der Agent selbst starten, bedienen und stoppen kann.
+Mit derselben Startkonfiguration prüft er jede weitere Änderung der Oberfläche Ihres Plug-ins. Den
+geprüften Ablauf kann er als Skript speichern, das ihn nach der nächsten Änderung wiederholt.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

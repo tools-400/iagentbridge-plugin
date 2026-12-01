@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>import_projects</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>import_projects<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Importiert vorhandene Projekte in den Arbeitsbereich, wie <i>Datei &gt;
+Importieren... &gt; Allgemein &gt; Vorhandene Projekte in den Arbeitsbereich</i> ohne <i>Projekte in
+den Arbeitsbereich kopieren</i>.</p>
+
+<p>Die Projekte bleiben, wo sie sind, z. B. in einer Git-Arbeitskopie. Ein Agent ruft das Tool auf,
+wenn ein Projekt, das er mit den anderen Tools erstellen oder testen will, noch nicht im
+Arbeitsbereich ist.</p>
+
+<h2>Arbeitsweise</h2>
+
+<p>Das Tool sucht wie der Assistent mit ausgeschaltetem <i>Nach verschachtelten Projekten
+suchen</i>: Es durchsucht nicht die Verzeichnisse der Projekte, die es findet, und überspringt die
+Verzeichnisse <code>.metadata</code> und <code>.git</code>. Ein Projekt bekommt den Namen aus seiner
+Datei <code>.project</code> und wird geöffnet. Danach erstellt RDi es, wenn <i>Projekt &gt;
+Automatisch erstellen</i> eingeschaltet ist; <a href="get_problems.html"><code>get_problems</code></a>
+erstellt es und liefert seine Fehler.</p>
+
+<p>Das Tool läuft als Job <i>iAgentBridge: Projekte importieren</i>. Die Ansicht <i>Fortschritt</i>
+zeigt ihn, und Sie können ihn dort abbrechen.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>paths</code></td><td>–</td><td>absolute Pfade von Verzeichnissen: das Verzeichnis
+      eines Projekts, das die Datei <code>.project</code> enthält, oder ein Verzeichnis, unter dem das
+      Tool Projekte sucht, z. B. die Arbeitskopie eines Repositorys</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<pre><code>{
+  "counts": { "imported": 1, "existing": 1, "failed": 1 },
+  "projects": [
+    { "result": "imported", "project": "my.lib", "location": "C:/git/repo/my.lib" },
+    { "result": "existing", "project": "my.app", "location": "C:/git/repo/my.app" },
+    { "result": "failed", "project": "my.test", "location": "C:/git/repo/my.test",
+      "message": "A project of that name is already in the RDi workspace at C:/git/old/my.test." }
+  ]
+}</code></pre>
+
+<table>
+   <tr><th><code>result</code></th><th>Bedeutung</th></tr>
+   <tr><td><code>imported</code></td><td>das Projekt ist neu im Arbeitsbereich</td></tr>
+   <tr><td><code>existing</code></td><td>das Verzeichnis ist schon ein Projekt des
+      Arbeitsbereichs, vielleicht mit anderem Namen; <code>message</code> sagt, ob es geschlossen
+      ist</td></tr>
+   <tr><td><code>failed</code></td><td><code>message</code> nennt den Grund, siehe unten.
+      <code>project</code> fehlt, wenn das Tool kein Projekt gefunden hat.</td></tr>
+</table>
+
+<p>Konnte ein Projekt nicht importiert werden, scheitert das Tool mit demselben JSON: mit
+<code>"cancelled": true</code>, wenn der Import in der Ansicht <i>Fortschritt</i> abgebrochen wurde,
+und mit <code>error</code>, wenn der Import mit einem Fehler von RDi endete. Die aufgeführten
+Projekte wurden vorher bearbeitet.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>The path is not absolute.</code></td><td>z. B. <code>.</code></td></tr>
+   <tr><td><code>Directory not found.</code></td><td>den Pfad gibt es nicht</td></tr>
+   <tr><td><code>Not a directory.</code></td><td>der Pfad ist eine Datei, z. B. die Datei
+      <code>.project</code></td></tr>
+   <tr><td><code>No project found: ...</code></td><td>weder das Verzeichnis noch eines darunter
+      enthält eine Datei <code>.project</code></td></tr>
+   <tr><td><code>A project of that name is already in the RDi workspace at ...</code></td><td>ein
+      anderes Verzeichnis ist unter demselben Namen importiert</td></tr>
+   <tr><td>Meldungen von RDi</td><td>z. B. die Datei <code>.project</code> ist nicht lesbar, oder
+      das Verzeichnis liegt direkt im Verzeichnis des Arbeitsbereichs, hat aber einen anderen Namen
+      als das Projekt</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_journal</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_journal<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Liefert das Journal der Testinstanz als Skript für
+<a href="ui_replay.html"><code>ui_replay</code></a>, als Text oder als Code eines SWTBot-Tests.</p>
+
+
+<h2>Das Journal</h2>
+
+<p>Die Testinstanz führt ein Journal der neuesten 1000 Aktionen, Wartezeiten
+(<a href="ui_wait.html"><code>ui_wait</code></a>), Prüfungen
+(<a href="ui_expect.html"><code>ui_expect</code></a>) und Bilder
+(<a href="ui_screenshot.html"><code>ui_screenshot</code></a> mit <code>file</code>) seit ihrem
+Start, jeweils mit dem Scope und dem Locator ihres Widgets. Die erste Zeile jedes aufgenommenen
+Aufrufs nennt seine Nummer, z. B. <code>journal #12</code>.</p>
+
+<div class="important"><b>Wichtig:</b> Das Journal endet mit der Testinstanz. Lesen Sie es vor
+<a href="stop_launch.html"><code>stop_launch</code></a>.</div>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>since</code></td><td><code>1</code></td><td>Nummer des ersten Eintrags</td></tr>
+   <tr><td><code>to</code></td><td>der letzte</td><td>Nummer des letzten Eintrags</td></tr>
+   <tr><td><code>format</code></td><td><code>script</code></td><td><code>script</code>: JSON für
+      <a href="ui_replay.html"><code>ui_replay</code></a>; <code>text</code>: eine Zeile je Eintrag, auch die gescheiterten und
+      offenen; <code>swtbot</code>: Code eines Tests mit SWTBot 3.1.0</td></tr>
+   <tr><td><code>file</code></td><td>–</td><td>absoluter Pfad, in den das Skript geschrieben wird;
+      fehlende Ordner werden angelegt. Das Tool liefert dann nur eine Zusammenfassung.</td></tr>
+   <tr><td><code>overwrite</code></td><td><code>false</code></td><td><code>true</code> ersetzt eine
+      vorhandene Datei</td></tr>
+   <tr><td><code>description</code></td><td>–</td><td>Text für das Feld <code>description</code>
+      des Skripts bzw. den ersten Kommentar des SWTBot-Codes: was es tut und prüft</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<p>Ein Skript hat die Sprache der Testinstanz (Feld <code>language</code>), ein Skript mit Bildern
+auch das Feld <code>rendering</code>. Liegen Skript und Bild auf demselben Laufwerk, schreibt das Tool
+den Pfad des Bildes relativ zum Ordner des Skripts.</p>
+
+<pre><code>{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Seite UI-Tools: Im Vordergrund anwenden, Standardwerte wiederherstellen",
+  "language": "de",
+  "steps": [
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"},
+    {"tool":"ui_wait","shell":"Benutzervorgaben"},
+    {"tool":"ui_select","scope":"shell(\"Benutzervorgaben\").bot()","locator":"tree()","values":["iAgentBridge &gt; UI-Tools"]},
+    ...
+    {"tool":"ui_key","scope":"shell(\"Benutzervorgaben\").bot()","keys":"ENTER"},
+    {"tool":"ui_wait","gone":"Benutzervorgaben"}
+  ]
+}</code></pre>
+
+<p><b>Nicht in ein Skript</b> kommen Aktionen, Wartezeiten, Prüfungen und Bilder, die gescheitert
+sind, Aktionen auf einem Widget ohne Locator, z. B. <i>Minimieren</i> eines Part-Stacks, das auch
+SWTBot nicht sieht, Bilder mit einer Markierung eines solchen Widgets und <code>gone</code> mit einer
+Referenz. Das Ergebnis nennt sie und offene Aktionen.</p>
+
+<p>Mit <code>format: swtbot</code> liefert das Tool die Imports und Hilfsmethoden der Testklasse und
+den Rumpf einer Testmethode, mit einem Kommentar je Schritt. Es ist reines SWTBot ohne iAgentBridge,
+für den Runner von JUnit 4. Was SWTBot nicht kann, z. B. den LPEX-Editor, Tasten an ein Widget,
+Bilder und eine Gruppe über ihren Text, wird ein Kommentar <code>// not in SWTBot: ...</code>.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>The journal has no actions ...</code></td><td><code>since</code> und
+      <code>to</code> nennen keinen Eintrag</td></tr>
+   <tr><td><code>The file ... exists. Give 'overwrite': true to replace it.</code></td><td>die
+      Datei gibt es schon</td></tr>
+</table>
+
+<div class="important"><b>Wichtig:</b> Skripte enthalten, was die Testinstanz zeigt und was der
+Agent getippt hat, z. B. Hostnamen, Bibliotheken und Benutzerprofile. Prüfen Sie sie, bevor Sie sie
+weitergeben oder committen.</div>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

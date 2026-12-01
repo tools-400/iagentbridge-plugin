@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_select</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_select<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Wählt in der Testinstanz Einträge eines Kombinationsfelds oder einer Liste,
+Zeilen einer Tabelle oder Elemente eines Baums aus.</p>
+
+<p><code>ui_select</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>Referenz des Kombinationsfelds, der Liste, der
+      Tabelle oder des Baums, nicht eines Eintrags</td></tr>
+   <tr><td><code>values</code></td><td>–</td><td>Texte der Einträge, Zeilen oder Pfade der
+      Baumelemente, z. B. <code>["Allgemein &gt; Editoren"]</code>. In einem Pfad steht
+      <code>\&gt;</code> für ein <code>&gt;</code> im Text.</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
+      danach keinen Snapshot</td></tr>
+</table>
+
+<h2>Wirkung</h2>
+
+<table>
+   <tr><th>Widget</th><th>Wirkung</th></tr>
+   <tr><td>Kombinationsfeld, Liste</td><td>wählt die Einträge mit diesen Texten aus</td></tr>
+   <tr><td>Tabelle</td><td>wählt die Zeilen aus, deren erste Spalte diesen Text hat. Eine
+      virtuelle Tabelle durchsucht das Tool nur in ihren sichtbaren Zeilen; nehmen Sie sonst
+      <a href="ui_click.html"><code>ui_click</code></a> mit der Referenz der Zeile.</td></tr>
+   <tr><td>Baum</td><td>klappt jede Ebene des Pfads auf und wartet, bis das nächste Element da ist,
+      denn Viewer wie <i>Remote-Systeme</i> legen ihre Kinder erst später an. Auf ein fehlendes
+      Element wartet es bis zu 20 Sekunden.</td></tr>
+</table>
+
+<p>Mehrere Werte gehen nur, wenn das Widget eine Mehrfachauswahl erlaubt.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<pre><code>{"tool":"ui_select","scope":"shell(\"Benutzervorgaben\").bot()","locator":"tree()","values":["iAgentBridge &gt; UI-Tools"]}</code></pre>
+
+<p>Ein SWTBot-Test macht daraus <code>setSelection()</code> bei einem Kombinationsfeld und
+<code>select()</code> bei einer Liste, bei Zeilen einer Tabelle oder bei Baumelementen. Einen Pfad
+im Baum öffnet die Hilfsmethode <code>treeItem()</code> Ebene für Ebene, wie
+<code>ui_select</code>.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>No entry '...' in .... It has: ...</code></td><td>den Eintrag gibt es nicht; die
+      Meldung nennt die vorhandenen</td></tr>
+   <tr><td><code>... is an item. Give the reference of its combo, list, table or
+      tree.</code></td><td><code>ref</code> nennt einen Eintrag statt seines Widgets</td></tr>
+   <tr><td><code>... allows one selection only.</code></td><td>mehrere Werte bei einem Widget mit
+      Einfachauswahl</td></tr>
+   <tr><td><code>... has no entries to select. ...</code></td><td>das Widget ist z. B. ein
+      Textfeld oder ein Knopf</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

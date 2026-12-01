@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>stop_launch</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>stop_launch<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Beendet einen Start, den <a href="start_launch.html"><code>start_launch</code></a>
+oder Sie gestartet haben.</p>
+
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>name</code></td><td>die einzige laufende Testinstanz mit den UI-Tools</td><td>Name
+      der Startkonfiguration</td></tr>
+   <tr><td><code>force</code></td><td><code>false</code></td><td><code>true</code> beendet sofort
+      mit <i>Beenden</i>, auch mit ungesicherten Änderungen</td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>60</code></td><td>Zeit, die das Tool nach dem
+      Schließen auf das Ende wartet, höchstens 600</td></tr>
+</table>
+
+<h2>Arbeitsweise</h2>
+
+<p>Eine Testinstanz mit den UI-Tools schließt ihre Workbench mit
+<a href="ui_close.html"><code>ui_close</code></a> selbst, und das Tool wartet auf ihr Ende. Hat ein
+Editor oder eine Ansicht ungesicherte Änderungen, lehnt es ab und nennt sie.</p>
+
+<p>Alles andere endet mit <i>Beenden</i>: ohne die UI-Tools, mit <code>force: true</code>, wenn sie im
+Debugger angehalten ist, wenn ihr Server nicht antwortet oder ihr Port einem anderen Prozess gehört,
+und nach <code>timeoutSeconds</code>.</p>
+
+<p>Eine Testinstanz schließt ohne Speichern. Solange das Tool wartet, beantwortet der Server keinen
+anderen Aufruf.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>Unsaved changes in the test instance: ...</code></td><td>sichern oder verwerfen Sie
+      sie in der Testinstanz, oder nehmen Sie <code>force: true</code></td></tr>
+   <tr><td><code>Several test instances with the UI tools run: ... Give 'name'.</code></td><td>das
+      Tool braucht <code>name</code></td></tr>
+   <tr><td><code>... Its process still runs 10 s later; ...</code></td><td><i>Beenden</i> hat den
+      Prozess nicht beendet; die Ansicht <i>Debug</i> von RDi zeigt ihn</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_error_log</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_error_log<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Liefert die neuesten Einträge des Fehlerprotokolls der Testinstanz
+(<code>.metadata/.log</code>), z. B. Ausnahmen, die die Oberfläche nicht zeigt.</p>
+
+<p>Das Tool antwortet
+auch, wenn der UI-Thread der Testinstanz belegt ist.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>since</code></td><td><code>session</code></td><td><code>session</code> für die
+      Einträge seit dem Start der Testinstanz, oder eine Zeit wie
+      <code>2026-11-26T08:00:00</code> in der Zeitzone des Rechners</td></tr>
+   <tr><td><code>severity</code></td><td><code>warning</code></td><td><code>error</code> nur
+      Fehler, <code>warning</code> Fehler und Warnungen, <code>info</code> alle Einträge</td></tr>
+   <tr><td><code>maxEntries</code></td><td><code>20</code></td><td>Zahl der neuesten Einträge, die
+      geliefert werden, höchstens 100</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<p>Die Einträge mit ihren Untereinträgen (höchstens 20 je Eintrag) und Stack-Traces (höchstens 30
+Zeilen; Meldungen höchstens 2000 Zeichen). Das Tool liest nur das aktuelle Protokoll; die erste Zeile
+sagt, wenn frühere Einträge der Sitzung in einer Sicherung <code>.bak_*.log</code> stehen.</p>
+
+<p>Fehler früherer Aktionen stehen oben im Ergebnis, wie bei den anderen UI-Tools.</p>
+
+<div class="note"><b>Hinweis:</b> RDi 9.6 meldet beim Start meist, dass der Arbeitsbereich in der
+vorigen Sitzung mit ungesicherten Änderungen beendet wurde, auch nachdem <a href="stop_launch.html"><code>stop_launch</code></a> ihn
+sauber geschlossen hat. Das Tool zeigt das als Warnung; es ist kein Fehler.</div>
+
+<div class="important"><b>Wichtig:</b> Das Fehlerprotokoll kann Pfade, Hostnamen und
+Benutzerprofile enthalten.</div>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

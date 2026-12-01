@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_snapshot</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_snapshot<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Liefert die Oberfläche der Testinstanz als eingerückten Text: zuerst die
+Workbench, dann den Widget-Baum einer Shell, eine Zeile je Widget.</p>
+
+<p>Das Tool liest
+nur und schickt keine Ereignisse.</p>
+
+<h2>Inhalt</h2>
+
+<p><b>Workbench:</b> aktive Shell, Fokus, Perspektive, Ansichten, Editoren (mit <i>dirty</i>), Shells
+und ein offener nativer Dialog.</p>
+
+<p><b>Widget-Baum:</b> je Widget Typ, Text, Referenz wie <code>[w17]</code>, Beschriftung, Wert,
+Zustand (<code>disabled</code>, <code>selected</code>, <code>focus</code>, <code>default</code>, ...),
+ein Locator im Stil von SWTBot, z. B. <code>textWithLabel("Port:")</code> oder
+<code>button("Durchsuchen...", 1)</code>, und die Kurzinfo.</p>
+
+<table>
+   <tr><th>Widget</th><th>Was der Snapshot zeigt</th></tr>
+   <tr><td>Tabelle</td><td>ihre Spalten und die ersten 50 Zeilen; eine virtuelle Tabelle nur ihre
+      sichtbaren Zeilen</td></tr>
+   <tr><td>Liste</td><td>die ersten 50 Einträge</td></tr>
+   <tr><td>Baum</td><td>seine aufgeklappten Elemente</td></tr>
+   <tr><td>Fortschrittsanzeige, Skala, Schieberegler</td><td>Wert und Bereich, z. B.
+      <code>value="40" range=0..100</code></td></tr>
+   <tr><td>LPEX-Editor</td><td>Name, Zahl der Zeilen und Schreibmarke</td></tr>
+   <tr><td>Kennwortfeld</td><td>keinen Wert</td></tr>
+</table>
+
+<p>Eine Referenz bleibt gültig, solange das Widget lebt. Die Aktionen nehmen die Referenzen des
+letzten Snapshots.</p>
+
+<pre><code>display: activeShell="Benutzervorgaben" focus=text [w58]
+workbench: perspective "PDM" (com.ibm.etools.iseries.rse.ui.perspective.ibmitableviewid), ...
+editors: none
+shells: "runtime-iagentbridge-images-de - IBM Rational Developer for i" [w1], "Benutzervorgaben" [w59] modal
+shell "Benutzervorgaben" [w59] modal active
+  text [w58] value="Filtertext eingeben" focus locator=text()
+  tree [w60] locator=tree()
+    item "Allgemein" [w61] collapsed
+    item "iAgentBridge" [w69] expanded
+      item "UI-Tools" [w109] selected
+  group "Dialoge, die eine Aktion in der Testinstanz öffnet" [w111] locator=group("Dialoge, die eine Aktion in der Testinstanz öffnet")
+    radio "Im Hintergrund: hinter alle anderen Fenster legen (sie flackern kurz)" [w112] selected locator=radio("Im Hintergrund: hinter alle anderen Fenster legen (sie flackern kurz)")
+  button "Anwenden und schließen" [w107] default locator=button("Anwenden und schließen")
+(47 nodes)</code></pre>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>shell</code></td><td>die aktive Shell</td><td>Referenz oder Titel einer Shell,
+      oder <code>all</code> für alle sichtbaren Shells</td></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>Referenz eines Widgets, z. B. <code>w17</code>: nur
+      sein Teilbaum</td></tr>
+   <tr><td><code>maxNodes</code></td><td><code>400</code></td><td>Zahl der Widgets, nach der der
+      Snapshot abgeschnitten wird</td></tr>
+   <tr><td><code>toolItems</code></td><td><code>false</code></td><td><code>true</code> zeigt auch
+      die Werkzeugleisten und ihre Elemente</td></tr>
+</table>
+
+<h2>Grenzen</h2>
+
+<p>Native Dialoge von Windows, z. B. <i>Datei öffnen</i>, sind keine Widgets: Der Snapshot meldet
+nur <code>native dialog open</code>. Liegt RDi nicht im Vordergrund, zeigt das Betriebssystem keine
+aktive Shell; dann gilt die tiefste sichtbare Shell als aktiv, die kein modaler Dialog blockiert,
+modale Shells zuerst. Von zwei modalen Dialogen nebeneinander ist der zuletzt geöffnete aktiv.</p>
+
+<p>Fehler, die alle UI-Tools melden können, z. B. dass keine Testinstanz läuft, stehen unter
+<a href="../troubleshooting/ui_errors.html">Fehlermeldungen der UI-Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

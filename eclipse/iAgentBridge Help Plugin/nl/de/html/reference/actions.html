@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Aktionen</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Aktionen<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Die Aktionen bedienen die Testinstanz wie ein Benutzer. Diese Seite beschreibt,
+was für alle Aktionen gilt.</p>
+
+
+<table>
+   <tr><th>Tool</th><th>Inhalt</th></tr>
+   <tr><td><a href="ui_click.html"><code>ui_click</code></a></td><td>klickt einen Knopf, einen Link, ein Register, ein
+      Werkzeugleistenelement, eine Zeile oder ein Baumelement</td></tr>
+   <tr><td><a href="ui_type.html"><code>ui_type</code></a></td><td>tippt in ein Textfeld, ein editierbares Kombinationsfeld,
+      einen StyledText oder ein Drehfeld</td></tr>
+   <tr><td><a href="ui_select.html"><code>ui_select</code></a></td><td>wählt Einträge eines Kombinationsfelds oder einer Liste,
+      Zeilen einer Tabelle oder Elemente eines Baums aus</td></tr>
+   <tr><td><a href="ui_check.html"><code>ui_check</code></a></td><td>kreuzt ein Ankreuzfeld, einen
+      Umschaltknopf, einen Radioknopf, eine Zeile oder ein Baumelement an oder ab</td></tr>
+   <tr><td><a href="ui_menu.html"><code>ui_menu</code></a></td><td>wählt einen Eintrag der Menüleiste oder des Kontextmenüs
+      eines Widgets</td></tr>
+   <tr><td><a href="ui_key.html"><code>ui_key</code></a></td><td>schickt ESC oder ENTER an den aktiven Dialog oder Tasten an
+      ein Widget</td></tr>
+   <tr><td><a href="ui_command.html"><code>ui_command</code></a></td><td>führt einen Eclipse-Befehl aus, unabhängig von der
+      Sprache</td></tr>
+   <tr><td><a href="ui_wait.html"><code>ui_wait</code></a></td><td>wartet auf eine Shell, einen Text, das Ende einer Shell oder
+      eines Widgets oder das Ende aller Jobs</td></tr>
+   <tr><td><a href="ui_lpex.html"><code>ui_lpex</code></a></td><td>liest Zeilen des LPEX-Editors oder fügt Text ein</td></tr>
+</table>
+
+<h2>Vor der Aktion</h2>
+
+<p>Das Tool prüft, dass</p>
+<ul>
+   <li>das Widget sichtbar und aktiviert ist,</li>
+   <li>kein modaler Dialog seine Shell blockiert,</li>
+   <li>eine Zeile oder ein Baumelement noch den Text des letzten Snapshots zeigt.</li>
+</ul>
+
+<p>Ein Widget in einer Ansicht oder einem Editor aktiviert das Tool zuerst, wie ein Klick hinein. So
+wirken z. B. die Einträge eines Kontextmenüs auf die Auswahl dieser Ansicht.</p>
+
+<h2>Während der Aktion</h2>
+
+<p>Die Aktion schickt die Ereignisse von Maus und Tastatur direkt an die Widgets, in der
+Reihenfolge, in der SWTBot sie schickt. Maus und Tastatur von Windows benutzt sie nicht. Sie können
+also weiterarbeiten, während ein Agent die Testinstanz bedient.</p>
+
+<p>Ein Dialog, den eine Aktion öffnet, kann vor Ihre Fenster kommen, z. B. wenn die Testinstanz im
+Debugger läuft. Er wird dann hinter alle anderen Fenster gelegt und flackert kurz. Die UI-Tools lesen
+ihn trotzdem. Auf der Seite <i>iAgentBridge &gt; UI-Tools</i> der Benutzervorgaben können Sie
+einstellen, dass er stattdessen oben liegen bleibt.</p>
+
+<h2>Ergebnis</h2>
+
+<p>Die erste Zeile nennt die Nummer der Aktion im Journal, z. B. <code>journal #12</code>. Danach
+folgt der Snapshot der aktiven Shell. Mit dem Argument <code>snapshot: false</code> entfällt er.
+<a href="ui_lpex.html"><code>ui_lpex</code></a> liefert ihn nur mit <code>snapshot: true</code>.</p>
+
+<p><a href="ui_wait.html"><code>ui_wait</code></a> steht hier, weil es wie die Aktionen im Journal
+und in Skripten vorkommt. Es bedient aber nichts, sondern wartet auf eine Bedingung: Es hat kein
+<code>ref</code> und kein <code>snapshot</code>, die Prüfungen vor der Aktion entfallen, und es
+liefert immer einen Snapshot.</p>
+
+<p>Öffnet eine Aktion einen modalen Dialog, kehrt sie erst zurück, wenn der Dialog geschlossen ist.
+Das Tool antwortet dann sofort mit</p>
+
+<pre><code>The action has not returned yet - a dialog is open.</code></pre>
+
+<p>und dem Snapshot des Dialogs. Scheitert die Aktion später, meldet das nächste UI-Tool den Fehler
+oben in seinem Ergebnis, nach der Nummer im Journal.</p>
+
+<p>Befehle, die vom aktiven Teil abhängen, z. B. <i>Speichern</i>, können deaktiviert sein, solange
+die Testinstanz im Hintergrund liegt. Speichern Sie im LPEX-Editor deshalb mit <a href="ui_key.html"><code>ui_key</code></a>
+und <code>Ctrl+S</code>.</p>
+
+<h2>Fehlermeldungen aller Aktionen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>Ref w17 is unknown or outdated, take a new snapshot.</code></td><td>das Widget
+      gibt es nicht mehr</td></tr>
+   <tr><td><code>Ref w17 now shows "..." instead of "..." - its viewer was refreshed.
+      ...</code></td><td>der Viewer verwendet seine Zeilen oder Elemente nach einer Aktualisierung
+      neu. Nehmen Sie einen neuen Snapshot.</td></tr>
+   <tr><td><code>The shell "..." is blocked by the modal dialog "..." ...</code></td><td>ein Dialog
+      blockiert die Shell. Bedienen oder schließen Sie ihn zuerst.</td></tr>
+   <tr><td><code>Not executed - UI thread busy for 20 s. ...</code></td><td>die Aktion lief nicht
+      und läuft auch nicht mehr. Wiederholen Sie sie später.</td></tr>
+   <tr><td><code>UI thread busy for 20 s - the action is still running. ...</code></td><td>die
+      Aktion läuft. Nehmen Sie später einen Snapshot, statt sie zu wiederholen.</td></tr>
+   <tr><td><code>The earlier action ... failed: ...</code></td><td>eine Aktion, die einen Dialog
+      geöffnet hatte, ist gescheitert, nachdem der Dialog geschlossen wurde</td></tr>
+   <tr><td><code>A listener of the action failed: ...</code></td><td>Code der Testinstanz hat
+      während der Aktion eine Ausnahme ausgelöst</td></tr>
+</table>
+
+<p>Fehler, die alle UI-Tools melden können, z. B. dass keine Testinstanz läuft, stehen unter
+<a href="../troubleshooting/ui_errors.html">Fehlermeldungen der UI-Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

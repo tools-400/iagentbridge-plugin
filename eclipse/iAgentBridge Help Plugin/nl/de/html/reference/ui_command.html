@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_command</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_command<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Führt in der Testinstanz einen Eclipse-Befehl aus, wie es ein Menüeintrag oder
+ein Tastenkürzel der Workbench tut, unabhängig von der Sprache der Menüs.</p>
+
+<p><code>ui_command</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>id</code></td><td>–</td><td>ID des Befehls</td></tr>
+   <tr><td><code>parameters</code></td><td>–</td><td>Parameter des Befehls: IDs und Werte, als
+      Zeichenketten</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
+      danach keinen Snapshot</td></tr>
+</table>
+
+<h2>Beispiele</h2>
+
+<table>
+   <tr><th>ID</th><th>Wirkung</th></tr>
+   <tr><td><code>org.eclipse.ui.window.preferences</code></td><td>öffnet die
+      Benutzervorgaben</td></tr>
+   <tr><td><code>org.eclipse.ui.file.save</code></td><td>speichert</td></tr>
+   <tr><td><code>org.eclipse.ui.views.showView</code> mit dem Parameter
+      <code>org.eclipse.ui.views.showView.viewId</code></td><td>öffnet eine Ansicht</td></tr>
+   <tr><td><code>org.eclipse.ui.edit.delete</code></td><td>löscht, z. B. im LPEX-Editor, in dem
+      ENTF keine Taste von LPEX ist</td></tr>
+</table>
+
+<p>Befehle, die vom aktiven Teil abhängen, z. B. <i>Speichern</i>, können deaktiviert sein, solange
+die Testinstanz im Hintergrund liegt. Aktivieren Sie den Teil vorher, z. B. mit
+<a href="ui_click.html"><code>ui_click</code></a> hinein; im LPEX-Editor speichern Sie mit
+<a href="ui_key.html"><code>ui_key</code></a> und <code>Ctrl+S</code>.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<pre><code>{"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"}</code></pre>
+
+<p>Ein SWTBot-Test macht daraus die Hilfsmethode <code>command(id, parameters ...)</code>. Sie führt
+den Befehl asynchron aus, weil er einen modalen Dialog öffnen kann.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>Unknown command '...'.</code></td><td>die ID gibt es nicht</td></tr>
+   <tr><td><code>The parameters do not fit the command '...'.</code></td><td>der Befehl kennt
+      diese Parameter nicht</td></tr>
+   <tr><td><code>The value of the parameter '...' must be a string.</code></td><td>ein Wert ist
+      keine Zeichenkette</td></tr>
+   <tr><td><code>The command '...' is not enabled in the current state of the workbench.
+      ...</code></td><td>der Befehl hat gerade keinen aktivierten Handler, siehe oben</td></tr>
+   <tr><td><code>The command '...' has no active handler in the current state of the workbench.
+      ...</code></td><td>aktivieren Sie den Teil, der ihn behandelt, und wiederholen Sie den
+      Aufruf</td></tr>
+   <tr><td><code>The test instance has no workbench window. ...</code></td><td>die Testinstanz
+      startet oder endet gerade</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

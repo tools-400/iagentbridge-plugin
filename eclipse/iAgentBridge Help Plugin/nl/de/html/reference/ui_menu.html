@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_menu</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_menu<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz:</span></span></h1>
+
+<p class="shortdesc">Wählt in der Testinstanz einen Eintrag der Menüleiste der aktiven Shell oder
+des Kontextmenüs eines Widgets.</p>
+
+<p><code>ui_menu</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>path</code></td><td>–</td><td>Texte der Menüeinträge, getrennt durch
+      <code>&gt;</code>, z. B. <code>Fenster &gt; Benutzervorgaben...</code>. <code>\&gt;</code>
+      steht für ein <code>&gt;</code> im Text.</td></tr>
+   <tr><td><code>ref</code></td><td>die Menüleiste der aktiven Shell</td><td>Referenz eines
+      Widgets, einer Zeile oder eines Baumelements, dessen Kontextmenü gemeint ist</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
+      danach keinen Snapshot</td></tr>
+</table>
+
+<h2>Wirkung</h2>
+
+<p>Das Tool vergleicht die Texte ohne Mnemonic und ohne Tastenkürzel; <code>...</code> am Ende
+spielt keine Rolle. Mit <code>ref</code> wählt es eine Zeile oder ein Baumelement zuerst aus, wie es
+ein Rechtsklick tut.</p>
+
+<p>Die Texte der Menüs hängen von der Sprache der Testinstanz ab. Unabhängig von der Sprache ist
+<a href="ui_command.html"><code>ui_command</code></a>.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<pre><code>{"tool":"ui_menu","scope":"workbench()","path":"Fenster &gt; Benutzervorgaben..."}</code></pre>
+
+<p>Ein SWTBot-Test macht daraus
+<code>workbench().menu().menu("Fenster", "Benutzervorgaben...").click()</code>, mit
+<code>ref</code> <code>contextMenu().menu(...).click()</code> des Widgets. Die Hilfsmethode
+<code>workbench()</code> liefert das Fenster der Workbench, dessen Titel sich mit Arbeitsbereich und
+Perspektive ändert.</p>
+
+<div class="note"><b>Hinweis:</b> SWTBot vergleicht die Texte der Menüeinträge genau, auch
+<code>...</code> am Ende, das <code>ui_menu</code> übergeht. Prüfen Sie die Texte eines Menüpfads im
+erzeugten Code.</div>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td>die Einträge des Menüs</td><td>ein Teil des Pfads fehlt; die Meldung nennt die
+      Einträge des Menüs, in dem er fehlt</td></tr>
+   <tr><td><code>The active shell "..." has no menu bar. Give 'ref' for a context menu, or use
+      ui_command.</code></td><td>z. B. ein Dialog ohne Menüleiste ist aktiv</td></tr>
+   <tr><td><code>... has no context menu of its own. Give the reference of its
+      control.</code></td><td><code>ref</code> nennt z. B. ein Werkzeugleistenelement</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

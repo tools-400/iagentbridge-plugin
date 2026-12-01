@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?NLS TYPE="org.eclipse.help.toc"?>
+
+<toc label="Reference" link_to="toc/toc.xml#reference">
+   <topic label="Tools">
+      <topic label="clean_up" href="html/reference/clean_up.html" />
+      <topic label="get_problems" href="html/reference/get_problems.html" />
+      <topic label="import_projects" href="html/reference/import_projects.html" />
+      <topic label="run_tests" href="html/reference/run_tests.html" />
+      <topic label="workspace_info" href="html/reference/workspace_info.html" />
+   </topic>
+   <topic label="UI Tools">
+      <topic label="Reading">
+         <topic label="ui_snapshot" href="html/reference/ui_snapshot.html" />
+         <topic label="ui_screenshot" href="html/reference/ui_screenshot.html" />
+         <topic label="ui_error_log" href="html/reference/ui_error_log.html" />
+      </topic>
+      <topic label="Actions" href="html/reference/actions.html">
+         <topic label="ui_click" href="html/reference/ui_click.html" />
+         <topic label="ui_type" href="html/reference/ui_type.html" />
+         <topic label="ui_select" href="html/reference/ui_select.html" />
+         <topic label="ui_check" href="html/reference/ui_check.html" />
+         <topic label="ui_menu" href="html/reference/ui_menu.html" />
+         <topic label="ui_key" href="html/reference/ui_key.html" />
+         <topic label="ui_command" href="html/reference/ui_command.html" />
+         <topic label="ui_wait" href="html/reference/ui_wait.html" />
+         <topic label="ui_lpex" href="html/reference/ui_lpex.html" />
+      </topic>
+      <topic label="Scripts">
+         <topic label="ui_expect" href="html/reference/ui_expect.html" />
+         <topic label="ui_journal" href="html/reference/ui_journal.html" />
+         <topic label="ui_replay" href="html/reference/ui_replay.html" />
+      </topic>
+      <topic label="Test Instance">
+         <topic label="list_launches" href="html/reference/list_launches.html" />
+         <topic label="start_launch" href="html/reference/start_launch.html" />
+         <topic label="stop_launch" href="html/reference/stop_launch.html" />
+         <topic label="ui_close" href="html/reference/ui_close.html" />
+      </topic>
+   </topic>
+</toc>
