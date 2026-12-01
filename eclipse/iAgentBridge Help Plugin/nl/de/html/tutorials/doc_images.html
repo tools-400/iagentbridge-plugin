@@ -88,7 +88,25 @@ Bildschirms.</p>
 <code>image-scripts</code> nicht in <code>bin.includes</code> der <code>build.properties</code>
 auf.</div>
 
-<h2>3. Die Bilder nach einer Änderung erneuern</h2>
+<h2 id="size">3. Die Größe eines Bildes ändern</h2>
+
+<p>Zeigt ein Bild zu viel oder zu wenig, z. B. weil die Seite gewachsen ist und ein Feld nur noch
+zum Teil zu sehen ist, schreiben Sie:</p>
+
+<pre><code>Das Bild html/images/preferences.png von "Mein Plug-in Help" ist zu klein. Ändere im Bildskript
+die Größe auf 900 x 700 Pixel und erneuere das Bild in der Testinstanz
+"Mein Plug-in Images 9.8 (en)".</code></pre>
+
+<p>Der Agent ändert im Bildskript die Werte <code>width</code> und <code>height</code> des Schritts
+von <code>ui_screenshot</code> und spielt das Skript mit <code>ui_replay</code> und
+<code>screenshots: true</code> ab. Die Rahmen sitzen danach wieder richtig, denn sie nennen ihre
+Widgets und nicht deren Lage.</p>
+
+<p>Die Größe gilt für das ganze Fenster mit Rahmen und Titelleiste, 100 bis 10000 Pixel. Passt sie
+nicht auf den Bildschirm oder liegt sie unter der Mindestgröße des Fensters, schreibt das Tool kein
+Bild und nennt den Grund.</p>
+
+<h2>4. Die Bilder nach einer Änderung erneuern</h2>
 
 <p>Haben Sie den Dialog geändert, schreiben Sie:</p>
 
@@ -114,7 +132,8 @@ jedem Lauf Byte für Byte gleich, auch wenn die Testinstanz hinter anderen Fenst
       Testinstanz mit denselben Werten ab, oder lassen Sie es neu aufnehmen.</td></tr>
    <tr><td>Das eingerahmte Widget ist nur zum Teil zu sehen, z. B. unter einer
       Bildlaufleiste.</td><td>Das Tool schreibt kein Bild.</td><td>Lassen Sie den Agenten eine
-      größere Breite und Höhe nehmen.</td></tr>
+      größere Breite und Höhe nehmen, siehe <a href="#size">Die Größe eines Bildes
+      ändern</a>.</td></tr>
    <tr><td>Das Fenster der Testinstanz ist minimiert oder maximiert.</td><td>Das Tool schreibt kein
       Bild.</td><td>Stellen Sie das Fenster wieder her.</td></tr>
    <tr><td>Sie arbeiten mit RDi 9.6.</td><td>Die aktive Titelleiste ohne Tönung gibt es erst ab
