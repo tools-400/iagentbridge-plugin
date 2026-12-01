@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Claude Code für iAgentBridge einstellen</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Claude Code für iAgentBridge einstellen</h1>
+
+<p class="shortdesc">In dieser Anleitung erlauben Sie Claude Code die Tools von iAgentBridge, die
+keine Quellen ändern, ohne Rückfrage und halten in <code>CLAUDE.md</code> fest, was der Agent über
+Ihr Projekt wissen muss.</p>
+
+<div class="note"><b>Hinweis:</b> Diese Seite beschreibt Funktionen von Claude Code, die sich
+ändern können. Maßgeblich ist die Dokumentation von Claude Code zu
+<a href="https://code.claude.com/docs/en/permissions">Berechtigungen</a> und zu
+<a href="https://code.claude.com/docs/en/memory">CLAUDE.md</a> (englisch).</div>
+
+<h2>Was Sie brauchen</h2>
+
+<ul>
+   <li>Claude Code, verbunden mit Ihrem RDi, siehe <a href="../gettingstarted/connect.html">Claude
+      Code mit RDi verbinden</a>. Die Beispiele zeigen den Eintrag <code>rdi098</code>.</li>
+</ul>
+
+<h2>1. Lesende Tools ohne Rückfrage erlauben</h2>
+
+<p>Ob Claude Code vor dem Aufruf eines Tools fragt, hängt von seinem Berechtigungsmodus ab. Im
+Standardmodus (<code>default</code>) fragt es bei jedem Tool, das keine Regel erlaubt. Im Modus
+<code>auto</code> entscheidet ein Klassifizierer und fragt nur in Zweifelsfällen, mit
+<code>bypassPermissions</code> fragt es nie. Regeln gelten in jedem Modus: Was eine Regel erlaubt,
+ruft Claude Code ohne Rückfrage auf.</p>
+
+<p>Wählen Sie bei einer Rückfrage die Antwort, nach der Claude Code nicht mehr fragt, speichert es
+eine Regel für dieses Projekt, im Terminal in <code>.claude/settings.local.json</code>. Für alle
+Projekte tragen Sie die Regeln selbst in <code>%USERPROFILE%\.claude\settings.json</code> ein:</p>
+
+<pre><code>{
+  "permissions": {
+    "allow": [
+      "mcp__rdi098__workspace_info",
+      "mcp__rdi098__get_problems",
+      "mcp__rdi098__list_launches",
+      "mcp__rdi098__ui_snapshot",
+      "mcp__rdi098__ui_error_log"
+    ]
+  }
+}</code></pre>
+
+<p>Erlauben Sie nur Tools, die keine Quellen ändern; <code>get_problems</code> erstellt die
+Projekte, ändert aber keine Quellen. Welche Tools nur lesen, steht unter
+<a href="../introduction/how_it_works.html">Wie der Agent mit RDi arbeitet</a>. Eine Regel
+<code>mcp__rdi098__*</code> erlaubt dagegen alle Tools des Eintrags, auch <code>clean_up</code>,
+<code>start_launch</code>, die Aktionen der UI-Tools und die Tools anderer Plug-ins wie
+<code>ifs_projects_compile</code>.</p>
+
+<ul>
+   <li>Jeder Eintrag braucht eigene Regeln, z. B. auch <code>mcp__rdi096__get_problems</code> für
+      RDi 9.6.</li>
+   <li>Eine Regel unter <code>deny</code> verbietet ein Tool, auch wenn eine andere Regel es
+      erlaubt.</li>
+   <li>Der Befehl <code>/permissions</code> in Claude Code zeigt alle Regeln und die Datei, aus der
+      jede stammt.</li>
+</ul>
+
+<h2>2. Das Projekt in CLAUDE.md beschreiben</h2>
+
+<p>Der Server sagt dem Agenten in jeder Sitzung, wie er mit den Tools arbeitet. Was er nicht weiß,
+sind die Namen in Ihrem Projekt. Schreiben Sie sie in die Datei <code>CLAUDE.md</code> im
+Hauptverzeichnis des Repositorys, z. B.:</p>
+
+<pre><code>## RDi
+- Die Projekte liegen im Arbeitsbereich von RDi 9.8: Tools mcp__rdi098__...
+  Arbeite in dieser Arbeitskopie, nicht in einem Git-Worktree.
+- Unit-Tests: Startkonfiguration "Mein Plug-in JUnit" mit run_tests.
+- Testinstanz: "Mein Plug-in (de)", Bilder: "Mein Plug-in Images 9.8 (en)".
+- Skripte: ui-scripts von "Mein Plug-in UI Tests",
+  als JUnit-Test: Startkonfiguration "Mein Plug-in UI Tests (de)".
+- Bildskripte: image-scripts von "Mein Plug-in Help".</code></pre>
+
+<ul>
+   <li>Wiederholen Sie nicht, was die Anweisungen des Servers schon sagen, z. B. mit dem Feature
+      <i>iAgentBridge UI</i> den Ablauf eines Tests oder die Regeln für die Anmeldung am IBM i.
+      Zwei Fassungen derselben Regel laufen sonst auseinander.</li>
+   <li>Claude Code liest <code>CLAUDE.md</code> beim Start einer Sitzung, auch aus den
+      Verzeichnissen darüber. Eine Änderung wirkt erst in einer neuen Sitzung.</li>
+   <li>Was für alle Ihre Projekte gilt, gehört in <code>%USERPROFILE%\.claude\CLAUDE.md</code>.</li>
+</ul>
+
+<h2>Ergebnis</h2>
+
+<p>Der Agent erstellt die Projekte und liest Fehler, Snapshots und das Fehlerprotokoll ohne
+Rückfrage. Für alles, was etwas
+ändert, fragt Claude Code Sie weiter. Aus <code>CLAUDE.md</code> kennt der Agent die
+Startkonfigurationen und Ordner Ihres Projekts, ohne dass Sie sie in jedem Auftrag nennen.</p>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="../introduction/how_it_works.html">Wie der Agent mit RDi arbeitet</a></li>
+   <li><a href="java_change.html">Eine Java-Änderung bis zu grünen Tests bringen</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

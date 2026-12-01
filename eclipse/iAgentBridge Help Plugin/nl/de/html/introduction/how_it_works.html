@@ -75,8 +75,10 @@ können:</p>
 
 <h2>Rückfragen von Claude Code</h2>
 
-<p>Beim ersten Aufruf eines Tools fragt Claude Code Sie, ob es das Tool verwenden darf. Ob Sie es
-einmal oder dauerhaft erlauben, entscheiden Sie in Claude Code. Diese Tools lesen nur:
+<p>Ob Claude Code Sie fragt, bevor es ein Tool verwendet, hängt von seinem Berechtigungsmodus und
+seinen Regeln ab. Im Standardmodus fragt es bei jedem Tool, das keine Regel erlaubt, siehe
+<a href="../tutorials/claude_settings.html">Claude Code für iAgentBridge einstellen</a>. Diese
+Tools lesen nur:
 <code>workspace_info</code>, <code>get_problems</code> (es erstellt die Projekte, ändert aber keine
 Quellen), <code>list_launches</code>, <code>ui_snapshot</code>, <code>ui_error_log</code>,
 <code>ui_expect</code>, <code>ui_wait</code> und <code>ui_journal</code> ohne <code>file</code>.

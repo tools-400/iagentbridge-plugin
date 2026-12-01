@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Skripte als JUnit-Test ohne Agenten ausführen</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Skripte als JUnit-Test ohne Agenten ausführen</h1>
+
+<p class="shortdesc">In dieser Anleitung lassen Sie die Skripte Ihres UI-Testprojekts als
+JUnit-Plug-in-Test laufen, von Hand oder durch den Agenten, ohne dass jemand die Testinstanz
+bedient.</p>
+
+<h2>Was Sie brauchen</h2>
+
+<ul>
+   <li>Das Plug-in-Projekt <code>Mein Plug-in UI Tests</code> mit einem deutschen Skript im Ordner
+      <code>ui-scripts</code>, siehe <a href="save_script.html">Einen geprüften Ablauf als Skript
+      speichern</a>.</li>
+   <li>Das Feature <i>iAgentBridge UI</i> im RDi, in dem Sie arbeiten. Es enthält den Test-Runner
+      <code>de.tools400.iagentbridge.ui.testrunner</code>.</li>
+</ul>
+
+<h2>1. Das UI-Testprojekt vorbereiten</h2>
+
+<p>Tragen Sie in <code>META-INF/MANIFEST.MF</code> des Projekts ein:</p>
+
+<pre><code>Require-Bundle: org.junit,
+ de.tools400.iagentbridge.ui.testrunner</code></pre>
+
+<p>Legen Sie eine Testklasse an, die den Ordner der Skripte nennt:</p>
+
+<pre><code>package meinplugin.ui.tests;
+
+import org.junit.runner.RunWith;
+
+import de.tools400.iagentbridge.ui.testrunner.UiScriptFolder;
+import de.tools400.iagentbridge.ui.testrunner.UiScriptRunner;
+
+@RunWith(UiScriptRunner.class)
+@UiScriptFolder("ui-scripts")
+public class UiScriptsTest {
+}</code></pre>
+
+<p>Der Runner spielt jedes Skript des Ordners als eigenen Test ab, nach denselben Regeln wie
+<a href="../reference/ui_replay.html"><code>ui_replay</code></a>.</p>
+
+<h2>2. Eine Startkonfiguration anlegen</h2>
+
+<p>Wählen Sie <i>Ausführen &gt; Ausführungskonfigurationen...</i>, markieren Sie
+<i>JUnit-Plug-in-Test</i> (in RDi 9.8: <i>JUnit Plug-in Test</i>) und legen Sie eine neue
+Konfiguration an, z. B. <code>Mein Plug-in UI Tests (de)</code>. Stellen Sie ein:</p>
+
+<table>
+   <tr><th>Registerkarte</th><th>Einstellung</th><th>Grund</th></tr>
+   <tr><td><i>Test</i></td><td>Projekt <code>Mein Plug-in UI Tests</code>, Klasse
+      <code>UiScriptsTest</code>, JUnit 4. <i>In Benutzerschnittstellenthread ausführen</i>
+      aus.</td><td>Die Schritte warten auf die Oberfläche, die in einem eigenen Thread läuft.</td></tr>
+   <tr><td><i>Basis</i></td><td>Bei <i>Position:</i> ein eigener Arbeitsbereich, z. B.
+      <code>${workspace_loc}/../runtime-meinplugin-ui-tests-de</code>. <i>Inhalt löschen:</i> ein,
+      <i>Vor dem Löschen Bestätigung anfordern</i> aus. Bei <i>Produkt ausführen:</i> das Produkt
+      von RDi.</td><td>Jeder Lauf beginnt im selben Zustand, ohne Rückfrage. Die Skripte brauchen
+      eine Workbench.</td></tr>
+   <tr><td><i>Argumente</i></td><td><i>Programmargumente</i>: <code>-nl de -nosplash</code>.
+      <i>VM-Argumente</i>: <code>-Diagentbridge.serverEnabled=false</code>.</td><td>Ein Skript einer
+      anderen Sprache wird übersprungen. <code>run_tests</code> fügt <code>-nosplash</code> nicht
+      hinzu. Der Server des Tests soll nicht den Port Ihres RDi belegen.</td></tr>
+   <tr><td><i>Plug-ins</i></td><td>Dieselben Plug-ins wie in <code>Mein Plug-in (de)</code>, dazu
+      <code>de.tools400.iagentbridge.ui.testrunner</code> und <code>Mein Plug-in UI
+      Tests</code>.</td><td>Der Test braucht Ihr Plug-in, den Runner und die Skripte.</td></tr>
+   <tr><td><i>Konfiguration</i></td><td><i>Konfigurationsbereich vor dem Start löschen</i>
+      ein.</td><td>Sonst zeigt die Testinstanz nach einer Änderung von
+      <code>plugin*.properties</code> noch die alten Namen aus <code>plugin.xml</code>.</td></tr>
+</table>
+
+<p>Klicken Sie auf <i>Anwenden</i>. Mit <i>Ausführen</i> starten Sie die Skripte gleich zum ersten
+Mal.</p>
+
+<h2>3. Die Skripte vom Agenten abspielen lassen</h2>
+
+<p>Schreiben Sie in einer Sitzung von Claude Code:</p>
+
+<pre><code>Spiele die Skripte von "Mein Plug-in UI Tests" mit der Startkonfiguration
+"Mein Plug-in UI Tests (de)" ab.</code></pre>
+
+<p>Der Agent ruft <a href="../reference/run_tests.html"><code>run_tests</code></a> mit der
+Startkonfiguration auf. Die Skripte laufen im Hintergrund, und die Testinstanz nimmt Ihnen nicht den
+Fokus. Einen SWTBot-Test dagegen startet der Agent nur, wenn Sie es ausdrücklich sagen, denn SWTBot
+nimmt den Fokus.</p>
+
+<h2>4. Das Ergebnis lesen</h2>
+
+<p>Die Ansicht <i>JUnit</i> zeigt einen Test je Skript, mit dem Namen der Datei:</p>
+
+<table>
+   <tr><th>Ergebnis</th><th>Bedeutung</th></tr>
+   <tr><td>bestanden</td><td>Alle Schritte bestanden, und das Fehlerprotokoll hat keine neuen
+      Fehler.</td></tr>
+   <tr><td>fehlgeschlagen</td><td>Ein Schritt ist gescheitert oder hat sein Ziel nicht gefunden,
+      das Fehlerprotokoll hat neue Fehler, obwohl alle Schritte bestanden, oder die Zeit des
+      Skripts ist abgelaufen. Die Meldung nennt den Schritt, den Grund, die neuen Fehler des
+      Fehlerprotokolls, die geschlossenen Dialoge und den Snapshot der aktiven Shell, aber keinen
+      Stack-Trace.</td></tr>
+   <tr><td>ignoriert</td><td>Das Skript wurde übersprungen: Es hat eine andere Sprache als die
+      Testinstanz, oder es nennt in <code>requires</code>, was es zusätzlich braucht, z. B. eine
+      Verbindung zum IBM i. Ein solches Skript spielen Sie mit <code>ui_replay</code> in einer
+      Testinstanz ab. Die erste Zeile nennt den Grund.</td></tr>
+</table>
+
+<p>Jedes Skript hat bis zu 600 Sekunden, jeder Schritt wartet bis zu 10 Sekunden auf sein Ziel.
+<code>run_tests</code> beendet den ganzen Lauf aber nach <code>timeoutSeconds</code>, Standard 600
+Sekunden: Bei vielen oder langen Skripten nennen Sie dem Agenten einen höheren Wert. Fehler einer
+Aktion, die erst nach dem Ende ihres Skripts auftreten, meldet ein eigener Fehlschlag der
+Testklasse nach dem letzten Skript. Enden sie, bevor ein fehlgeschlagenes Skript seine Dialoge
+geschlossen hat, stehen sie im Fehlschlag seines Tests.</p>
+
+<div class="tip"><b>Tipp:</b> Mit <code>-Diagentbridge.uiScripts.screenshots=true</code> in den
+VM-Argumenten schreiben die Schritte von <code>ui_screenshot</code> ihre Bilder. Ohne die Angabe
+überspringt der Runner sie.</div>
+
+<h2>Stolpersteine</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>The scripts cannot run in the UI thread: ...</code> bei jedem Test</td><td><i>In
+      Benutzerschnittstellenthread ausführen</i> ist eingeschaltet.</td></tr>
+   <tr><td><code>The scripts need a workbench: ...</code> bei jedem Test</td><td>Die
+      Startkonfiguration führt <i>[No Application] - Headless Mode</i> aus statt eines Produkts
+      oder der Anwendung der Workbench.</td></tr>
+   <tr><td><code>The class ... lies in no bundle: run it as JUnit Plug-in Test.</code></td>
+      <td>Die Klasse wurde als JUnit-Test gestartet statt als JUnit-Plug-in-Test.</td></tr>
+   <tr><td><code>The class ... needs the annotation @UiScriptFolder ...</code></td><td>Der
+      Testklasse fehlt die Annotation.</td></tr>
+   <tr><td><code>The bundle ... has no folder ...</code>, <code>The folder ... has no scripts
+      (*.json).</code></td><td>Den Ordner der Annotation gibt es im Projekt nicht, oder er hat
+      keine Skripte.</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<p>Ihre Skripte laufen als JUnit-Tests, ohne dass der Agent jeden Schritt bedient. Sie starten sie
+selbst wie jeden anderen Test, oder der Agent startet sie mit <code>run_tests</code>.</p>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="save_script.html">Einen geprüften Ablauf als Skript speichern</a></li>
+   <li><a href="doc_images.html">Bilder für die Dokumentation erzeugen</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>
