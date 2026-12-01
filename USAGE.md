@@ -991,7 +991,10 @@ see [Start and stop the test instance](#start-and-stop-the-test-instance).
 ## Security
 
 * The server listens on the loopback address `127.0.0.1` only. Other computers cannot reach it.
-* Every request must carry the token. Keep the token file private.
+* Every request must carry the token. It protects against other users of the computer and against
+  web pages, not against programs, that run under your user account: they can read the token file
+  and the entry of the server in `~/.claude.json`, which holds the token, too. Keep the token file
+  private.
 * Requests of web pages of other hosts are rejected (`Origin` header), so that a web page in a
   browser cannot call the server.
 * The UI tools read and operate only a test instance with `-Diagentbridge.uiTools=true`, never the

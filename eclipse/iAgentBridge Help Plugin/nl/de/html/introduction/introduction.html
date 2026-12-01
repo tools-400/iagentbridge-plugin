@@ -62,7 +62,8 @@ Bilder von Dialogen für die Dokumentation, die bei jedem Lauf gleich aussehen.<
 <ul>
    <li>Der Server horcht nur auf <code>127.0.0.1</code>. Andere Rechner erreichen ihn nicht.</li>
    <li>Jede Anfrage muss ein Token mitschicken. Das Token liegt in einer Datei in Ihrem
-      Benutzerverzeichnis.</li>
+      Benutzerverzeichnis. Es schützt vor anderen Benutzern des Rechners und vor Webseiten, nicht
+      vor Programmen, die unter Ihrem Benutzer laufen: Diese können die Datei lesen.</li>
    <li>Anfragen von Webseiten anderer Hosts weist der Server ab.</li>
    <li>Die UI-Tools lesen und bedienen nur eine Testinstanz, nie das RDi, in dem Sie arbeiten.</li>
 </ul>
