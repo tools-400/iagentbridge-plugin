@@ -63,3 +63,15 @@ img        { margin-left: 20px; }
 .env-test:before          { content: "Test"; }
 :lang(de) .env-dev:before { content: "Entw."; }
 .env-long  { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Badge in the title: the page needs the optional feature iAgentBridge UI - the UI tools, their
+   group pages and the guides for testing plug-ins. It comes after the badges of env, holds its long
+   form like them and ends the long forms with ":"; the long forms before it end with "," then.
+   German page:
+     <span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span>
+   English page: title "Belongs to the feature iAgentBridge UI", long form "Feature iAgentBridge
+   UI:". The short form is the name of the feature in both languages. */
+.feat      { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 9px;
+             font-size: 0.5em; font-weight: normal; line-height: 1.4em; vertical-align: middle;
+             color: #0c447c; background-color: #e6f1fb; border: 1px solid #85b7eb; }
+.feat-ui:before { content: "iAgentBridge UI"; }
