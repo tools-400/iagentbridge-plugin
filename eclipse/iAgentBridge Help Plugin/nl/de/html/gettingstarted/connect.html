@@ -37,6 +37,9 @@ Andere... &gt; Allgemein &gt; Fehlerprotokoll</i>). Dort steht die Meldung:</p>
 <i>Verbindung</i> zeigt <i>Status</i> einen grünen Kreis und die Adresse des Servers. Klicken Sie
 neben <i>Befehl für Claude Code</i> auf <i>Kopieren</i>.</p>
 
+<p><img src="assets/connect_command.png" alt="Seite iAgentBridge mit Rahmen um den Status, den Befehl
+für Claude Code und die Schaltfläche Kopieren" /></p>
+
 <p>Der Befehl sieht so aus, mit dem Pfad Ihres Benutzerverzeichnisses:</p>
 
 <pre><code>@{type='http'; url='http://127.0.0.1:39098/mcp'; headers=@{Authorization='Bearer ' + (Get-Content 'C:\Users\&lt;Benutzer&gt;\.iagentbridge\token')}; timeout=900000} | ConvertTo-Json -Compress | claude mcp add-json --scope user rdi098 -</code></pre>

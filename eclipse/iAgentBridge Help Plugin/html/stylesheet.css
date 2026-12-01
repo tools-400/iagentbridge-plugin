@@ -19,7 +19,10 @@ table      { margin-left: 20px; border-collapse: collapse; font-family: Arial, H
 th, td     { border: 1px solid #d0d0d0; padding: 4px 8px; text-align: left; vertical-align: top; }
 th         { background-color: #eeeeee; }
 
-img        { margin-left: 20px; }
+/* Screenshots with a soft shadow, so that white dialogs stand out from the page. The window has its
+   own frame with round corners (Windows 11), the radius lets the shadow follow them. */
+img        { margin: 6px 0 14px 20px; border-radius: 6px;
+             box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.30); max-width: 90%; height: auto; }
 
 /* Short description below the title (DITA "shortdesc") */
 .shortdesc { font-size: 1.1em; }
