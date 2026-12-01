@@ -912,6 +912,7 @@
         <setEntry value="biz.rapidfire.rse@default:default"/>
         <setEntry value="biz.rapidfire.rsebase@default:default"/>
         <setEntry value="de.tools400.iagentbridge.core.plugin@default:default"/>
+        <setEntry value="de.tools400.iagentbridge.help@default:default"/>
         <setEntry value="de.tools400.iagentbridge.junit@default:false"/>
         <setEntry value="de.tools400.iagentbridge.ui.junit@default:false"/>
         <setEntry value="de.tools400.iagentbridge.ui.plugin@default:default"/>
