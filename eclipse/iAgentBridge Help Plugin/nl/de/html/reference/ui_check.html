@@ -20,9 +20,9 @@ Zeile bzw. ein Baumelement mit Kontrollkästchen in der Testinstanz an oder ab.<
 
 <table>
    <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
-   <tr><td><code>ref</code></td><td>–</td><td>Referenz des Widgets aus dem letzten Snapshot,
+   <tr><td><code>ref</code></td><td>Pflicht</td><td>Referenz des Widgets aus dem letzten Snapshot,
       z. B. <code>w17</code></td></tr>
-   <tr><td><code>checked</code></td><td>–</td><td><code>true</code> kreuzt an,
+   <tr><td><code>checked</code></td><td>Pflicht</td><td><code>true</code> kreuzt an,
       <code>false</code> kreuzt ab. Ein Optionsfeld nimmt nur <code>true</code>.</td></tr>
    <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
       danach keinen Snapshot</td></tr>
@@ -56,7 +56,7 @@ einer Zeile oder einem Baumelement.</p>
 <h2>Fehlermeldungen</h2>
 
 <table>
-   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>... has no state to check. ui_check works on checkboxes, toggle and radio buttons
       and on rows and tree items of a table or tree with check boxes. ...</code></td><td>das Widget
       hat keinen Zustand zum Ankreuzen, z. B. eine Schaltfläche, oder die Tabelle bzw. der Baum der

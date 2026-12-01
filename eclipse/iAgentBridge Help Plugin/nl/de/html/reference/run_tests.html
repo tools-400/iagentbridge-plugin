@@ -35,7 +35,7 @@ Tests laufen, warten die Aufrufe anderer Tools, auch die anderer Agenten.</div>
 
 <table>
    <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
-   <tr><td><code>launch</code></td><td>–</td><td>Name der Startkonfiguration, wie RDi ihn in
+   <tr><td><code>launch</code></td><td>Pflicht</td><td>Name der Startkonfiguration, wie RDi ihn in
       <i>Ausführen &gt; Ausführungskonfigurationen...</i> zeigt</td></tr>
    <tr><td><code>timeoutSeconds</code></td><td><code>600</code></td><td>höchste Dauer des
       Testlaufs, mit dem Start der Test-VM, aber ohne einen Dialog von RDi vor dem Start; danach
@@ -91,7 +91,7 @@ Tests laufen, warten die Aufrufe anderer Tools, auch die anderer Agenten.</div>
 <p>In diesen Fällen scheitert das Tool, mit demselben JSON:</p>
 
 <table>
-   <tr><th><code>result</code></th><th>Ursache</th></tr>
+   <tr><th><code>result</code></th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>timeout</code></td><td>der Testlauf dauerte länger als
       <code>timeoutSeconds</code>; das Tool hat den Start beendet</td></tr>
    <tr><td><code>stopped</code></td><td>der Testlauf wurde in der Ansicht <i>JUnit</i> gestoppt.
@@ -106,7 +106,7 @@ Tests laufen, warten die Aufrufe anderer Tools, auch die anderer Agenten.</div>
 <h2>Fehlermeldungen</h2>
 
 <table>
-   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>Launch configuration '...' not found. JUnit launch configurations of RDi:
       ...</code></td><td>es gibt keine Startkonfiguration dieses Namens</td></tr>
    <tr><td><code>Launch configuration '...' is of type '...', not of type JUnit or JUnit Plug-in

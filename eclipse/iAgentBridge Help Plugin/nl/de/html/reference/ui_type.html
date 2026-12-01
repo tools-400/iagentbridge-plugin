@@ -20,9 +20,10 @@ Kombinationsfeld, einen StyledText oder ein Drehfeld.</p>
 
 <table>
    <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
-   <tr><td><code>ref</code></td><td>–</td><td>Referenz des Felds aus dem letzten Snapshot</td></tr>
-   <tr><td><code>text</code></td><td>–</td><td>der Text; bei einem Drehfeld sein Wert als ganze
-      Zahl</td></tr>
+   <tr><td><code>ref</code></td><td>Pflicht</td><td>Referenz des Felds aus dem letzten
+      Snapshot</td></tr>
+   <tr><td><code>text</code></td><td>Pflicht</td><td>der Text; bei einem Drehfeld sein Wert als
+      ganze Zahl</td></tr>
    <tr><td><code>clear</code></td><td><code>true</code></td><td>ersetzt den Text;
       <code>false</code> fügt ihn an der Schreibmarke ein (nur Textfelder und StyledText)</td></tr>
    <tr><td><code>submit</code></td><td><code>false</code></td><td><code>true</code> schickt danach
@@ -57,7 +58,7 @@ weder <i>KeyUp</i> noch <i>FocusOut</i>.</p>
 <h2>Fehlermeldungen</h2>
 
 <table>
-   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>... is no field. ui_type works on text fields, editable combos, StyledText and
       spinners. ...</code></td><td>das Widget ist z. B. eine Schaltfläche oder eine Liste</td></tr>
    <tr><td><code>... is the LPEX editor. Use ui_lpex.</code></td><td>der LPEX-Editor nimmt Text

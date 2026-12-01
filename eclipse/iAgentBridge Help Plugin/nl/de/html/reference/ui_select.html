@@ -20,9 +20,9 @@ Zeilen einer Tabelle oder Elemente eines Baums aus.</p>
 
 <table>
    <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
-   <tr><td><code>ref</code></td><td>–</td><td>Referenz des Kombinationsfelds, der Liste, der
+   <tr><td><code>ref</code></td><td>Pflicht</td><td>Referenz des Kombinationsfelds, der Liste, der
       Tabelle oder des Baums, nicht eines Eintrags</td></tr>
-   <tr><td><code>values</code></td><td>–</td><td>Texte der Einträge, Zeilen oder Pfade der
+   <tr><td><code>values</code></td><td>Pflicht</td><td>Texte der Einträge, Zeilen oder Pfade der
       Baumelemente, z. B. <code>["Allgemein &gt; Editoren"]</code>. In einem Pfad steht
       <code>\&gt;</code> für ein <code>&gt;</code> im Text.</td></tr>
    <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
@@ -56,7 +56,7 @@ im Baum öffnet die Hilfsmethode <code>treeItem()</code> Ebene für Ebene, wie
 <h2>Fehlermeldungen</h2>
 
 <table>
-   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>No entry '...' in .... It has: ...</code></td><td>den Eintrag gibt es im
       Kombinationsfeld oder in der Liste nicht; die Meldung nennt die vorhandenen</td></tr>
    <tr><td><code>No row '...'. Rows: ...</code>, <code>No row '...' among the visible rows of the

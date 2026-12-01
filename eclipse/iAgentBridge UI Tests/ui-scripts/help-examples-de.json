@@ -7,7 +7,7 @@
     {"tool":"ui_wait","shell":"Benutzervorgaben"},
     {"tool":"ui_type","scope":"shell(\"Benutzervorgaben\").bot()","locator":"text()","text":"iAgentBridge"},
     {"tool":"ui_key","scope":"shell(\"Benutzervorgaben\").bot()","keys":"ESC"},
-    {"tool":"ui_menu","scope":"workbench()","path":"Fenster > Benutzervorgaben..."},
+    {"tool":"ui_menu","scope":"workbench()","path":"Fenster > Benutzervorgaben"},
     {"tool":"ui_wait","shell":"Benutzervorgaben"},
     {"tool":"ui_select","scope":"shell(\"Benutzervorgaben\").bot()","locator":"tree()","values":["iAgentBridge > UI-Tools"]},
     {"tool":"ui_expect","scope":"shell(\"Benutzervorgaben\").bot()","locator":"radio(\"Im Hintergrund: hinter alle anderen Fenster legen (sie flackern kurz)\")","state":["selected"]},

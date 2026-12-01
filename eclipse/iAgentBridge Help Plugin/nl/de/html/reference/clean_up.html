@@ -10,8 +10,8 @@
 
 <h1>clean_up<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
 
-<p class="shortdesc">Führt <i>Quelle &gt; Bereinigen</i> von RDi auf Java-Dateien aus und speichert
-sie, wie das Menü mit den eingestellten Profilen.</p>
+<p class="shortdesc">Führt <i>Quelle &gt; Bereinigen...</i> von RDi auf Java-Dateien aus und
+speichert sie, wie das Menü mit den eingestellten Profilen.</p>
 
 <h2>Arbeitsweise</h2>
 
@@ -27,7 +27,7 @@ von RDi gemacht hat, werden also berücksichtigt.</p>
 
 <table>
    <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
-   <tr><td><code>files</code></td><td>–</td><td>absolute Pfade der <code>.java</code>-Dateien,
+   <tr><td><code>files</code></td><td>Pflicht</td><td>absolute Pfade der <code>.java</code>-Dateien,
       z. B. <code>C:/workspaces/project/src/a/B.java</code> oder
       <code>/c/workspaces/project/src/a/B.java</code> (Git Bash)</td></tr>
 </table>
@@ -43,7 +43,7 @@ Bereinigung, z. B. über Kompilierfehler, stehen in <code>messages</code>.</p>
 <p>Eine Datei wird mit einer dieser Meldungen übersprungen:</p>
 
 <table>
-   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>File not found.</code></td><td>den Pfad gibt es nicht</td></tr>
    <tr><td><code>The file does not belong to an open project of the RDi workspace
       ...</code></td><td>die Datei liegt außerhalb der Projekte des Arbeitsbereichs, z. B. in einem
@@ -60,7 +60,7 @@ trotzdem bereinigt und gespeichert.</p>
 <p>Mit dieser Meldung scheitert der ganze Aufruf:</p>
 
 <table>
-   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>Clean Up failed: ...</code></td><td>die Prüfung der Bereinigung hat einen schweren
       Fehler gemeldet; die Bereinigung hat keine Datei geändert</td></tr>
 </table>
