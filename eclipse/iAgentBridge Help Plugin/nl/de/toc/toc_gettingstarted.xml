@@ -4,4 +4,5 @@
 <toc label="Erste Schritte" link_to="toc/toc.xml#gettingstarted">
    <topic label="Claude Code mit RDi verbinden" href="html/gettingstarted/connect.html" />
    <topic label="Den Agenten einen Dialog testen lassen" href="html/gettingstarted/test_dialog.html" />
+   <topic label="Benutzervorgaben" href="html/reference/preferences.html" />
 </toc>
