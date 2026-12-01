@@ -935,7 +935,7 @@ dialogs, that an action of the [UI tools](#ui-tools) opens in the test instance,
 | *Marks of images*: *Line width (pixels)* | 2 | 1 to 10 |
 | *Marks of images*: *Radius of the corners (pixels)* | 10 | 0 to 50 |
 | *Marks of images*: *Space around the text or control (pixels)* | 3 | 0 to 50 |
-| *Preview* (button below *Marks of images*) | off | not stored: pressed, it frames the group of the dialogs and the text of its note with the values of the fields, also before *Apply*; goes off, when another page is shown. A control, that the page shows only partly, gets no frame; over the border and the arrows of a spinner and over a scroll bar the line is missing |
+| *Marks of images*: *Preview* (button below the numbers) | off | not stored: pressed, it frames the group of the dialogs and the text of its note with the values of the fields, also before *Apply*; goes off, when another page is shown. A control, that the page shows only partly, gets no frame; over the border and the arrows of a spinner and over a scroll bar the line is missing |
 | *Title bar of images*: *Own color of the active title bar* | off | on: an image of a shell with `titleBar: active`, the default, that names no `titleBarColor`, gets the color below; off: the title bar stays as before, without the tint of Windows 11, white with the default settings of Windows; needs RDi 9.8 or later: in RDi 9.6 both fields of the title bar are disabled, and the group says *Not available in this RDi.* |
 | *Title bar of images*: *Color* | white (`255,255,255`) | the color of the title bar; enabled by the check box above |
 

@@ -28,7 +28,6 @@ public class Messages extends NLS {
     public static String Label_Line_width_pixels_colon;
     public static String Label_Radius_of_the_corners_pixels_colon;
     public static String Label_Space_around_the_text_or_control_pixels_colon;
-    public static String Note_Marks;
     public static String Error_Whole_number_from_A_to_B;
     public static String Label_Preview;
     public static String Label_Title_bar_of_images;

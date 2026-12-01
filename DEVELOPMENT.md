@@ -440,7 +440,7 @@ whose alpha `draw()` keeps, and for the preview; `MarkStyle.arc()` limits the ar
 side of the frame less the line width less 1, because from an arc as high as the path of the line
 SWT draws an ellipse, whose line leaves the frame and cuts the area.
 
-**Preview of the marks.** The toggle button *Preview* of `UiToolsPreferencePage` below the group of
+**Preview of the marks.** The toggle button *Preview* of `UiToolsPreferencePage` in the group of
 the marks is no field editor and is not stored; `setVisible(false)` switches it off. `MarkPreview`
 frames the group of the dialogs as a whole and the text of its note, found like in an image
 (`ShellPainter.paint()` and `MarkArea.textBounds()`), in the style of the fields

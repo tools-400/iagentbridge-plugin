@@ -112,14 +112,16 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
         addField(spinner(UiPreferences.MARK_PADDING, Messages.Label_Space_around_the_text_or_control_pixels_colon, 0, MarkArea.MAX_PADDING));
 
         // The preview frames the group of the dialogs as a whole and the text
-        // of its note, like the image for USAGE (plan of the preview).
+        // of its note, like the image for USAGE (plan of the preview). Its
+        // button lies in the group of the marks, below the numbers, where a
+        // note was (developer 01.12.2026).
         markPreview = new MarkPreview(dialogs.getRadioBoxControl(getFieldEditorParent()), dialogsNote, this::currentMarkStyle);
-        preview = new Button(getFieldEditorParent(), SWT.TOGGLE);
+        preview = new Button(marks, SWT.TOGGLE);
         preview.setText(Messages.Label_Preview);
-        preview.setLayoutData(new GridData());
+        GridData previewLayout = new GridData();
+        previewLayout.horizontalSpan = 2;
+        preview.setLayoutData(previewLayout);
         preview.addListener(SWT.Selection, anEvent -> markPreview.setOn(preview.getSelection()));
-
-        note(marks, Messages.Note_Marks);
 
         canColorTitleBar = WindowPainter.canFixTitleBar();
         titleBar = group(Messages.Label_Title_bar_of_images);
