@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Benutzervorgaben</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Benutzervorgaben</h1>
+
+<p class="shortdesc">Unter <i>Fenster &gt; Benutzervorgaben &gt; iAgentBridge</i> stellen Sie den
+Server ein, mit dem Feature <i>iAgentBridge UI</i> außerdem die Dialoge und Markierungen der
+UI-Tools.</p>
+
+<p>Die Benutzervorgaben gelten für den Arbeitsbereich. Jedes RDi mit einem eigenen Arbeitsbereich
+kann deshalb z. B. seinen eigenen Port haben.</p>
+
+<h2>Seite iAgentBridge</h2>
+
+<h3>Gruppe Server</h3>
+
+<table>
+   <tr><th>Feld</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><i>Server beim Start von RDi starten</i></td><td>ein</td><td>RDi startet den Server,
+      wenn es startet. Das Ankreuzfeld startet oder stoppt den Server nicht sofort.</td></tr>
+   <tr><td><i>Port:</i></td><td>39096 in RDi 9.6, 39098 in RDi 9.8, 39099 in RDi
+      9.9</td><td>Port des Servers auf <code>127.0.0.1</code>, 1 bis 65535. Jedes RDi braucht einen
+      eigenen Port. Der Standard passt zum vorgeschlagenen Namen des Eintrags in Claude Code, z. B.
+      <code>rdi098</code> und 39098.</td></tr>
+</table>
+
+<p><i>Anwenden</i> startet einen laufenden Server neu, wenn sich sein Port geändert hat.</p>
+
+<h3>Gruppe Verbindung</h3>
+
+<table>
+   <tr><th>Feld</th><th>Inhalt</th></tr>
+   <tr><td><i>Status:</i></td><td>Ein grüner Kreis und <i>Läuft auf ...</i> mit der Adresse des
+      Servers, ein grauer Kreis und <i>Gestoppt</i> oder ein roter Kreis und <i>Fehler: ...</i> mit
+      dem Fehler des letzten Starts, z. B. <i>Port 39098 ist belegt, z. B. vom Server einer anderen
+      RDi-Instanz.</i></td></tr>
+   <tr><td><i>Starten</i></td><td>Sichert die Einstellungen und startet den Server sofort, z. B.
+      nachdem der Port frei geworden ist oder Sie ihn geändert haben. Nur aktiv, solange der Server
+      nicht läuft. Bei einem ungültigen Wert tut es nichts.</td></tr>
+   <tr><td><i>Token:</i></td><td>Die Token-Datei <code>%USERPROFILE%\.iagentbridge\token</code>.
+      iAgentBridge legt sie beim ersten Start mit einem zufälligen Token an; alle RDi Ihres
+      Benutzers teilen sie.</td></tr>
+   <tr><td><i>Neues Token</i></td><td>Ersetzt nach einer Rückfrage das Token durch ein neues und
+      startet den Server dieses RDi neu, wenn er läuft. Legen Sie danach die Einträge in Claude Code
+      neu an. Ein anderes RDi, das gerade läuft, behält das alte Token bis zum nächsten Start seines
+      Servers.</td></tr>
+   <tr><td><i>Befehl für Claude Code:</i></td><td>Der Befehl, der den Server in Claude Code einträgt,
+      mit dem Port dieses RDi, siehe <a href="../gettingstarted/connect.html">Claude Code mit RDi
+      verbinden</a>.</td></tr>
+   <tr><td><i>Kopieren</i></td><td>Kopiert den Befehl in die Zwischenablage.</td></tr>
+</table>
+
+<h3>Gesperrte Felder</h3>
+
+<p>Eine System-Property übersteuert die Benutzervorgabe, die Token-Datei oder den vorgeschlagenen
+Namen. Sie steht in <code>RDi.ini</code> (RDi 9.6: <code>eclipse.ini</code>) nach
+<code>-vmargs</code>, bei einer Testinstanz in den VM-Argumenten ihrer Startkonfiguration. Die Seite
+zeigt das so:</p>
+
+<table>
+   <tr><th>System-Property</th><th>Wirkung auf der Seite</th></tr>
+   <tr><td><code>iagentbridge.serverEnabled</code></td><td><i>Server beim Start von RDi starten</i>
+      ist gesperrt, darunter steht <i>Die System-Property iagentbridge.serverEnabled entscheidet:
+      ...</i>. <i>Starten</i> startet den Server trotzdem.</td></tr>
+   <tr><td><code>iagentbridge.port</code></td><td><i>Port:</i> ist gesperrt, darunter steht <i>Die
+      System-Property iagentbridge.port setzt den Port: ...</i></td></tr>
+   <tr><td><code>iagentbridge.token</code></td><td><i>Token:</i> zeigt <i>System-Property
+      iagentbridge.token</i>, und <i>Neues Token</i> ist gesperrt. Der Befehl für Claude Code
+      enthält dann <code>'Bearer &lt;token&gt;'</code>, statt die Token-Datei zu lesen.</td></tr>
+   <tr><td><code>iagentbridge.serverName</code></td><td>Der Befehl für Claude Code verwendet diesen
+      Namen statt des vorgeschlagenen, z. B. <code>rdi098test</code> in einer Testinstanz. Ist der
+      Wert ungültig, steht statt des Befehls <i>Ungültiger Wert der System-Property
+      iagentbridge.serverName: ...</i>, und <i>Kopieren</i> ist gesperrt.</td></tr>
+</table>
+
+<h2>Seite UI-Tools<span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h2>
+
+<p>Die Seite <i>iAgentBridge &gt; UI-Tools</i> gibt es mit dem Feature <i>iAgentBridge UI</i>.
+Stellen Sie sie im RDi ein, in dem Sie arbeiten: Es gibt die Werte mit jedem Aufruf eines UI-Tools
+an die Testinstanz weiter.</p>
+
+<table>
+   <tr><th>Feld</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><i>Dialoge, die eine Aktion in der Testinstanz öffnet</i></td><td><i>Im
+      Hintergrund</i></td><td><i>Im Hintergrund: hinter alle anderen Fenster legen (sie flackern
+      kurz)</i> oder <i>Im Vordergrund: über den anderen Fenstern liegen lassen</i>, z. B. wenn die
+      Testinstanz im Debugger läuft.</td></tr>
+   <tr><td><i>Farbe:</i></td><td>Rot</td><td>Farbe eines Rahmens, der keine eigene Farbe
+      nennt.</td></tr>
+   <tr><td><i>Linienbreite (Pixel):</i></td><td>2</td><td>1 bis 10</td></tr>
+   <tr><td><i>Radius der Ecken (Pixel):</i></td><td>10</td><td>0 bis 50</td></tr>
+   <tr><td><i>Abstand um Text oder Control (Pixel):</i></td><td>3</td><td>0 bis 50</td></tr>
+   <tr><td><i>Vorschau</i></td><td>aus</td><td>Rahmt die Gruppe der Dialoge und den Text ihres
+      Hinweises mit den Werten der Felder ein, auch vor <i>Anwenden</i>. Wird nicht gespeichert und
+      geht aus, wenn eine andere Seite angezeigt wird.</td></tr>
+</table>
+
+<p>Farbe, Linienbreite, Radius und Abstand stehen in der Gruppe <i>Markierungen der Bilder</i>. Eine
+Zahl außerhalb ihres Bereichs lehnt die Seite ab mit <i>Geben Sie eine ganze Zahl von ... bis ...
+ein.</i> Die Werte gelten für neue Bilder: Ein Skript behält die Werte, mit denen es aufgenommen
+wurde, siehe <a href="ui_screenshot.html"><code>ui_screenshot</code></a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

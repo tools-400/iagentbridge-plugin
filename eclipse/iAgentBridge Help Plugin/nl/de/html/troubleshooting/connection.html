@@ -32,8 +32,8 @@ Gruppe <i>Verbindung</i>. Jeder Start des Servers schreibt außerdem eine Meldun
       <code>iagentbridge.serverEnabled</code> ist <code>false</code>.</td><td>Klicken Sie auf
       <i>Starten</i>. Damit RDi den Server künftig selbst startet, schalten Sie <i>Server beim
       Start von RDi starten</i> ein. Ist die System-Property gesetzt, ist das Ankreuzfeld inaktiv:
-      Setzen Sie sie dann in <code>RDi.ini</code> auf <code>true</code>, oder entfernen Sie
-      sie.</td></tr>
+      Setzen Sie sie dann in <code>RDi.ini</code> (RDi 9.6: <code>eclipse.ini</code>) auf
+      <code>true</code>, oder entfernen Sie sie.</td></tr>
    <tr><td><i>Status</i> zeigt einen roten Kreis und <i>Fehler: Port 39098 ist belegt, z. B. vom
       Server einer anderen RDi-Instanz.</i></td><td>Ein anderes Programm hat den Port, z. B. ein
       zweites RDi mit demselben Port oder eine Testinstanz ohne eigenen Port, die zuerst gestartet
@@ -43,8 +43,9 @@ Gruppe <i>Verbindung</i>. Jeder Start des Servers schreibt außerdem eine Meldun
    <tr><td>Statt des Befehls zeigt <i>Befehl für Claude Code</i> den Text <i>Ungültiger Wert der
       System-Property iagentbridge.serverName: ...</i>, und <i>Kopieren</i> ist
       inaktiv.</td><td>Der Name des Servers enthält andere Zeichen als Buchstaben, Ziffern,
-      <code>_</code> und <code>-</code>.</td><td>Korrigieren Sie den Wert in <code>RDi.ini</code>,
-      bei einer Testinstanz in den VM-Argumenten ihrer Startkonfiguration.</td></tr>
+      <code>_</code> und <code>-</code>.</td><td>Korrigieren Sie den Wert in <code>RDi.ini</code>
+      (RDi 9.6: <code>eclipse.ini</code>), bei einer Testinstanz in den VM-Argumenten ihrer
+      Startkonfiguration.</td></tr>
 </table>
 
 <h2>In der PowerShell</h2>
