@@ -57,6 +57,8 @@ Further information is available on the
    select *iAgentBridge*; developers of RDi plug-ins also *iAgentBridge UI*.
 3. Finish the wizard and restart RDi. The view *Error Log* shows the address of the server.
 
+The category *iAgentBridge* holds the feature *iAgentBridge Help*, too, with the help in RDi.
+
 Only for SWTBot tests of the UI tools, install SWTBot 3.1.0 into the RDi, in which you work; the
 scripts and their JUnit runner do not need it:
 

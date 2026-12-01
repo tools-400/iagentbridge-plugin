@@ -3,6 +3,9 @@
    <feature url="features/de.tools400.iagentbridge.core.feature_1.1.0.b001.jar" id="de.tools400.iagentbridge.core.feature" version="1.1.0.b001">
       <category name="de.tools400.iagentbridge"/>
    </feature>
+   <feature url="features/de.tools400.iagentbridge.help.feature_1.1.0.b001.jar" id="de.tools400.iagentbridge.help.feature" version="1.1.0.b001">
+      <category name="de.tools400.iagentbridge"/>
+   </feature>
    <feature url="features/de.tools400.iagentbridge.ui.feature_1.1.0.b001.jar" id="de.tools400.iagentbridge.ui.feature" version="1.1.0.b001">
       <category name="de.tools400.iagentbridge.ui"/>
    </feature>
