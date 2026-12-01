@@ -445,8 +445,8 @@ an action, the tool checks, that the widget is visible and enabled, that no dial
 and that a row or a tree item still shows the text of the last snapshot. An action on a widget of a
 view or an editor activates it first, like a click into it, so that e.g. the items of a context menu
 work with its selection. Afterwards it returns the snapshot of the active shell; `snapshot: false`
-turns it off. The first line of the answer names the number of the action in the journal, e.g.
-`journal #12`, see [Scripts](#scripts). A dialog, that an action opens, may come on top of your
+turns it off. The line after the name of the test instance names the number of the action in the
+journal, e.g. `journal #12`, see [Scripts](#scripts). A dialog, that an action opens, may come on top of your
 windows, e.g. when the test instance runs in the debugger; it is put behind all other windows then,
 so that it does not cover your work, and flickers briefly. The UI tools read it all the same. The
 page *iAgentBridge > UI tools* of the preferences lets it lie on top instead, see
@@ -476,8 +476,8 @@ disabled, while the test instance is in the background: save in the LPEX editor 
 `ui_error_log` returns the newest entries of the error log of the test instance (`.metadata/.log`),
 e.g. exceptions, that the user interface does not show, with their child entries (at most 20 per
 entry) and stack traces (at most 30 lines; messages at most 2000 characters). It answers also,
-while the UI thread is busy. It reads the current log only; the first line says, when earlier
-entries of the session are in a backup `.bak_*.log`. Failures of earlier actions come at the top of
+while the UI thread is busy. It reads the current log only; the line before the entries says, when
+earlier entries of the session are in a backup `.bak_*.log`. Failures of earlier actions come at the top of
 the result, like with the other UI tools, which put them after the number of the journal, if the
 call is recorded.
 
@@ -530,7 +530,7 @@ each step. The journal ends with the test instance: the agent reads it before `s
 | Tool | Arguments | Content |
 |---|---|---|
 | `ui_expect` | `ref` with `text`, `value`, `state` and `contains` (false); or `shell`; or `gone` | checks a state and records the check, so that a script checks it, too: the text, the value or the state words of a widget, a row or a tree item, as the snapshot shows them - `selected`, `checked`, `disabled`, `expanded`, `collapsed`, `default`, `focus`, `active`, `modal`, negated with `not`, e.g. `not disabled` for a button; `contains: true` compares text and value by containing. `shell`: a visible shell with this title; `gone`: the title of a shell or a reference, that is closed or hidden. It sends no events. A check, that is not met, is an error and stays out of a script |
-| `ui_journal` | `since` (1), `to` (the last), `format` (`script`, `text` or `swtbot`), `file`, `overwrite` (false), `description` | returns the journal as a script for `ui_replay`, as one line per entry, also the failed and pending ones, or as the code of a [SWTBot test](#swtbot-tests). `since` and `to` are numbers of the journal, which the first line of every recorded call names: of the actions, `ui_wait`, `ui_expect` and `ui_screenshot` with `file`. With `file`, an absolute path, it writes the script there - missing folders are created, an existing file only with `overwrite: true` - and returns a summary. The script has the language of the test instance |
+| `ui_journal` | `since` (1), `to` (the last), `format` (`script`, `text` or `swtbot`), `file`, `overwrite` (false), `description` | returns the journal as a script for `ui_replay`, as one line per entry, also the failed and pending ones, or as the code of a [SWTBot test](#swtbot-tests). `since` and `to` are numbers of the journal, which the answer of every recorded call names in the line after the name of the test instance: of the actions, `ui_wait`, `ui_expect` and `ui_screenshot` with `file`. With `file`, an absolute path, it writes the script there - missing folders are created, an existing file only with `overwrite: true` - and returns a summary. The script has the language of the test instance |
 | `ui_replay` | `file`, `waitSeconds` (10, at most 60), `timeoutSeconds` (50, at most 600), `screenshots` (false) | plays a script, or all scripts `*.json` of a folder by their names, see [Replay](#replay) |
 
 A script is JSON with one step per line. A step has the arguments of its tool, with `scope` and
@@ -676,7 +676,7 @@ with your plug-ins, whose name contains `Images`, the version of RDi and the lan
 |---|---|
 | `Expectation not met: ...` | the state is another one than expected; check the code or the expectation |
 | `Give one of 'ref', 'shell' and 'gone'.`, `Give 'text', 'value' or 'state' with 'ref'.`, `Unknown state '...'. ...` | wrong arguments of `ui_expect` |
-| `The journal has no actions ...` | `since` and `to` name no entry; the first line of a recorded call names its number |
+| `The journal has no actions ...` | `since` and `to` name no entry; the answer of a recorded call names its number after the name of the test instance |
 | `The file ... exists. Give 'overwrite': true to replace it.` | `ui_journal` does not replace a script without `overwrite` |
 | `There is no file or folder ...`, `The folder ... has no scripts (*.json).` | `file` of `ui_replay` names no script |
 | `The image ... belongs to the language 'de' (folder nl/de), the test instance runs in 'en'. ...` | take the image in a test instance with `-nl de`, e.g. *iAgentBridge Images 9.8 (de)* |

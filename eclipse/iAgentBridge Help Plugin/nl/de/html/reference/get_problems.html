@@ -42,9 +42,10 @@ dort abbrechen.</p>
       in anderen Dateien verursacht, z. B. in den Aufrufern einer geänderten Methode, liefert es nur
       mit <code>projects</code>. Nicht zusammen mit <code>projects</code>.</td></tr>
    <tr><td><code>build</code></td><td><code>incremental</code></td><td><code>incremental</code>
-      liest die Projekte von der Platte ein und erstellt die Änderungen, <code>full</code> erstellt
-      die Projekte vollständig neu, <code>none</code> liefert die Fehler, die RDi gerade zeigt, ohne
-      Einlesen und ohne Erstellen</td></tr>
+      liest die Projekte von der Platte ein und erstellt die Änderungen, <code>full</code> liest sie
+      ebenfalls ein und erstellt sie vollständig neu, <code>none</code> liefert die Fehler, die RDi
+      gerade zeigt, ohne Einlesen und ohne Erstellen. Auch mit <code>none</code> wartet das Tool auf
+      eine automatische Erstellung, die gerade läuft.</td></tr>
    <tr><td><code>minSeverity</code></td><td><code>warning</code></td><td>niedrigster
       Schweregrad, der geliefert wird: <code>error</code>, <code>warning</code> oder
       <code>info</code></td></tr>

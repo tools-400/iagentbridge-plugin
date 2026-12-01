@@ -35,9 +35,10 @@ Dialoge, die offen bleiben, nennt das Ergebnis.</p>
       Testinstanz. Es zählt die Sprache, nicht das Land: <code>de</code> passt zu
       <code>de_DE</code>.</li>
    <li>Schritte von <a href="ui_screenshot.html"><code>ui_screenshot</code></a> schreiben ihre Bilder nur mit <code>screenshots:
-      true</code>. Ein solches Skript braucht die Felder <code>language</code> und
-      <code>rendering</code> und scheitert vor dem ersten Schritt, wenn die Testinstanz anders
-      rendert, z. B. <code>dpi 120 instead of 96</code>.</li>
+      true</code>; ohne diese Angabe werden sie übersprungen. Nur mit <code>screenshots: true</code> braucht ein
+      solches Skript die Felder <code>language</code> und <code>rendering</code> und scheitert vor
+      dem ersten Schritt, wenn die Testinstanz anders rendert, z. B. <code>dpi 120 instead of
+      96</code>.</li>
 </ul>
 
 <h2>Argumente</h2>
@@ -77,10 +78,12 @@ skipped C:\...\ui-scripts\c-english.json: written in the language 'en', the test
    <tr><td><code>passed</code></td><td>alle Schritte bestanden, keine neuen Fehler im
       Fehlerprotokoll</td></tr>
    <tr><td><code>failed</code></td><td>ein Schritt ist gescheitert, mit Schritt, Grund und
-      Snapshot</td></tr>
-   <tr><td><code>stopped</code></td><td>ein Schritt fand sein Ziel nicht, oder <a href="ui_wait.html"><code>ui_wait</code></a>
-      sah seine Bedingung nicht, bevor die Zeit um war; mit den neuen Fehlern des
-      Fehlerprotokolls</td></tr>
+      Snapshot, z. B. weil er sein Ziel nicht innerhalb von <code>waitSeconds</code> fand; oder alle
+      Schritte bestanden, aber das Fehlerprotokoll hat neue Fehler</td></tr>
+   <tr><td><code>stopped</code></td><td>die Zeit aller Skripte (<code>timeoutSeconds</code>) war
+      um, bevor ein Schritt sein Ziel fand oder <a href="ui_wait.html"><code>ui_wait</code></a>
+      seine Bedingung sah, oder der Lauf wurde abgebrochen; nach Ablauf der Zeit mit den neuen
+      Fehlern des Fehlerprotokolls</td></tr>
    <tr><td><code>skipped</code></td><td>das Skript hat eine andere Sprache</td></tr>
    <tr><td><code>not run</code></td><td>die Zeit war um; rufen Sie <code>ui_replay</code> für diese
       Skripte noch einmal auf</td></tr>

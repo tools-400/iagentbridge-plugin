@@ -60,9 +60,12 @@ einstellen, dass er stattdessen oben liegen bleibt.</p>
 
 <h2>Ergebnis</h2>
 
-<p>Die erste Zeile nennt die Nummer der Aktion im Journal, z. B. <code>journal #12</code>. Danach
-folgt der Snapshot der aktiven Shell. Mit dem Argument <code>snapshot: false</code> entfällt er.
-<a href="ui_lpex.html"><code>ui_lpex</code></a> liefert ihn nur mit <code>snapshot: true</code>.</p>
+<p>Die erste Zeile nennt die Testinstanz, an die das RDi, in dem Sie arbeiten, den Aufruf
+weitergeleitet hat, z. B. <code>Test instance "iAgentBridge (de)" (port 39198):</code>. Die zweite
+nennt die Nummer der Aktion im Journal, z. B. <code>journal #12</code>. Danach folgt der Snapshot der
+aktiven Shell. Mit dem Argument <code>snapshot: false</code> entfällt er.
+<a href="ui_lpex.html"><code>ui_lpex</code></a> liefert ihn nur mit <code>snapshot: true</code> und
+nennt eine Nummer im Journal nur, wenn es die Schreibmarke setzt oder Text einfügt.</p>
 
 <p><a href="ui_wait.html"><code>ui_wait</code></a> steht hier, weil es wie die Aktionen im Journal
 und in Skripten vorkommt. Es bedient aber nichts, sondern wartet auf eine Bedingung: Es hat kein
@@ -87,6 +90,13 @@ und <code>Ctrl+S</code>.</p>
    <tr><th>Meldung</th><th>Ursache</th></tr>
    <tr><td><code>Ref w17 is unknown or outdated, take a new snapshot.</code></td><td>das Widget
       gibt es nicht mehr</td></tr>
+   <tr><td><code>... is not visible. Make it visible first, ...</code></td><td>das Widget ist
+      verborgen, z. B. auf einem anderen Register oder in einem zugeklappten Abschnitt</td></tr>
+   <tr><td><code>... is disabled. Do first, what enables it, ...</code></td><td>das Widget ist
+      deaktiviert, z. B. bis ein Pflichtfeld ausgefüllt ist</td></tr>
+   <tr><td><code>The native dialog "..." is open. It blocks the test instance, ...</code></td><td>ein
+      nativer Dialog von Windows ist offen, z. B. <i>Datei öffnen</i>. Die UI-Tools können ihn nicht
+      bedienen; schließen Sie ihn von Hand.</td></tr>
    <tr><td><code>Ref w17 now shows "..." instead of "..." - its viewer was refreshed.
       ...</code></td><td>der Viewer verwendet seine Zeilen oder Elemente nach einer Aktualisierung
       neu. Nehmen Sie einen neuen Snapshot.</td></tr>

@@ -52,6 +52,10 @@ aller Aktionen unter <a href="../reference/actions.html">Aktionen</a>.</p>
       -Diagentbridge.uiTools=true is missing. ...</code></td><td>der Port in
       <code>-Diagentbridge.port</code> der Testinstanz gehört einem RDi ohne
       <code>-Diagentbridge.uiTools=true</code>, z. B. dem, in dem Sie arbeiten</td></tr>
+   <tr><td><code>Unknown tool ...</code> und <code>Port ... belongs to an RDi without the UI tools of
+      iAgentBridge. Check -Diagentbridge.port of the launch configuration.</code></td><td>in der
+      Testinstanz an diesem Port fehlen die UI-Tools, z. B. weil die Startkonfiguration das Plug-in von
+      iAgentBridge UI nicht enthält</td></tr>
 </table>
 
 <h2>Verbindung zur Testinstanz</h2>
@@ -86,8 +90,18 @@ aller Aktionen unter <a href="../reference/actions.html">Aktionen</a>.</p>
    <tr><td><code>The workbench of the test instance has ended. ...</code></td><td>die Testinstanz
       wurde beendet, z. B. durch <a href="../reference/ui_close.html"><code>ui_close</code></a> oder
       eine Aktion, die den letzten Dialog einer schließenden Workbench schloss</td></tr>
+   <tr><td><code>The display of the test instance has ended. ...</code></td><td>die Testinstanz
+      wurde beendet</td></tr>
    <tr><td><code>No shell of the test instance is visible. It may be starting or ending:
       ...</code></td><td>die Testinstanz startet noch oder endet gerade</td></tr>
+   <tr><td><code>UI thread busy for 10 s - a long operation, a thread stopped in the debugger or a
+      native dialog of Windows (e.g. a file dialog) may block it. Try again later.</code></td><td>der
+      UI-Thread der Testinstanz ist belegt; wiederholen Sie den Aufruf später. Die Meldung kommt z. B.
+      von <a href="../reference/ui_snapshot.html"><code>ui_snapshot</code></a>,
+      <a href="../reference/ui_screenshot.html"><code>ui_screenshot</code></a>,
+      <a href="../reference/ui_expect.html"><code>ui_expect</code></a> und
+      <a href="../reference/ui_journal.html"><code>ui_journal</code></a>. Die Aktionen melden einen
+      belegten UI-Thread mit eigenen Meldungen, siehe <a href="../reference/actions.html">Aktionen</a>.</td></tr>
 </table>
 
 <p>Meldet ein Tool, dass eine Aktion gelaufen sein kann, prüft der Agent ihr Ergebnis in einem

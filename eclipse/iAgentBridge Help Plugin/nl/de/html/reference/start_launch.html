@@ -10,8 +10,9 @@
 
 <h1>start_launch<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
 
-<p class="shortdesc">Startet eine Startkonfiguration vom Typ <i>Eclipse Application</i> oder
-<i>JUnit Plug-in Test</i>, so wie sie gespeichert ist, ohne Build und ohne Dialog.</p>
+<p class="shortdesc">Startet eine Startkonfiguration vom Typ <i>Eclipse-Anwendung</i> oder
+<i>JUnit-Plug-in-Test</i> (in RDi 9.8: <i>Eclipse Application</i>, <i>JUnit Plug-in Test</i>), so wie
+sie gespeichert ist, ohne Build und ohne Dialog.</p>
 
 
 <h2>Argumente</h2>
@@ -30,16 +31,22 @@
 <h2>Arbeitsweise</h2>
 
 <ul>
-   <li>Das Tool hängt <code>-nosplash</code> an die Programmargumente, wenn sie es nicht enthalten:
-      Ein Begrüßungsbildschirm würde Ihnen den Fokus nehmen.</li>
+   <li>Das Tool setzt <code>-nosplash</code> an den Anfang der Programmargumente, wenn sie es nicht
+      enthalten: Ein Begrüßungsbildschirm würde Ihnen den Fokus nehmen.</li>
    <li>Es leert den Konfigurationsbereich des Starts, wenn es der von PDE ist (der Standard). Die
       Extension Registry hält dort die Namen aus <code>plugin.xml</code>, übersetzt mit
       <code>plugin*.properties</code>, in einem Cache, den eine Änderung der Properties allein nicht
       erneuert. Einen eigenen Konfigurationsbereich lässt es, wie er ist.</li>
+   <li>Es schaltet die Prüfung der Plug-ins durch PDE beim Start aus, denn sie würde einen Dialog
+      öffnen. Ein Plug-in, das sich nicht auflösen lässt, fehlt deshalb ohne Dialog in der
+      Testinstanz.</li>
+   <li>Diese drei Änderungen macht das Tool nur in einer Kopie der Startkonfiguration im Speicher. Die
+      gespeicherte Startkonfiguration bleibt unverändert.</li>
    <li>Mit <code>-Diagentbridge.port</code> in den VM-Argumenten (auch mit einer Variablen) wartet
-      es, bis der Port antwortet, prüft, dass die Instanz an dem Port den Arbeitsbereich der
-      Startkonfiguration hat, und nennt einen modalen Dialog der Testinstanz, z. B. die Anmeldung
-      am IBM i, die Sie selbst beantworten. Ohne Port prüft es nur, dass der Prozess läuft.</li>
+      es, bis der Port antwortet, und prüft, dass die Instanz an dem Port den Arbeitsbereich der
+      Startkonfiguration hat. Bei einer Testinstanz mit den UI-Tools nennt es außerdem einen modalen
+      Dialog der Testinstanz, z. B. die Anmeldung am IBM i, die Sie selbst beantworten. Ohne Port
+      prüft es nur, dass der Prozess läuft.</li>
    <li>Solange es wartet, beantwortet der Server keinen anderen Aufruf.</li>
 </ul>
 
@@ -50,18 +57,17 @@ ab:</p>
    <li>die Startkonfiguration fragt beim Start nach einem Wert (<code>${string_prompt}</code>,
       <code>${password_prompt}</code>, ...) oder ob ihr Arbeitsbereich geleert werden soll;</li>
    <li>ein anderer Prozess hat ihren Arbeitsbereich gesperrt;</li>
-   <li>Projekte des Starts haben Fehler: Kompilierfehler und bei einer <i>Eclipse Application</i>
+   <li>Projekte des Starts haben Fehler: Kompilierfehler und bei einer <i>Eclipse-Anwendung</i>
       Fehler von PDE, z. B. ein fehlendes Bundle in einer <code>MANIFEST.MF</code>.
       <a href="get_problems.html"><code>get_problems</code></a> erstellt die Projekte und zeigt die
       Fehler;</li>
    <li>Dateien dieser Projekte haben ungesicherte Änderungen in einem Editor;</li>
-   <li>sie läuft schon, eine andere Testinstanz mit den UI-Tools läuft, oder ihr Port ist von einem
-      anderen Prozess belegt;</li>
+   <li>sie läuft schon, oder ihr Port ist von einem anderen Prozess belegt;</li>
+   <li>sie startet eine Testinstanz mit den UI-Tools, und eine andere Testinstanz mit den UI-Tools
+      läuft schon. Einen Start ohne die UI-Tools, z. B. einen <i>JUnit-Plug-in-Test</i>, startet das
+      Tool auch neben einer Testinstanz;</li>
    <li>ein früherer Start wartet noch auf eine Antwort in einem Dialog von RDi.</li>
 </ul>
-
-<p>PDE prüft die Plug-ins beim Start nicht: Ein Plug-in, das sich nicht auflösen lässt, fehlt in der
-Testinstanz ohne Dialog.</p>
 
 <h2>Nach einer Änderung</h2>
 
@@ -75,8 +81,10 @@ Starten Sie die Testinstanz neu, um eine Änderung zu testen.</p>
 
 <table>
    <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>There is no launch configuration "...". list_launches lists them.</code></td><td>es
+      gibt keine Startkonfiguration dieses Namens</td></tr>
    <tr><td><code>... is a launch configuration of the type ...</code></td><td>das Tool startet nur
-      <i>Eclipse Applications</i> und <i>JUnit Plug-in Tests</i></td></tr>
+      <i>Eclipse-Anwendungen</i> und <i>JUnit-Plug-in-Tests</i></td></tr>
    <tr><td><code>... asks for a value at the start ...</code>, <code>... asks, whether its workspace
       shall be cleared ...</code></td><td>starten Sie sie von Hand, oder schalten Sie die Frage in
       der Startkonfiguration aus</td></tr>
@@ -86,22 +94,30 @@ Starten Sie die Testinstanz neu, um eine Änderung zu testen.</p>
       Sie sie im RDi, in dem Sie arbeiten</td></tr>
    <tr><td><code>... runs already. ...</code></td><td>stoppen Sie den laufenden Start zuerst mit
       <a href="stop_launch.html"><code>stop_launch</code></a></td></tr>
+   <tr><td><code>The test instance "..." with the UI tools runs already; the UI tools work with one
+      only. ...</code></td><td>eine andere Testinstanz mit den UI-Tools läuft; stoppen Sie sie zuerst
+      mit <a href="stop_launch.html"><code>stop_launch</code></a></td></tr>
    <tr><td><code>Port 39196 of ... is in use by another process. ...</code></td><td>ein anderes
       Programm hat den Port, z. B. eine von Hand gestartete Testinstanz mit einem anderen
       Arbeitsbereich</td></tr>
    <tr><td><code>... uses the workspace ..., which another process has locked.
       ...</code></td><td>eine andere Instanz läuft mit diesem Arbeitsbereich</td></tr>
    <tr><td><code>RDi is probably waiting for an answer in a dialog: ...</code>, <code>A start of ...
-      is still waiting ...</code>, <code>The start of ... still waits ...</code></td><td>RDi zeigt
-      einen Dialog für den Start; beantworten Sie ihn im RDi, in dem Sie arbeiten</td></tr>
+      is still waiting ...</code></td><td>RDi zeigt einen Dialog für den Start; beantworten Sie ihn
+      im RDi, in dem Sie arbeiten</td></tr>
    <tr><td><code>RDi did not start ... (a dialog cancelled?).</code></td><td>ein Dialog für den
       Start wurde abgebrochen</td></tr>
+   <tr><td><code>The start of "..." failed: ...</code></td><td>RDi konnte die Startkonfiguration
+      nicht starten; die Meldung nennt den Grund</td></tr>
    <tr><td><code>The process of ... ended with exit code ...</code></td><td>der Start endete
       während des Startens; die Ansicht <i>Konsole</i> zeigt seine Ausgabe, die Datei
       <code>.metadata/.log</code> seines Arbeitsbereichs seine Fehler</td></tr>
    <tr><td><code>... runs, but port ... did not answer within ...</code></td><td>sein Server ist in
       seinem Arbeitsbereich ausgeschaltet (<code>iagentbridge.serverEnabled</code>), oder er startet
       langsam; der Start läuft weiter</td></tr>
+   <tr><td><code>The UI thread of this RDi is busy, so start_launch cannot check the editors with
+      unsaved changes. Try again later.</code></td><td>der UI-Thread des RDi, in dem Sie arbeiten,
+      ist belegt; wiederholen Sie den Aufruf später</td></tr>
 </table>
 
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />

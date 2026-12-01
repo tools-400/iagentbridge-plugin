@@ -57,8 +57,15 @@ im Baum öffnet die Hilfsmethode <code>treeItem()</code> Ebene für Ebene, wie
 
 <table>
    <tr><th>Meldung</th><th>Ursache</th></tr>
-   <tr><td><code>No entry '...' in .... It has: ...</code></td><td>den Eintrag gibt es nicht; die
-      Meldung nennt die vorhandenen</td></tr>
+   <tr><td><code>No entry '...' in .... It has: ...</code></td><td>den Eintrag gibt es im
+      Kombinationsfeld oder in der Liste nicht; die Meldung nennt die vorhandenen</td></tr>
+   <tr><td><code>No row '...'. Rows: ...</code>, <code>No row '...' among the visible rows of the
+      virtual table; ...</code></td><td>keine Zeile der Tabelle hat diesen Text in der ersten Spalte,
+      bei einer virtuellen Tabelle keine der sichtbaren Zeilen; die Meldung nennt die
+      vorhandenen</td></tr>
+   <tr><td><code>No item '...' at the top of the tree. ...</code>, <code>No item '...' below '...' of
+      the tree. Items there: ...</code></td><td>ein Element des Pfads gibt es im Baum nicht; die
+      Meldung nennt die Elemente dieser Ebene</td></tr>
    <tr><td><code>... is an item. Give the reference of its combo, list, table or
       tree.</code></td><td><code>ref</code> nennt einen Eintrag statt seines Widgets</td></tr>
    <tr><td><code>... allows one selection only.</code></td><td>mehrere Werte bei einem Widget mit

@@ -16,7 +16,8 @@ sie, wie das Menü mit den eingestellten Profilen.</p>
 <h2>Arbeitsweise</h2>
 
 <p>Das Bereinigungsprofil ist das der Projekteinstellungen, wenn das Projekt eigene Einstellungen
-hat, sonst das des Arbeitsbereichs. Der Formatierer gehört zur Bereinigung, wenn das Profil ihn
+hat, sonst das des Arbeitsbereichs. Ist auch dort keines eingestellt, gilt das eingebaute Profil
+<i>Eclipse [built-in]</i>. Der Formatierer gehört zur Bereinigung, wenn das Profil ihn
 einschaltet.</p>
 
 <p>Das Tool liest die Dateien vor der Bereinigung von der Platte. Änderungen, die ein Agent außerhalb
@@ -51,6 +52,17 @@ Bereinigung, z. B. über Kompilierfehler, stehen in <code>messages</code>.</p>
       ...</code></td><td>die Datei liegt in keinem Quellenordner eines Java-Projekts</td></tr>
    <tr><td><code>The file has unsaved changes in an RDi editor.</code></td><td>sichern oder
       verwerfen Sie die Änderungen in RDi zuerst</td></tr>
+</table>
+
+<p>Wird eine Datei übersprungen, scheitert das Tool mit demselben JSON. Die anderen Dateien hat es
+trotzdem bereinigt und gespeichert.</p>
+
+<p>Mit dieser Meldung scheitert der ganze Aufruf:</p>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>Clean Up failed: ...</code></td><td>die Prüfung der Bereinigung hat einen schweren
+      Fehler gemeldet; die Bereinigung hat keine Datei geändert</td></tr>
 </table>
 
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />

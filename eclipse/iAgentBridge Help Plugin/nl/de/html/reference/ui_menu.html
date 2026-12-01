@@ -56,8 +56,19 @@ erzeugten Code.</div>
 
 <table>
    <tr><th>Meldung</th><th>Ursache</th></tr>
-   <tr><td>die Einträge des Menüs</td><td>ein Teil des Pfads fehlt; die Meldung nennt die
-      Einträge des Menüs, in dem er fehlt</td></tr>
+   <tr><td><code>No menu item '...'. The menu has: ...</code></td><td>ein Teil des Pfads fehlt; die
+      Meldung nennt die Einträge des Menüs, in dem er fehlt</td></tr>
+   <tr><td><code>The menu item '...' is disabled. It may depend on the selection or the active part:
+      ...</code></td><td>der Menüeintrag ist deaktiviert, z. B. weil die passende Auswahl
+      fehlt</td></tr>
+   <tr><td><code>The menu item '...' has no submenu.</code></td><td>der Pfad geht nach einem
+      Eintrag weiter, der kein Untermenü hat</td></tr>
+   <tr><td><code>The menu item '...' is a submenu with: ...</code></td><td>der Pfad endet bei einem
+      Untermenü; die Meldung nennt seine Einträge</td></tr>
+   <tr><td><code>... has no context menu. Use the menu bar (ui_menu without 'ref') or
+      ui_command.</code></td><td>das Widget von <code>ref</code> hat kein Kontextmenü</td></tr>
+   <tr><td><code>The context menu of ... was vetoed. ...</code></td><td>das Widget hat sein
+      Kontextmenü abgelehnt; die Meldung nennt, was Sie stattdessen nehmen</td></tr>
    <tr><td><code>The active shell "..." has no menu bar. Give 'ref' for a context menu, or use
       ui_command.</code></td><td>z. B. ein Dialog ohne Menüleiste ist aktiv</td></tr>
    <tr><td><code>... has no context menu of its own. Give the reference of its

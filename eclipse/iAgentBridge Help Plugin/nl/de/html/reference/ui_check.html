@@ -54,8 +54,17 @@ einer Zeile oder einem Baumelement.</p>
 
 <h2>Fehlermeldungen</h2>
 
-<p><code>ui_check</code> hat keine eigenen Fehlermeldungen. Es meldet die Fehler aller Aktionen,
-siehe <a href="actions.html">Aktionen</a>.</p>
+<table>
+   <tr><th>Meldung</th><th>Ursache</th></tr>
+   <tr><td><code>... has no state to check. ui_check works on checkboxes, toggle and radio buttons
+      and on rows and tree items of a table or tree with check boxes. ...</code></td><td>das Widget
+      hat keinen Zustand zum Ankreuzen, z. B. ein Druckknopf, oder die Tabelle bzw. der Baum der
+      Zeile hat keine Ankreuzfelder</td></tr>
+   <tr><td><code>A radio button cannot be unchecked; select another radio button of its
+      group.</code></td><td><code>checked: false</code> bei einem Radioknopf</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
 
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
 

@@ -12,7 +12,7 @@
 
 <p class="shortdesc">Importiert vorhandene Projekte in den Arbeitsbereich, wie <i>Datei &gt;
 Importieren... &gt; Allgemein &gt; Vorhandene Projekte in den Arbeitsbereich</i> ohne <i>Projekte in
-den Arbeitsbereich kopieren</i>.</p>
+Arbeitsbereich kopieren</i>.</p>
 
 <p>Die Projekte bleiben, wo sie sind, z. B. in einer Git-Arbeitskopie. Ein Agent ruft das Tool auf,
 wenn ein Projekt, das er mit den anderen Tools erstellen oder testen will, noch nicht im
@@ -63,7 +63,8 @@ zeigt ihn, und Sie können ihn dort abbrechen.</p>
 
 <p>Konnte ein Projekt nicht importiert werden, scheitert das Tool mit demselben JSON: mit
 <code>"cancelled": true</code>, wenn der Import in der Ansicht <i>Fortschritt</i> abgebrochen wurde,
-und mit <code>error</code>, wenn der Import mit einem Fehler von RDi endete. Die aufgeführten
+und mit <code>error</code> (<code>The import failed: ...</code>), wenn der Import mit einem Fehler
+von RDi endete. Die aufgeführten
 Projekte wurden vorher bearbeitet.</p>
 
 <h2>Fehlermeldungen</h2>
@@ -76,6 +77,11 @@ Projekte wurden vorher bearbeitet.</p>
       <code>.project</code></td></tr>
    <tr><td><code>No project found: ...</code></td><td>weder das Verzeichnis noch eines darunter
       enthält eine Datei <code>.project</code></td></tr>
+   <tr><td><code>The directory could not be searched: ...</code></td><td>das Tool konnte das
+      Verzeichnis nicht durchsuchen; die Meldung nennt den Grund</td></tr>
+   <tr><td><code>The import was cancelled after RDi had created the project; it may be
+      closed.</code></td><td>der Import wurde in der Ansicht <i>Fortschritt</i> abgebrochen, nachdem
+      RDi das Projekt angelegt hatte; das Projekt ist eventuell geschlossen</td></tr>
    <tr><td><code>A project of that name is already in the RDi workspace at ...</code></td><td>ein
       anderes Verzeichnis ist unter demselben Namen importiert</td></tr>
    <tr><td>Meldungen von RDi</td><td>z. B. die Datei <code>.project</code> ist nicht lesbar, oder

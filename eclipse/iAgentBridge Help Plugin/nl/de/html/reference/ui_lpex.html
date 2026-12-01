@@ -56,7 +56,8 @@ Referenz des LPEX-Editors. ENTF ist in RDi keine Taste von LPEX: Nehmen Sie
 
 <h2>Skript und SWTBot</h2>
 
-<p>Das Journal nimmt <code>ui_lpex</code> als Schritt auf. SWTBot kennt den LPEX-Editor nicht: Ein
+<p>Das Journal nimmt <code>ui_lpex</code> als Schritt auf, wenn es die Schreibmarke setzt oder Text
+einfügt. Das Lesen von Zeilen nimmt es nicht auf. SWTBot kennt den LPEX-Editor nicht: Ein
 SWTBot-Test macht aus dem Schritt einen Kommentar <code>// not in SWTBot: ...</code>.</p>
 
 <h2>Fehlermeldungen</h2>
@@ -75,6 +76,11 @@ SWTBot-Test macht aus dem Schritt einen Kommentar <code>// not in SWTBot: ...</c
       <code>to</code> umfasst mehr als 500 Zeilen</td></tr>
    <tr><td><code>Line ... does not exist; the editor has ... lines.</code></td><td>die Zeile gibt
       es nicht</td></tr>
+   <tr><td><code>Argument 'column' needs 'line'.</code></td><td><code>column</code> ohne
+      <code>line</code></td></tr>
+   <tr><td><code>The document "..." is read-only; no text was inserted. ...</code></td><td>das
+      Dokument ist schreibgeschützt, z. B. weil die Quelle zum Anzeigen statt zum Bearbeiten geöffnet
+      ist</td></tr>
 </table>
 
 <p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
