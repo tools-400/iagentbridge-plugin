@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Mit Git-Arbeitskopien und Worktrees arbeiten</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Mit Git-Arbeitskopien und Worktrees arbeiten</h1>
+
+<p class="shortdesc">In dieser Anleitung lassen Sie den Agenten die Projekte einer Git-Arbeitskopie
+in den Arbeitsbereich importieren. Außerdem erfahren Sie, warum die Tools Dateien eines
+Git-Worktrees ablehnen und wie Sie trotzdem mit mehreren Arbeitskopien arbeiten.</p>
+
+<h2>Was Sie brauchen</h2>
+
+<ul>
+   <li>Claude Code, verbunden mit Ihrem RDi, siehe <a href="../gettingstarted/connect.html">Claude
+      Code mit RDi verbinden</a>.</li>
+   <li>Eine Git-Arbeitskopie mit Eclipse-Projekten, also mit Verzeichnissen, die eine Datei
+      <code>.project</code> enthalten. Das Beispiel nennt sie <code>C:\git\mein-plugin</code>.</li>
+</ul>
+
+<h2>1. Die Projekte importieren lassen</h2>
+
+<p>Schreiben Sie in einer Sitzung von Claude Code:</p>
+
+<pre><code>Importiere die Projekte aus C:\git\mein-plugin in RDi und erstelle sie.</code></pre>
+
+<p>Der Agent ruft <a href="../reference/import_projects.html"><code>import_projects</code></a> mit
+dem Pfad der Arbeitskopie auf. Das Tool sucht darunter die Projekte und importiert sie wie
+<i>Datei &gt; Importieren... &gt; Allgemein &gt; Vorhandene Projekte in den Arbeitsbereich</i>,
+ohne sie zu kopieren: Die Projekte bleiben in der Arbeitskopie, und Git sieht jede Änderung. Danach
+erstellt der Agent sie mit <a href="../reference/get_problems.html"><code>get_problems</code></a>
+und berichtet die Fehler.</p>
+
+<h2>2. Das Ergebnis lesen</h2>
+
+<p>Für jedes Projekt nennt das Tool ein Ergebnis:</p>
+
+<table>
+   <tr><th>Ergebnis</th><th>Bedeutung</th><th>Was Sie tun</th></tr>
+   <tr><td><code>imported</code></td><td>Das Projekt ist neu im Arbeitsbereich.</td>
+      <td>nichts</td></tr>
+   <tr><td><code>existing</code></td><td>Das Verzeichnis ist schon ein Projekt des Arbeitsbereichs.
+      Mit <code>The project is closed in RDi.</code> ist es geschlossen.</td><td>Öffnen Sie ein
+      geschlossenes Projekt mit <i>Projekt &gt; Projekt öffnen</i>. Die Tools arbeiten nur mit
+      offenen Projekten.</td></tr>
+   <tr><td><code>failed</code> mit <code>A project of that name is already in the RDi workspace at
+      ...</code></td><td>Ein Projekt desselben Namens aus einem anderen Verzeichnis ist schon im
+      Arbeitsbereich, z. B. aus einem zweiten Klon oder einem Worktree desselben
+      Repositorys.</td><td>Siehe die Wege unten.</td></tr>
+</table>
+
+<p>Weitere Meldungen nennt die Seite von
+<a href="../reference/import_projects.html"><code>import_projects</code></a>.</p>
+
+<h2>Warum Dateien eines Git-Worktrees abgelehnt werden</h2>
+
+<p>Ein Git-Worktree ist ein zweites Arbeitsverzeichnis desselben Repositorys mit einem eigenen
+Branch. Claude Code kann eine Sitzung in einem Worktree laufen lassen, damit mehrere Sitzungen
+einander nicht stören. Für RDi ist der Worktree aber ein fremdes Verzeichnis:</p>
+
+<ul>
+   <li>Die Tools arbeiten nur mit Dateien offener Projekte des Arbeitsbereichs, denn sie benutzen
+      deren Einstellungen, Editoren und Erstellung. <code>clean_up</code> und
+      <code>get_problems</code> lehnen eine Datei im Worktree ab mit <code>The file does not belong
+      to an open project of the RDi workspace ...</code>.</li>
+   <li>Die Projekte im Worktree heißen wie die in der Arbeitskopie, die schon im Arbeitsbereich
+      sind. Ein Arbeitsbereich kennt jeden Projektnamen nur einmal, deshalb lehnt
+      <code>import_projects</code> sie ab mit <code>A project of that name is already in the RDi
+      workspace at ...</code>.</li>
+</ul>
+
+<h2>Weg 1: In der importierten Arbeitskopie arbeiten</h2>
+
+<p>Am einfachsten lassen Sie Claude Code direkt in der Arbeitskopie arbeiten, deren Projekte im
+Arbeitsbereich sind, und nicht in einem Worktree. Den Branch wechseln Sie dort wie gewohnt. Dies ist
+der empfohlene Weg.</p>
+
+<h2>Weg 2: Die Projekte vorübergehend auf den Worktree umstellen</h2>
+
+<p>Soll der Agent für eine Weile im Worktree arbeiten, tauschen Sie die Projekte im Arbeitsbereich
+aus:</p>
+
+<ol>
+   <li>Sichern Sie alle Editoren dieser Projekte.</li>
+   <li>Markieren Sie die Projekte, z. B. im <i>Paket-Explorer</i>, und wählen Sie
+      <i>Bearbeiten &gt; Löschen</i>.</li>
+   <li>Lassen Sie im Dialog <i>Projektinhalt auf Datenträger löschen (kann nicht rückgängig gemacht
+      werden)</i> ausgeschaltet (in RDi 9.8 englisch: <i>Delete project contents on disk (cannot be
+      undone)</i>) und bestätigen Sie. RDi entfernt die Projekte dann nur aus dem Arbeitsbereich,
+      die Dateien bleiben.</li>
+   <li>Lassen Sie den Agenten die Projekte aus dem Worktree importieren, wie in Schritt 1.</li>
+   <li>Wenn die Arbeit im Worktree fertig ist, tauschen Sie auf demselben Weg zurück.</li>
+</ol>
+
+<div class="important"><b>Wichtig:</b> Ist <i>Projektinhalt auf Datenträger löschen</i>
+eingeschaltet, löscht RDi die Dateien der Projekte, auch Änderungen, die noch nicht committet
+sind.</div>
+
+<p>Startkonfigurationen nennen Projekte beim Namen. Sie gelten deshalb auch für die Projekte aus dem
+Worktree.</p>
+
+<h2>Weg 3: Ein eigener Arbeitsbereich für den Worktree</h2>
+
+<p>Sollen beide Arbeitskopien gleichzeitig im Arbeitsbereich eines RDi sein, geben Sie dem Worktree
+einen eigenen Arbeitsbereich in einem zweiten RDi:</p>
+
+<ol>
+   <li>Starten Sie RDi ein zweites Mal mit einem anderen Arbeitsbereich, z. B. mit
+      <code>RDi.exe -data C:\workspaces\worktree</code>.</li>
+   <li>Der Server dieses RDi findet seinen Port vom ersten RDi belegt. Tragen Sie unter
+      <i>Fenster &gt; Benutzervorgaben &gt; iAgentBridge</i> einen eigenen Port ein, z. B.
+      <code>39298</code>, und klicken Sie auf <i>Starten</i>. Der Port gilt nur für diesen
+      Arbeitsbereich.</li>
+   <li>Kopieren Sie den Befehl für Claude Code und ändern Sie den Namen vor dem abschließenden
+      <code>-</code>, z. B. von <code>rdi098</code> in <code>rdi098wt</code>, damit er den Eintrag
+      des ersten RDi nicht ersetzt. Führen Sie ihn in einer eigenen PowerShell aus.</li>
+   <li>Starten Sie eine neue Sitzung im Worktree und sagen Sie dem Agenten, dass er die Tools von
+      <code>rdi098wt</code> verwenden soll. Lassen Sie ihn damit die Projekte aus dem Worktree
+      importieren.</li>
+</ol>
+
+<h2>Ergebnis</h2>
+
+<p>Die Projekte Ihrer Arbeitskopie sind im Arbeitsbereich, und der Agent kann sie mit den Tools von
+iAgentBridge erstellen, bereinigen und testen. Für einen Worktree kennen Sie drei Wege und wissen,
+woran Sie erkennen, dass der Agent im falschen Verzeichnis arbeitet.</p>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="java_change.html">Eine Java-Änderung bis zu grünen Tests bringen</a></li>
+   <li><a href="../introduction/how_it_works.html">Wie der Agent mit RDi arbeitet</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

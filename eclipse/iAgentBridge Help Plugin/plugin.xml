@@ -15,6 +15,9 @@
             file="toc/toc_gettingstarted.xml">
       </toc>
       <toc
+            file="toc/toc_tutorials.xml">
+      </toc>
+      <toc
             file="toc/toc_reference.xml">
       </toc>
       <toc

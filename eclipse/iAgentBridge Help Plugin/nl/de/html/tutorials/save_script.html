@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Einen geprüften Ablauf als Skript speichern</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Einen geprüften Ablauf als Skript speichern</h1>
+
+<p class="shortdesc">In dieser Anleitung lassen Sie den Agenten einen Test in der Testinstanz als
+Skript speichern und nach der nächsten Änderung Ihres Plug-ins wieder abspielen.</p>
+
+<h2>Was Sie brauchen</h2>
+
+<ul>
+   <li>Die Startkonfiguration <code>Mein Plug-in (de)</code> aus
+      <a href="../gettingstarted/test_dialog.html">Den Agenten einen Dialog testen lassen</a>.</li>
+   <li>Ihr Plug-in mit der Benutzervorgabenseite <i>Mein Plug-in</i>: Gruppe <i>Server</i>,
+      Ankreuzfeld <i>Beim Start aktivieren</i> und Feld <i>Port:</i> mit dem Standardwert 4711. Ein
+      Port über 65535 soll abgelehnt werden.</li>
+</ul>
+
+<h2>1. Ein UI-Testprojekt anlegen</h2>
+
+<p>Skripte gehören in den Ordner <code>ui-scripts</code> des UI-Testprojekts Ihres Plug-ins: ein
+Projekt im Repository des Plug-ins, das nicht ausgeliefert wird. Legen Sie ein Plug-in-Projekt an,
+z. B. <code>Mein Plug-in UI Tests</code>, und darin den Ordner <code>ui-scripts</code>. Ein
+Plug-in-Projekt können Sie später auch als JUnit-Test ohne Agenten laufen lassen.</p>
+
+<p>Hat Ihr Plug-in kein UI-Testprojekt, fragt der Agent Sie, wohin er ein Skript speichern
+soll.</p>
+
+<h2>2. Testen und aufnehmen lassen</h2>
+
+<p>Schreiben Sie in einer neuen Sitzung von Claude Code:</p>
+
+<pre><code>Teste in der Testinstanz "Mein Plug-in (de)" die Benutzervorgabenseite "Mein Plug-in": Port 4711
+ist voreingestellt, ein Port über 65535 wird abgelehnt. Stelle danach die Standardwerte wieder her
+und speichere den Ablauf als Skript in den Ordner ui-scripts von "Mein Plug-in UI Tests".</code></pre>
+
+<p>Der Agent arbeitet wie in <a href="../gettingstarted/test_dialog.html">Den Agenten einen Dialog
+testen lassen</a> und zusätzlich:</p>
+
+<ol>
+   <li>Bevor er etwas ändert, prüft er den Ausgangszustand mit
+      <a href="../reference/ui_expect.html"><code>ui_expect</code></a>, z. B. den Wert 4711 im Feld
+      <i>Port:</i>.</li>
+   <li>Er prüft mit <code>ui_expect</code>, was die Seite nach der Eingabe zeigen soll, z. B. dass
+      <i>Anwenden</i> bei einem Port über 65535 inaktiv ist. Jede Prüfung kommt mit den Aktionen ins
+      Journal der Testinstanz.</li>
+   <li>Er stellt die Standardwerte wieder her und schließt den Dialog mit ESC.</li>
+   <li>Vor dem Stoppen der Testinstanz schreibt er mit
+      <a href="../reference/ui_journal.html"><code>ui_journal</code></a> die Schritte ab dem
+      Öffnen der Benutzervorgaben in eine Datei, z. B.
+      <code>ui-scripts\mein-plugin-port.json</code>. Das Journal endet mit der Testinstanz.</li>
+   <li>Er spielt das Skript einmal mit
+      <a href="../reference/ui_replay.html"><code>ui_replay</code></a> ab, um zu zeigen, dass es
+      läuft, und stoppt dann die Testinstanz.</li>
+</ol>
+
+<h2>3. Das Skript lesen</h2>
+
+<p>Ein Skript ist JSON mit einem Schritt je Zeile, in der Sprache der Testinstanz:</p>
+
+<pre><code>{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Mein Plug-in: Port über 65535 wird abgelehnt",
+  "language": "de",
+  "steps": [
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"},
+    {"tool":"ui_wait","shell":"Benutzervorgaben"},
+    {"tool":"ui_select","scope":"shell(\"Benutzervorgaben\").bot()","locator":"tree()","values":["Mein Plug-in"]},
+    {"tool":"ui_expect","scope":"shell(\"Benutzervorgaben\").bot()","locator":"textWithLabel(\"Port:\")","value":"4711"},
+    {"tool":"ui_type","scope":"shell(\"Benutzervorgaben\").bot()","locator":"textWithLabel(\"Port:\")","text":"70000"},
+    {"tool":"ui_expect","scope":"shell(\"Benutzervorgaben\").bot()","locator":"button(\"Anwenden\")","state":["disabled"]},
+    {"tool":"ui_click","scope":"shell(\"Benutzervorgaben\").bot()","locator":"button(\"Standardwerte wiederherstellen\")"},
+    {"tool":"ui_key","scope":"shell(\"Benutzervorgaben\").bot()","keys":"ESC"},
+    {"tool":"ui_wait","gone":"Benutzervorgaben"}
+  ]
+}</code></pre>
+
+<p>Ein Schritt hat die Argumente seines Tools. Statt einer Referenz aus dem Snapshot nennt er mit
+<code>scope</code>, wo das Widget liegt, z. B. im Dialog <i>Benutzervorgaben</i>, und mit
+<code>locator</code>, welches Widget es ist, so wie SWTBot es findet: über seinen Text, die
+Beschriftung davor, seinen Typ oder eine ID.</p>
+
+<div class="tip"><b>Tipp:</b> Ein Locator mit einem Text gilt nur in einer Sprache und bricht, wenn
+sich der Text ändert. Geben Sie wichtigen Widgets Ihres Plug-ins eine ID mit
+<code>setData("org.eclipse.swtbot.widget.key", "meinplugin.port")</code>. Dann lautet der Locator
+<code>withId("meinplugin.port")</code>.</div>
+
+<h2>Was ein gutes Skript ausmacht</h2>
+
+<ul>
+   <li>Es beginnt mit <code>ui_expect</code> auf dem Zustand, von dem es ausgeht. Ein Skript läuft
+      in dem Zustand, in dem es die Testinstanz vorfindet.</li>
+   <li>Es prüft mit <code>ui_expect</code>, was die Änderung zeigen soll. Eine Aktion ohne Fehler
+      beweist nur, dass sie lief.</li>
+   <li>Es hinterlässt die Testinstanz, wie es sie vorgefunden hat, z. B. mit <i>Standardwerte
+      wiederherstellen</i>.</li>
+   <li>Es schließt Dialoge mit ENTER (Standardknopf) oder ESC, nicht über den Text eines Knopfs:
+      Derselbe Knopf heißt in RDi 9.6 <i>OK</i>, in RDi 9.8 und 9.9 <i>Anwenden und
+      schließen</i>.</li>
+   <li>Braucht es eine Verbindung zum IBM i, tragen Sie von Hand <code>"requires": "host"</code>
+      ein. <code>ui_replay</code> spielt es trotzdem ab, der JUnit-Runner überspringt es.</li>
+</ul>
+
+<div class="important"><b>Wichtig:</b> Skripte enthalten, was die Testinstanz zeigt und was der
+Agent getippt hat, z. B. Hostnamen, Bibliotheken und Benutzerprofile. Prüfen Sie sie, bevor Sie sie
+weitergeben oder committen.</div>
+
+<h2>4. Nach der nächsten Änderung abspielen</h2>
+
+<p>Ändert der Agent später die Oberfläche Ihres Plug-ins und testet sie, spielt er von sich aus die
+Skripte im Ordner <code>ui-scripts</code> ab, die die Sprache der Testinstanz haben. Sie können es
+auch verlangen:</p>
+
+<pre><code>Spiele in der Testinstanz "Mein Plug-in (de)" die Skripte von "Mein Plug-in UI Tests" ab.</code></pre>
+
+<p><code>ui_replay</code> meldet je Skript, ob es bestanden hat, z. B.:</p>
+
+<pre><code>Scripts: 0 passed, 1 failed, 0 stopped, 0 skipped, 0 not run.
+failed C:\...\ui-scripts\mein-plugin-port.json: step 4 of 9 ...: Expectation not met: ...
+  Closed the dialogs of the script: "Benutzervorgaben".
+  Snapshot of the active shell:
+  ...</code></pre>
+
+<p>Ein Skript endet bei seinem ersten fehlgeschlagenen Schritt. <code>ui_replay</code> schließt dann
+die Dialoge, die das Skript geöffnet hat, und zeigt den Snapshot der aktiven Shell. Ein Skript
+scheitert auch, wenn das Fehlerprotokoll der Testinstanz neue Fehler hat. Ein fehlgeschlagenes
+Skript meldet der Agent Ihnen. Ändern darf er es nur, wenn Sie zustimmen, denn vielleicht hat das
+Skript einen Fehler Ihres Plug-ins gefunden.</p>
+
+<h2>Ergebnis</h2>
+
+<p>Ihr Plug-in hat ein UI-Testprojekt mit einem Skript, das die Seite <i>Mein Plug-in</i> prüft.
+Der Agent spielt es nach jeder Änderung der Oberfläche ab, ohne jeden Schritt einzeln zu
+bedienen.</p>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="doc_images.html">Bilder für die Dokumentation erzeugen</a></li>
+   <li><a href="../reference/scripts.html">Referenz der Skript-Tools</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Probleme mit der Verbindung zu Claude Code</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Probleme mit der Verbindung zu Claude Code</h1>
+
+<p class="shortdesc">Was Sie tun, wenn Claude Code den Server von iAgentBridge nicht erreicht oder
+seine Tools nicht kennt.</p>
+
+<p>Die Tabellen sind danach geordnet, wo Sie ein Problem bemerken: in RDi, beim Eintragen und
+Prüfen in der PowerShell oder in einer Sitzung von Claude Code. Die Beispiele zeigen RDi 9.8 mit dem
+Port 39098 und dem Eintrag <code>rdi098</code>. Wie die Verbindung richtig eingerichtet wird,
+beschreibt <a href="../gettingstarted/connect.html">Claude Code mit RDi verbinden</a>.</p>
+
+<h2>In RDi</h2>
+
+<p>Den Zustand des Servers zeigt <i>Fenster &gt; Benutzervorgaben &gt; iAgentBridge</i> in der
+Gruppe <i>Verbindung</i>. Jeder Start des Servers schreibt außerdem eine Meldung in die Ansicht
+<i>Fehlerprotokoll</i>.</p>
+
+<table>
+   <tr><th>Symptom</th><th>Ursache</th><th>Abhilfe</th></tr>
+   <tr><td><i>Status</i> zeigt einen grauen Kreis und <i>Gestoppt</i>. Im Fehlerprotokoll fehlt
+      <code>iAgentBridge server listening on ...</code>.</td><td>RDi startet den Server nicht:
+      <i>Server beim Start von RDi starten</i> ist ausgeschaltet, oder die System-Property
+      <code>iagentbridge.serverEnabled</code> ist <code>false</code>.</td><td>Klicken Sie auf
+      <i>Starten</i>. Damit RDi den Server künftig selbst startet, schalten Sie <i>Server beim
+      Start von RDi starten</i> ein. Ist die System-Property gesetzt, ist das Ankreuzfeld inaktiv:
+      Setzen Sie sie dann in <code>RDi.ini</code> auf <code>true</code>, oder entfernen Sie
+      sie.</td></tr>
+   <tr><td><i>Status</i> zeigt einen roten Kreis und <i>Fehler: Port 39098 ist belegt, z. B. vom
+      Server einer anderen RDi-Instanz.</i></td><td>Ein anderes Programm hat den Port, z. B. ein
+      zweites RDi mit demselben Port oder eine Testinstanz ohne eigenen Port, die zuerst gestartet
+      ist.</td><td>Beenden Sie das andere Programm und klicken Sie auf <i>Starten</i>. Oder tragen
+      Sie einen anderen Port ein und klicken Sie auf <i>Starten</i>. Mit einem neuen Port legen Sie
+      den Eintrag in Claude Code neu an, denn seine Adresse enthält den Port.</td></tr>
+   <tr><td>Statt des Befehls zeigt <i>Befehl für Claude Code</i> den Text <i>Ungültiger Wert der
+      System-Property iagentbridge.serverName: ...</i>, und <i>Kopieren</i> ist
+      inaktiv.</td><td>Der Name des Servers enthält andere Zeichen als Buchstaben, Ziffern,
+      <code>_</code> und <code>-</code>.</td><td>Korrigieren Sie den Wert in <code>RDi.ini</code>,
+      bei einer Testinstanz in den VM-Argumenten ihrer Startkonfiguration.</td></tr>
+</table>
+
+<h2>In der PowerShell</h2>
+
+<p>Ob Claude Code den Server erreicht, prüfen Sie in einer PowerShell mit
+<code>claude mcp get rdi098</code>. Die Ausgabe nennt die Adresse, das Zeitlimit und den
+Status:</p>
+
+<pre><code>rdi098:
+  Scope: User config (available in all your projects)
+  Status: ✔ Connected
+  Type: http
+  URL: http://127.0.0.1:39098/mcp
+  ...
+  Timeout: 900000ms</code></pre>
+
+<table>
+   <tr><th>Symptom</th><th>Ursache</th><th>Abhilfe</th></tr>
+   <tr><td>Der Befehl von der Benutzervorgabenseite trägt nichts ein.</td><td>Er wurde in einer
+      Sitzung von Claude Code eingefügt. Dort liest Claude Code den Eintrag nicht von der
+      Standardeingabe.</td><td>Führen Sie den Befehl in einer eigenen PowerShell aus.</td></tr>
+   <tr><td><i>Status</i> ist nicht <i>Connected</i>, und Claude Code kann sich nicht verbinden,
+      z. B. mit <code>ECONNREFUSED</code>.</td><td>Unter der Adresse antwortet kein Server: RDi läuft
+      nicht, sein Server ist gestoppt, oder der Eintrag enthält einen anderen Port als den, auf dem
+      der Server läuft.</td><td>Starten Sie RDi oder den Server. Vergleichen Sie <i>URL</i> mit der
+      Adresse unter <i>Status</i> auf der Benutzervorgabenseite. Weichen sie ab, legen Sie den
+      Eintrag neu an.</td></tr>
+   <tr><td><i>Status</i> ist nicht <i>Connected</i>, obwohl die Benutzervorgabenseite den Server
+      mit grünem Kreis zeigt. Der Server weist das Token ab (HTTP 401).</td><td>Jemand hat auf
+      <i>Neues Token</i>
+      geklickt, vielleicht in einem anderen RDi: Alle RDi teilen ein Token. Der Befehl liest die
+      Token-Datei nur einmal beim Eintragen, der Eintrag enthält also noch das alte
+      Token.</td><td>Legen Sie alle Einträge neu an, z. B. <code>rdi096</code>,
+      <code>rdi098</code> und <code>rdi099</code>. Ein anderes RDi, das beim Klick lief, liest das
+      neue Token erst beim nächsten Start seines Servers: Starten Sie es neu, bevor Sie seinen
+      Eintrag neu anlegen.</td></tr>
+</table>
+
+<p>Einen Eintrag legen Sie neu an, indem Sie ihn entfernen und dann den Befehl von der
+Benutzervorgabenseite erneut in einer eigenen PowerShell ausführen:</p>
+
+<pre><code>claude mcp remove rdi098 -s user</code></pre>
+
+<h2>In einer Sitzung von Claude Code</h2>
+
+<table>
+   <tr><th>Symptom</th><th>Ursache</th><th>Abhilfe</th></tr>
+   <tr><td>Die Tools <code>mcp__rdi098__...</code> fehlen.</td><td>Die Sitzung lief schon, bevor
+      Sie den Server eingetragen haben, oder RDi lief nicht, als die Sitzung
+      begann.</td><td>Starten Sie eine neue Sitzung.</td></tr>
+   <tr><td>Ein langer Aufruf, z. B. von <code>run_tests</code>, bricht nach 60 Sekunden
+      ab.</td><td>Der Eintrag hat kein Zeitlimit, z. B. weil er mit <code>claude mcp add</code>
+      angelegt wurde. Die Ausgabe von <code>claude mcp get</code> zeigt dann kein
+      <code>Timeout: 900000ms</code>.</td><td>Legen Sie den Eintrag mit dem Befehl von der
+      Benutzervorgabenseite neu an. Das Tool läuft in RDi trotzdem bis zu seinem Ende weiter, und
+      bis dahin beantwortet der Server keinen anderen Aufruf. In der Ansicht <i>Fortschritt</i>
+      können Sie es abbrechen.</td></tr>
+   <tr><td>Ein Tool eines anderen Plug-ins fehlt, z. B.
+      <code>format_rpg</code>.</td><td>Das optionale Feature des Plug-ins ist nicht installiert,
+      RDi wurde danach nicht neu gestartet, oder der Server hat das Tool beim Start
+      weggelassen.</td><td>Die Meldung <code>iAgentBridge server listening on ...</code> im
+      Fehlerprotokoll nennt am Ende alle Tools des Servers. Ein Tool, das fehlt, hat dort einen
+      eigenen Eintrag mit dem Grund. Danach starten Sie eine neue Sitzung.</td></tr>
+   <tr><td>Der Agent arbeitet mit dem falschen RDi, z. B. einer anderen Version.</td><td>Claude Code
+      ist mit mehreren RDi verbunden.</td><td>Fragen Sie den Agenten: „Mit welchem RDi bist du
+      verbunden?“ Er ruft <a href="../reference/workspace_info.html"><code>workspace_info</code></a>
+      auf, das Version und Arbeitsbereich nennt. Der Name des Eintrags im Namen des Tools, z. B.
+      <code>rdi098</code>, zeigt, welchen Server er benutzt.</td></tr>
+   <tr><td>Der Agent wartet lange auf ein Tool, das sonst schnell antwortet.</td><td>Der Server
+      bearbeitet einen Aufruf nach dem anderen. Ein langes Tool, z. B. ein Testlauf einer anderen
+      Sitzung, hält alle anderen auf.</td><td>Sehen Sie in der Ansicht <i>Fortschritt</i> nach,
+      welcher Job läuft, und warten Sie oder brechen Sie ihn ab.</td></tr>
+</table>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="../introduction/how_it_works.html">Wie der Agent mit RDi arbeitet</a></li>
+   <li><a href="ui_errors.html">Fehlermeldungen der UI-Tools</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -3,6 +3,7 @@
 
 <toc label="iAgentBridge" topic="html/introduction/introduction.html">
    <topic label="Introduction" href="html/introduction/introduction.html">
+      <topic label="How the Agent Works with RDi" href="html/introduction/how_it_works.html" />
       <anchor id="introduction" />
    </topic>
    <topic label="Installation">
@@ -10,6 +11,9 @@
    </topic>
    <topic label="Getting Started">
       <anchor id="gettingstarted" />
+   </topic>
+   <topic label="Guides">
+      <anchor id="tutorials" />
    </topic>
    <topic label="Reference">
       <anchor id="reference" />

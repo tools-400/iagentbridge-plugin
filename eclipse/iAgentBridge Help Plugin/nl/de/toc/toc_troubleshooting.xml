@@ -2,5 +2,6 @@
 <?NLS TYPE="org.eclipse.help.toc"?>
 
 <toc label="Problembehandlung" link_to="toc/toc.xml#troubleshooting">
+   <topic label="Probleme mit der Verbindung zu Claude Code" href="html/troubleshooting/connection.html" />
    <topic label="Fehlermeldungen der UI-Tools" href="html/troubleshooting/ui_errors.html" />
 </toc>

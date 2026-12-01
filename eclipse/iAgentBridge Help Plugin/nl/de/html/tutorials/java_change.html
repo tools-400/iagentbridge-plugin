@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Eine Java-Änderung bis zu grünen Tests bringen</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Eine Java-Änderung bis zu grünen Tests bringen</h1>
+
+<p class="shortdesc">In dieser Anleitung lassen Sie Claude Code eine Java-Klasse ändern und die
+Änderung mit den Tools von iAgentBridge erstellen, bereinigen und testen, bis alle Tests grün
+sind.</p>
+
+<h2>Was Sie brauchen</h2>
+
+<ul>
+   <li>Claude Code, verbunden mit Ihrem RDi, siehe <a href="../gettingstarted/connect.html">Claude
+      Code mit RDi verbinden</a>.</li>
+   <li>Ein offenes Java-Projekt im Arbeitsbereich mit JUnit-Tests. Das Beispiel ändert die Klasse
+      <code>PortValidator</code> und testet sie mit <code>PortValidatorTest</code>.</li>
+</ul>
+
+<h2>1. Eine Startkonfiguration für die Tests anlegen</h2>
+
+<p><a href="../reference/run_tests.html"><code>run_tests</code></a> führt eine gespeicherte
+Startkonfiguration aus. Am schnellsten entsteht sie, wenn Sie die Tests einmal selbst starten:</p>
+
+<ol>
+   <li>Klicken Sie mit der rechten Maustaste auf die Testklasse <code>PortValidatorTest</code>.</li>
+   <li>Wählen Sie <i>Ausführen als &gt; JUnit-Test</i> (in RDi 9.8: <i>JUnit Test</i>), bei Tests
+      eines Plug-ins <i>Ausführen als &gt; JUnit-Plug-in-Test</i>.</li>
+</ol>
+
+<p>RDi führt die Tests aus und speichert die Startkonfiguration unter dem Namen der Klasse. Unter
+<i>Ausführen &gt; Ausführungskonfigurationen...</i> sehen Sie den Namen und können ihn ändern.</p>
+
+<h2>2. Den Agenten beauftragen</h2>
+
+<p>Schreiben Sie in einer Sitzung von Claude Code:</p>
+
+<pre><code>Ändere PortValidator so, dass Leerzeichen um die Portnummer erlaubt sind, und ergänze einen Test
+in PortValidatorTest. Prüfe danach mit RDi, ob alles kompiliert, bereinige die geänderten Dateien
+mit Clean Up von RDi und lass die Startkonfiguration "PortValidatorTest" laufen, bis alle Tests
+grün sind.</code></pre>
+
+<p>Nennen Sie die Startkonfiguration beim Namen. Ohne Namen muss der Agent raten, und
+<code>run_tests</code> nennt ihm erst nach einem Fehlversuch die Startkonfigurationen von RDi.</p>
+
+<h2>3. Dem Agenten zusehen</h2>
+
+<ol>
+   <li>Der Agent ändert die beiden Dateien. Er schreibt sie direkt auf die Platte, nicht über einen
+      Editor von RDi.</li>
+   <li>Er ruft <a href="../reference/get_problems.html"><code>get_problems</code></a> auf. Das Tool
+      liest die geänderten Dateien von der Platte ein, erstellt die Projekte und liefert die Fehler
+      und Warnungen der Ansicht <i>Fehler</i>. Meldet es Kompilierfehler, korrigiert der Agent sie
+      und ruft das Tool noch einmal auf.</li>
+   <li>Er ruft <a href="../reference/clean_up.html"><code>clean_up</code></a> für die geänderten
+      Dateien auf. Das Tool bereinigt sie mit dem Bereinigungsprofil des Projekts oder, ohne eigene
+      Einstellungen des Projekts, mit dem des Arbeitsbereichs, so wie Sie es mit
+      <i>Quelle &gt; Bereinigen</i> tun würden, einschließlich des Formatierers, wenn das Profil ihn
+      einschaltet. Das Ergebnis nennt das Profil und ob eine Datei geändert wurde.</li>
+   <li>Er ruft <a href="../reference/run_tests.html"><code>run_tests</code></a> mit dem Namen der
+      Startkonfiguration auf. Die Ansicht <i>JUnit</i> zeigt den Testlauf wie gewohnt. Schlägt ein
+      Test fehl, liefert das Tool Klasse, Methode, erwarteten und tatsächlichen Wert und einen
+      kurzen Stack-Trace. Der Agent korrigiert den Code und beginnt wieder bei Schritt 2.</li>
+</ol>
+
+<p>Während <code>get_problems</code> und <code>run_tests</code> laufen, sehen Sie ihre Jobs in der
+Ansicht <i>Fortschritt</i> und können sie dort abbrechen.</p>
+
+<h2>4. Den Bericht lesen</h2>
+
+<p>Am Ende nennt der Agent, was er geändert und geprüft hat, z. B.:</p>
+
+<pre><code>Geändert: PortValidator.java, PortValidatorTest.java
+- get_problems: keine Fehler
+- clean_up: PortValidator.java bereinigt (Profil "Mein Profil", Projekteinstellungen)
+- run_tests "PortValidatorTest": 6 Tests, alle bestanden</code></pre>
+
+<h2>Stolpersteine</h2>
+
+<table>
+   <tr><th>Situation</th><th>Was geschieht</th><th>Was Sie tun</th></tr>
+   <tr><td>Eine geänderte Datei ist in einem Editor von RDi geöffnet und hat ungesicherte
+      Änderungen.</td><td><code>clean_up</code> überspringt die Datei, <code>get_problems</code>
+      liefert die Fehler der Datei auf der Platte mit einer Warnung, und <code>run_tests</code>
+      startet die Tests nicht.</td><td>Sichern oder verwerfen Sie die Änderungen im Editor.</td></tr>
+   <tr><td>Ein Projekt, das die Tests brauchen, hat Kompilierfehler.</td><td><code>run_tests</code>
+      startet die Tests nicht, weil RDi sonst erst in einem Dialog fragen würde. Bei einem
+      JUnit-Plug-in-Test öffnen Fehler in anderen Plug-ins des Arbeitsbereichs den Dialog
+      trotzdem.</td><td>Lassen Sie den Agenten die Fehler beheben. Einen Dialog von RDi beantworten
+      Sie selbst.</td></tr>
+   <tr><td>Ein Test hängt.</td><td><code>run_tests</code> beendet den Testlauf nach 600 Sekunden
+      mit dem Ergebnis <code>timeout</code> und nennt die Tests, die noch liefen.</td><td>Warten
+      Sie, oder brechen Sie den Job in der Ansicht <i>Fortschritt</i> ab.</td></tr>
+   <tr><td>Claude Code bricht <code>run_tests</code> nach 60 Sekunden ab.</td><td>Der Eintrag des
+      Servers hat kein Zeitlimit.</td><td>Siehe <a href="../troubleshooting/connection.html">Probleme
+      mit der Verbindung zu Claude Code</a>.</td></tr>
+   <tr><td>Die Datei liegt nicht in einem Projekt des Arbeitsbereichs.</td><td>Die Tools lehnen sie
+      ab, z. B. in einem Git-Worktree.</td><td>Siehe <a href="git_projects.html">Mit
+      Git-Arbeitskopien und Worktrees arbeiten</a>.</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<p>Der Agent hat die Änderung mit den Einstellungen Ihres RDi erstellt, bereinigt und getestet. Mit
+derselben Startkonfiguration prüft er jede weitere Änderung, und Sie sehen jeden Schritt in den
+gewohnten Ansichten von RDi.</p>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="git_projects.html">Mit Git-Arbeitskopien und Worktrees arbeiten</a></li>
+   <li><a href="../gettingstarted/test_dialog.html">Den Agenten einen Dialog testen lassen</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

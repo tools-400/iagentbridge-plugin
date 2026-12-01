@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Bilder für die Dokumentation erzeugen</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Bilder für die Dokumentation erzeugen</h1>
+
+<p class="shortdesc">In dieser Anleitung lassen Sie den Agenten ein Bild eines Dialogs mit roten
+Rahmen für die Dokumentation erzeugen und es nach einer Änderung des Dialogs mit einem Skript
+erneuern.</p>
+
+<h2>Was Sie brauchen</h2>
+
+<ul>
+   <li>Die Startkonfiguration <code>Mein Plug-in (de)</code> aus
+      <a href="../gettingstarted/test_dialog.html">Den Agenten einen Dialog testen lassen</a>.</li>
+   <li>Ein Projekt, in das die Bilder gehören, z. B. das Hilfe-Projekt <code>Mein Plug-in
+      Help</code> Ihres Plug-ins.</li>
+</ul>
+
+<p>Die Beispiele erzeugen englische Bilder mit RDi 9.8.</p>
+
+<h2>1. Eine Startkonfiguration für Bilder anlegen</h2>
+
+<p>Bilder entstehen in einer eigenen Testinstanz, deren Arbeitsbereich bei jedem Start geleert wird.
+So beginnt jedes Bild im selben Zustand, z. B. ein Dialog der Benutzervorgaben ohne die Seite, die
+er zuletzt gezeigt hat.</p>
+
+<ol>
+   <li>Wählen Sie <i>Ausführen &gt; Ausführungskonfigurationen...</i>, markieren Sie unter
+      <i>Eclipse-Anwendung</i> (in RDi 9.8: <i>Eclipse Application</i>) die Konfiguration
+      <code>Mein Plug-in (de)</code> und klicken Sie auf <i>Duplizieren</i>.</li>
+   <li>Nennen Sie die Kopie <code>Mein Plug-in Images 9.8 (en)</code>. Der Agent findet sie an
+      diesem Namen: Er enthält <code>Images</code>, die Version von RDi und die Sprache.</li>
+   <li>Setzen Sie auf der Registerkarte <i>Argumente</i> in den <i>Programmargumenten</i>
+      <code>-nl en</code> statt <code>-nl de</code>.</li>
+   <li>Tragen Sie auf der Registerkarte <i>Basis</i> in der Gruppe <i>Arbeitsbereichsdaten</i> bei
+      <i>Position:</i> einen eigenen Arbeitsbereich ein, z. B.
+      <code>${workspace_loc}/../runtime-meinplugin-images-en</code>. Schalten Sie <i>Inhalt
+      löschen:</i> ein und <i>Vor dem Löschen Bestätigung anfordern</i> aus. Mit der Frage würde
+      der Agent die Testinstanz nicht starten.</li>
+   <li>Klicken Sie auf <i>Anwenden</i> und schließen Sie den Dialog.</li>
+</ol>
+
+<p>Die Version steht im Namen, weil ein Bild aus RDi 9.6 anders aussieht als eines aus RDi 9.8. Für
+deutsche Bilder legen Sie ebenso <code>Mein Plug-in Images 9.8 (de)</code> mit <code>-nl de</code>
+an.</p>
+
+<h2>2. Ein Bild erzeugen lassen</h2>
+
+<p>Schreiben Sie in einer Sitzung von Claude Code:</p>
+
+<pre><code>Erzeuge in der Testinstanz "Mein Plug-in Images 9.8 (en)" ein Bild der Benutzervorgabenseite
+"My Plug-in" mit 800 x 600 Pixeln und rahme das Feld "Port:" ein. Speichere es in
+"Mein Plug-in Help" als html/images/preferences.png und den Ablauf als Bildskript.</code></pre>
+
+<p>Der Agent startet die Testinstanz, öffnet die Seite und nimmt das Bild mit
+<a href="../reference/ui_screenshot.html"><code>ui_screenshot</code></a> auf:</p>
+
+<ul>
+   <li><code>file</code> schreibt das Bild in voller Größe in die Datei.</li>
+   <li><code>width</code> und <code>height</code> setzen die Größe des Fensters vor dem Bild, damit
+      jedes Bild gleich groß ist.</li>
+   <li><code>mark</code> zeichnet einen Rahmen um den Text des Feldes, mit <code>area:
+      control</code> um das ganze Feld: rot, 2 Pixel breit, mit dem Radius 10 und 3 Pixeln
+      Abstand. Diese Werte stellen Sie im RDi, in dem Sie arbeiten, unter
+      <i>Fenster &gt; Benutzervorgaben &gt; iAgentBridge &gt; UI-Tools</i> in der Gruppe
+      <i>Markierungen der Bilder</i> ein. <i>Vorschau</i> zeigt dort, wie ein Rahmen
+      aussieht.</li>
+   <li>Die Titelleiste ist aktiv, aber ohne die Tönung von Windows 11, und damit bei jedem Lauf
+      gleich. Das geht ab RDi 9.8.</li>
+</ul>
+
+<p>Dann schreibt der Agent den Ablauf mit
+<a href="../reference/ui_journal.html"><code>ui_journal</code></a> in den Ordner
+<code>image-scripts</code> des Projekts, z. B. <code>image-scripts\preferences.json</code>, und
+stoppt die Testinstanz. Gibt es den Ordner noch nicht, fragt er Sie vorher. Wie jedes Skript hat
+das Bildskript das Feld <code>language</code>, dazu das Feld <code>rendering</code>: die Werte, von
+denen das Aussehen eines Bildes abhängt, z. B. die Version von SWT und die DPI des
+Bildschirms.</p>
+
+<div class="note"><b>Hinweis:</b> Bildskripte werden nicht ausgeliefert. Nehmen Sie den Ordner
+<code>image-scripts</code> nicht in <code>bin.includes</code> der <code>build.properties</code>
+auf.</div>
+
+<h2>3. Die Bilder nach einer Änderung erneuern</h2>
+
+<p>Haben Sie den Dialog geändert, schreiben Sie:</p>
+
+<pre><code>Erneuere in der Testinstanz "Mein Plug-in Images 9.8 (en)" die Bilder der Bildskripte von
+"Mein Plug-in Help".</code></pre>
+
+<p>Der Agent spielt die Bildskripte mit
+<a href="../reference/ui_replay.html"><code>ui_replay</code></a> und <code>screenshots: true</code>
+ab, und jedes Skript schreibt seine Bilder neu. Ein Bild ist bei
+jedem Lauf Byte für Byte gleich, auch wenn die Testinstanz hinter anderen Fenstern liegt.
+<code>git status</code> zeigt deshalb nur die Bilder, die sich wirklich geändert haben.</p>
+
+<h2>Stolpersteine</h2>
+
+<table>
+   <tr><th>Situation</th><th>Was geschieht</th><th>Was Sie tun</th></tr>
+   <tr><td>Das Bild liegt unter <code>nl/de/</code>.</td><td>Das Tool schreibt es nur in einer
+      deutschen Testinstanz, nach der Regel der Eclipse-Hilfe für Sprachen.</td><td>Nehmen Sie
+      <code>Mein Plug-in Images 9.8 (de)</code>.</td></tr>
+   <tr><td>Die Testinstanz rendert anders als bei der Aufnahme, z. B. mit einer anderen DPI oder
+      einer anderen Version von RDi.</td><td>Das Skript scheitert vor seinem ersten Schritt und nennt
+      die Unterschiede, z. B. <code>dpi 120 instead of 96</code>.</td><td>Spielen Sie es in einer
+      Testinstanz mit denselben Werten ab, oder lassen Sie es neu aufnehmen.</td></tr>
+   <tr><td>Das eingerahmte Widget ist nur zum Teil zu sehen, z. B. unter einer
+      Bildlaufleiste.</td><td>Das Tool schreibt kein Bild.</td><td>Lassen Sie den Agenten eine
+      größere Breite und Höhe nehmen.</td></tr>
+   <tr><td>Das Fenster der Testinstanz ist minimiert oder maximiert.</td><td>Das Tool schreibt kein
+      Bild.</td><td>Stellen Sie das Fenster wieder her.</td></tr>
+   <tr><td>Sie arbeiten mit RDi 9.6.</td><td>Die aktive Titelleiste ohne Tönung gibt es erst ab
+      RDi 9.8.</td><td>Lassen Sie die Titelleiste <code>inactive</code> oder ohne Titelleiste
+      (<code>none</code>) aufnehmen.</td></tr>
+</table>
+
+<div class="important"><b>Wichtig:</b> Bilder und Bildskripte zeigen, was die Testinstanz zeigt,
+z. B. Hostnamen und Benutzerprofile. Verwenden Sie in der Testinstanz keine echten Host-, System-
+oder Benutzernamen, und prüfen Sie die Bilder, bevor Sie sie committen.</div>
+
+<h2>Ergebnis</h2>
+
+<p>Ihr Hilfe-Projekt hat ein Bild mit einem roten Rahmen und ein Bildskript, das es erneuert. Nach
+der nächsten Änderung des Dialogs erneuert der Agent alle Bilder mit einem Auftrag.</p>
+
+<h2>Weiter</h2>
+
+<ul>
+   <li><a href="save_script.html">Einen geprüften Ablauf als Skript speichern</a></li>
+   <li><a href="../reference/ui_screenshot.html">Referenz von ui_screenshot</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>
