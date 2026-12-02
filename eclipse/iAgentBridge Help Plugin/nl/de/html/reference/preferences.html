@@ -11,8 +11,8 @@
 <h1>Benutzervorgaben</h1>
 
 <p class="shortdesc">Unter <i>Fenster &gt; Benutzervorgaben &gt; iAgentBridge</i> stellen Sie den
-Server ein, mit dem Feature <i>iAgentBridge UI</i> außerdem die Dialoge und Markierungen der
-UI-Tools.</p>
+Server ein. Die Unterseiten <i>IFS Projects</i> und <i>UI-Tools</i> gibt es mit optionalen
+Features.</p>
 
 <p>Die Benutzervorgaben gelten für den Arbeitsbereich. Jedes RDi mit einem eigenen Arbeitsbereich
 kann deshalb z. B. seinen eigenen Port haben.</p>
@@ -83,46 +83,17 @@ zeigt das so:</p>
       iagentbridge.serverName: ...</i>, und <i>Kopieren</i> ist gesperrt.</td></tr>
 </table>
 
-<h2>Seite UI-Tools<span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h2>
-
-<p>Die Seite <i>iAgentBridge &gt; UI-Tools</i> gibt es mit dem Feature <i>iAgentBridge UI</i>.
-Stellen Sie sie im RDi ein, in dem Sie arbeiten: Es gibt die Werte mit jedem Aufruf eines UI-Tools
-an die Testinstanz weiter.</p>
-
-<p><img src="assets/preferences_ui_tools.png" alt="Seite UI-Tools mit der Gruppe Markierungen der
-Bilder und der Schaltfläche Vorschau" /></p>
+<h2>Unterseiten</h2>
 
 <table>
-   <tr><th>Feld</th><th>Standard</th><th>Inhalt</th></tr>
-   <tr><td><i>Dialoge, die eine Aktion in der Testinstanz öffnet</i></td><td><i>Im
-      Hintergrund</i></td><td><i>Im Hintergrund: hinter alle anderen Fenster legen (sie flackern
-      kurz)</i> oder <i>Im Vordergrund: über den anderen Fenstern liegen lassen</i>, z. B. wenn die
-      Testinstanz im Debugger läuft.</td></tr>
-   <tr><td><i>Farbe:</i></td><td>Rot</td><td>Farbe eines Rahmens, der keine eigene Farbe
-      nennt.</td></tr>
-   <tr><td><i>Linienbreite (Pixel):</i></td><td>2</td><td>1 bis 10</td></tr>
-   <tr><td><i>Radius der Ecken (Pixel):</i></td><td>10</td><td>0 bis 50</td></tr>
-   <tr><td><i>Abstand um Text oder Control (Pixel):</i></td><td>3</td><td>0 bis 50</td></tr>
-   <tr><td><i>Vorschau</i></td><td>aus</td><td>Rahmt die Gruppe der Dialoge und den Text ihres
-      Hinweises mit den Werten der Felder ein, auch vor <i>Anwenden</i>. Wird nicht gespeichert und
-      geht aus, wenn eine andere Seite angezeigt wird.</td></tr>
-   <tr><td><i>Eigene Farbe der aktiven Titelleiste</i></td><td>aus</td><td>An: Ein Bild einer Shell
-      mit <code>titleBar: active</code>, dessen Aufruf keine <code>titleBarColor</code> nennt,
-      bekommt die Farbe darunter. Aus: Die Titelleiste bleibt wie bisher ohne die Tönung von
-      Windows 11, bei den Standardeinstellungen von Windows weiß.</td></tr>
-   <tr><td><i>Farbe:</i> der Titelleiste</td><td>Weiß</td><td>Farbe der aktiven Titelleiste; nur
-      mit dem Kontrollkästchen darüber aktiv.</td></tr>
+   <tr><th>Seite</th><th>Inhalt</th></tr>
+   <tr><td><a href="preferences_ifsprojects.html">IFS Projects</a></td><td>Erlaubt KI-Agenten, lokale
+      IFS-Projekte auf der IBM i zu übersetzen. Mit dem Feature <i>IFS Projects
+      iAgentBridge</i>.</td></tr>
+   <tr><td><a href="preferences_ui_tools.html">UI-Tools</a></td><td>Die Dialoge der Testinstanz und
+      die Markierungen und die Titelleiste der Bilder. Mit dem Feature <i>iAgentBridge
+      UI</i>.</td></tr>
 </table>
-
-<p>Farbe, Linienbreite, Radius und Abstand stehen in der Gruppe <i>Markierungen der Bilder</i>. Eine
-Zahl außerhalb ihres Bereichs lehnt die Seite ab mit <i>Geben Sie eine ganze Zahl von ... bis ...
-ein.</i> Die Werte gelten für neue Bilder: Ein Skript behält die Werte, mit denen es aufgenommen
-wurde, siehe <a href="ui_screenshot.html"><code>ui_screenshot</code></a>.</p>
-
-<p>Das Kontrollkästchen und die Farbe der Titelleiste stehen in der Gruppe <i>Titelleiste der
-Bilder</i> und brauchen RDi 9.8 oder neuer: In einem RDi, das die Farbe nicht setzen kann, z. B.
-RDi 9.6, sind beide inaktiv, und die Gruppe zeigt <i>In diesem RDi nicht verfügbar.</i> Auch die
-Farbe gilt nur für neue Bilder: Ein Skript behält die Farbe, mit der es aufgenommen wurde.</p>
 
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
 

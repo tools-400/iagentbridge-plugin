@@ -4,5 +4,8 @@
 <toc label="Getting Started" link_to="toc/toc.xml#gettingstarted">
    <topic label="Connecting Claude Code to RDi" href="html/gettingstarted/connect.html" />
    <topic label="Letting the Agent Test a Dialog" href="html/gettingstarted/test_dialog.html" />
-   <topic label="Preferences" href="html/reference/preferences.html" />
+   <topic label="Preferences" href="html/reference/preferences.html">
+      <topic label="IFS Projects" href="html/reference/preferences_ifsprojects.html" />
+      <topic label="UI Tools" href="html/reference/preferences_ui_tools.html" />
+   </topic>
 </toc>
