@@ -24,9 +24,10 @@ th         { background-color: #eeeeee; }
 img        { margin: 6px 0 14px 20px; border-radius: 6px;
              box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.30); max-width: 90%; height: auto; }
 
-/* Caption below a screenshot: <img ... /><br/><span class="caption">...</span>. Indented like the
-   image; the negative top margin moves it closer to the image than the bottom margin of img. */
-.caption   { display: block; margin: -8px 0 0 20px; }
+/* Caption below a screenshot, a paragraph of its own: <p><img ... /></p><p class="caption">...</p>.
+   Indented like the image. The top margin takes back the bottom margins of img (14px) and of the
+   paragraph of the image (1em), so that the first value of calc is the gap below the image. */
+.caption   { margin: calc(14px - 14px - 1em) 0 1em 20px; }
 
 /* Short description below the title (DITA "shortdesc") */
 .shortdesc { font-size: 1.1em; }
