@@ -1,8 +1,8 @@
 # Extending iAgentBridge
 
 How to write a plug-in that adds a tool, and instructions for the AI agent, to the MCP server of
-iAgentBridge. For the use of the plug-in, see [USAGE.md](USAGE.md), for its internals
-[DEVELOPMENT.md](DEVELOPMENT.md).
+iAgentBridge, and how its help joins the help of iAgentBridge. For the use of the plug-in, see
+[USAGE.md](USAGE.md), for its internals [DEVELOPMENT.md](DEVELOPMENT.md).
 
 An extension plug-in is an ordinary Eclipse plug-in, that requires
 `de.tools400.iagentbridge.core.plugin` and contributes to its extension point. It is shipped as a
@@ -215,3 +215,52 @@ like in its `MANIFEST.MF`.
 
 The feature is installed from the update site of its product; the update site of iAgentBridge must
 be available, too, or iAgentBridge must be installed before.
+
+## Help of a plug-in that extends iAgentBridge
+
+A plug-in with a preference page under *iAgentBridge* can add its help page to the help of
+iAgentBridge (so far German only). Since 1.1.0 the help of iAgentBridge offers these anchors:
+
+| Anchor | Place |
+|---|---|
+| `toc/toc_reference.xml#preferences` | *Reference > Preferences*, before *UI Tools* |
+| `toc/toc_gettingstarted.xml#preferences` | *Getting Started > Preferences*, before *UI Tools* |
+| `html/reference/preferences.html#preferences_pages` | the end of the table *Subpages* of the page *Preferences*, after the row *UI Tools* |
+
+Put the help into a plug-in of its own without Java, in the feature of the tools:
+
+* `MANIFEST.MF`: `Require-Bundle: de.tools400.iagentbridge.help;bundle-version="[1.1.0,2.0.0)"`,
+  because the help has its place only in the help of iAgentBridge. The feature imports the plug-in
+  like `de.tools400.iagentbridge.core.plugin`.
+* `plugin.xml`: tables of contents with `org.eclipse.help.toc`, not primary, and the file of the
+  row of the table with `org.eclipse.help.contentExtension`.
+* A table of contents names its anchor with `link_to`:
+
+  ```xml
+  <toc label="My Tool" link_to="../de.tools400.iagentbridge.help/toc/toc_reference.xml#preferences">
+     <topic label="My Tool" href="html/reference/preferences_mytool.html" />
+  </toc>
+  ```
+
+* The file of the content extension inserts the element with the ID `mytool`, a row `<tr>` of a
+  page of the plug-in, at the anchor of the page *Preferences*:
+
+  ```xml
+  <contentExtension>
+     <contribution
+           content="html/reference/preferences_pages.html#mytool"
+           path="/de.tools400.iagentbridge.help/html/reference/preferences.html#preferences_pages">
+     </contribution>
+  </contentExtension>
+  ```
+
+* Links: the pages of the plug-in link the stylesheet and the pages of iAgentBridge with
+  `PLUGINS_ROOT/de.tools400.iagentbridge.help/html/...`. Eclipse does not change the relative links
+  of inserted content, so the link of the row is relative to the page *Preferences*:
+  `../../../<ID of the plug-in>/html/reference/preferences_mytool.html`.
+* German pages go to `nl/de/html/`. Eclipse looks for a file there first and then in the root of
+  the plug-in, also for a table of contents: a topic with the same label in both languages needs
+  no copy in `nl/de/toc/`.
+
+The reference implementation is the plug-in `IFS Projects iAgentBridge Help Plugin` of the
+repository `ifs-projects-plugin`.

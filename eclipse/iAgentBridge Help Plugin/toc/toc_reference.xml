@@ -39,7 +39,7 @@
       </topic>
    </topic>
    <topic label="Preferences" href="html/reference/preferences.html">
-      <topic label="IFS Projects" href="html/reference/preferences_ifsprojects.html" />
+      <anchor id="preferences" />
       <topic label="UI Tools" href="html/reference/preferences_ui_tools.html" />
    </topic>
 </toc>

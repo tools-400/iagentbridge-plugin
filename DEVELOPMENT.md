@@ -55,11 +55,11 @@ tools, [EXTENDING.md](EXTENDING.md).
     launch configuration automatically* is off: add a new plug-in project by hand to every launch
     configuration. They contain the plug-ins of iRPGFormatter and its plug-in
     `iRPGFormatter iAgentBridge Plugin` (repository `irpgformatter-plugin`), so that a test instance
-    offers the tool `format_rpg`, too, and the plug-in `IFS Projects iAgentBridge Plugin`
-    (repository `ifs-projects-plugin`) with the tools `ifs_projects_compile` and
-    `ifs_projects_check_syntax`. They set `-Diagentbridge.uiTools=true` and
-    `-Diagentbridge.serverName=rdi096test` (`rdi098test`, `rdi099test`), and *Use @argfile* is off
-    in them, see [Test instances](USAGE.md#test-instances).
+    offers the tool `format_rpg`, too, and the plug-ins `IFS Projects iAgentBridge Plugin` and
+    `IFS Projects iAgentBridge Help Plugin` (repository `ifs-projects-plugin`) with the tools
+    `ifs_projects_compile` and `ifs_projects_check_syntax` and their help. They set
+    `-Diagentbridge.uiTools=true` and `-Diagentbridge.serverName=rdi096test` (`rdi098test`,
+    `rdi099test`), and *Use @argfile* is off in them, see [Test instances](USAGE.md#test-instances).
   * `iAgentBridge UI Tests (de)`, a *JUnit Plug-in Test* of `UiScriptsTest` with the plug-ins of
     `iAgentBridge (de)` plus the runner and the UI test project, which clears its workspace and its
     configuration area at every run, see [Scripts as JUnit tests](USAGE.md#scripts-as-junit-tests).
