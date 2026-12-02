@@ -1,12 +1,13 @@
 {
   "format": "iagentbridge-ui-script/1",
-  "description": "Image html/reference/assets/preferences_ui_tools.png: the preference page iAgentBridge > UI tools with a frame around the group 'Marks of images', which holds the button 'Preview'.",
+  "description": "Image html/reference/assets/preferences_ui_tools.png: the preference page iAgentBridge > UI tools with a frame around the group 'Marks of images', which holds the button 'Preview'. Selects the page iAgentBridge first, so that the button Back of the dialog is enabled at every run, also when the dialog opens on UI tools.",
   "language": "en",
   "rendering": {"swt":4950,"os":"Windows 11 10.0","dpi":96,"autoScale":"default","theme":"default","font":"Segoe UI 9"},
   "steps": [
     {"tool":"ui_expect","gone":"Preferences"},
     {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"},
     {"tool":"ui_wait","shell":"Preferences"},
+    {"tool":"ui_select","scope":"shell(\"Preferences\").bot()","locator":"tree()","values":["iAgentBridge"]},
     {"tool":"ui_select","scope":"shell(\"Preferences\").bot()","locator":"tree()","values":["iAgentBridge > UI tools"]},
     {"tool":"ui_expect","scope":"shell(\"Preferences\").bot()","locator":"clabel(\"UI tools\")","text":"UI tools"},
     {"tool":"ui_screenshot","scope":"shell(\"Preferences\").bot()","shell":"Preferences","width":1000,"height":600,"mark":[{"scope":"shell(\"Preferences\").bot()","locator":"group(\"Marks of images\")","area":"control","color":"#FF0000","lineWidth":2,"radius":10,"padding":1}],"file":"../html/reference/assets/preferences_ui_tools.png","titleBarColor":"#EEF4F9","titleBar":"active"},
