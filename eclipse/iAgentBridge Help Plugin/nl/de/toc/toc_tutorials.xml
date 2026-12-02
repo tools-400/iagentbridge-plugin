@@ -9,6 +9,7 @@
       <topic label="RPG-Quellen mit dem Agenten bearbeiten" href="html/tutorials/rpg_sources.html" />
    </topic>
    <topic label="Plug-ins mit dem Agenten entwickeln" href="html/tutorials/index.html#plugins">
+      <topic label="Den Agenten einen Dialog testen lassen" href="html/gettingstarted/test_dialog.html" />
       <topic label="Einen geprüften Ablauf als Skript speichern" href="html/tutorials/save_script.html" />
       <topic label="Bilder für die Dokumentation erzeugen" href="html/tutorials/doc_images.html" />
       <topic label="Ein neues Feld vom Auftrag bis zum Bild" href="html/tutorials/new_field.html" />
