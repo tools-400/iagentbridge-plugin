@@ -45,16 +45,19 @@ public final class UiPreferences {
 
     /**
      * Preference: whether the active title bar of an image has the color of
-     * {@link #TITLE_BAR_COLOR}; off by default, so that Windows draws it as
-     * before, without its tint
+     * {@link #TITLE_BAR_COLOR}; on by default, so that the images of all
+     * computers get the same title bar (developer 02.12.2026)
      */
     public static final String TITLE_BAR_OWN_COLOR = "titleBarOwnColor"; //$NON-NLS-1$
 
     /** Preference: the color of the active title bar of an image, R,G,B */
     public static final String TITLE_BAR_COLOR = "titleBarColor"; //$NON-NLS-1$
 
-    /** The color of the title bar, when the own color is switched on: white */
-    public static final int DEFAULT_TITLE_BAR_COLOR = 0xFFFFFF;
+    /**
+     * The color of the title bar, when the own color is switched on: a light
+     * blue gray, the one of the images of the help (developer 02.12.2026)
+     */
+    public static final int DEFAULT_TITLE_BAR_COLOR = 0xEEF4F9;
 
     private static ScopedPreferenceStore store;
 
@@ -76,7 +79,7 @@ public final class UiPreferences {
             store.setDefault(MARK_LINE_WIDTH, MarkStyle.DEFAULT.getLineWidth().intValue());
             store.setDefault(MARK_RADIUS, MarkStyle.DEFAULT.getRadius().intValue());
             store.setDefault(MARK_PADDING, MarkStyle.DEFAULT.getPadding().intValue());
-            store.setDefault(TITLE_BAR_OWN_COLOR, false);
+            store.setDefault(TITLE_BAR_OWN_COLOR, true);
             store.setDefault(TITLE_BAR_COLOR, MarkStyle.rgbText(DEFAULT_TITLE_BAR_COLOR));
         }
         return store;

@@ -111,8 +111,8 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "active (default) - without the tint of Windows 11, the same at every run, needs RDi 9.8 or later; inactive - gray; tinted - " //$NON-NLS-1$
         + "active as Windows tints it, may differ by the place of the window and the wallpaper; none - only the content.\"}," //$NON-NLS-1$
         + "\"titleBarColor\":{\"type\":\"string\",\"description\":\"Color #RRGGBB of the active title bar. Default: the one of the page " //$NON-NLS-1$
-        + "'UI tools' of the preferences, if it sets one, else none: Windows draws the title bar without its tint, white with its default " //$NON-NLS-1$
-        + "settings. Needs RDi 9.8 or later.\"}," //$NON-NLS-1$
+        + "'UI tools' of the preferences (#EEF4F9 by default), if it sets one, else none: Windows draws the title bar without its tint, " //$NON-NLS-1$
+        + "white with its default settings. Needs RDi 9.8 or later.\"}," //$NON-NLS-1$
         + "\"mark\":{\"type\":\"array\",\"description\":\"Frames around widgets of the image, e.g. [{\\\"ref\\\":\\\"w17\\\"}]. 'area': " //$NON-NLS-1$
         + "'text' frames the visible text, 'control' the whole control; default by the kind of the widget. 'padding': free pixels " //$NON-NLS-1$
         + "between the area and the line; 'color' #RRGGBB, 'lineWidth' and 'radius' in pixels; a missing value comes from the " //$NON-NLS-1$
