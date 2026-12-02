@@ -24,6 +24,10 @@ th         { background-color: #eeeeee; }
 img        { margin: 6px 0 14px 20px; border-radius: 6px;
              box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.30); max-width: 90%; height: auto; }
 
+/* Caption below a screenshot: <img ... /><br/><span class="caption">...</span>. Indented like the
+   image; the negative top margin moves it closer to the image than the bottom margin of img. */
+.caption   { display: block; margin: -8px 0 0 20px; }
+
 /* Short description below the title (DITA "shortdesc") */
 .shortdesc { font-size: 1.1em; }
 
