@@ -1,0 +1,25 @@
+{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Image of the tab Test of a new JUnit Plug-in Test launch configuration 'My Plug-in UI Tests (de)', which runs the UI scripts as JUnit test: project My Plug-in UI Tests, class UiScriptsTest, JUnit 4 and 'Run in UI thread' off, framed in red. The cleared workspace has no such project, so the dialog shows 'Project does not exist' at the top; a cut-out of the tab folder alone is not possible, because a ctabfolder has no locator (decided with the developer). The script applies the configuration, so that the tree shows its name, and deletes it at the end. The shell is 1120 x 720 pixels like in test_dialog_arguments.json.",
+  "language": "en",
+  "rendering": {"swt":4950,"os":"Windows 11 10.0","dpi":96,"autoScale":"default","theme":"default","font":"Segoe UI 9"},
+  "steps": [
+    {"tool":"ui_expect","gone":"Run Configurations"},
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.debug.ui.commands.OpenRunConfigurations"},
+    {"tool":"ui_click","scope":"shell(\"Run Configurations\").bot()","locator":"tree()","item":["JUnit Plug-in Test"]},
+    {"tool":"ui_click","scope":"shell(\"Run Configurations\").bot()","locator":"toolbarButtonWithTooltip(\"New launch configuration\")"},
+    {"tool":"ui_type","scope":"shell(\"Run Configurations\").bot()","locator":"textWithLabel(\"Name:\")","text":"My Plug-in UI Tests (de)"},
+    {"tool":"ui_type","scope":"shell(\"Run Configurations\").bot()","locator":"textWithLabel(\"Project:\")","text":"My Plug-in UI Tests"},
+    {"tool":"ui_type","scope":"shell(\"Run Configurations\").bot()","locator":"textWithLabel(\"Test class:\")","text":"UiScriptsTest"},
+    {"tool":"ui_select","scope":"shell(\"Run Configurations\").bot()","locator":"comboBoxWithLabel(\"Test runner:\")","values":["JUnit 4"]},
+    {"tool":"ui_check","scope":"shell(\"Run Configurations\").bot()","locator":"checkBox(\"Run in UI thread\")","checked":false},
+    {"tool":"ui_expect","scope":"shell(\"Run Configurations\").bot()","locator":"checkBox(\"Run in UI thread\")","state":["not selected","not disabled"]},
+    {"tool":"ui_click","scope":"shell(\"Run Configurations\").bot()","locator":"button(\"Apply\")"},
+    {"tool":"ui_select","scope":"shell(\"Run Configurations\").bot()","locator":"tree()","values":["JUnit Plug-in Test > My Plug-in UI Tests (de)"]},
+    {"tool":"ui_screenshot","scope":"shell(\"Run Configurations\").bot()","width":1120,"height":720,"titleBar":"active","titleBarColor":"#EEF4F9","mark":[{"scope":"shell(\"Run Configurations\").bot()","locator":"checkBox(\"Run in UI thread\")","color":"#FF0000","lineWidth":2,"radius":10,"padding":3}],"file":"../html/tutorials/assets/script_junit_test.png"},
+    {"tool":"ui_click","scope":"shell(\"Run Configurations\").bot()","locator":"toolbarButtonWithTooltip(\"Delete selected launch configuration(s)\")"},
+    {"tool":"ui_key","scope":"shell(\"Confirm Launch Configuration Deletion\").bot()","keys":"ENTER"},
+    {"tool":"ui_key","scope":"shell(\"Run Configurations\").bot()","keys":"ESC"},
+    {"tool":"ui_expect","gone":"Run Configurations"}
+  ]
+}
