@@ -19,10 +19,11 @@ import com.google.gson.JsonElement;
 
 /**
  * The area, that a frame of ui_screenshot marks, without SWT types: for a
- * widget, that shows a text - a text field, a combo, a label, a tree item -
- * only the visible text, the pixels, that stand out from its background; for
- * the others, e.g. a group or a button, the whole control. The frame lies a few
- * free pixels around the area, by default 4, and within the image.
+ * widget, that shows a text - a text field, a combo, a label, a check box, a
+ * tree item - only the visible text, the pixels, that stand out from its
+ * background, with the box of a check box or a radio button; for the others,
+ * e.g. a group or a button, the whole control. The frame lies a few free pixels
+ * around the area, by default 3, and within the image.
  */
 public final class MarkArea {
 
@@ -105,10 +106,16 @@ public final class MarkArea {
         }
     }
 
-    /** The types of the snapshot, whose mark encloses the visible text */
+    /**
+     * The types of the snapshot, whose mark encloses the visible text: also a
+     * check box and a radio button, whose control is larger than its box and
+     * its text - SWT sizes it by the check box bitmap of Windows, 28 pixels in
+     * Windows 11 build 26200, but the box is drawn with 13 (developer
+     * 02.12.2026, image of the preference page IFS Projects)
+     */
     private static final Set<String> TEXT_TYPES = new HashSet<String>(
         Arrays.asList("text", "combo", "ccombo", "label", "clabel", "styledtext", "link", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$
-            "spinner", "item", "row")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            "spinner", "item", "row", "checkbox", "radio")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 
     /**
      * A pixel belongs to the text, if a channel differs from the background by

@@ -37,10 +37,10 @@ public class MarkAreaTest {
     @Test
     public void testDefaultArea() {
         for (String type : Arrays.asList("text", "combo", "ccombo", "label", "clabel", "styledtext", "link", "spinner", "item", "row", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$ //$NON-NLS-10$
-            "text(FilterText)")) { //$NON-NLS-1$
+            "checkbox", "radio", "text(FilterText)")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             assertEquals(type, MarkArea.Area.TEXT, MarkArea.defaultArea(type));
         }
-        for (String type : Arrays.asList("group", "button", "checkbox", "radio", "toggle", "table", "tree", "composite", "list", "lpex", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$ //$NON-NLS-10$
+        for (String type : Arrays.asList("group", "button", "toggle", "table", "tree", "composite", "list", "lpex", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$
             "composite(PageBook)")) { //$NON-NLS-1$
             assertEquals(type, MarkArea.Area.CONTROL, MarkArea.defaultArea(type));
         }
@@ -87,6 +87,28 @@ public class MarkAreaTest {
         pixels[1 * width + 6] = 0xF4F4F4;
 
         assertEquals(new PixelRect(2, 1, 1, 1), MarkArea.textBounds(pixels, width, new PixelRect(0, 0, 8, 3)));
+    }
+
+    /**
+     * A check box on the gray background of a dialog: its box and its text
+     * stand out, both are the text area; the free pixels of the control around
+     * them are not (preference page iAgentBridge &gt; IFS Projects, Windows 11
+     * build 26200: control 245 x 31, box and text 225 x 14).
+     */
+    @Test
+    public void testTextBounds_checkBox() {
+        int width = 20;
+        int[] pixels = image(width, 9, GRAY);
+        for (int i = 0; i < 3; i++) {
+            pixels[(3 + i) * width + 1] = BORDER;
+            pixels[(3 + i) * width + 3] = BORDER;
+            pixels[3 * width + 1 + i] = BORDER;
+            pixels[5 * width + 1 + i] = BORDER;
+        }
+        pixels[4 * width + 6] = TEXT;
+        pixels[5 * width + 12] = TEXT;
+
+        assertEquals(new PixelRect(1, 3, 12, 3), MarkArea.textBounds(pixels, width, new PixelRect(0, 0, 20, 9)));
     }
 
     @Test

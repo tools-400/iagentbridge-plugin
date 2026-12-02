@@ -425,8 +425,9 @@ so that its script draws the same frames, whatever the preferences say; a script
 takes the defaults above. `area: text` frames the visible text, the pixels,
 that stand out from the background of the widget; `area: control` the whole control. The default
 depends on the kind of the widget: the text of text fields, combos (without the button of the list),
-labels, links, spinners, tree items and rows (without their icon), the whole control of groups,
-buttons, tables, trees and all others. A field without text is framed as a whole, with a hint.
+labels, links, spinners, check boxes and radio buttons (with their box), tree items and rows (without
+their icon), the whole control of groups, buttons, tables, trees and all others. A field without
+text is framed as a whole, with a hint.
 `padding` is the number of free pixels between the area and the line, 0 to 50. A frame
 stays inside the image, in an image with the title bar inside its gray border, and is cut off at
 its edge. A widget in another shell, one that is not visible, one that its parent shows only partly

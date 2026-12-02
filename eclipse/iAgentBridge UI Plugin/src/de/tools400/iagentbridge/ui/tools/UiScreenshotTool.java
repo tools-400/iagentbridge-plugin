@@ -83,10 +83,10 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "the image is also written there in full size, e.g. for the documentation or a help page, and the call is a step of the journal, " //$NON-NLS-1$
         + "which ui_replay runs with 'screenshots': true; 'width' and 'height' set the size of the shell before, so that every image has the " //$NON-NLS-1$
         + "same size; a shell, that cannot have it, is an error. 'mark' draws frames with round corners around widgets: around the " //$NON-NLS-1$
-        + "visible text of a text field, combo, label or item, around the whole control else; 'color', 'lineWidth', 'radius' and " //$NON-NLS-1$
-        + "'padding' (pixels between the area and the line) come from the mark, else from the page 'UI tools' of the preferences, " //$NON-NLS-1$
-        + "by default color " + MarkStyle.hex(MarkStyle.DEFAULT_COLOR) + ", line " + MarkStyle.DEFAULT_LINE_WIDTH + ", radius " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        + MarkStyle.DEFAULT_RADIUS + " and " + MarkArea.DEFAULT_PADDING + " pixels. An image under a folder nl/<language>, " //$NON-NLS-1$ //$NON-NLS-2$
+        + "visible text of a text field, combo, label or item, around box and text of a check box or radio button, around the whole " //$NON-NLS-1$
+        + "control else; 'color', 'lineWidth', 'radius' and 'padding' (pixels between the area and the line) come from the mark, else from the " //$NON-NLS-1$
+        + "page 'UI tools' of the preferences, by default color " + MarkStyle.hex(MarkStyle.DEFAULT_COLOR) + ", line " + MarkStyle.DEFAULT_LINE_WIDTH //$NON-NLS-1$ //$NON-NLS-2$
+        + ", radius " + MarkStyle.DEFAULT_RADIUS + " and " + MarkArea.DEFAULT_PADDING + " pixels. An image under a folder nl/<language>, " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         + "the rule of the Eclipse help, is written only in a test instance of that language. No real host, system or user names, " //$NON-NLS-1$
         + "tokens or passwords in an image for the documentation." //$NON-NLS-1$
         + DESCRIPTION_SUFFIX;
