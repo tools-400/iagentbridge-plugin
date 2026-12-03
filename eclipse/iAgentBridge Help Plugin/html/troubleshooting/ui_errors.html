@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Error Messages of the UI Tools</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Error Messages of the UI Tools<span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Errors that every UI tool can report, because the RDi you work in forwards the
+call to the test instance.</p>
+
+<p>A UI tool runs in the test instance. When the agent calls it, the RDi you work in forwards
+the call to the test instance. The following messages arise on this way or because the
+workbench of the test instance is not ready. Errors of single tools are on their pages, errors of
+all actions under <a href="../reference/actions.html">Actions</a>.</p>
+
+<h2>No or Several Test Instances</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>No test instance with the UI tools is running. Start one of the launch
+      configurations with -Diagentbridge.uiTools=true: "..."</code></td><td>no test instance runs.
+      The agent starts one of the named launch configurations with
+      <a href="../reference/start_launch.html"><code>start_launch</code></a>.</td></tr>
+   <tr><td><code>No test instance with the UI tools is running. Start an Eclipse Application with
+      the VM arguments -Diagentbridge.uiTools=true and -Diagentbridge.port=&lt;port&gt;.</code></td>
+      <td>no launch configuration of the workspace has <code>-Diagentbridge.uiTools=true</code>.
+      Create one, see <a href="../gettingstarted/test_dialog.html">Letting the Agent Test a
+      Dialog</a>.</td></tr>
+   <tr><td><code>Several test instances with the UI tools are running: ... Stop all but
+      one.</code></td><td>more than one test instance runs. End all but one, e.g. with
+      <a href="../reference/stop_launch.html"><code>stop_launch</code></a>.</td></tr>
+</table>
+
+<h2>Launch Configuration and Token</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The test instance ... has no valid -Diagentbridge.port in its command line.
+      ...</code></td><td>the launch configuration lacks <code>-Diagentbridge.port</code> in the
+      VM arguments, or the value is no port number</td></tr>
+   <tr><td><code>The token for the test instance ... could not be read: ...</code></td><td>the
+      token file of iAgentBridge is missing or cannot be read, and the launch configuration sets no
+      <code>-Diagentbridge.token</code></td></tr>
+   <tr><td><code>The test instance ... rejected the token (HTTP 401). ...</code></td><td>the
+      test instance reads the token from the token file, and the file was renewed with
+      <i>New Token</i> after the start of the test instance; restart the test instance. Or another
+      server answers at the port.</td></tr>
+   <tr><td><code>This RDi got a forwarded call of ..., but it is no test instance:
+      -Diagentbridge.uiTools=true is missing. ...</code></td><td>the port in
+      <code>-Diagentbridge.port</code> of the test instance belongs to another RDi without
+      <code>-Diagentbridge.uiTools=true</code>, e.g. another development RDi</td></tr>
+   <tr><td><code>Unknown tool ...</code> and <code>Port ... belongs to an RDi without the UI tools of
+      iAgentBridge. Check -Diagentbridge.port of the launch configuration.</code></td><td>the test
+      instance at this port lacks the UI tools, e.g. because the launch configuration does not
+      contain the plug-in of iAgentBridge UI</td></tr>
+</table>
+
+<h2>Connection to the Test Instance</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The test instance ... does not accept connections yet - still starting?
+      ...</code></td><td>the test instance is still starting or is just ending. The call was not
+      sent and can be repeated.</td></tr>
+   <tr><td><code>The test instance ... did not answer within ... s - stopped in the debugger?
+      ...</code></td><td>the test instance is suspended in the debugger, or the port belongs to the
+      RDi you work in. <a href="../reference/list_launches.html"><code>list_launches</code></a> shows
+      whether it is suspended in the debugger. An action may have run nevertheless.</td></tr>
+   <tr><td><code>The test instance ... answered with HTTP 413 ... too large ...</code></td><td>the
+      arguments are too large, e.g. a very long text for
+      <a href="../reference/ui_type.html"><code>ui_type</code></a> or
+      <a href="../reference/ui_lpex.html"><code>ui_lpex</code></a>. Send it in parts.</td></tr>
+   <tr><td><code>The test instance ... answered with HTTP 500 ... Its server failed.
+      ...</code></td><td>the server of the test instance failed outside of a tool. An
+      action may have run nevertheless.</td></tr>
+   <tr><td><code>The test instance ... answered with HTTP ...</code>, <code>... answered with no
+      JSON object</code>, <code>... answered with invalid JSON: ...</code></td><td>the port in
+      <code>-Diagentbridge.port</code> belongs to another program</td></tr>
+   <tr><td><code>The call of the test instance ... failed: ...</code></td><td>the connection broke
+      off during the call. An action may have run nevertheless.</td></tr>
+</table>
+
+<h2>Workbench of the Test Instance</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The workbench of the test instance has ended. ...</code></td><td>the test instance
+      was ended, e.g. by <a href="../reference/ui_close.html"><code>ui_close</code></a> or
+      an action that closed the last dialog of a closing workbench</td></tr>
+   <tr><td><code>The display of the test instance has ended. ...</code></td><td>the test instance
+      was ended</td></tr>
+   <tr><td><code>No shell of the test instance is visible. It may be starting or ending:
+      ...</code></td><td>the test instance is still starting or is just ending</td></tr>
+   <tr><td><code>UI thread busy for 10 s - a long operation, a thread stopped in the debugger or a
+      native dialog of Windows (e.g. a file dialog) may block it. Try again later.</code></td><td>the
+      UI thread of the test instance is busy; repeat the call later. The message comes, e.g.,
+      from <a href="../reference/ui_snapshot.html"><code>ui_snapshot</code></a>,
+      <a href="../reference/ui_screenshot.html"><code>ui_screenshot</code></a>,
+      <a href="../reference/ui_expect.html"><code>ui_expect</code></a> and
+      <a href="../reference/ui_journal.html"><code>ui_journal</code></a>. The actions report a
+      busy UI thread with messages of their own, see <a href="../reference/actions.html">Actions</a>.</td></tr>
+</table>
+
+<p>If a tool reports that an action may have run, the agent checks its result in a
+<a href="../reference/ui_snapshot.html">snapshot</a> before it repeats it.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

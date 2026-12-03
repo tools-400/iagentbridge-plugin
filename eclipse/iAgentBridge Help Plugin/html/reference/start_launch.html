@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>start_launch</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>start_launch<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi,</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Starts a launch configuration of the type <i>Eclipse Application</i> or
+<i>JUnit Plug-in Test</i> as it is saved, without a build and without a dialog.</p>
+
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>name</code></td><td>required</td><td>name of the launch configuration, e.g.
+      <code>iAgentBridge (de)</code>; <a href="list_launches.html"><code>list_launches</code></a>
+      names them</td></tr>
+   <tr><td><code>mode</code></td><td><code>run</code></td><td><code>run</code> or
+      <code>debug</code></td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>180</code></td><td>time for the whole
+      call, at most 600; it counts from the call</td></tr>
+</table>
+
+<h2>How It Works</h2>
+
+<ul>
+   <li>The tool puts <code>-nosplash</code> at the beginning of the program arguments if they do
+      not contain it: A splash screen would take the focus from you.</li>
+   <li>It clears the configuration area of the launch if it is the one of PDE (the default). The
+      extension registry keeps the names of <code>plugin.xml</code> there, translated with
+      <code>plugin*.properties</code>, in a cache that a change of the properties alone does not
+      renew. It leaves a configuration area of your own as it is.</li>
+   <li>It turns off the validation of the plug-ins by PDE at the launch, because it would open a
+      dialog. That is why a plug-in that cannot be resolved is missing in the test instance
+      without a dialog.</li>
+   <li>The tool makes these three changes only in a copy of the launch configuration in memory. The
+      saved launch configuration stays unchanged.</li>
+   <li>With <code>-Diagentbridge.port</code> in the VM arguments (also with a variable) it waits
+      until the port answers and checks that the instance at the port has the workspace of the
+      launch configuration. For a test instance with the UI tools it also names a modal
+      dialog of the test instance, e.g. the sign-on to the IBM i, which you answer yourself.
+      Without a port it only checks that the process runs.</li>
+   <li>As long as it waits, the server answers no other call.</li>
+</ul>
+
+<p>Before the launch the tool checks what RDi would ask in a dialog, and then refuses with the
+reason:</p>
+
+<ul>
+   <li>the launch configuration asks for a value at the start (<code>${string_prompt}</code>,
+      <code>${password_prompt}</code>, ...) or whether its workspace shall be cleared;</li>
+   <li>another process has locked its workspace;</li>
+   <li>projects of the launch have errors: compile errors and, for an <i>Eclipse Application</i>,
+      errors of PDE, e.g. a missing bundle in a <code>MANIFEST.MF</code>.
+      <a href="get_problems.html"><code>get_problems</code></a> builds the projects and shows the
+      errors;</li>
+   <li>files of these projects have unsaved changes in an editor;</li>
+   <li>it runs already, or its port is in use by another process;</li>
+   <li>it starts a test instance with the UI tools, and another test instance with the UI tools
+      runs already. The tool starts a launch without the UI tools, e.g. a <i>JUnit Plug-in
+      Test</i>, also next to a test instance;</li>
+   <li>an earlier launch still waits for an answer in a dialog of RDi.</li>
+</ul>
+
+<h2>After a Change</h2>
+
+<p>After a change of a plug-in of the test instance <a href="get_problems.html"><code>get_problems</code></a> builds it, and
+<a href="stop_launch.html"><code>stop_launch</code></a> and <code>start_launch</code> restart the
+test instance. In debug mode hot code replace takes over changed method bodies at the build
+without a restart; <a href="list_launches.html"><code>list_launches</code></a> shows the result. But
+it can belong to an earlier build:
+Restart the test instance to test a change.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>There is no launch configuration "...". list_launches lists them.</code></td><td>there
+      is no launch configuration of this name</td></tr>
+   <tr><td><code>... is a launch configuration of the type ...</code></td><td>the tool starts only
+      <i>Eclipse Applications</i> and <i>JUnit Plug-in Tests</i></td></tr>
+   <tr><td><code>... asks for a value at the start ...</code>, <code>... asks, whether its workspace
+      shall be cleared ...</code></td><td>start it by hand, or turn off the question in
+      the launch configuration</td></tr>
+   <tr><td><code>Projects of the launch have errors, ...</code></td><td>fix them;
+      <a href="get_problems.html"><code>get_problems</code></a> shows them</td></tr>
+   <tr><td><code>Files of the launch have unsaved changes in an editor, ...</code></td><td>save
+      them in the RDi you work in</td></tr>
+   <tr><td><code>... runs already. ...</code></td><td>stop the running launch first with
+      <a href="stop_launch.html"><code>stop_launch</code></a></td></tr>
+   <tr><td><code>The test instance "..." with the UI tools runs already; the UI tools work with one
+      only. ...</code></td><td>another test instance with the UI tools runs; stop it first
+      with <a href="stop_launch.html"><code>stop_launch</code></a></td></tr>
+   <tr><td><code>Port 39196 of ... is in use by another process. ...</code></td><td>another
+      program has the port, e.g. a test instance started by hand with another
+      workspace</td></tr>
+   <tr><td><code>... uses the workspace ..., which another process has locked.
+      ...</code></td><td>another instance runs with this workspace</td></tr>
+   <tr><td><code>RDi is probably waiting for an answer in a dialog: ...</code>, <code>A start of ...
+      is still waiting ...</code></td><td>RDi shows a dialog for the launch; answer it
+      in the RDi you work in</td></tr>
+   <tr><td><code>RDi did not start ... (a dialog cancelled?).</code></td><td>a dialog for the
+      launch was cancelled</td></tr>
+   <tr><td><code>The start of "..." failed: ...</code></td><td>RDi could not start the launch
+      configuration; the message names the reason</td></tr>
+   <tr><td><code>The process of ... ended with exit code ...</code></td><td>the launch ended
+      while starting; the <i>Console</i> view shows its output, the file
+      <code>.metadata/.log</code> of its workspace its errors</td></tr>
+   <tr><td><code>... runs, but port ... did not answer within ...</code></td><td>its server is
+      turned off in its workspace (<code>iagentbridge.serverEnabled</code>), or it starts
+      slowly; the launch goes on running</td></tr>
+   <tr><td><code>The UI thread of this RDi is busy, so start_launch cannot check the editors with
+      unsaved changes. Try again later.</code></td><td>the UI thread of the RDi you work in
+      is busy; repeat the call later</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

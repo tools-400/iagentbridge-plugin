@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_wait</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_wait<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Waits in the test instance for a shell, a text, the end of a shell or
+of a widget or the end of all jobs.</p>
+
+<p><code>ui_wait</code> is listed with the <a href="actions.html">actions</a>, but operates nothing:
+It only checks whether a condition occurs. That is why it has no <code>ref</code> and no
+<code>snapshot</code>, and the checks before an action are left out.</p>
+
+<h2>Arguments</h2>
+
+<p>Give exactly one condition.</p>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>shell</code></td><td>–</td><td>title of a shell that becomes visible</td></tr>
+   <tr><td><code>text</code></td><td>–</td><td>text that appears in the active shell. The tool
+      searches in the same texts that the snapshot shows: in tables and lists only in the first
+      50 rows, in password fields never.</td></tr>
+   <tr><td><code>gone</code></td><td>–</td><td>reference of a widget or title of a shell that
+      is closed or hidden</td></tr>
+   <tr><td><code>jobsIdle</code></td><td>–</td><td><code>true</code>: waits until no job
+      runs any longer</td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>10</code></td><td>waiting time, 1 to 60
+      seconds</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<p>The tool returns the snapshot of the active shell as soon as the condition occurs. If it does
+not occur within <code>timeoutSeconds</code>, it returns an error with the snapshot;
+<a href="ui_error_log.html"><code>ui_error_log</code></a> then often shows why nothing happened.</p>
+
+<div class="important"><b>Important:</b> As long as <code>ui_wait</code> waits, the server answers
+no other call, not even those of the RDi you work in.</div>
+
+<h2>Script and SWTBot</h2>
+
+<p>A step of <code>ui_wait</code> has neither <code>scope</code> nor <code>locator</code>:
+Its condition tells what it waits for.</p>
+
+<pre><code>{"tool":"ui_wait","shell":"Preferences"}
+{"tool":"ui_wait","gone":"Preferences"}</code></pre>
+
+<p>On replay the step waits at most as long as is left of the time of all scripts. An SWTBot test
+turns it into the helper methods <code>waitForShell()</code>,
+<code>waitForText()</code> or <code>waitForJobs()</code>, with the waiting time of the step.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>Ref ... is unknown. Take a snapshot.</code></td><td><code>gone</code> names a
+      reference that does not exist</td></tr>
+   <tr><td>timeout with snapshot</td><td>the condition has not occurred</td></tr>
+   <tr><td><code>Waiting for ... stopped. ...</code></td><td>the workbench of the test
+      instance ended during the wait</td></tr>
+</table>
+
+<p>Errors that all UI tools can report, e.g. that no test instance runs, are listed under
+<a href="../troubleshooting/ui_errors.html">Error Messages of the UI Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

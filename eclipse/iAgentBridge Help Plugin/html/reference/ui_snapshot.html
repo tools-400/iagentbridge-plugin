@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_snapshot</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_snapshot<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Returns the user interface of the test instance as indented text: first the
+workbench, then the widget tree of a shell, one line per widget.</p>
+
+<p>The tool only
+reads and sends no events.</p>
+
+<h2>Content</h2>
+
+<p><b>Workbench:</b> active shell, focus, perspective, views, editors (with <i>dirty</i>), shells
+and an open native dialog.</p>
+
+<p><b>Widget tree:</b> per widget type, text, reference like <code>[w17]</code>, label, value,
+state (<code>disabled</code>, <code>selected</code>, <code>focus</code>, <code>default</code>, ...),
+a locator in the style of SWTBot, e.g. <code>textWithLabel("Port:")</code> or
+<code>button("Browse...", 1)</code>, and the tooltip.</p>
+
+<table>
+   <tr><th>Widget</th><th>What the snapshot shows</th></tr>
+   <tr><td>table</td><td>its columns and the first 50 rows; a virtual table only its
+      visible rows</td></tr>
+   <tr><td>list</td><td>the first 50 entries</td></tr>
+   <tr><td>tree</td><td>its expanded items</td></tr>
+   <tr><td>progress bar, scale, slider</td><td>value and range, e.g.
+      <code>value="40" range=0..100</code></td></tr>
+   <tr><td>LPEX editor</td><td>name, number of lines and cursor</td></tr>
+   <tr><td>password field</td><td>no value</td></tr>
+</table>
+
+<p>A reference stays valid as long as the widget lives. The actions take the references of the
+last snapshot.</p>
+
+<pre><code>display: activeShell="Preferences" focus=text [w58]
+workbench: perspective "PDM" (com.ibm.etools.iseries.rse.ui.perspective.ibmitableviewid), ...
+editors: none
+shells: "runtime-iagentbridge-images-en - IBM Rational Developer for i" [w1], "Preferences" [w59] modal
+shell "Preferences" [w59] modal active
+  text [w58] value="type filter text" focus locator=text()
+  tree [w60] locator=tree()
+    item "General" [w61] collapsed
+    item "iAgentBridge" [w69] expanded
+      item "UI tools" [w109] selected
+  group "Dialogs, that an action opens in the test instance" [w111] locator=group("Dialogs, that an action opens in the test instance")
+    radio "In the background: put them behind all other windows (they flicker briefly)" [w112] selected locator=radio("In the background: put them behind all other windows (they flicker briefly)")
+  button "Apply and Close" [w107] default locator=button("Apply and Close")
+(47 nodes)</code></pre>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>shell</code></td><td>the active shell</td><td>reference or title of a shell,
+      or <code>all</code> for all visible shells</td></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>reference of a widget, e.g. <code>w17</code>: only
+      its subtree. Not together with <code>shell</code>. An item like a row, a
+      tree item or a tab does not work; name the table, the tree or the
+      widget of the tabs.</td></tr>
+   <tr><td><code>maxNodes</code></td><td><code>400</code></td><td>number of widgets after which the
+      snapshot is cut off</td></tr>
+   <tr><td><code>toolItems</code></td><td><code>false</code></td><td><code>true</code> also shows
+      the toolbars and their items</td></tr>
+</table>
+
+<h2>Limits</h2>
+
+<p>Native dialogs of Windows, e.g. <i>Open File</i>, are no widgets: The snapshot reports
+only <code>native dialog open</code>. If RDi is not in the foreground, the operating system shows no
+active shell; then the deepest visible shell that no modal dialog blocks counts as active,
+modal shells first. Of two modal dialogs side by side the one opened last is active.</p>
+
+<p>Errors that all UI tools can report, e.g. that no test instance runs, are listed under
+<a href="../troubleshooting/ui_errors.html">Error Messages of the UI Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>What Is iAgentBridge?</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>What Is iAgentBridge?</h1>
+
+<p class="shortdesc">iAgentBridge lets AI agents like Claude Code use functions of RDi, with the
+settings that apply in RDi.</p>
+
+<h2>How iAgentBridge Works</h2>
+
+<p>iAgentBridge is a plug-in for IBM Rational Developer for i (RDi). It runs a server of the
+<i>Model Context Protocol</i> (MCP) in RDi. Through this protocol an AI agent calls functions of RDi
+as <i>tools</i>. The tools work in the RDi you work in, with its workspace and its settings: A Java
+source that the agent has written is, for example, cleaned up with the clean-up profile of the
+project that you use, too.</p>
+
+<p>Every RDi runs its own server on a port of its own. RDi 9.6, 9.8 and 9.9 have different default
+ports (39096, 39098 and 39099) and can run their servers at the same time.</p>
+
+<h2>The Tools</h2>
+
+<table>
+   <tr><th>Tool</th><th>Content</th></tr>
+   <tr><td><a href="../reference/clean_up.html"><code>clean_up</code></a></td><td>runs <i>Source &gt; Clean Up...</i> on Java files,
+      with the clean-up profile of the project or of the workspace, including the
+      formatter</td></tr>
+   <tr><td><a href="../reference/get_problems.html"><code>get_problems</code></a></td><td>builds projects and returns the errors and warnings
+      of the <i>Problems</i> view, e.g. Java compile errors and errors in
+      <code>MANIFEST.MF</code></td></tr>
+   <tr><td><a href="../reference/run_tests.html"><code>run_tests</code></a></td><td>runs a launch configuration of the type <i>JUnit</i> or
+      <i>JUnit Plug-in Test</i> and returns the results</td></tr>
+   <tr><td><a href="../reference/import_projects.html"><code>import_projects</code></a></td><td>imports existing projects, e.g. of a
+      Git working copy, into the workspace</td></tr>
+   <tr><td><a href="../reference/workspace_info.html"><code>workspace_info</code></a></td><td>tells the agent which RDi, which workspace
+      and which Java projects it talks to</td></tr>
+</table>
+
+<p>Other plug-ins can add further tools, e.g. <code>format_rpg</code> of iRPGFormatter, which
+formats RPG sources with the settings of RDi, or <code>ifs_projects_compile</code>
+and <code>ifs_projects_check_syntax</code> of IFS Projects.</p>
+
+<h2>For Developers of RDi Plug-ins: iAgentBridge UI</h2>
+
+<p>The optional feature <i>iAgentBridge UI</i> lets the agent start a <i>test instance</i> of RDi,
+which you can start from the workspace, too, and read and operate its user interface like a user,
+e.g. to check a new dialog. The RDi you work in stays untouched. A checked flow can be saved as a
+script and played again after the next change, also as a JUnit test without an agent or as an
+SWTBot test. The same scripts create images of dialogs for the documentation, which look the same
+with every run.</p>
+
+<h2>Security in Brief</h2>
+
+<ul>
+   <li>The server listens only on <code>127.0.0.1</code>. Other computers cannot reach it.</li>
+   <li>Every request must send a token. The token is stored in a file in your user directory. It
+      protects against other users of the computer and against web pages, not against programs that
+      run under your user: They can read the file.</li>
+   <li>The server rejects requests of web pages of other hosts.</li>
+   <li>The UI tools read and operate only a test instance, never the RDi you work in.</li>
+</ul>
+
+<h2>Next</h2>
+
+<ul>
+   <li><a href="how_it_works.html">How the Agent Works with RDi</a></li>
+   <li><a href="../installation/installation.html">Requirements and Installation</a></li>
+   <li><a href="../gettingstarted/connect.html">Connecting Claude Code to RDi</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

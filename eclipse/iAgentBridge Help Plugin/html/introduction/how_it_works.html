@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>How the Agent Works with RDi</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>How the Agent Works with RDi</h1>
+
+<p class="shortdesc">What happens between Claude Code and RDi when the agent calls a tool. This
+helps you to understand waiting times, questions and messages.</p>
+
+<h2>The Way of a Call</h2>
+
+<p>Claude Code sends every call of a tool as an HTTP request with the token to the server of
+iAgentBridge, e.g. to <code>http://127.0.0.1:39098/mcp</code>. The server runs the tool in the RDi
+you work in, with its workspace and settings. The result, mostly JSON, goes back to the agent,
+which derives its next step from it.</p>
+
+<p>In Claude Code a tool is named after the name of the entry and the name of the tool, e.g.
+<code>mcp__rdi098__get_problems</code>. So the name tells you which RDi the agent talks
+to.</p>
+
+<h2>What the Agent Learns When a Session Starts</h2>
+
+<p>When a session of Claude Code begins, Claude Code asks the server for its tools and for its
+instructions. Every tool describes itself. The instructions tell the agent what no single tool
+tells, e.g. in which order it tests a change of the user interface and when it asks you. You do not
+need a skill of your own for that. Other plug-ins, e.g. iRPGFormatter, bring tools of their own,
+some also instructions of their own.</p>
+
+<div class="note"><b>Note:</b> Claude Code reads tools and instructions when a session starts.
+If you have installed a plug-in, updated iAgentBridge or started RDi only after the session
+started, <code>/mcp</code> with <i>Reconnect</i> fetches the tools into the running session; a new
+session reads tools and instructions anew.</div>
+
+<h2>One Call after the Other</h2>
+
+<p>The server handles one call after the other. As long as a long tool runs, e.g.
+<a href="../reference/run_tests.html"><code>run_tests</code></a> or
+<a href="../reference/ui_replay.html"><code>ui_replay</code></a>, all other calls wait, also
+those of other sessions and of other agents that are connected to the same RDi. An agent that
+seems to hang often only waits for the end of such a call.</p>
+
+<h2>Time Limits</h2>
+
+<p>Claude Code cancels the call of a tool after 60 seconds if the entry of the server has no
+<code>timeout</code>. The command on the preference page sets 15 minutes, see
+<a href="../gettingstarted/connect.html">Connecting Claude Code to RDi</a>. If Claude Code cancels
+a call, the tool still runs in RDi until its end, and until then the server answers no other
+call.</p>
+
+<p>The long tools also have limits of their own, e.g. 600 seconds for a test run of
+<code>run_tests</code>. The reference names them for every tool.</p>
+
+<h2>Long Tools in the Progress View</h2>
+
+<p>These tools run as jobs, which you see in the <i>Progress</i> view and can cancel
+there:</p>
+
+<table>
+   <tr><th>Tool</th><th>Job</th></tr>
+   <tr><td><a href="../reference/get_problems.html"><code>get_problems</code></a></td>
+      <td><i>iAgentBridge: Refreshing projects</i>, <i>iAgentBridge: Building projects</i></td></tr>
+   <tr><td><a href="../reference/import_projects.html"><code>import_projects</code></a></td>
+      <td><i>iAgentBridge: Importing projects</i></td></tr>
+   <tr><td><a href="../reference/run_tests.html"><code>run_tests</code></a></td>
+      <td><i>iAgentBridge: Running the tests of ...</i></td></tr>
+</table>
+
+<p>If you cancel a job, the tool reports to the agent that it was cancelled in RDi, e.g.
+<code>The test run was cancelled in RDi.</code></p>
+
+<h2>Questions of Claude Code</h2>
+
+<p>Whether Claude Code asks you before it uses a tool depends on its permission mode and on its
+rules. In the default mode it asks for every tool that no rule allows, see
+<a href="../tutorials/claude_settings.html">Setting Up Claude Code for iAgentBridge</a>. These
+tools only read:
+<code>workspace_info</code>, <code>get_problems</code> (it builds the projects, but changes no
+sources), <code>list_launches</code>, <code>ui_snapshot</code>, <code>ui_error_log</code>,
+<code>ui_expect</code>, <code>ui_wait</code> and <code>ui_journal</code> without <code>file</code>.
+Others change something, e.g.: <code>clean_up</code>
+changes and saves files, <code>import_projects</code> changes the workspace,
+<code>run_tests</code> and <code>start_launch</code> run code, and the actions of the UI tools
+operate the test instance.</p>
+
+<h2>What the Tools See</h2>
+
+<ul>
+   <li>The tools work only with files of open projects of the workspace. They reject a file
+      outside, e.g. in a Git worktree, see
+      <a href="../tutorials/git_projects.html">Working with Git Working Copies and
+      Worktrees</a>.</li>
+   <li>The agent changes files outside of RDi. That is why <code>clean_up</code> and
+      <code>get_problems</code> read them from disk first.</li>
+   <li>The tools never overwrite unsaved changes in an editor of RDi:
+      <code>clean_up</code> skips the file, <code>get_problems</code> warns, and
+      <code>run_tests</code> does not start the tests. Save or discard such changes
+      before the agent goes on working.</li>
+</ul>
+
+<h2>When a Tool Fails</h2>
+
+<p>The messages of the tools are in English, because they are meant for the agent. Many end with
+a hint what it should do next, e.g. ask you to answer a dialog in RDi. The agent follows these
+hints. If a tool fails because of an unexpected error, the error is also written with its stack
+trace to the error log of RDi, as <code>MCP tool '...' failed:
+...</code>.</p>
+
+<h2>Development RDi and Test Instance</h2>
+
+<p>The tools of iAgentBridge run in the RDi you work in. The UI tools of the feature
+<i>iAgentBridge UI</i>, on the other hand, read and operate only a test instance, which you start
+from the workspace: Your RDi forwards every call to it, except
+<code>list_launches</code>, <code>start_launch</code> and <code>stop_launch</code>, which
+start and stop it. The badges in the title of a page of the reference show where a tool runs:
+<i>Dev</i> in the RDi you work in, <i>Test</i> in the test instance. The blue badge
+<i>iAgentBridge UI</i> shows on every page that it needs the feature <i>iAgentBridge
+UI</i>.</p>
+
+<p>The instructions of the server give the agent rules for this. It never tests in the RDi you
+work in. It leaves the sign-on to the IBM i, native dialogs and passwords to you. Before it
+deletes or changes data on the IBM i, it asks you.</p>
+
+<h2>Next</h2>
+
+<ul>
+   <li><a href="../gettingstarted/connect.html">Connecting Claude Code to RDi</a></li>
+   <li><a href="../troubleshooting/connection.html">Problems with the Connection to Claude
+      Code</a></li>
+   <li><a href="../reference/tools.html">Reference of the Tools</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

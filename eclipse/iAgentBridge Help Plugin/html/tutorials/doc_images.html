@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Creating Images for the Documentation</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Creating Images for the Documentation<span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">In this guide you let the agent create an image of a dialog with red
+frames for the documentation and renew it with a script after a change of the
+dialog.</p>
+
+<h2>What You Need</h2>
+
+<ul>
+   <li>The launch configuration <code>My Plug-in (de)</code> from
+      <a href="../gettingstarted/test_dialog.html">Letting the Agent Test a Dialog</a>.</li>
+   <li>A project to which the images belong, e.g. the help project <code>My Plug-in
+      Help</code> of your plug-in.</li>
+</ul>
+
+<p>The examples create English images with RDi 9.8.</p>
+
+<h2>1. Creating a Launch Configuration for Images</h2>
+
+<p>Images are made in a test instance of their own, whose workspace is cleared at every start.
+So every image begins in the same state, e.g. a dialog of the preferences without the page that
+it showed last.</p>
+
+<ol>
+   <li>Select <i>Run &gt; Run Configurations...</i>, select the configuration
+      <code>My Plug-in (de)</code> under <i>Eclipse Application</i> and click
+      <i>Duplicate</i>.</li>
+   <li>Name the copy <code>My Plug-in Images 9.8 (en)</code>. The agent finds it by
+      this name: It contains <code>Images</code>, the version of RDi and the language.</li>
+   <li>On the tab <i>Arguments</i>, set <code>-nl en</code> instead of <code>-nl de</code> in the
+      <i>Program arguments</i>.</li>
+   <li>On the tab <i>Main</i>, enter a workspace of its own at <i>Location:</i> in the group
+      <i>Workspace Data</i>, e.g.
+      <code>${workspace_loc}/../runtime-myplugin-images-en</code>. Select <i>Clear:</i> and clear
+      <i>Ask for confirmation before clearing</i>. With the question the agent would not start the
+      test instance.
+      <p><img src="assets/doc_images_workspace.png" alt="Tab Main with a frame around
+      the group Workspace Data" /></p></li>
+   <li>Click <i>Apply</i> and close the dialog.</li>
+</ol>
+
+<p>The version is in the name, because an image from RDi 9.6 looks different from one from RDi 9.8.
+For German images create <code>My Plug-in Images 9.8 (de)</code> with <code>-nl de</code> in the
+same way.</p>
+
+<h2>2. Letting the Agent Create an Image</h2>
+
+<p>Write in a session of Claude Code:</p>
+
+<pre><code>In the test instance "My Plug-in Images 9.8 (en)", create an image of the preference page
+"My Plug-in" with 800 x 600 pixels and frame the field "Port:". Save it in
+"My Plug-in Help" as html/images/preferences.png and the flow as an image script.</code></pre>
+
+<p>The agent starts the test instance, opens the page and takes the image with
+<a href="../reference/ui_screenshot.html"><code>ui_screenshot</code></a>:</p>
+
+<ul>
+   <li><code>file</code> writes the image in full size to the file.</li>
+   <li><code>width</code> and <code>height</code> set the size of the window before the image, so
+      that every image has the same size.</li>
+   <li><code>mark</code> draws a frame around the text of the field, with <code>area:
+      control</code> around the whole field: red, 2 pixels wide, with the radius 10 and 3 pixels
+      space. You set these values in the RDi you work in, under
+      <i>Window &gt; Preferences &gt; iAgentBridge &gt; UI tools</i> in the group
+      <i>Marks of images</i>. <i>Preview</i> shows there what a frame
+      looks like.</li>
+   <li>The title bar is active, but without the tint of Windows 11, and so the same with every
+      run. This works from RDi 9.8 on.</li>
+</ul>
+
+<p>Then the agent writes the flow with
+<a href="../reference/ui_journal.html"><code>ui_journal</code></a> into the folder
+<code>image-scripts</code> of the project, e.g. <code>image-scripts\preferences.json</code>, and
+stops the test instance. If the folder does not exist yet, it asks you first. Like every script
+the image script has the field <code>language</code>, and in addition the field
+<code>rendering</code>: the values on which the look of an image depends, e.g. the version of SWT
+and the DPI of the screen.</p>
+
+<div class="note"><b>Note:</b> Image scripts are not shipped. Do not add the folder
+<code>image-scripts</code> to <code>bin.includes</code> of the <code>build.properties</code>.</div>
+
+<h2 id="size">3. Changing the Size of an Image</h2>
+
+<p>If an image shows too much or too little, e.g. because the page has grown and a field is only
+partly visible, write:</p>
+
+<pre><code>The image html/images/preferences.png of "My Plug-in Help" is too small. In the image script,
+change the size to 900 x 700 pixels and renew the image in the test instance
+"My Plug-in Images 9.8 (en)".</code></pre>
+
+<p>The agent changes the values <code>width</code> and <code>height</code> of the step of
+<code>ui_screenshot</code> in the image script and plays the script with <code>ui_replay</code> and
+<code>screenshots: true</code>. The frames then sit right again, because they name their
+widgets and not their position.</p>
+
+<p>The size applies to the whole window with border and title bar, 100 to 10000 pixels. If it does
+not fit on the screen or is below the minimum size of the window, the tool writes no
+image and names the reason.</p>
+
+<h2>4. Renewing the Images after a Change</h2>
+
+<p>If you have changed the dialog, write:</p>
+
+<pre><code>In the test instance "My Plug-in Images 9.8 (en)", renew the images of the image scripts of
+"My Plug-in Help".</code></pre>
+
+<p>The agent plays the image scripts with
+<a href="../reference/ui_replay.html"><code>ui_replay</code></a> and <code>screenshots: true</code>,
+and every script writes its images again. An image is the same byte by byte with
+every run, even if the test instance lies behind other windows.
+That is why <code>git status</code> shows only the images that have really changed.</p>
+
+<h2>Pitfalls</h2>
+
+<table>
+   <tr><th>Situation</th><th>What happens</th><th>What you do</th></tr>
+   <tr><td>The image is under <code>nl/de/</code>.</td><td>The tool writes it only in a
+      German test instance, by the rule of the Eclipse help for languages.</td><td>Use
+      <code>My Plug-in Images 9.8 (de)</code>.</td></tr>
+   <tr><td>The test instance renders differently than at the recording, e.g. with another DPI or
+      another version of RDi.</td><td>The script fails before its first step and names
+      the differences, e.g. <code>dpi 120 instead of 96</code>.</td><td>Play it in a
+      test instance with the same values, or let the agent record it again.</td></tr>
+   <tr><td>The framed widget is only partly visible, e.g. under a
+      scroll bar.</td><td>The tool writes no image.</td><td>Let the agent use a
+      larger width and height, see <a href="#size">Changing the Size of an
+      Image</a>.</td></tr>
+   <tr><td>The window of which the image is taken is minimized or maximized.</td><td>The tool
+      writes no image with a title bar.</td><td>Restore the window.</td></tr>
+   <tr><td>You work with RDi 9.6.</td><td>The active title bar without tint exists only from
+      RDi 9.8 on.</td><td>Let the agent record the title bar <code>inactive</code> or without a
+      title bar (<code>none</code>).</td></tr>
+</table>
+
+<div class="important"><b>Important:</b> Images and image scripts show what the test instance shows,
+e.g. host names and user profiles. Do not use real host, system
+or user names in the test instance, and check the images before you commit them.</div>
+
+<h2>Result</h2>
+
+<p>Your help project has an image with a red frame and an image script that renews it. After
+the next change of the dialog the agent renews all images with one request.</p>
+
+<h2>Next</h2>
+
+<ul>
+   <li><a href="new_field.html">A New Field from the Request to the Image</a></li>
+   <li><a href="save_script.html">Saving a Checked Flow as a Script</a></li>
+   <li><a href="../reference/ui_screenshot.html">Reference of ui_screenshot</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

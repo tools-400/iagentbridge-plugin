@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Working with Git Working Copies and Worktrees</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Working with Git Working Copies and Worktrees</h1>
+
+<p class="shortdesc">In this guide you let the agent import the projects of a Git working copy
+into the workspace. You also learn why the tools reject files of a
+Git worktree and how you work with several working copies nevertheless.</p>
+
+<h2>What You Need</h2>
+
+<ul>
+   <li>Claude Code, connected to your RDi, see <a href="../gettingstarted/connect.html">Connecting
+      Claude Code to RDi</a>.</li>
+   <li>A Git working copy with Eclipse projects, that is with directories that contain a file
+      <code>.project</code>. The example calls it <code>C:\git\my-plugin</code>.</li>
+</ul>
+
+<h2>1. Letting the Agent Import the Projects</h2>
+
+<p>Write in a session of Claude Code:</p>
+
+<pre><code>Import the projects of C:\git\my-plugin into RDi and build them.</code></pre>
+
+<p>The agent calls <a href="../reference/import_projects.html"><code>import_projects</code></a> with
+the path of the working copy. The tool searches for the projects below it and imports them like
+<i>File &gt; Import... &gt; General &gt; Existing Projects into Workspace</i>,
+without copying them: The projects stay in the working copy, and Git sees every change. Then
+the agent builds them with <a href="../reference/get_problems.html"><code>get_problems</code></a>
+and reports the errors.</p>
+
+<h2>2. Reading the Result</h2>
+
+<p>For every project the tool names a result:</p>
+
+<table>
+   <tr><th>Result</th><th>Meaning</th><th>What you do</th></tr>
+   <tr><td><code>imported</code></td><td>The project is new in the workspace.</td>
+      <td>nothing</td></tr>
+   <tr><td><code>existing</code></td><td>The directory is already a project of the workspace.
+      With <code>The project is closed in RDi.</code> it is closed.</td><td>Open a
+      closed project with <i>Project &gt; Open Project</i>. The tools work only with
+      open projects.</td></tr>
+   <tr><td><code>failed</code> with <code>A project of that name is already in the RDi workspace at
+      ...</code></td><td>A project of the same name from another directory is already in the
+      workspace, e.g. from a second clone or a worktree of the same
+      repository.</td><td>See the ways below.</td></tr>
+</table>
+
+<p>Further messages are listed on the page of
+<a href="../reference/import_projects.html"><code>import_projects</code></a>.</p>
+
+<h2>Why Files of a Git Worktree Are Rejected</h2>
+
+<p>A Git worktree is a second working directory of the same repository with a branch of its
+own. Claude Code can run a session in a worktree, so that several sessions do not
+disturb each other. For RDi, however, the worktree is a foreign directory:</p>
+
+<ul>
+   <li>The tools work only with files of open projects of the workspace, because they use
+      their settings, editors and builds. <code>clean_up</code> and
+      <code>get_problems</code> reject a file in the worktree with <code>The file does not belong
+      to an open project of the RDi workspace ...</code>.</li>
+   <li>The projects in the worktree have the same names as those in the working copy that are
+      already in the workspace. A workspace knows every project name only once, that is why
+      <code>import_projects</code> rejects them with <code>A project of that name is already in the
+      RDi workspace at ...</code>.</li>
+</ul>
+
+<h2>Way 1: Working in the Imported Working Copy</h2>
+
+<p>The simplest way is to let Claude Code work directly in the working copy whose projects are in
+the workspace, and not in a worktree. You switch the branch there as usual. This is
+the recommended way.</p>
+
+<h2>Way 2: Switching the Projects to the Worktree for a While</h2>
+
+<p>If the agent shall work in the worktree for a while, you exchange the projects in the
+workspace:</p>
+
+<ol>
+   <li>Save all editors of these projects.</li>
+   <li>Select the projects, e.g. in the <i>Package Explorer</i>, and choose
+      <i>Edit &gt; Delete</i>.</li>
+   <li>In the dialog leave <i>Delete project contents on disk (cannot be undone)</i> cleared and
+      confirm. RDi then removes the projects only from the workspace;
+      the files stay.</li>
+   <li>Let the agent import the projects from the worktree, as in step 1.</li>
+   <li>When the work in the worktree is done, switch back in the same way.</li>
+</ol>
+
+<div class="important"><b>Important:</b> If <i>Delete project contents on disk</i> is
+selected, RDi deletes the files of the projects, also changes that are not yet
+committed.</div>
+
+<p>Launch configurations name projects by their names. That is why they also apply to the projects
+from the worktree.</p>
+
+<h2>Way 3: A Workspace of Its Own for the Worktree</h2>
+
+<p>If both working copies shall be in the workspace of an RDi at the same time, give the worktree
+a workspace of its own in a second RDi:</p>
+
+<ol>
+   <li>Start RDi a second time with another workspace, e.g. with
+      <code>RDi.exe -data C:\workspaces\worktree</code>.</li>
+   <li>The server of this RDi finds its port in use by the first RDi. Enter a port of its own under
+      <i>Window &gt; Preferences &gt; iAgentBridge</i>, e.g.
+      <code>39298</code>, and click <i>Start</i>. The port applies only to this
+      workspace.</li>
+   <li>Copy the command for Claude Code and change the name before the final
+      <code>-</code>, e.g. from <code>rdi098</code> to <code>rdi098wt</code>, so that it does not
+      replace the entry of the first RDi. Run it in a PowerShell of its own.</li>
+   <li>Start a new session in the worktree and tell the agent to use the tools of
+      <code>rdi098wt</code>. Let it import the projects from the worktree with
+      them.</li>
+</ol>
+
+<h2>Result</h2>
+
+<p>The projects of your working copy are in the workspace, and the agent can build, clean up and
+test them with the tools of iAgentBridge. For a worktree you know three ways and know
+how to recognize that the agent works in the wrong directory.</p>
+
+<h2>Next</h2>
+
+<ul>
+   <li><a href="java_change.html">Taking a Java Change to Green Tests</a></li>
+   <li><a href="../introduction/how_it_works.html">How the Agent Works with RDi</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

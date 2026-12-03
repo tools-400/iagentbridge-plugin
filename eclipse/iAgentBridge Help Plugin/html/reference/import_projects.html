@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>import_projects</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>import_projects<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi:</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Imports existing projects into the workspace, like <i>File &gt;
+Import... &gt; General &gt; Existing Projects into Workspace</i> without <i>Copy projects into
+workspace</i>.</p>
+
+<p>The projects stay where they are, e.g. in a Git working copy. An agent calls the tool
+when a project that it wants to build or test with the other tools is not yet in the
+workspace.</p>
+
+<h2>How It Works</h2>
+
+<p>The tool searches like the wizard with <i>Search for nested projects</i> cleared: It does not
+search the directories of the projects it finds, and it skips the
+directories <code>.metadata</code> and <code>.git</code>. A project gets the name from its
+file <code>.project</code> and is opened. Then RDi builds it if <i>Project &gt;
+Build Automatically</i> is selected; <a href="get_problems.html"><code>get_problems</code></a>
+builds it and returns its errors.</p>
+
+<p>The tool runs as the job <i>iAgentBridge: Importing projects</i>. The <i>Progress</i> view
+shows it, and you can cancel it there.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>paths</code></td><td>required</td><td>absolute paths of directories: the
+      directory
+      of a project, which contains the file <code>.project</code>, or a directory under which the
+      tool searches for projects, e.g. the working copy of a repository</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<pre><code>{
+  "counts": { "imported": 1, "existing": 1, "failed": 1 },
+  "projects": [
+    { "result": "imported", "project": "my.lib", "location": "C:/git/repo/my.lib" },
+    { "result": "existing", "project": "my.app", "location": "C:/git/repo/my.app" },
+    { "result": "failed", "project": "my.test", "location": "C:/git/repo/my.test",
+      "message": "A project of that name is already in the RDi workspace at C:/git/old/my.test." }
+  ]
+}</code></pre>
+
+<table>
+   <tr><th><code>result</code></th><th>Meaning</th></tr>
+   <tr><td><code>imported</code></td><td>the project is new in the workspace</td></tr>
+   <tr><td><code>existing</code></td><td>the directory is already a project of the
+      workspace, maybe with another name; <code>message</code> tells whether it is
+      closed</td></tr>
+   <tr><td><code>failed</code></td><td><code>message</code> names the reason, see below.
+      <code>project</code> is missing if the tool has found no project.</td></tr>
+</table>
+
+<p>If a project could not be imported, the tool fails with the same JSON: with
+<code>"cancelled": true</code> if the import was cancelled in the <i>Progress</i> view,
+and with <code>error</code> (<code>The import failed: ...</code>) if the import ended with an error
+of RDi. The listed
+projects were handled before.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The path is not absolute.</code></td><td>e.g. <code>.</code></td></tr>
+   <tr><td><code>Directory not found.</code></td><td>the path does not exist</td></tr>
+   <tr><td><code>Not a directory.</code></td><td>the path is a file, e.g. the file
+      <code>.project</code></td></tr>
+   <tr><td><code>No project found: ...</code></td><td>neither the directory nor one below it
+      contains a file <code>.project</code></td></tr>
+   <tr><td><code>The directory could not be searched: ...</code></td><td>the tool could not search
+      the directory; the message names the reason</td></tr>
+   <tr><td><code>The import was cancelled after RDi had created the project; it may be
+      closed.</code></td><td>the import was cancelled in the <i>Progress</i> view after
+      RDi had created the project; the project may be closed</td></tr>
+   <tr><td><code>A project of that name is already in the RDi workspace at ...</code></td>
+      <td>another directory is imported under the same name</td></tr>
+   <tr><td>Messages of RDi</td><td>e.g. the file <code>.project</code> cannot be read, or
+      the directory is directly in the directory of the workspace, but has another name
+      than the project</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

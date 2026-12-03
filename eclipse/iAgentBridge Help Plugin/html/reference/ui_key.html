@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_key</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_key<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Sends ESC or ENTER to the active dialog or keys to a widget in the test
+instance.</p>
+
+<p><code>ui_key</code> is an action of the UI tools. What applies to all actions is described
+under <a href="actions.html">Actions</a>.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>keys</code></td><td>required</td><td>keys, separated by blanks, e.g.
+      <code>ESC</code>, <code>ENTER</code>, <code>Ctrl+S</code>, <code>Shift+F10 a</code>. A
+      key is a character or one of ESC, ENTER, TAB, SPACE, BACKSPACE, DELETE, INSERT, HOME,
+      END, PAGE_UP, PAGE_DOWN, UP, DOWN, LEFT, RIGHT, F1 to F12; modifier keys are Ctrl, Shift
+      and Alt.</td></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>reference of the widget that gets the keys. Without
+      <code>ref</code> only ESC or ENTER for the active shell.</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> returns
+      no snapshot afterwards</td></tr>
+</table>
+
+<h2>Effect</h2>
+
+<table>
+   <tr><th>Call</th><th>Effect</th></tr>
+   <tr><td>ESC without <code>ref</code></td><td>closes the active dialog like the key</td></tr>
+   <tr><td>ENTER without <code>ref</code></td><td>clicks the default button of the active
+      dialog</td></tr>
+   <tr><td>keys with <code>ref</code></td><td>sends them as key events to the widget.
+      They work in widgets that draw themselves, like the LPEX editor and StyledText. Native
+      text fields ignore them; use <a href="ui_type.html"><code>ui_type</code></a> there.</td></tr>
+</table>
+
+<p><code>ui_key</code> never triggers shortcuts of the workbench. For that there is
+<a href="ui_command.html"><code>ui_command</code></a>, e.g. <code>org.eclipse.ui.edit.delete</code>
+for DEL in the LPEX editor.</p>
+
+<p>Close dialogs in a script with ENTER or ESC instead of by the text of a
+button: The texts differ between the versions of RDi, e.g. <i>OK</i> in
+RDi 9.6 and <i>Apply and Close</i> in RDi 9.8 and 9.9.</p>
+
+<h2>Script and SWTBot</h2>
+
+<pre><code>{"tool":"ui_key","scope":"shell(\"Preferences\").bot()","keys":"ENTER"}</code></pre>
+
+<p>An SWTBot test turns ESC into <code>close()</code> of the shell and ENTER into
+<code>defaultButton(...).click()</code>. Keys to a widget become a comment.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>ESC did not close .... ...</code></td><td>the shell does not close with ESC, e.g.
+      the window of the workbench. Close a dialog with its button <i>Cancel</i>
+      or <i>Close</i>.</td></tr>
+   <tr><td><code>The shell "..." has no default button. Use ui_click.</code></td><td>ENTER without
+      a default button</td></tr>
+   <tr><td><code>... is an item. Give the reference of its tree, table or tool
+      bar.</code></td><td><code>ref</code> names an item instead of its widget</td></tr>
+</table>
+
+<p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Letting the Agent Test a Dialog</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Letting the Agent Test a Dialog<span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">In this tutorial you set up a test instance for your plug-in and let
+Claude Code open and check a preference page of your plug-in in it. The RDi you work in stays
+untouched.</p>
+
+<h2>What You Need</h2>
+
+<ul>
+   <li>The feature <i>iAgentBridge UI</i> in the RDi you work in, see
+      <a href="../installation/installation.html">Requirements and Installation</a>.</li>
+   <li>Claude Code, connected to this RDi, see <a href="connect.html">Connecting Claude Code to
+      RDi</a>.</li>
+   <li>A plug-in project in the workspace that has a preference page. The example calls it
+      <i>My Plug-in</i>, the page <i>My Plug-in</i>.</li>
+</ul>
+
+<h2>1. Creating a Launch Configuration for the Test Instance</h2>
+
+<p>The UI tools work only with a test instance whose launch configuration enables it for
+them.</p>
+
+<ol>
+   <li>Select <i>Run &gt; Run Configurations...</i>.</li>
+   <li>Create a new configuration under <i>Eclipse Application</i> and name it
+      <code>My Plug-in (de)</code>.</li>
+   <li>On the tab <i>Arguments</i>, enter <code>-nl de</code> at <i>Program arguments</i> and at
+      <i>VM arguments</i>:
+      <pre><code>-Diagentbridge.port=39198 -Diagentbridge.uiTools=true -Diagentbridge.serverName=rdi098test</code></pre>
+      The port of its own keeps the test instance from taking the port of your RDi.
+      <code>-Diagentbridge.uiTools=true</code> makes it a test instance of the UI tools. Leave
+      <i>Use @argfile when launching</i> cleared, otherwise your RDi does not find the test
+      instance.
+      <p><img src="assets/test_dialog_arguments.png" alt="Tab Arguments with frames around
+      the program arguments, the VM arguments and the check box Use @argfile when
+      launching" /></p></li>
+   <li>On the tab <i>Plug-ins</i>, select your plug-in and the plug-ins of
+      iAgentBridge and iAgentBridge UI.</li>
+   <li>Click <i>Apply</i> and close the dialog without starting the test instance. The agent
+      does that.</li>
+</ol>
+
+<h2>2. Giving the Agent the Task</h2>
+
+<p>Write in a new session of Claude Code:</p>
+
+<pre><code>In the test instance "My Plug-in (de)", test the preference page "My Plug-in":
+Open it, check whether all fields are there, and close it again. No screenshots, no script.</code></pre>
+
+<p>Because you ask for the test explicitly, the agent does not ask back. If it changes the user
+interface of a plug-in itself, it asks you first whether it shall test, which screenshots you want
+and whether it shall save the flow as a script.</p>
+
+<h2>3. Watching the Agent</h2>
+
+<p>The agent works through the steps that it takes with every other test, too:</p>
+
+<ol>
+   <li>It builds the projects with <a href="../reference/get_problems.html"><code>get_problems</code></a> and checks that they are free of
+      errors.</li>
+   <li>It starts the test instance with <a href="../reference/start_launch.html"><code>start_launch</code></a>. It appears as a window of its own
+      and stays in the background.</li>
+   <li>It opens <i>Window &gt; Preferences</i>, selects the page and reads it with
+      <a href="../reference/ui_snapshot.html"><code>ui_snapshot</code></a>.</li>
+   <li>It reads the error log of the test instance with <a href="../reference/ui_error_log.html"><code>ui_error_log</code></a>.</li>
+   <li>It closes the dialog, stops the test instance with <a href="../reference/stop_launch.html"><code>stop_launch</code></a> and
+      reports.</li>
+</ol>
+
+<p>You can go on working in the meantime. The UI tools do not use the mouse and the keyboard of
+Windows, but send the events directly to the widgets of the test instance.</p>
+
+<div class="note"><b>Note:</b> You answer the sign-on to the IBM i, native dialogs of Windows and
+password prompts in the test instance yourself. The agent never types into password
+fields.</div>
+
+<h2>4. Reading the Report</h2>
+
+<p>At the end the agent names the steps, the result and what it could not check, e.g.:</p>
+
+<pre><code>Checked in "My Plug-in (de)":
+- The page "My Plug-in" opens without errors.
+- Group "Server": check box "Activate at start" and field "Port:" (value 4711) are there.
+- The error log of the test instance has no new errors.
+Not checked: saving with "Apply".</code></pre>
+
+<h2>Result</h2>
+
+<p>You have set up a test instance that the agent can start, operate and stop by itself.
+With the same launch configuration it checks every further change of the user interface of your
+plug-in. It can save the checked flow as a script that repeats it after the next change.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

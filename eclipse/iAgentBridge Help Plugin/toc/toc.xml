@@ -6,19 +6,19 @@
       <topic label="How the Agent Works with RDi" href="html/introduction/how_it_works.html" />
       <anchor id="introduction" />
    </topic>
-   <topic label="Installation">
+   <topic label="Installation" href="html/installation/index.html">
       <anchor id="installation" />
    </topic>
-   <topic label="Getting Started">
+   <topic label="Getting Started" href="html/gettingstarted/index.html">
       <anchor id="gettingstarted" />
    </topic>
-   <topic label="Guides">
+   <topic label="Guides" href="html/tutorials/index.html">
       <anchor id="tutorials" />
    </topic>
-   <topic label="Reference">
+   <topic label="Reference" href="html/reference/index.html">
       <anchor id="reference" />
    </topic>
-   <topic label="Troubleshooting">
+   <topic label="Troubleshooting" href="html/troubleshooting/index.html">
       <anchor id="troubleshooting" />
    </topic>
 </toc>

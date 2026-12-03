@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Preferences</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Preferences</h1>
+
+<p class="shortdesc">Under <i>Window &gt; Preferences &gt; iAgentBridge</i> you set up the
+server. The subpages <i>IFS Projects</i> and <i>UI tools</i> come with optional
+features.</p>
+
+<p>The preferences apply to the workspace. That is why every RDi with a workspace of its own
+can, e.g., have its own port.</p>
+
+<h2>Page iAgentBridge</h2>
+
+<p><img src="assets/preferences_iagentbridge.png" alt="Page iAgentBridge with the groups Server and
+Connection" /></p>
+<p class="caption">(The page <i>IFS Projects</i> is only visible if the plug-in is
+installed.)</p>
+
+<h3>Group Server</h3>
+
+<table>
+   <tr><th>Field</th><th>Default</th><th>Content</th></tr>
+   <tr><td><i>Start the server when RDi starts</i></td><td>selected</td><td>RDi starts the server
+      when it starts. The check box does not start or stop the server at once.</td></tr>
+   <tr><td><i>Port:</i></td><td>39096 in RDi 9.6, 39098 in RDi 9.8, 39099 in RDi
+      9.9</td><td>Port of the server on <code>127.0.0.1</code>, 1 to 65535. Every RDi needs a
+      port of its own. The default matches the proposed name of the entry in Claude Code, e.g.
+      <code>rdi098</code> and 39098.</td></tr>
+</table>
+
+<p><i>Apply</i> restarts a running server if its port has changed.</p>
+
+<h3>Group Connection</h3>
+
+<table>
+   <tr><th>Field</th><th>Content</th></tr>
+   <tr><td><i>Status:</i></td><td>A green circle and <i>Running on ...</i> with the address of the
+      server, a gray circle and <i>Stopped</i>, or a red circle and <i>Error: ...</i> with
+      the error of the last start, e.g. <i>Port 39098 is in use, e.g. by the server of another
+      RDi instance.</i></td></tr>
+   <tr><td><i>Start</i></td><td>Saves the settings and starts the server now, e.g.
+      after the port has become free or you have changed it. Only enabled as long as the server
+      does not run. With an invalid value it does nothing.</td></tr>
+   <tr><td><i>Token:</i></td><td>The token file <code>%USERPROFILE%\.iagentbridge\token</code>.
+      iAgentBridge creates it at the first start with a random token; all RDi of your
+      user share it.</td></tr>
+   <tr><td><i>New Token</i></td><td>Replaces the token with a new one after a question and
+      restarts the server of this RDi if it runs. Then register the entries in Claude Code
+      again. Another RDi that is running keeps the old token until the next start of its
+      server.</td></tr>
+   <tr><td><i>Command for Claude Code:</i></td><td>The command that registers the server in Claude
+      Code, with the port of this RDi, see <a href="../gettingstarted/connect.html">Connecting
+      Claude Code to RDi</a>.</td></tr>
+   <tr><td><i>Copy</i></td><td>Copies the command to the clipboard.</td></tr>
+</table>
+
+<h3>Locked Fields</h3>
+
+<p>A system property overrides the preference, the token file or the proposed
+name. It is set in <code>RDi.ini</code> (RDi 9.6: <code>eclipse.ini</code>) after
+<code>-vmargs</code>, for a test instance in the VM arguments of its launch configuration. The page
+shows this as follows:</p>
+
+<table>
+   <tr><th>System property</th><th>Effect on the page</th></tr>
+   <tr><td><code>iagentbridge.serverEnabled</code></td><td><i>Start the server when RDi starts</i>
+      is locked, below it is written <i>The system property iagentbridge.serverEnabled decides:
+      ...</i>. <i>Start</i> starts the server nevertheless.</td></tr>
+   <tr><td><code>iagentbridge.port</code></td><td><i>Port:</i> is locked, below it is written
+      <i>The system property iagentbridge.port sets the port: ...</i></td></tr>
+   <tr><td><code>iagentbridge.token</code></td><td><i>Token:</i> shows <i>System property
+      iagentbridge.token</i>, and <i>New Token</i> is locked. The command for Claude Code then
+      contains <code>'Bearer &lt;token&gt;'</code> instead of reading the token file.</td></tr>
+   <tr><td><code>iagentbridge.serverName</code></td><td>The command for Claude Code uses this
+      name instead of the proposed one, e.g. <code>rdi098test</code> in a test instance. If the
+      value is invalid, <i>Invalid value of the system property iagentbridge.serverName: ...</i>
+      is shown instead of the command, and <i>Copy</i> is locked.</td></tr>
+</table>
+
+<h2>Subpages</h2>
+
+<table>
+   <tr><th>Page</th><th>Content</th></tr>
+   <tr><td><a href="preferences_ui_tools.html">UI tools</a></td><td>The dialogs of the test instance
+      and the marks and the title bar of the images. With the feature <i>iAgentBridge
+      UI</i>.</td></tr>
+   <anchor id="preferences_pages" />
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Taking a Java Change to Green Tests</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Taking a Java Change to Green Tests</h1>
+
+<p class="shortdesc">In this guide you let Claude Code change a Java class and build, clean up and
+test the change with the tools of iAgentBridge until all tests are
+green.</p>
+
+<h2>What You Need</h2>
+
+<ul>
+   <li>Claude Code, connected to your RDi, see <a href="../gettingstarted/connect.html">Connecting
+      Claude Code to RDi</a>.</li>
+   <li>An open Java project in the workspace with JUnit tests. The example changes the class
+      <code>PortValidator</code> and tests it with <code>PortValidatorTest</code>.</li>
+</ul>
+
+<h2>1. Creating a Launch Configuration for the Tests</h2>
+
+<p><a href="../reference/run_tests.html"><code>run_tests</code></a> runs a saved
+launch configuration. The quickest way to create it is to start the tests once yourself:</p>
+
+<ol>
+   <li>Right-click the test class <code>PortValidatorTest</code>.</li>
+   <li>Select <i>Run As &gt; JUnit Test</i>, for tests of a plug-in <i>Run As &gt; JUnit Plug-in
+      Test</i>.</li>
+</ol>
+
+<p>RDi runs the tests and saves the launch configuration under the name of the class. Under
+<i>Run &gt; Run Configurations...</i> you see the name and can change it.</p>
+
+<h2>2. Giving the Agent the Task</h2>
+
+<p>Write in a session of Claude Code:</p>
+
+<pre><code>Change PortValidator so that blanks around the port number are allowed, and add a test
+to PortValidatorTest. Then check with RDi whether everything compiles, clean up the changed files
+with Clean Up of RDi and run the launch configuration "PortValidatorTest" until all tests
+are green.</code></pre>
+
+<p>Name the launch configuration. Without a name the agent must guess, and
+<code>run_tests</code> names the launch configurations of RDi to it only after a failed attempt.</p>
+
+<h2>3. Watching the Agent</h2>
+
+<ol>
+   <li>The agent changes the two files. It writes them directly to disk, not through an
+      editor of RDi.</li>
+   <li>It calls <a href="../reference/get_problems.html"><code>get_problems</code></a>. The tool
+      reads the changed files from disk, builds the projects and returns the errors
+      and warnings of the <i>Problems</i> view. If it reports compile errors, the agent corrects them
+      and calls the tool once more.</li>
+   <li>It calls <a href="../reference/clean_up.html"><code>clean_up</code></a> for the changed
+      files. The tool cleans them up with the clean-up profile of the project or, without settings
+      of the project's own, with the one of the workspace, as you would do it with
+      <i>Source &gt; Clean Up...</i>, including the formatter if the profile
+      turns it on. The result names the profile and whether a file was changed.</li>
+   <li>It calls <a href="../reference/run_tests.html"><code>run_tests</code></a> with the name of the
+      launch configuration. The <i>JUnit</i> view shows the test run as usual. If a
+      test fails, the tool returns class, method, expected and actual value and a
+      short stack trace. The agent corrects the code and begins again at step 2.</li>
+</ol>
+
+<p>While <code>get_problems</code> and <code>run_tests</code> run, you see their jobs in the
+<i>Progress</i> view and can cancel them there.</p>
+
+<h2>4. Reading the Report</h2>
+
+<p>At the end the agent names what it has changed and checked, e.g.:</p>
+
+<pre><code>Changed: PortValidator.java, PortValidatorTest.java
+- get_problems: no errors
+- clean_up: PortValidator.java cleaned up (profile "My Profile", project settings)
+- run_tests "PortValidatorTest": 6 tests, all passed</code></pre>
+
+<h2>Pitfalls</h2>
+
+<table>
+   <tr><th>Situation</th><th>What happens</th><th>What you do</th></tr>
+   <tr><td>A changed file is open in an editor of RDi and has unsaved
+      changes.</td><td><code>clean_up</code> skips the file, <code>get_problems</code>
+      returns the errors of the file on disk with a warning, and <code>run_tests</code>
+      does not start the tests.</td><td>Save or discard the changes in the editor.</td></tr>
+   <tr><td>A project that the tests need has compile errors.</td><td><code>run_tests</code>
+      does not start the tests, because RDi would otherwise ask in a dialog first. For a
+      JUnit Plug-in Test errors in other plug-ins of the workspace open the dialog
+      nevertheless.</td><td>Let the agent fix the errors. You answer a dialog of RDi
+      yourself.</td></tr>
+   <tr><td>A test hangs.</td><td><code>run_tests</code> ends the test run after 600 seconds
+      with the result <code>timeout</code> and names the tests that were still running.</td><td>Wait,
+      or cancel the job in the <i>Progress</i> view.</td></tr>
+   <tr><td>Claude Code cancels <code>run_tests</code> after 60 seconds.</td><td>The entry of the
+      server has no time limit.</td><td>See <a href="../troubleshooting/connection.html">Problems
+      with the Connection to Claude Code</a>.</td></tr>
+   <tr><td>The file is not in a project of the workspace.</td><td>The tools reject it,
+      e.g. in a Git worktree.</td><td>See <a href="git_projects.html">Working with
+      Git Working Copies and Worktrees</a>.</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<p>The agent has built, cleaned up and tested the change with the settings of your RDi. With
+the same launch configuration it checks every further change, and you see every step in the
+usual views of RDi.</p>
+
+<h2>Next</h2>
+
+<ul>
+   <li><a href="git_projects.html">Working with Git Working Copies and Worktrees</a></li>
+   <li><a href="../gettingstarted/test_dialog.html">Letting the Agent Test a Dialog</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

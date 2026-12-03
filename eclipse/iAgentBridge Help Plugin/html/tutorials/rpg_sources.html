@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Editing RPG Sources with the Agent</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Editing RPG Sources with the Agent</h1>
+
+<p class="shortdesc">In this guide you let the agent change an RPG source of a local
+IFS project, format it with iRPGFormatter, check its syntax on the IBM i and compile it
+there.</p>
+
+<p>The tools for this do not come from iAgentBridge itself, but from the plug-ins iRPGFormatter and
+IFS Projects. Their documentation describes their arguments and results:
+<a href="https://github.com/tools-400/irpgformatter-plugin/blob/main/USAGE.md#formatting-by-ai-agents-iagentbridge">iRPGFormatter</a>
+and
+<a href="https://github.com/tools-400/ifs-projects-plugin/blob/main/USAGE.md#ai-agents-iagentbridge">IFS
+Projects</a>. This guide shows the flow.</p>
+
+<h2>What You Need</h2>
+
+<ul>
+   <li>Claude Code, connected to your RDi, see <a href="../gettingstarted/connect.html">Connecting
+      Claude Code to RDi</a>.</li>
+   <li>iRPGFormatter with the optional feature <i>iRPGFormatter iAgentBridge</i>.</li>
+   <li>IFS Projects with the optional feature <i>IFS Projects iAgentBridge</i>.</li>
+   <li>A local IFS project, e.g. a Git working copy with <code>iproj.json</code>, which you have
+      imported with <i>File &gt; Import... &gt; IFS Projects &gt; Existing Local IFS Project</i>.
+      The example calls it <code>demo</code> with the source
+      <code>qrpglesrc/hello.pgm.rpgle</code>.</li>
+   <li>A connection to an IBM i for tests, to which you are signed on.</li>
+</ul>
+
+<h2>1. Providing the Tools</h2>
+
+<p>Install the two features and restart RDi. The message <code>iAgentBridge
+server listening on ...</code> in the error log then names among the tools
+<code>format_rpg</code>, <code>ifs_projects_check_syntax</code> and
+<code>ifs_projects_compile</code>. The agent sees them in the next new session, e.g. as
+<code>mcp__rdi098__format_rpg</code>.</p>
+
+<h2>2. Allowing the Compile</h2>
+
+<p>Through <code>iproj.json</code> and <code>Rules.mk</code> an agent can run any command with the
+user profile of your connection on the IBM i. That is why the two tools of IFS
+Projects run only if you allow them twice:</p>
+
+<ol>
+   <li><i>Window &gt; Preferences &gt; iAgentBridge &gt; IFS Projects</i>: <i>Allow AI agents to
+      compile on the IBM i</i>. This applies to the workspace and is cleared at
+      first.
+      <p><img src="../reference/assets/preferences_ifsprojects.png" alt="Page IFS Projects with
+      a frame around the check box Allow AI agents to compile on the IBM i" /></p>
+      <p class="caption">(The page <i>UI tools</i> is only visible if the feature
+      <i>iAgentBridge UI</i> is installed.)</p></li>
+   <li><i>Project &gt; Properties &gt; IFS Project &gt; iAgentBridge</i>: <i>Allow AI agents to
+      compile this project on the IBM i</i>. This applies to this one project.
+      <p><img src="../reference/assets/properties_ifsproject_iagentbridge.png"
+      alt="Page iAgentBridge of the project properties with a frame around the
+      check box Allow AI agents to compile this project on the IBM i" /></p></li>
+</ol>
+
+<div class="important"><b>Important:</b> Allow only projects whose connection points to a
+test system with test libraries. Otherwise an error of the agent hits real data.</div>
+
+<p><code>format_rpg</code> needs no approval: It changes only files on your PC.</p>
+
+<h2>3. Giving the Agent the Task</h2>
+
+<p>Write in a session of Claude Code that works in the directory of the project:</p>
+
+<pre><code>In qrpglesrc/hello.pgm.rpgle, add a check that the parameter is not empty. Then format the
+source with iRPGFormatter, check the syntax on the IBM i and compile it.</code></pre>
+
+<h2>4. Watching the Agent</h2>
+
+<ol>
+   <li>The agent changes the source directly on disk.</li>
+   <li>It calls <code>format_rpg</code>. The tool formats the file like <i>Source &gt;
+      iFormat</i> in the context menu of the file, with the settings of the project or, without
+      settings of the project's own, with those of the workspace. Problems of the formatting are
+      then also shown in the <i>iRPGFormatter Problems</i> view.</li>
+   <li>It calls <code>ifs_projects_check_syntax</code>. The tool uploads the changes of the
+      project to its deploy directory in the IFS and checks the file like <i>Check Syntax</i>,
+      without creating an object. If it reports errors with line and message ID, the agent corrects
+      the source and checks again.</li>
+   <li>It calls <code>ifs_projects_compile</code>. The tool compiles the file like <i>Build on
+      IBM i</i>, with the command from <code>iproj.json</code> or the default command, in a job
+      of your connection. The objects are created as with a build that you start yourself.</li>
+</ol>
+
+<p>The <i>Progress</i> view shows a running tool, e.g. <i>iAgentBridge: Compiling
+hello.pgm.rpgle</i>. You can cancel it there.</p>
+
+<h2>Pitfalls</h2>
+
+<table>
+   <tr><th>Situation</th><th>What happens</th><th>What you do</th></tr>
+   <tr><td>The compile is not allowed.</td><td>The tool reports <code>Compiling on the
+      IBM i is not allowed for AI agents in this RDi workspace. ...</code> or <code>Project ... is
+      not approved for AI agents. ...</code></td><td>Allow it as in step 2 if the
+      project points to a test system.</td></tr>
+   <tr><td>The connection is not signed on.</td><td>The tools never sign on themselves, because
+      RDi would ask for the password.</td><td>Sign on in RDi and let the
+      agent repeat the call.</td></tr>
+   <tr><td>A file of the project has unsaved changes in an editor.</td><td>The tools
+      of IFS Projects refuse, because they would upload the files from disk. <code>format_rpg</code>
+      does not format the file.</td><td>Save or discard the changes.</td></tr>
+   <tr><td>A file in the deploy directory was changed in the IFS, e.g. by somebody
+      else.</td><td>The tools do not replace it.</td><td>Check the change. <i>Upload All to
+      IFS</i> replaces the file.</td></tr>
+   <tr><td>The source is not in the format <code>**FREE</code>.</td><td><code>format_rpg</code>
+      skips it with an information.</td><td>Only free-form sources can be
+      formatted.</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<p>The agent has changed the source, formatted it with your settings of iRPGFormatter and checked
+and compiled it on the IBM i. You have defined which projects it may compile on which
+system.</p>
+
+<h2>Next</h2>
+
+<ul>
+   <li><a href="git_projects.html">Working with Git Working Copies and Worktrees</a></li>
+   <li><a href="claude_settings.html">Setting Up Claude Code for iAgentBridge</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

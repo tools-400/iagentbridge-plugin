@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_close</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_close<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Closes the workbench of the test instance without asking.</p>
+
+<p>The tool has no
+arguments.</p>
+
+<h2>How It Works</h2>
+
+<p>The tool first checks that no editor and no view has unsaved changes; otherwise it names
+them and does nothing. It closes open dialogs, e.g. the sign-on to the IBM i, first as with
+<i>Cancel</i>.</p>
+
+<p>The tool returns at once; the test instance ends a few seconds later.
+<a href="stop_launch.html"><code>stop_launch</code></a> calls it and waits for the end.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Running Scripts as JUnit Tests without an Agent</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Running Scripts as JUnit Tests without an Agent<span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">In this guide you let the scripts of your UI test project run as a
+JUnit Plug-in Test, by hand or by the agent, without anybody operating the test
+instance.</p>
+
+<h2>What You Need</h2>
+
+<ul>
+   <li>The plug-in project <code>My Plug-in UI Tests</code> with a German script in the folder
+      <code>ui-scripts</code>, see <a href="save_script.html">Saving a Checked Flow as a
+      Script</a>.</li>
+   <li>The feature <i>iAgentBridge UI</i> in the RDi you work in. It contains the test runner
+      <code>de.tools400.iagentbridge.ui.testrunner</code>.</li>
+</ul>
+
+<h2>1. Preparing the UI Test Project</h2>
+
+<p>Enter in <code>META-INF/MANIFEST.MF</code> of the project:</p>
+
+<pre><code>Require-Bundle: org.junit,
+ de.tools400.iagentbridge.ui.testrunner</code></pre>
+
+<p>Create a test class that names the folder of the scripts:</p>
+
+<pre><code>package myplugin.ui.tests;
+
+import org.junit.runner.RunWith;
+
+import de.tools400.iagentbridge.ui.testrunner.UiScriptFolder;
+import de.tools400.iagentbridge.ui.testrunner.UiScriptRunner;
+
+@RunWith(UiScriptRunner.class)
+@UiScriptFolder("ui-scripts")
+public class UiScriptsTest {
+}</code></pre>
+
+<p>The runner plays every script of the folder as a test of its own, by the same rules as
+<a href="../reference/ui_replay.html"><code>ui_replay</code></a>.</p>
+
+<h2>2. Creating a Launch Configuration</h2>
+
+<p>Select <i>Run &gt; Run Configurations...</i>, select
+<i>JUnit Plug-in Test</i> and create a new
+configuration, e.g. <code>My Plug-in UI Tests (de)</code>. Set:</p>
+
+<table>
+   <tr><th>Tab</th><th>Setting</th><th>Reason</th></tr>
+   <tr><td><i>Test</i></td><td>project <code>My Plug-in UI Tests</code>, class
+      <code>UiScriptsTest</code>, JUnit 4. <i>Run in UI thread</i>
+      cleared.</td><td>The steps wait for the user interface, which runs in a thread of its
+      own.</td></tr>
+   <tr><td><i>Main</i></td><td>At <i>Location:</i> a workspace of its own, e.g.
+      <code>${workspace_loc}/../runtime-myplugin-ui-tests-de</code>. <i>Clear:</i> selected,
+      <i>Ask for confirmation before clearing</i> cleared. At <i>Run a product:</i> the product
+      of RDi.</td><td>Every run begins in the same state, without a question. The scripts need
+      a workbench.</td></tr>
+   <tr><td><i>Arguments</i></td><td><i>Program arguments</i>: <code>-nl de -nosplash</code>.
+      <i>VM arguments</i>: <code>-Diagentbridge.serverEnabled=false</code>.</td><td>A script of
+      another language is skipped. <code>run_tests</code> does not add <code>-nosplash</code>.
+      The server of the test shall not take the port of your RDi.</td></tr>
+   <tr><td><i>Plug-ins</i></td><td>The same plug-ins as in <code>My Plug-in (de)</code>, plus
+      <code>de.tools400.iagentbridge.ui.testrunner</code> and <code>My Plug-in UI
+      Tests</code>.</td><td>The test needs your plug-in, the runner and the scripts.</td></tr>
+   <tr><td><i>Configuration</i></td><td><i>Clear the configuration area before launching</i>
+      selected.</td><td>Otherwise, after a change of <code>plugin*.properties</code>, the test
+      instance still shows the old names of <code>plugin.xml</code>.</td></tr>
+</table>
+
+<p><img src="assets/script_junit_test.png" alt="Tab Test with a frame around the
+check box Run in UI thread" /></p>
+<p class="caption">(The message <i>Project does not exist</i> disappears as soon as the project
+<code>My Plug-in UI Tests</code> exists in the workspace.)</p>
+
+<p>Click <i>Apply</i>. With <i>Run</i> you start the scripts for the first time right
+away.</p>
+
+<h2>3. Letting the Agent Play the Scripts</h2>
+
+<p>Write in a session of Claude Code:</p>
+
+<pre><code>Play the scripts of "My Plug-in UI Tests" with the launch configuration
+"My Plug-in UI Tests (de)".</code></pre>
+
+<p>The agent calls <a href="../reference/run_tests.html"><code>run_tests</code></a> with the
+launch configuration. The scripts run in the background, and the test instance does not take the
+focus from you. An SWTBot test, on the other hand, the agent starts only if you say so explicitly,
+because SWTBot takes the focus.</p>
+
+<h2>4. Reading the Result</h2>
+
+<p>The <i>JUnit</i> view shows one test per script, with the name of the file:</p>
+
+<table>
+   <tr><th>Result</th><th>Meaning</th></tr>
+   <tr><td>passed</td><td>All steps passed, and the error log has no new
+      errors.</td></tr>
+   <tr><td>failed</td><td>A step has failed or has not found its target,
+      the error log has new errors although all steps passed, or the time of the
+      script is over. The message names the step, the reason, the new errors of the
+      error log, the closed dialogs and the snapshot of the active shell, but no
+      stack trace.</td></tr>
+   <tr><td>ignored</td><td>The script was skipped: It has another language than the
+      test instance, or it names in <code>requires</code> what it needs in addition, e.g. a
+      connection to the IBM i. You play such a script with <code>ui_replay</code> in a
+      test instance. The first line names the reason.</td></tr>
+</table>
+
+<p>Every script has up to 600 seconds, every step waits up to 10 seconds for its target.
+But <code>run_tests</code> ends the whole run after <code>timeoutSeconds</code>, default 600
+seconds: With many or long scripts tell the agent a higher value. Errors of an
+action that occur only after the end of its script are reported by a failure of its own of the
+test class after the last script. If they end before a failed script has closed its dialogs,
+they are in the failure of its test.</p>
+
+<div class="tip"><b>Tip:</b> With <code>-Diagentbridge.uiScripts.screenshots=true</code> in the
+VM arguments the steps of <code>ui_screenshot</code> write their images. Without it the runner
+skips them.</div>
+
+<h2>Pitfalls</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The scripts cannot run in the UI thread: ...</code> for every test</td><td><i>Run
+      in UI thread</i> is selected.</td></tr>
+   <tr><td><code>The scripts need a workbench: ...</code> for every test</td><td>The
+      launch configuration runs <i>[No Application] - Headless Mode</i> instead of a product
+      or the application of the workbench.</td></tr>
+   <tr><td><code>The class ... lies in no bundle: run it as JUnit Plug-in Test.</code></td>
+      <td>The class was started as a JUnit test instead of as a JUnit Plug-in Test.</td></tr>
+   <tr><td><code>The class ... needs the annotation @UiScriptFolder ...</code></td><td>The
+      test class lacks the annotation.</td></tr>
+   <tr><td><code>The bundle ... has no folder ...</code>, <code>The folder ... has no scripts
+      (*.json).</code></td><td>The folder of the annotation does not exist in the project, or it
+      has no scripts.</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<p>Your scripts run as JUnit tests, without the agent operating every step. You start them
+yourself like every other test, or the agent starts them with <code>run_tests</code>.</p>
+
+<h2>Next</h2>
+
+<ul>
+   <li><a href="save_script.html">Saving a Checked Flow as a Script</a></li>
+   <li><a href="swtbot_test.html">Saving a Checked Flow as an SWTBot Test</a></li>
+   <li><a href="doc_images.html">Creating Images for the Documentation</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

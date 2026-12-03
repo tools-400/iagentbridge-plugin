@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_menu</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_menu<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Selects an entry of the menu bar of the active shell or of the context menu of
+a widget in the test instance.</p>
+
+<p><code>ui_menu</code> is an action of the UI tools. What applies to all actions is described
+under <a href="actions.html">Actions</a>.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>path</code></td><td>required</td><td>texts of the menu entries, separated by
+      <code>&gt;</code>, e.g. <code>Window &gt; Preferences</code>. <code>\&gt;</code>
+      stands for a <code>&gt;</code> in the text.</td></tr>
+   <tr><td><code>ref</code></td><td>the menu bar of the active shell</td><td>reference of a
+      widget, a row or a tree item whose context menu is meant</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> returns
+      no snapshot afterwards</td></tr>
+</table>
+
+<h2>Effect</h2>
+
+<p>The tool compares the texts without mnemonic and without shortcut; <code>...</code> at the end
+does not matter. With <code>ref</code> it first selects a row or a tree item, as a right-click
+does.</p>
+
+<p>The texts of the menus depend on the language of the test instance.
+<a href="ui_command.html"><code>ui_command</code></a> is independent of the language.</p>
+
+<h2>Script and SWTBot</h2>
+
+<pre><code>{"tool":"ui_menu","scope":"workbench()","path":"Window &gt; Preferences"}</code></pre>
+
+<p>An SWTBot test turns it into
+<code>workbench().menu().menu("Window", "Preferences").click()</code>, with
+<code>ref</code> into <code>contextMenu().menu(...).click()</code> of the widget. The helper method
+<code>workbench()</code> returns the window of the workbench, whose title changes with the workspace
+and the perspective.</p>
+
+<div class="note"><b>Note:</b> SWTBot compares the texts of the menu entries exactly, also
+<code>...</code> at the end, which <code>ui_menu</code> ignores. Check the texts of a menu path in the
+generated code.</div>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>No menu item '...'. The menu has: ...</code></td><td>a part of the path is missing;
+      the message names the entries of the menu in which it is missing</td></tr>
+   <tr><td><code>The menu item '...' is disabled. It may depend on the selection or the active part:
+      ...</code></td><td>the menu entry is disabled, e.g. because the matching selection is
+      missing</td></tr>
+   <tr><td><code>The menu item '...' has no submenu.</code></td><td>the path goes on after an
+      entry that has no submenu</td></tr>
+   <tr><td><code>The menu item '...' is a submenu with: ...</code></td><td>the path ends at a
+      submenu; the message names its entries</td></tr>
+   <tr><td><code>... has no context menu. Use the menu bar (ui_menu without 'ref') or
+      ui_command.</code></td><td>the widget of <code>ref</code> has no context menu</td></tr>
+   <tr><td><code>The context menu of ... was vetoed. ...</code></td><td>the widget has refused its
+      context menu; the message names what you use instead</td></tr>
+   <tr><td><code>The active shell "..." has no menu bar. Give 'ref' for a context menu, or use
+      ui_command.</code></td><td>e.g. a dialog without a menu bar is active</td></tr>
+   <tr><td><code>... has no context menu of its own. Give the reference of its
+      control.</code></td><td><code>ref</code> names, e.g., a tool item</td></tr>
+</table>
+
+<p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

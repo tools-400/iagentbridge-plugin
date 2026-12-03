@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_expect</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_expect<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Checks a state of the test instance and adds the check to the journal, so that
+a script checks it, too.</p>
+
+<p>The tool sends
+no events.</p>
+
+<h2>Arguments</h2>
+
+<p>Give exactly one of <code>ref</code>, <code>shell</code> and <code>gone</code>.</p>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>reference of a widget, a row or a tree item from the
+      last snapshot; together with <code>text</code>, <code>value</code> or
+      <code>state</code></td></tr>
+   <tr><td><code>text</code></td><td>–</td><td>expected text, without mnemonic, not
+      shortened</td></tr>
+   <tr><td><code>value</code></td><td>–</td><td>expected value of a field, a selection or
+      a spinner</td></tr>
+   <tr><td><code>state</code></td><td>–</td><td>expected state words as the snapshot
+      shows them: <code>selected</code>, <code>checked</code>, <code>disabled</code>,
+      <code>expanded</code>, <code>collapsed</code>, <code>default</code>, <code>focus</code>,
+      <code>active</code>, <code>modal</code>; <code>not</code> in front negates one, e.g.
+      <code>not disabled</code> for a button</td></tr>
+   <tr><td><code>contains</code></td><td><code>false</code></td><td><code>true</code> compares
+      text and value with "contains"</td></tr>
+   <tr><td><code>shell</code></td><td>–</td><td>title of a shell that is open and
+      visible</td></tr>
+   <tr><td><code>gone</code></td><td>–</td><td>title of a shell or reference that is closed
+      or hidden. A reference applies only in one session: A script cannot play
+      it.</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<p>The number in the journal and <code>Expectation met: ...</code>. A check that is not met
+is an error and does not go into a script.</p>
+
+<h2>Script and SWTBot</h2>
+
+<pre><code>{"tool":"ui_expect","scope":"shell(\"Preferences\").bot()","locator":"radio(\"In the background: put them behind all other windows (they flicker briefly)\")","state":["selected"]}
+{"tool":"ui_expect","gone":"Preferences"}</code></pre>
+
+<p>A good script begins with <code>ui_expect</code> on the state it starts from, and
+checks with <code>ui_expect</code> what the change shall show.</p>
+
+<p>An SWTBot test turns it into <code>assertEquals()</code>, <code>assertTrue()</code> or
+<code>assertFalse()</code> for text, value and every state, and <code>shell</code> and
+<code>gone</code> into the helper method <code>waitForShell()</code> with 10 seconds, as long as the
+JUnit runner waits for a target.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>Expectation not met: ...</code></td><td>the state is another one than expected;
+      check the code or the expectation</td></tr>
+   <tr><td><code>Give one of 'ref', 'shell' and 'gone'.</code>, <code>Give 'text', 'value' or
+      'state' with 'ref'.</code>, <code>Unknown state '...'. ...</code></td><td>wrong
+      arguments</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_error_log</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_error_log<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Returns the newest entries of the error log of the test instance
+(<code>.metadata/.log</code>), e.g. exceptions that the user interface does not show.</p>
+
+<p>The tool answers
+also when the UI thread of the test instance is busy.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>since</code></td><td><code>session</code></td><td><code>session</code> for the
+      entries since the start of the test instance, or a time like
+      <code>2026-11-26T08:00:00</code> in the time zone of the computer</td></tr>
+   <tr><td><code>severity</code></td><td><code>warning</code></td><td><code>error</code> only
+      errors, <code>warning</code> errors and warnings, <code>info</code> all entries</td></tr>
+   <tr><td><code>maxEntries</code></td><td><code>20</code></td><td>number of the newest entries that
+      are returned, at most 100</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<p>The entries with their child entries (at most 20 per entry) and stack traces (at most 30
+lines; messages at most 2000 characters). The tool reads only the current log; the line before the
+entries tells if earlier entries of the session are in a backup <code>.bak_*.log</code>.</p>
+
+<p>Errors of earlier actions are at the top of the result, as with the other UI tools.</p>
+
+<div class="note"><b>Note:</b> At the start RDi 9.6 mostly reports that the workspace was ended
+with unsaved changes in the previous session, even after <a href="stop_launch.html"><code>stop_launch</code></a> has
+closed it cleanly. The tool shows this as a warning; it is no error.</div>
+
+<div class="important"><b>Important:</b> The error log can contain paths, host names and
+user profiles.</div>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

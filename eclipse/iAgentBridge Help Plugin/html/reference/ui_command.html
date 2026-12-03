@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_command</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_command<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Runs an Eclipse command in the test instance, as a menu entry or a
+shortcut of the workbench does, independent of the language of the menus.</p>
+
+<p><code>ui_command</code> is an action of the UI tools. What applies to all actions is described
+under <a href="actions.html">Actions</a>.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>id</code></td><td>required</td><td>ID of the command</td></tr>
+   <tr><td><code>parameters</code></td><td>–</td><td>parameters of the command: IDs and values, as
+      strings</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> returns
+      no snapshot afterwards</td></tr>
+</table>
+
+<h2>Examples</h2>
+
+<table>
+   <tr><th>ID</th><th>Effect</th></tr>
+   <tr><td><code>org.eclipse.ui.window.preferences</code></td><td>opens the
+      preferences</td></tr>
+   <tr><td><code>org.eclipse.ui.file.save</code></td><td>saves</td></tr>
+   <tr><td><code>org.eclipse.ui.views.showView</code> with the parameter
+      <code>org.eclipse.ui.views.showView.viewId</code></td><td>opens a view</td></tr>
+   <tr><td><code>org.eclipse.ui.edit.delete</code></td><td>deletes, e.g. in the LPEX editor, in
+      which DEL is no key of LPEX</td></tr>
+</table>
+
+<p>Commands that depend on the active part, e.g. <i>Save</i>, can be disabled as long as
+the test instance is in the background. Activate the part first, e.g. with
+<a href="ui_click.html"><code>ui_click</code></a> into it; in the LPEX editor you save with
+<a href="ui_key.html"><code>ui_key</code></a> and <code>Ctrl+S</code>.</p>
+
+<h2>Script and SWTBot</h2>
+
+<pre><code>{"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"}</code></pre>
+
+<p>An SWTBot test turns it into the helper method <code>command(id, parameters ...)</code>. It runs
+the command asynchronously, because it can open a modal dialog.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>Unknown command '...'.</code></td><td>the ID does not exist</td></tr>
+   <tr><td><code>The parameters do not fit the command '...'.</code></td><td>the command does not
+      know these parameters</td></tr>
+   <tr><td><code>The value of the parameter '...' must be a string.</code></td><td>a value is
+      no string</td></tr>
+   <tr><td><code>The command '...' is not enabled in the current state of the workbench.
+      ...</code></td><td>the command has no enabled handler at the moment, see above</td></tr>
+   <tr><td><code>The command '...' has no active handler in the current state of the workbench.
+      ...</code></td><td>activate the part that handles it and repeat the
+      call</td></tr>
+   <tr><td><code>The test instance has no workbench window. ...</code></td><td>the test instance
+      is just starting or ending</td></tr>
+</table>
+
+<p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

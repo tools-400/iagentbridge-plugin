@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Installing SWTBot</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Installing SWTBot</h1>
+
+<p class="shortdesc">You need SWTBot 3.1.0 only for SWTBot tests that the UI tools create from
+the journal of a flow. The scripts themselves and their JUnit runner work without
+SWTBot.</p>
+
+<p>Install SWTBot into the RDi you work in:</p>
+
+<ol>
+   <li>In RDi, select <i>Help &gt; Install New Software...</i>.</li>
+   <li>Enter the address
+      <code>https://download.eclipse.org/technology/swtbot/releases/3.1.0/</code> at
+      <i>Work with</i>.</li>
+   <li>In the category <i>SWTBot - API</i>, select only <i>SWTBot for Eclipse Testing</i>.
+      It brings <i>SWTBot for SWT Testing</i>, the Hamcrest Library 1.3 and log4j 1.2.15 with
+      it.</li>
+   <li>Finish the wizard and restart RDi.</li>
+</ol>
+
+<div class="note"><b>Note:</b> <i>SWTBot for SWT Testing</i> alone is not enough: It lacks
+views, editors and the workbench.</div>
+
+<p>SWTBot does nothing in RDi on its own. It does not get into the test instances either, because
+their launch configurations name their plug-ins one by one. RDi 9.6 already contains log4j 1.2.15;
+in RDi 9.8 and 9.9 SWTBot brings it with it.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

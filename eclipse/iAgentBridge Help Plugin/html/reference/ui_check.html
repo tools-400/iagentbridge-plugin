@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_check</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_check<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Selects or clears a check box, a toggle button, a radio button or a
+row or tree item with a check box in the test instance.</p>
+
+<p><code>ui_check</code> is an action of the UI tools. What applies to all actions is described
+under <a href="actions.html">Actions</a>.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>ref</code></td><td>required</td><td>reference of the widget from the last snapshot,
+      e.g. <code>w17</code></td></tr>
+   <tr><td><code>checked</code></td><td>required</td><td><code>true</code> selects,
+      <code>false</code> clears. A radio button takes only <code>true</code>.</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> returns
+      no snapshot afterwards</td></tr>
+</table>
+
+<h2>Effect</h2>
+
+<table>
+   <tr><th>Widget</th><th>Effect</th></tr>
+   <tr><td>check box</td><td>selects or clears it</td></tr>
+   <tr><td>toggle button</td><td>presses or releases it</td></tr>
+   <tr><td>radio button</td><td>selects it. You can deselect it only by selecting another radio
+      button of the group.</td></tr>
+   <tr><td>row of a table, item of a tree</td><td>selects or clears its check
+      box</td></tr>
+</table>
+
+<p>If the widget already has the wanted state, the tool does not change it. It activates the
+view or the editor of the widget nevertheless, and the call goes into the journal.</p>
+
+<h2>Script and SWTBot</h2>
+
+<p>As a step of a script the action is written to the journal like this:</p>
+
+<pre><code>{"tool":"ui_check","scope":"shell(\"Preferences\").bot()","locator":"radio(\"In the foreground: let them lie on top of the other windows\")","checked":true}</code></pre>
+
+<p>An SWTBot test turns it into <code>select()</code> or <code>deselect()</code> for a
+check box, <code>press()</code> or <code>unpress()</code> for a toggle button,
+<code>click()</code> for a radio button and <code>check()</code> or <code>uncheck()</code> for
+a row or a tree item.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>... has no state to check. ui_check works on checkboxes, toggle and radio buttons
+      and on rows and tree items of a table or tree with check boxes. ...</code></td><td>the widget
+      has no state to select, e.g. a button, or the table or the tree of the
+      row has no check boxes</td></tr>
+   <tr><td><code>A radio button cannot be unchecked; select another radio button of its
+      group.</code></td><td><code>checked: false</code> for a radio button</td></tr>
+</table>
+
+<p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

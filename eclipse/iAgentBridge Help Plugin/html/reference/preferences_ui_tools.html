@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Preferences: UI Tools</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Preferences: UI Tools<span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Under <i>Window &gt; Preferences &gt; iAgentBridge &gt; UI tools</i>
+you set up the dialogs of the test instance and the marks and the title bar of the
+images.</p>
+
+<p>The page comes with the feature <i>iAgentBridge UI</i>. Set it up in the RDi you
+work in: It passes the values to the test instance with every call of a UI tool.</p>
+
+<p><img src="assets/preferences_ui_tools.png" alt="Page UI tools with the group Marks of
+images and the button Preview" /></p>
+
+<table>
+   <tr><th>Field</th><th>Default</th><th>Content</th></tr>
+   <tr><td><i>Dialogs, that an action opens in the test instance</i></td><td><i>In the
+      background</i></td><td><i>In the background: put them behind all other windows (they flicker
+      briefly)</i> or <i>In the foreground: let them lie on top of the other windows</i>, e.g. when
+      the test instance runs in the debugger.</td></tr>
+   <tr><td><i>Color:</i></td><td>red</td><td>Color of a frame that does not name a color of its
+      own.</td></tr>
+   <tr><td><i>Line width (pixels):</i></td><td>2</td><td>1 to 10</td></tr>
+   <tr><td><i>Radius of the corners (pixels):</i></td><td>10</td><td>0 to 50</td></tr>
+   <tr><td><i>Space around the text or control (pixels):</i></td><td>3</td><td>0 to 50</td></tr>
+   <tr><td><i>Preview</i></td><td>off</td><td>Frames the group of the dialogs and the text of its
+      note with the values of the fields, also before <i>Apply</i>. Is not saved and
+      turns off when another page is shown.</td></tr>
+   <tr><td><i>Own color of the active title bar</i></td><td>on</td><td>On: An image of a shell
+      with <code>titleBar: active</code>, whose call names no <code>titleBarColor</code>,
+      gets the color below. Off: The title bar stays as before without the tint of
+      Windows 11, white with the default settings of Windows.</td></tr>
+   <tr><td><i>Color:</i> of the title bar</td><td>light blue gray,
+      <code>#EEF4F9</code></td><td>Color of the active title bar; only enabled with the check box above.</td></tr>
+</table>
+
+<p>Color, line width, radius, space and <i>Preview</i> are in the group <i>Marks of
+images</i>. The page rejects a number outside of its range with <i>Enter a whole number
+from ... to ....</i> The values apply to new images: A script keeps the values with which it
+was recorded, see <a href="ui_screenshot.html"><code>ui_screenshot</code></a>.</p>
+
+<p>The check box and the color of the title bar are in the group <i>Title bar of
+images</i> and need RDi 9.8 or newer: In an RDi that cannot set the color, e.g.
+RDi 9.6, both are disabled, and the group shows <i>Not available in this RDi.</i> The
+color, too, applies only to new images: A script keeps the color with which it was recorded.</p>
+
+<h2>Next</h2>
+
+<ul>
+   <li><a href="ui_screenshot.html"><code>ui_screenshot</code></a></li>
+   <li><a href="preferences.html">Preferences</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

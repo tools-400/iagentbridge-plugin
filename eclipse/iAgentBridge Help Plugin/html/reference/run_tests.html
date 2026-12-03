@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>run_tests</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>run_tests<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi:</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Runs a launch configuration of the type <i>JUnit</i> or
+<i>JUnit Plug-in Test</i>, like <i>Run</i> in RDi, waits for the end of the tests and returns their
+results.</p>
+
+<h2>How It Works</h2>
+
+<p>The <i>JUnit</i> view of RDi shows the test run as usual. The tool runs as the job
+<i>iAgentBridge: Running the tests of ...</i> with the name of the launch configuration. The
+<i>Progress</i> view shows it, and you can cancel it there.</p>
+
+<p>The tool does not build: Call <a href="get_problems.html"><code>get_problems</code></a>
+first, which reads the changed files from disk and builds them. The tool does not start the tests
+if the project of the launch configuration or a project it refers to has compile errors
+or files with unsaved changes in an editor of RDi, because RDi would otherwise ask in a dialog
+first. For a <i>JUnit Plug-in Test</i> RDi also checks the other plug-ins of the
+workspace that the test starts; their compile errors open the dialog nevertheless, and you
+must answer it in RDi.</p>
+
+<div class="note"><b>Note:</b> The server handles one call after the other. As long as the
+tests run, the calls of other tools wait, also those of other agents.</div>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>launch</code></td><td>required</td><td>name of the launch configuration as RDi
+      shows it in <i>Run &gt; Run Configurations...</i></td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>600</code></td><td>longest duration of the
+      test run, with the start of the test VM, but without a dialog of RDi before the start; then
+      the tool ends the test run</td></tr>
+   <tr><td><code>maxFailures</code></td><td><code>20</code></td><td>highest number of returned
+      failed tests and of ignored tests with a reason</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<pre><code>{
+  "launch": "my tests",
+  "result": "failed",
+  "counts": { "run": 3, "failures": 1, "errors": 1, "ignored": 1 },
+  "seconds": 1.0,
+  "truncated": false,
+  "failures": [
+    { "result": "error", "class": "a.BTest", "method": "testFoo",
+      "trace": "java.lang.NullPointerException\n\tat a.BTest.testFoo(BTest.java:18)" },
+    { "result": "failure", "class": "a.BTest", "method": "testBar",
+      "expected": "expected text", "actual": "actual text",
+      "trace": "org.junit.ComparisonFailure: expected:&lt;[expected] text&gt; but was:&lt;[actual] text&gt;\n\tat a.BTest.testBar(BTest.java:12)" }
+  ]
+}</code></pre>
+
+<table>
+   <tr><th>Field</th><th>Content</th></tr>
+   <tr><td><code>result</code></td><td><code>passed</code> if all tests ran and none
+      failed; <code>failed</code> if all ran and at least one failed.
+      Failed tests are a result, not an error of the tool.</td></tr>
+   <tr><td><code>counts</code></td><td>the tests that ran (without the ignored ones), the
+      failed assertions (<code>failures</code>), the exceptions (<code>errors</code>)
+      and the ignored tests, also of the tests that <code>maxFailures</code> cuts off</td></tr>
+   <tr><td><code>failures</code></td><td><code>result</code> is <code>failure</code> or
+      <code>error</code>. <code>method</code> is missing for an error of the whole test class, e.g.
+      in a method with <code>@BeforeClass</code>. <code>expected</code> and <code>actual</code>
+      are the values of a failed comparison, e.g. of <code>assertEquals</code> with
+      strings. <code>trace</code> is the stack trace without the frames of JUnit and
+      reflection, like the filter of the <i>JUnit</i> view, cut off after 30 lines; long values
+      after 4000 characters.</td></tr>
+   <tr><td><code>ignored</code></td><td>only if there are some: the ignored tests with a reason,
+      e.g. a failed assumption (<code>Assume</code>, a skipped script of the
+      JUnit runner), with <code>result</code> <code>ignored</code>, <code>class</code>,
+      <code>method</code> and <code>trace</code>, whose first line names the reason. A test with
+      <code>@Ignore</code> has no reason in RDi and is only counted.</td></tr>
+   <tr><td><code>truncated</code></td><td><code>true</code> if more tests failed or
+      more ignored tests have a reason than <code>maxFailures</code></td></tr>
+   <tr><td><code>running</code></td><td>only if the test run did not end normally: the tests that
+      began and did not end</td></tr>
+   <tr><td><code>warnings</code></td><td>only if the test run did not end normally: why</td></tr>
+</table>
+
+<p>In these cases the tool fails, with the same JSON:</p>
+
+<table>
+   <tr><th><code>result</code></th><th>Cause and remedy</th></tr>
+   <tr><td><code>timeout</code></td><td>the test run took longer than
+      <code>timeoutSeconds</code>; the tool has ended the launch</td></tr>
+   <tr><td><code>stopped</code></td><td>the test run was stopped in the <i>JUnit</i> view.
+      JUnit stops only after the running test; you end a test that hangs with <i>Terminate</i>
+      in the <i>Console</i> view or by cancelling the job in the <i>Progress</i> view,
+      otherwise it ends with the time limit.</td></tr>
+   <tr><td><code>aborted</code></td><td>the launch ended before all tests ran, e.g. because a
+      test called <code>System.exit()</code>, the test VM did not start or the launch was
+      terminated in RDi; the <i>Console</i> view shows the output of the test VM. Also if RDi did
+      not run the launch, e.g. because a dialog was cancelled.</td></tr>
+</table>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>Launch configuration '...' not found. JUnit launch configurations of RDi:
+      ...</code></td><td>there is no launch configuration of this name</td></tr>
+   <tr><td><code>Launch configuration '...' is of type '...', not of type JUnit or JUnit Plug-in
+      Test. ...</code></td><td>the launch configuration does not run JUnit tests</td></tr>
+   <tr><td><code>The tests were not started, because RDi would ask in a dialog first.
+      ...</code></td><td>compile errors or files with unsaved changes, see
+      above</td></tr>
+   <tr><td><code>The test run was cancelled in RDi.</code></td><td>the job was cancelled in the
+      <i>Progress</i> view; the tool has ended the launch</td></tr>
+   <tr><td><code>The launch failed: ...</code></td><td>RDi could not run the launch, e.g.
+      because the project of the launch configuration is missing</td></tr>
+   <tr><td><code>Argument '...' is missing.</code>, <code>Argument '...' must be
+      ...</code></td><td><code>launch</code> is missing, or an argument has a wrong type or
+      value</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

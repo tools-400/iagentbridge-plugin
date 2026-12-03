@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_lpex</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_lpex<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Reads lines of the LPEX editor in the test instance, sets the cursor or
+inserts text at the cursor.</p>
+
+<p><code>ui_lpex</code> is an action of the UI tools. What applies to all actions is described
+under <a href="actions.html">Actions</a>.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>ref</code></td><td>the LPEX editor that is visible in the active
+      shell</td><td>reference of the LPEX editor from the last snapshot</td></tr>
+   <tr><td><code>from</code></td><td><code>1</code></td><td>first line that is
+      read</td></tr>
+   <tr><td><code>to</code></td><td><code>from</code> + 199</td><td>last line that is read;
+      at most 500 lines per call</td></tr>
+   <tr><td><code>line</code></td><td>–</td><td>line to which the cursor goes</td></tr>
+   <tr><td><code>column</code></td><td><code>1</code></td><td>column to which the cursor
+      goes, with <code>line</code></td></tr>
+   <tr><td><code>text</code></td><td>–</td><td>text that is inserted at the
+      cursor</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>false</code></td><td><code>true</code> returns
+      a snapshot afterwards. Unlike with the other actions the default is
+      <code>false</code>.</td></tr>
+</table>
+
+<h2>Effect</h2>
+
+<table>
+   <tr><th>Call</th><th>Effect</th></tr>
+   <tr><td>without <code>line</code> and <code>text</code></td><td>returns the lines
+      <code>from</code> to <code>to</code> with their numbers, the cursor and the number of
+      changes</td></tr>
+   <tr><td>with <code>line</code> (and <code>column</code>)</td><td>sets the cursor</td></tr>
+   <tr><td>with <code>text</code></td><td>inserts the text at the cursor, always, also in
+      overwrite mode, but not into a read-only document</td></tr>
+</table>
+
+<p>After setting or inserting the tool returns the lines around the cursor. You send keys like
+ENTER or <code>Ctrl+S</code> with <a href="ui_key.html"><code>ui_key</code></a> to the
+reference of the LPEX editor. DEL is no key of LPEX in RDi: Use
+<a href="ui_command.html"><code>ui_command</code></a> with
+<code>org.eclipse.ui.edit.delete</code>.</p>
+
+<h2>Script and SWTBot</h2>
+
+<p>The journal records <code>ui_lpex</code> as a step when it sets the cursor or inserts
+text. It does not record the reading of lines. SWTBot does not know the LPEX editor: An
+SWTBot test turns the step into a comment <code>// not in SWTBot: ...</code>.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>No LPEX editor is visible in the active shell. ...</code></td><td>a dialog is
+      active, or the source is not open</td></tr>
+   <tr><td><code>Several LPEX editors are visible: .... Give 'ref'.</code></td><td>several
+      LPEX editors are visible</td></tr>
+   <tr><td><code>Ref ... is no LPEX editor.</code></td><td><code>ref</code> names another
+      widget</td></tr>
+   <tr><td><code>The LPEX editor [...] shows no document. ...</code></td><td>the source is still
+      loading. Wait, e.g. with <a href="ui_wait.html"><code>ui_wait</code></a>.</td></tr>
+   <tr><td><code>At most 500 lines per call.</code></td><td><code>from</code> to
+      <code>to</code> spans more than 500 lines</td></tr>
+   <tr><td><code>Line ... does not exist; the editor has ... lines.</code></td><td>the line does
+      not exist</td></tr>
+   <tr><td><code>Argument 'column' needs 'line'.</code></td><td><code>column</code> without
+      <code>line</code></td></tr>
+   <tr><td><code>The document "..." is read-only; no text was inserted. ...</code></td><td>the
+      document is read-only, e.g. because the source is opened for browsing instead of for
+      editing</td></tr>
+</table>
+
+<p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

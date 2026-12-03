@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Connecting Claude Code to RDi</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Connecting Claude Code to RDi</h1>
+
+<p class="shortdesc">In this tutorial you register the server of iAgentBridge in Claude Code and
+let Claude Code call the first tool. It takes about five minutes.</p>
+
+<h2>What You Need</h2>
+
+<ul>
+   <li>RDi with iAgentBridge, see <a href="../installation/installation.html">Requirements and
+      Installation</a>.</li>
+   <li>Claude Code, installed and signed in.</li>
+</ul>
+
+<p>The examples show RDi 9.8 with the port 39098. In RDi 9.6 or 9.9 you see 39096 or
+39099 there.</p>
+
+<h2>1. Checking That the Server Runs</h2>
+
+<p>In RDi, open the <i>Error Log</i> view (<i>Window &gt; Show View &gt;
+Other... &gt; General &gt; Error Log</i>). It shows the message:</p>
+
+<pre><code>iAgentBridge server listening on http://127.0.0.1:39098/mcp, token: ...</code></pre>
+
+<h2>2. Copying the Command for Claude Code</h2>
+
+<p>Open <i>Window &gt; Preferences &gt; iAgentBridge</i>. In the group
+<i>Connection</i>, <i>Status</i> shows a green circle and the address of the server. Click
+<i>Copy</i> next to <i>Command for Claude Code</i>.</p>
+
+<p><img src="assets/connect_command.png" alt="Page iAgentBridge with frames around the status, the
+command for Claude Code and the button Copy" /></p>
+
+<p>The command looks like this, with the path of your user directory:</p>
+
+<pre><code>@{type='http'; url='http://127.0.0.1:39098/mcp'; headers=@{Authorization='Bearer ' + (Get-Content 'C:\Users\&lt;user&gt;\.iagentbridge\token')}; timeout=900000} | ConvertTo-Json -Compress | claude mcp add-json --scope user rdi098 -</code></pre>
+
+<p>It registers the server under the name <code>rdi098</code> for all your projects in Claude
+Code. It reads the token from the token file, so the token is not in the command.
+<code>timeout</code> lets Claude Code wait up to 15 minutes for a tool. Without this value Claude
+Code cancels every call after 60 seconds, and long tools like <a href="../reference/run_tests.html"><code>run_tests</code></a> are cancelled.</p>
+
+<h2>3. Running the Command</h2>
+
+<p>Open a new PowerShell, paste the command and press Enter.</p>
+
+<div class="important"><b>Important:</b> Run the command in a PowerShell of its own, not in a
+session of Claude Code. Within a session Claude Code does not read the entry from standard
+input.</div>
+
+<h2>4. Checking the Connection</h2>
+
+<p>Enter in the same PowerShell:</p>
+
+<pre><code>claude mcp get rdi098</code></pre>
+
+<p>The output names the address <code>http://127.0.0.1:39098/mcp</code> and the status
+<i>Connected</i>.</p>
+
+<h2>5. Calling the First Tool</h2>
+
+<p>Start a new session of Claude Code. A session that was already running does not know the new
+server. Then ask:</p>
+
+<pre><code>Which RDi and which workspace are you connected to?</code></pre>
+
+<p>Claude Code calls the tool <code>mcp__rdi098__workspace_info</code>. In the default mode it asks
+first whether it may use the tool, in other permission modes not necessarily. The answer
+names the version of RDi, the location of the workspace and the open Java projects with their
+clean-up profile.</p>
+
+<h2>Result</h2>
+
+<p>Claude Code is connected to your RDi. In every new session the tools of iAgentBridge are
+available to it, e.g. <code>mcp__rdi098__get_problems</code> or
+<code>mcp__rdi098__run_tests</code>. The entry applies until you remove it with
+<code>claude mcp remove rdi098 -s user</code>.</p>
+
+<p>Connect further versions of RDi in the same way. Each one gets an entry of its own, e.g.
+<code>rdi096</code> and <code>rdi099</code>.</p>
+
+<h2>Next</h2>
+
+<p>Developers of RDi plug-ins: <a href="test_dialog.html">Letting the Agent Test a
+Dialog</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

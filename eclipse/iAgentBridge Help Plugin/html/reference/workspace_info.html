@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>workspace_info</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>workspace_info<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi:</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Describes the RDi in which the server runs: product and version,
+Eclipse platform, Java, location of the workspace, address of the server and the open
+Java projects.</p>
+
+<p>An agent checks with it which RDi and which workspace it talks to. The tool has no
+arguments.</p>
+
+<h2>Result</h2>
+
+<pre><code>{
+  "product": "IBM Rational Developer for i",
+  "productVersion": "9.8.5.202508181812",
+  "eclipsePlatform": "4.23.0.v20220720-0442",
+  "java": "11.0.28 (IBM Corporation)",
+  "workspace": "C:\\workspaces\\rdi98\\workspace",
+  "serverUrl": "http://127.0.0.1:39098/mcp",
+  "javaProjects": [
+    {
+      "name": "My Plugin",
+      "location": "C:\\git\\my-plugin\\eclipse\\My Plugin",
+      "cleanUpProfile": "My Clean Up Profile (project settings)"
+    }
+  ]
+}</code></pre>
+
+<p>Every open Java project is listed with its location and the clean-up profile that applies to it,
+with the information whether the profile comes from the project settings (<code>project
+settings</code>) or from the settings of the workspace (<code>workspace settings</code>). If none is
+set in either, it shows <code>Eclipse [built-in] (default)</code>.</p>
+
+<div class="note"><b>Note:</b> The tool names only Java projects. A plug-in project without
+Java code, e.g. one with help pages only, is missing in the list.</div>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

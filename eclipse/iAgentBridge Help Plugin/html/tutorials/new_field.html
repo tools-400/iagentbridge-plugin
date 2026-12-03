@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>A New Field from the Request to the Image</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>A New Field from the Request to the Image<span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">This walkthrough shows with a new field of "My Plug-in" how the
+guides fit together: from the request to the agent through tests and scripts to the renewed
+image.</p>
+
+<p>Every step refers to the guide that describes it in detail. Here you find only what the
+step contributes to the whole.</p>
+
+<h2>What You Need</h2>
+
+<p>Your plug-in is set up as the other guides describe it:</p>
+
+<table>
+   <tr><th>What</th><th>Name in the example</th><th>Guide</th></tr>
+   <tr><td>launch configuration of the unit tests</td><td><code>PortValidatorTest</code></td>
+      <td><a href="java_change.html">Taking a Java Change to Green Tests</a></td></tr>
+   <tr><td>test instance</td><td><code>My Plug-in (de)</code></td>
+      <td><a href="../gettingstarted/test_dialog.html">Letting the Agent Test a
+      Dialog</a></td></tr>
+   <tr><td>UI test project with scripts</td><td><code>My Plug-in UI Tests</code>, folder
+      <code>ui-scripts</code></td><td><a href="save_script.html">Saving a Checked Flow as a
+      Script</a></td></tr>
+   <tr><td>launch configuration of the scripts as a JUnit test</td><td><code>My Plug-in UI Tests
+      (de)</code></td><td><a href="script_junit.html">Running Scripts as JUnit Tests without an
+      Agent</a></td></tr>
+   <tr><td>test instance for images and image scripts</td><td><code>My Plug-in Images 9.8
+      (en)</code>, folder <code>image-scripts</code> of <code>My Plug-in Help</code></td>
+      <td><a href="doc_images.html">Creating Images for the Documentation</a></td></tr>
+</table>
+
+<p>If these names are in <code>CLAUDE.md</code>, you need not name them in every request, see
+<a href="claude_settings.html">Setting Up Claude Code for iAgentBridge</a>.</p>
+
+<h2>1. Giving the Request</h2>
+
+<p>Describe the field and everything the agent shall do afterwards in one request:</p>
+
+<pre><code>On the preference page "My Plug-in", add the field "Timeout (seconds):" to the group "Server",
+with the default value 30 and the range 1 to 600, with texts in German and English and an ID for
+SWTBot. Test it, save the test as a script, run all scripts as a JUnit test and renew the images
+of "My Plug-in Help".</code></pre>
+
+<p>Because you ask for the test and the script explicitly, the agent does not ask about them.</p>
+
+<h2>2. Code and Unit Tests</h2>
+
+<p>The agent writes the field and a unit test for the check of the range. Then it builds
+with <code>get_problems</code>, cleans up with <code>clean_up</code> and tests with
+<code>run_tests</code> until all tests are green, as in
+<a href="java_change.html">Taking a Java Change to Green Tests</a>.</p>
+
+<h2>3. Checking in the Test Instance</h2>
+
+<p>The agent starts <code>My Plug-in (de)</code>, opens the page and checks the new field in the
+snapshot and in the error log, as in <a href="../gettingstarted/test_dialog.html">Letting the Agent
+Test a Dialog</a>. It also plays the existing scripts of
+<code>ui-scripts</code>. If one of them fails, the new field has changed something existing, e.g.
+the position of the field <i>Port:</i>.</p>
+
+<h2>4. Saving the Test as a Script</h2>
+
+<p>Before it stops the test instance, the agent writes the checked flow with
+<code>ui_journal</code> as a new script to <code>ui-scripts</code> and plays it once, as
+in <a href="save_script.html">Saving a Checked Flow as a Script</a>. Because the field has an ID,
+the script finds it with <code>withId(...)</code>, independent of its text.</p>
+
+<h2>5. All Scripts as a JUnit Test</h2>
+
+<p>The agent runs <code>My Plug-in UI Tests (de)</code> with <code>run_tests</code>, as in
+<a href="script_junit.html">Running Scripts as JUnit Tests without an Agent</a>. So the old
+and the new script run in a fresh workspace, independent of what the test in step 3
+left behind.</p>
+
+<h2>6. Renewing the Images</h2>
+
+<p>The agent plays the image scripts with <code>ui_replay</code> and <code>screenshots: true</code>
+in <code>My Plug-in Images 9.8 (en)</code>, as in <a href="doc_images.html">Creating Images for the
+Documentation</a>. The image of the page then shows the new field with its English
+text.</p>
+
+<div class="note"><b>Note:</b> If the page grows taller because of the new field, a framed
+widget may be only partly in the image. Then the image script writes no image, and the agent
+reports it. Let it change the size of the image, see <a href="doc_images.html#size">Changing the
+Size of an Image</a>.</div>
+
+<h2>7. Reviewing before the Commit</h2>
+
+<p>The agent reports what it has changed, checked and could not check. <code>git status</code>
+then shows:</p>
+
+<ul>
+   <li>the code and the texts of the field in both languages,</li>
+   <li>the new unit test,</li>
+   <li>the new script in <code>ui-scripts</code>,</li>
+   <li>the images that have really changed. The others have stayed the same byte by
+      byte.</li>
+</ul>
+
+<div class="important"><b>Important:</b> Check scripts and images for host names,
+libraries and user profiles before the commit.</div>
+
+<h2>Result</h2>
+
+<p>One request has built the field, checked it with unit tests and in the test instance, recorded
+it as a script for the next change and brought it into the images of the documentation.</p>
+
+<h2>Next</h2>
+
+<ul>
+   <li><a href="index.html">Guides</a></li>
+</ul>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

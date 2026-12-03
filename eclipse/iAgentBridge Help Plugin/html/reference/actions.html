@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Actions</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Actions<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">The actions operate the test instance like a user. This page describes
+what applies to all actions.</p>
+
+
+<table>
+   <tr><th>Tool</th><th>Content</th></tr>
+   <tr><td><a href="ui_click.html"><code>ui_click</code></a></td><td>clicks a button, a
+      link, a tab, a
+      tool item, a row or a tree item</td></tr>
+   <tr><td><a href="ui_type.html"><code>ui_type</code></a></td><td>types into a text field, an editable combo box,
+      a StyledText or a spinner</td></tr>
+   <tr><td><a href="ui_select.html"><code>ui_select</code></a></td><td>selects entries of a combo box or of a list,
+      rows of a table or items of a tree</td></tr>
+   <tr><td><a href="ui_check.html"><code>ui_check</code></a></td><td>selects or clears a check box,
+      a toggle button, a radio button, a row or a tree item</td></tr>
+   <tr><td><a href="ui_menu.html"><code>ui_menu</code></a></td><td>selects an entry of the menu bar or of the context menu
+      of a widget</td></tr>
+   <tr><td><a href="ui_key.html"><code>ui_key</code></a></td><td>sends ESC or ENTER to the active dialog or keys to
+      a widget</td></tr>
+   <tr><td><a href="ui_command.html"><code>ui_command</code></a></td><td>runs an Eclipse command, independent of the
+      language</td></tr>
+   <tr><td><a href="ui_wait.html"><code>ui_wait</code></a></td><td>waits for a shell, a text, the end of a shell or
+      of a widget or the end of all jobs</td></tr>
+   <tr><td><a href="ui_lpex.html"><code>ui_lpex</code></a></td><td>reads lines of the LPEX editor or inserts text</td></tr>
+</table>
+
+<h2>Before the Action</h2>
+
+<p>The tool checks that</p>
+<ul>
+   <li>the widget is visible and enabled,</li>
+   <li>no modal dialog blocks its shell,</li>
+   <li>a row or a tree item still shows the text of the last snapshot.</li>
+</ul>
+
+<p>The tool first activates a widget in a view or an editor, like a click into it. So, e.g.,
+the entries of a context menu work on the selection of this view.</p>
+
+<h2>During the Action</h2>
+
+<p>The action sends the events of mouse and keyboard directly to the widgets, in the
+order in which SWTBot sends them. It does not use the mouse and the keyboard of Windows. So you
+can go on working while an agent operates the test instance.</p>
+
+<p>A dialog that an action opens can come in front of your windows, e.g. when the test instance
+runs in the debugger. It is then put behind all other windows and flickers briefly. The UI tools
+read it nevertheless. On the page <i>iAgentBridge &gt; UI tools</i> of the preferences you can
+set that it stays on top instead.</p>
+
+<h2>Result</h2>
+
+<p>The first line names the test instance to which the RDi you work in has forwarded the
+call, e.g. <code>Test instance "iAgentBridge (de)" (port 39198):</code>. The second
+names the number of the action in the journal, e.g. <code>journal #12</code>. Then follows the
+snapshot of the active shell. With the argument <code>snapshot: false</code> it is left out.
+<a href="ui_lpex.html"><code>ui_lpex</code></a> returns it only with <code>snapshot: true</code> and
+names a number in the journal only if it sets the cursor or inserts text.</p>
+
+<p><a href="ui_wait.html"><code>ui_wait</code></a> is listed here because it occurs in the journal
+and in scripts like the actions. But it operates nothing; it waits for a condition: It has no
+<code>ref</code> and no <code>snapshot</code>, the checks before the action are left out, and it
+always returns a snapshot.</p>
+
+<p>If an action opens a modal dialog, it returns only when the dialog is closed.
+The tool then answers at once with</p>
+
+<pre><code>The action has not returned yet - a dialog is open.</code></pre>
+
+<p>and the snapshot of the dialog. If the action fails later, the next UI tool reports the error
+at the top of its result, after the number in the journal.</p>
+
+<p>Commands that depend on the active part, e.g. <i>Save</i>, can be disabled as long as
+the test instance is in the background. That is why you save in the LPEX editor with
+<a href="ui_key.html"><code>ui_key</code></a> and <code>Ctrl+S</code>.</p>
+
+<h2>Error Messages of All Actions</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>Ref w17 is unknown or outdated, take a new snapshot.</code></td><td>the widget
+      does not exist any longer</td></tr>
+   <tr><td><code>... is not visible. Make it visible first, ...</code></td><td>the widget is
+      hidden, e.g. on another tab or in a collapsed
+      section</td></tr>
+   <tr><td><code>... is disabled. Do first, what enables it, ...</code></td><td>the widget is
+      disabled, e.g. until a required field is filled in</td></tr>
+   <tr><td><code>The native dialog "..." is open. It blocks the test instance, ...</code></td><td>a
+      native dialog of Windows is open, e.g. <i>Open File</i>. The UI tools cannot
+      operate it; close it by hand.</td></tr>
+   <tr><td><code>Ref w17 now shows "..." instead of "..." - its viewer was refreshed.
+      ...</code></td><td>the viewer reuses its rows or items after a refresh.
+      Take a new snapshot.</td></tr>
+   <tr><td><code>The shell "..." is blocked by the modal dialog "..." ...</code></td><td>a dialog
+      blocks the shell. Operate or close it first.</td></tr>
+   <tr><td><code>Not executed - UI thread busy for 20 s. ...</code></td><td>the action did not run
+      and will not run any longer. Repeat it later.</td></tr>
+   <tr><td><code>UI thread busy for 20 s - the action is still running. ...</code></td><td>the
+      action runs. Take a snapshot later instead of repeating it.</td></tr>
+   <tr><td><code>The earlier action ... failed: ...</code></td><td>an action that had opened a
+      dialog has failed after the dialog was closed</td></tr>
+   <tr><td><code>A listener of the action failed: ...</code></td><td>code of the test instance has
+      thrown an exception during the action</td></tr>
+</table>
+
+<p>Errors that all UI tools can report, e.g. that no test instance runs, are listed under
+<a href="../troubleshooting/ui_errors.html">Error Messages of the UI Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

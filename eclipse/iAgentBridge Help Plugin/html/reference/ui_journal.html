@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_journal</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_journal<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Returns the journal of the test instance as a script for
+<a href="ui_replay.html"><code>ui_replay</code></a>, as text or as code of an SWTBot test.</p>
+
+
+<h2>The Journal</h2>
+
+<p>The test instance keeps a journal of the newest 1000 actions, waits
+(<a href="ui_wait.html"><code>ui_wait</code></a>), checks
+(<a href="ui_expect.html"><code>ui_expect</code></a>) and images
+(<a href="ui_screenshot.html"><code>ui_screenshot</code></a> with <code>file</code>) since its
+start, each with the scope and the locator of its widget. The result of every recorded
+call names its number, e.g. <code>journal #12</code>, in the line after the name of the
+test instance.</p>
+
+<div class="important"><b>Important:</b> The journal ends with the test instance. Read it before
+<a href="stop_launch.html"><code>stop_launch</code></a>.</div>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>since</code></td><td><code>1</code></td><td>number of the first entry</td></tr>
+   <tr><td><code>to</code></td><td>the last one</td><td>number of the last entry</td></tr>
+   <tr><td><code>format</code></td><td><code>script</code></td><td><code>script</code>: JSON for
+      <a href="ui_replay.html"><code>ui_replay</code></a>; <code>text</code>: one line per entry, also the failed and
+      open ones; <code>swtbot</code>: code of a test with SWTBot 3.1.0</td></tr>
+   <tr><td><code>file</code></td><td>–</td><td>absolute path into which the script is written;
+      missing folders are created. The tool then returns only a summary.</td></tr>
+   <tr><td><code>overwrite</code></td><td><code>false</code></td><td><code>true</code> replaces an
+      existing file</td></tr>
+   <tr><td><code>description</code></td><td>–</td><td>text for the field <code>description</code>
+      of the script or for the first comment of the SWTBot code: what it does and checks</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<p>A script has the language of the test instance (field <code>language</code>), a script with images
+also the field <code>rendering</code>. If script and image are on the same drive, the tool writes
+the path of the image relative to the folder of the script.</p>
+
+<p>If the journal is empty or <code>since</code> and <code>to</code> name no entry, the tool
+reports <code>The journal has no actions ...</code> and writes no file.</p>
+
+<pre><code>{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Page UI tools: apply In the foreground, restore the defaults",
+  "language": "en",
+  "steps": [
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"},
+    {"tool":"ui_wait","shell":"Preferences"},
+    {"tool":"ui_select","scope":"shell(\"Preferences\").bot()","locator":"tree()","values":["iAgentBridge &gt; UI tools"]},
+    ...
+    {"tool":"ui_key","scope":"shell(\"Preferences\").bot()","keys":"ENTER"},
+    {"tool":"ui_wait","gone":"Preferences"}
+  ]
+}</code></pre>
+
+<p><b>Not in a script</b> are actions, waits, checks and images that have failed,
+actions on a widget without a locator, e.g. <i>Minimize</i> of a part stack, which
+SWTBot does not see either, images with a mark of such a widget and <code>gone</code> with a
+reference. The result names them and open actions.</p>
+
+<p>With <code>format: swtbot</code> the tool returns the imports and helper methods of the test class
+and the body of a test method, with a comment per step. It is pure SWTBot without iAgentBridge,
+for the runner of JUnit 4. What SWTBot cannot do, e.g. the LPEX editor, keys to a widget,
+images and a group by its text, becomes a comment <code>// not in SWTBot: ...</code>.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The file ... exists. Give 'overwrite': true to replace it.</code></td><td>the
+      file exists already</td></tr>
+</table>
+
+<div class="important"><b>Important:</b> Scripts contain what the test instance shows and what the
+agent has typed, e.g. host names, libraries and user profiles. Check them before you
+pass them on or commit them.</div>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

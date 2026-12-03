@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_screenshot</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_screenshot<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Returns a PNG image of a shell or of a control of the test instance and
+saves it, on request also in full size as an image for the documentation, with title bar and
+red marks.</p>
+
+
+<h2>How It Works</h2>
+
+<p>The image goes to <code>%TEMP%\iagentbridge\screenshots\</code>; the folder keeps the newest
+50 images. The image is correct also when other windows cover the test instance; the test instance
+does not come to the front for it.</p>
+
+<p>Windows draws a shell with title bar, menu bar and border as on the screen. The
+invisible borders for dragging are cut off, the gray border of one pixel lies around the image as on
+the screen, and outside of the round corners of Windows 11 the image is transparent. A
+control and a shell with <code>titleBar: none</code> draw themselves, without title bar and
+menu bar. No image shows the underlines of the mnemonics or the focus rectangles that Windows shows
+after a key press.</p>
+
+<p>If Windows cannot draw the shell, e.g. because it is minimized or maximized, the image has
+no title bar, and the result tells why; with <code>file</code> this is an error.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>shell</code></td><td>the active shell</td><td>reference or title of a
+      shell</td></tr>
+   <tr><td><code>ref</code></td><td>–</td><td>reference of a control instead of a shell, e.g.
+      of a group; not together with <code>shell</code></td></tr>
+   <tr><td><code>maxWidth</code></td><td><code>1280</code></td><td>wider images are reduced to
+      this width</td></tr>
+   <tr><td><code>returnImage</code></td><td><code>true</code></td><td><code>false</code>
+      only saves the image and returns its path, e.g. for screenshots that the agent does not
+      need to see</td></tr>
+   <tr><td><code>file</code></td><td>–</td><td>absolute path of a PNG file into which the image is
+      written in full size, e.g. for the documentation. Missing folders are created,
+      an existing file is replaced. The tool writes an image under a folder
+      <code>nl/&lt;language&gt;</code>, e.g. <code>nl/de/</code>, only in a test instance of this
+      language, by the rule of the Eclipse help.</td></tr>
+   <tr><td><code>width</code>, <code>height</code></td><td>–</td><td>size of the shell with border
+      and title bar, set before the image, so that every image has the same size; both together, 100
+      to 10000. The shell keeps the size afterwards.</td></tr>
+   <tr><td><code>titleBar</code></td><td><code>active</code></td><td>the title bar of a shell:
+      <code>active</code> without the tint of Windows 11, the same with every run, needs RDi 9.8 or
+      newer; <code>inactive</code> gray as for a window in the background; <code>tinted</code>
+      active, as Windows tints it according to the desktop background and the location of the
+      window; <code>none</code> only the content. Not with <code>ref</code>.</td></tr>
+   <tr><td><code>titleBarColor</code></td><td>preferences</td><td>color <code>#RRGGBB</code>
+      of the active title bar; without it the color of the page <i>iAgentBridge &gt; UI tools</i>
+      of the preferences (default <code>#EEF4F9</code>) if it sets one, otherwise none: Windows
+      draws the title bar without its tint, white with its default settings; needs
+      <code>titleBar: active</code> and RDi 9.8 or newer. An image for the documentation writes
+      the color it got into its script, so that the script draws the same title bar, no matter
+      what the preferences say.</td></tr>
+   <tr><td><code>mark</code></td><td>–</td><td>frames around widgets of the image, e.g.
+      <code>[{"ref":"w17"}]</code>, see below</td></tr>
+</table>
+
+<p>Without <code>file</code> a title bar or size that the test instance cannot deliver is
+replaced by the next best one, with a hint, e.g. <code>tinted</code> instead of
+<code>active</code> in RDi 9.6.</p>
+
+<h2>Marks</h2>
+
+<p>An entry of <code>mark</code> names a widget of the last snapshot with <code>ref</code>,
+optionally with:</p>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>area</code></td><td>by kind of widget</td><td><code>text</code> frames the
+      visible text, <code>control</code> the whole control. The default is the text for
+      text fields, StyledText, combo boxes (without the button of the list), labels, links,
+      spinners, check boxes and radio buttons (with their box),
+      tree items and rows (without their icon), the whole control for groups, buttons,
+      tables,
+      trees and all others. A field without text is framed as a whole, with a hint.</td></tr>
+   <tr><td><code>padding</code></td><td><code>3</code></td><td>free pixels between area and
+      line, 0 to 50</td></tr>
+   <tr><td><code>color</code></td><td><code>#FF0000</code></td><td>color of the line</td></tr>
+   <tr><td><code>lineWidth</code></td><td><code>2</code></td><td>width of the line, 1 to 10
+      pixels</td></tr>
+   <tr><td><code>radius</code></td><td><code>10</code></td><td>radius of the corners, 0 to 50 pixels; 0
+      for square corners</td></tr>
+</table>
+
+<p>Two marks with the default values, around the text of a label and around a whole
+group:</p>
+
+<pre><code>"mark": [{"ref": "w213"}, {"ref": "w215"}]</code></pre>
+
+<p><img src="assets/ui_screenshot_marks.png" alt="Preferences with a frame around the
+label Workbench save interval and one around the group Open mode" /></p>
+
+<p>The frame has smoothed corners, in the style of marks that you draw by hand in Paint.NET.
+What a mark does not name comes from the page <i>iAgentBridge &gt; UI tools</i> of the
+preferences of the RDi you work in; the values above are their defaults. On replay
+with <a href="ui_replay.html"><code>ui_replay</code></a>, on the other hand, missing values always
+get the values above, independent of the preferences. An image for the documentation writes all
+four values into every mark of its script, so that the script draws the same frames, no matter what
+the preferences say.</p>
+
+<p>A frame stays in the image, in an image with title bar within its gray border, and is cut off at
+its edge. A widget in another shell, an invisible one, one that its parent does not show or shows
+only partly, and a frame outside of the image are an error:
+Otherwise the frame would mark the widget that lies in its place.</p>
+
+<h2>Result</h2>
+
+<p>The image, or with <code>returnImage: false</code> only its path. With <code>file</code> the
+call is a step of the journal, and the result names the values of the rendering in which the image
+was made, e.g. <code>rendered with {"swt":4950,"dpi":96,...}</code>.
+<a href="ui_replay.html"><code>ui_replay</code></a> writes the images of a script again only with
+<code>screenshots: true</code>.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The image ... belongs to the language 'de' (folder nl/de), the test instance runs
+      in 'en'. ...</code></td><td>record the image in a test instance with <code>-nl de</code></td></tr>
+   <tr><td><code>The shell is ... instead of ...: the screen limits its size. The image is not
+      written: ...</code> or <code>...: it cannot be smaller. The image is not written:
+      ...</code></td><td>give a size that fits on the screen and is not below the
+      minimum size of the shell</td></tr>
+   <tr><td><code>No image: the title bar 'active' needs the function DwmSetWindowAttribute,
+      ...</code></td><td>RDi 9.6: use <code>inactive</code>, <code>tinted</code> or
+      <code>none</code></td></tr>
+   <tr><td><code>No image: the shell is minimized, restore it.</code>, <code>No image: the shell is
+      maximized, restore it.</code></td><td>restore the window of the test
+      instance</td></tr>
+   <tr><td><code>No image with the title bar: the image of the window differs from the one of its
+      controls: ...</code></td><td>Windows has not drawn the window correctly; record the
+      image once more, or use <code>titleBar: none</code></td></tr>
+   <tr><td><code>The mark w17 is not in the image: ...</code>, <code>The mark w17 is not
+      visible.</code>, <code>The mark w17 lies outside of the image.</code></td><td>the widget of
+      the mark lies in another shell, is hidden or outside of the image</td></tr>
+   <tr><td><code>The mark w17 is not visible in its parent, e.g. scrolled out of a tree: scroll it
+      into view.</code></td><td>scroll the widget into the visible area</td></tr>
+   <tr><td><code>The mark w17 is only partly visible in its parent: make the shell larger with
+      'width' and 'height' ...</code></td><td>give a size at which the parent shows the
+      whole widget</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

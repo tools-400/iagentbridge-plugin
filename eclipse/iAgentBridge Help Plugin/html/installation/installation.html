@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>Requirements and Installation</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>Requirements and Installation</h1>
+
+<p class="shortdesc">You install iAgentBridge from the update site in RDi. Developers of
+RDi plug-ins also install the feature <i>iAgentBridge UI</i>.</p>
+
+<h2>Requirements</h2>
+
+<ul>
+   <li>RDi 9.6, 9.8 or 9.9.</li>
+   <li>An MCP client with the transport <i>Streamable HTTP</i> and HTTP headers of its own,
+      e.g. Claude Code.</li>
+   <li>Only for SWTBot tests of the UI tools: SWTBot 3.1.0 in RDi, see
+      <a href="swtbot.html">Installing SWTBot</a>.</li>
+</ul>
+
+<h2>Installing</h2>
+
+<ol>
+   <li>In RDi, select <i>Help &gt; Install New Software...</i>.</li>
+   <li>Add the update site
+      <code>https://tools-400.github.io/iagentbridge/update-site/eclipse/rdi8.0/</code>.</li>
+   <li>Select <i>iAgentBridge</i>. If you develop RDi plug-ins, also select
+      <i>iAgentBridge UI</i>.</li>
+   <li>Finish the wizard and restart RDi.</li>
+</ol>
+
+<p>The category <i>iAgentBridge</i> also contains the feature <i>iAgentBridge Help</i> with this
+help.</p>
+
+<p>The feature <i>iAgentBridge</i> brings the tools under <i>Reference &gt; Tools</i>, the feature
+<i>iAgentBridge UI</i> the UI tools. These include <a href="../reference/list_launches.html"><code>list_launches</code></a>,
+<a href="../reference/start_launch.html"><code>start_launch</code></a> and
+<a href="../reference/stop_launch.html"><code>stop_launch</code></a>, which run in the RDi you
+work in and start and stop the test instance.</p>
+
+<h2>Result</h2>
+
+<p>After the restart the server runs. The <i>Error Log</i> view shows its address in
+the message:</p>
+
+<pre><code>iAgentBridge server listening on http://127.0.0.1:39098/mcp, token: ...</code></pre>
+
+<p>The port depends on the version of RDi: 39096 for RDi 9.6, 39098 for 9.8 and 39099 for 9.9.
+The message ends with the names of all tools that the server offers.</p>
+
+<p>You open the view with <i>Window &gt; Show View &gt; Other... &gt; General &gt;
+Error Log</i>.</p>
+
+<h2>Next</h2>
+
+<p><a href="../gettingstarted/connect.html">Connecting Claude Code to RDi</a></p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>
