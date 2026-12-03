@@ -848,6 +848,7 @@
     </setAttribute>
     <setAttribute key="selected_workspace_bundles">
         <setEntry value="biz.isphere.adapter@default:default"/>
+        <setEntry value="biz.isphere.antcontrib@default:default"/>
         <setEntry value="biz.isphere.base.help@default:default"/>
         <setEntry value="biz.isphere.base@default:default"/>
         <setEntry value="biz.isphere.common.libraries@default:default"/>
