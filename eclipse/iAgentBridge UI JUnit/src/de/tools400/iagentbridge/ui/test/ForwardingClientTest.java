@@ -103,7 +103,28 @@ public class ForwardingClientTest {
         McpToolResult result = new ForwardingClient().call(instance(server.getPort()), "wrong-token", "ui_test", new JsonObject());
 
         assertTrue(result.isError());
-        assertTrue(result.getText(), result.getText().contains("rejected the token (HTTP 401)"));
+        assertEquals("The test instance \"t\" (port " + server.getPort() + ") rejected the token (HTTP 401). If the token file got a new token "
+            + "with 'New Token' after the start of the test instance, restart it with stop_launch and start_launch. Check "
+            + "-Diagentbridge.port of its launch configuration: the port may belong to another program.", result.getText());
+        assertTrue(calls.isEmpty());
+    }
+
+    /**
+     * A test instance, whose command line sets the token, gets this very
+     * token: only another server at its port can reject it.
+     */
+    @Test
+    public void testCall_wrongToken_tokenOnCommandLine() throws IOException {
+
+        start(new TestTool("ui_test", anArguments -> McpToolResult.success("never")));
+        TestInstance instance = TestInstance.fromCommandLine("t",
+            "java -Diagentbridge.uiTools=true -Diagentbridge.port=" + server.getPort() + " -Diagentbridge.token=other-token");
+
+        McpToolResult result = new ForwardingClient().call(instance, "other-token", "ui_test", new JsonObject());
+
+        assertTrue(result.isError());
+        assertEquals("The test instance \"t\" (port " + server.getPort() + ") rejected the token (HTTP 401). Check -Diagentbridge.port of its "
+            + "launch configuration: the port may belong to another program.", result.getText());
         assertTrue(calls.isEmpty());
     }
 
@@ -166,6 +187,7 @@ public class ForwardingClientTest {
 
         ForwardingClient.Response rejected = new ForwardingClient().send(instance(server.getPort()), "wrong-token", "ui_test", new JsonObject());
         assertEquals(ForwardingClient.Kind.REJECTED, rejected.getKind());
+        assertTrue(rejected.isTokenRejected());
         server.stop();
         server = null;
 
@@ -263,6 +285,7 @@ public class ForwardingClientTest {
         try (ServerSocket socket = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))) {
             ForwardingClient.Response response = sendAnswering(socket, "404 Not Found", "");
             assertEquals(ForwardingClient.Kind.REJECTED, response.getKind());
+            assertFalse(response.isTokenRejected());
             assertEquals("The test instance \"t\" (port " + socket.getLocalPort() + ") answered with HTTP 404", response.getReason());
         }
     }

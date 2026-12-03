@@ -54,8 +54,11 @@ public final class Identity {
         Response response = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, READ_TIMEOUT_MILLIS).send(anInstance, token,
             "workspace_info", new JsonObject()); //$NON-NLS-1$
         if (response.getKind() == Kind.REJECTED) {
-            // Another server: it does not accept the token.
-            return Result.OTHER;
+            // The server of the instance has the token of its command line, so
+            // another server rejects it; another program answers with another
+            // status than 401 or no JSON. The token of the token file may have
+            // been replaced after the start of the instance.
+            return response.isTokenRejected() && anInstance.getToken() == null ? Result.REJECTED : Result.OTHER;
         }
         if (response.getKind() != Kind.ANSWERED || response.getResult().isError()) {
             return Result.NO_ANSWER;
@@ -106,8 +109,18 @@ public final class Identity {
         /** The instance of the launch: it has the workspace of the launch. */
         SAME,
 
-        /** Another process: another workspace, or it rejects the token. */
+        /**
+         * Another process: another workspace, it rejects the token of the
+         * command line, or it answers like another program.
+         */
         OTHER,
+
+        /**
+         * The server rejects the token of the token file with HTTP 401: 'New
+         * Token' may have replaced it after the start of the instance, or
+         * another process has the port.
+         */
+        REJECTED,
 
         /** No server answers at the port. */
         NO_ANSWER,

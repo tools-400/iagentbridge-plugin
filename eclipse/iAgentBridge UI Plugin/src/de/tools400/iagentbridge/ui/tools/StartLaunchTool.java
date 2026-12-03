@@ -151,7 +151,10 @@ public class StartLaunchTool implements IMcpTool {
             return McpToolResult.error(failure);
         }
 
-        if (Identity.check(instance, Launches.workspace(configuration)) == Identity.Result.OTHER) {
+        // The new instance read the token file at its start: a server, that
+        // rejects its token, is another process.
+        Identity.Result identity = Identity.check(instance, Launches.workspace(configuration));
+        if (identity == Identity.Result.OTHER || identity == Identity.Result.REJECTED) {
             launch.terminate();
             return McpToolResult.error(portTaken(quoted, port));
         }

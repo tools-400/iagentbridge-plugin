@@ -147,8 +147,7 @@ public final class ForwardingClient {
 
             int status = connection.getResponseCode();
             if (status == HttpURLConnection.HTTP_UNAUTHORIZED) {
-                return new Response(Kind.REJECTED, McpToolResult.error("The test instance " + anInstance.describe() //$NON-NLS-1$
-                    + " rejected the token (HTTP 401). Does its launch configuration set another token with -Diagentbridge.token?")); //$NON-NLS-1$
+                return Response.tokenRejected(McpToolResult.error(rejectedToken(anInstance)));
             }
             if (status != HttpURLConnection.HTTP_OK) {
                 return rejected(withBody("The test instance " + anInstance.describe() + " answered with HTTP " + status, //$NON-NLS-1$ //$NON-NLS-2$
@@ -207,6 +206,20 @@ public final class ForwardingClient {
         default:
             return Hints.CHECK_PORT;
         }
+    }
+
+    /**
+     * Returns the message, that the test instance rejected the token: it gets
+     * the token of its command line, else that of the token file, which 'New
+     * Token' may have replaced after its server read it at its start. A
+     * rejected token of the command line comes from another server.
+     */
+    private static String rejectedToken(TestInstance anInstance) {
+        String restartHint = anInstance.getToken() != null ? "" //$NON-NLS-1$
+            : "If the token file got a new token with 'New Token' after the start of the test instance, " //$NON-NLS-1$
+                + "restart it with stop_launch and start_launch. "; //$NON-NLS-1$
+        return "The test instance " + anInstance.describe() + " rejected the token (HTTP 401). " //$NON-NLS-1$ //$NON-NLS-2$
+            + restartHint + Hints.CHECK_PORT;
     }
 
     private static String withBody(String aText, String aBody) {
@@ -279,6 +292,7 @@ public final class ForwardingClient {
         private final Kind kind;
         private final McpToolResult result;
         private final String reason;
+        private final boolean tokenRejected;
 
         /**
          * Creates the outcome, whose reason is the text of the result.
@@ -298,9 +312,25 @@ public final class ForwardingClient {
          * @param aReason - the reason without the hint for the agent
          */
         public Response(Kind aKind, McpToolResult aResult, String aReason) {
+            this(aKind, aResult, aReason, false);
+        }
+
+        private Response(Kind aKind, McpToolResult aResult, String aReason, boolean aTokenRejected) {
             kind = aKind;
             result = aResult;
             reason = aReason;
+            tokenRejected = aTokenRejected;
+        }
+
+        /**
+         * Creates the outcome of a call, whose token the server rejected with
+         * HTTP 401.
+         *
+         * @param aResult - the result
+         * @return the outcome of the kind {@link Kind#REJECTED}
+         */
+        static Response tokenRejected(McpToolResult aResult) {
+            return new Response(Kind.REJECTED, aResult, aResult.getText(), true);
         }
 
         public Kind getKind() {
@@ -318,6 +348,15 @@ public final class ForwardingClient {
          */
         public String getReason() {
             return reason;
+        }
+
+        /**
+         * Returns, whether the server rejected the token with HTTP 401.
+         *
+         * @return <code>true</code> for HTTP 401
+         */
+        public boolean isTokenRejected() {
+            return tokenRejected;
         }
     }
 }

@@ -10,8 +10,17 @@ package de.tools400.iagentbridge.ui.test;
 
 import static org.junit.Assert.assertEquals;
 
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.After;
 import org.junit.Test;
@@ -73,6 +82,92 @@ public class IdentityTest {
         server.stop();
         server = null;
         assertEquals(Identity.Result.NO_ANSWER, Identity.check(instance, WORKSPACE));
+    }
+
+    /**
+     * Another server rejects the token of the command line: its server has
+     * this very token.
+     */
+    @Test
+    public void testRejectedTokenOfTheCommandLine() throws IOException {
+        start();
+        TestInstance instance = TestInstance.fromCommandLine("iAgentBridge (de)", //$NON-NLS-1$
+            "java -Diagentbridge.uiTools=true -Diagentbridge.port=" + server.getPort() + " -Diagentbridge.token=other"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(Identity.Result.OTHER, Identity.check(instance, WORKSPACE));
+    }
+
+    /**
+     * The server rejects the token of the token file: 'New Token' may have
+     * replaced it after the start of the instance, which is no other process.
+     */
+    @Test
+    public void testRejectedTokenOfTheTokenFile() throws IOException {
+        start();
+        assertEquals(Identity.Result.REJECTED, checkWithTokenFile(server.getPort()));
+    }
+
+    /**
+     * Another program at the port answers with another status than 401: it is
+     * another process, also for an instance without a token on its command
+     * line.
+     */
+    @Test
+    public void testOtherProgram() throws IOException {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            Thread answerer = new Thread(() -> answerNotFound(socket), "answer"); //$NON-NLS-1$
+            answerer.setDaemon(true);
+            answerer.start();
+            assertEquals(Identity.Result.OTHER, checkWithTokenFile(socket.getLocalPort()));
+        }
+    }
+
+    /**
+     * Checks an instance without a token on its command line, that reads the
+     * token file of a home directory of its own: never the one of the user.
+     */
+    private static Identity.Result checkWithTokenFile(int aPort) throws IOException {
+
+        TestInstance instance = TestInstance.fromCommandLine("iAgentBridge (de)", //$NON-NLS-1$
+            "java -Diagentbridge.uiTools=true -Diagentbridge.port=" + aPort); //$NON-NLS-1$
+        File home = Files.createTempDirectory("identity-home").toFile(); //$NON-NLS-1$
+        File tokenFile = new File(new File(home, ".iagentbridge"), "token"); //$NON-NLS-1$ //$NON-NLS-2$
+        tokenFile.getParentFile().mkdirs();
+        Files.write(tokenFile.toPath(), "token-after-new-token".getBytes(StandardCharsets.US_ASCII)); //$NON-NLS-1$
+        String userHome = System.getProperty("user.home"); //$NON-NLS-1$
+        System.setProperty("user.home", home.getPath()); //$NON-NLS-1$
+        try {
+            return Identity.check(instance, WORKSPACE);
+        } finally {
+            System.setProperty("user.home", userHome); //$NON-NLS-1$
+            tokenFile.delete();
+            tokenFile.getParentFile().delete();
+            home.delete();
+        }
+    }
+
+    /**
+     * Accepts one connection, reads the request and answers like a web server,
+     * that does not know the path.
+     */
+    private static void answerNotFound(ServerSocket aSocket) {
+        try (Socket connection = aSocket.accept()) {
+            InputStream in = connection.getInputStream();
+            StringBuilder head = new StringBuilder();
+            int c;
+            while (!head.toString().endsWith("\r\n\r\n") && (c = in.read()) != -1) { //$NON-NLS-1$
+                head.append((char)c);
+            }
+            Matcher length = Pattern.compile("(?i)content-length: *(\\d+)").matcher(head); //$NON-NLS-1$
+            for (int remaining = length.find() ? Integer.parseInt(length.group(1)) : 0; remaining > 0 && in.read() != -1; remaining--) {
+                // Skips the body of the call.
+            }
+            OutputStream out = connection.getOutputStream();
+            String answer = "HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nNot Found"; //$NON-NLS-1$
+            out.write(answer.getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+        } catch (IOException e) {
+            // The test fails on the result.
+        }
     }
 
     private void start() throws IOException {

@@ -738,11 +738,13 @@ with `ui_snapshot` (`maxNodes: 1`) for its modal shells and names them in its an
 
 `Identity` asks the instance at the port for `workspace_info`, reads the JSON after the line, that
 names the instance, and compares its `workspace` with the resolved attribute `location` of the
-configuration, canonically and without case. Its result is `SAME`, `OTHER` (another workspace, or
-the token is rejected), `NO_ANSWER` or `UNKNOWN` (a workspace is not known). A port, that answers
-before the start, belongs to another process; so does one, that answers with `OTHER` after the
-start - then the new launch has no server (`IAgentBridgePlugin` catches the `BindException`) and is
-terminated.
+configuration, canonically and without case. Its result is `SAME`, `OTHER` (another workspace, the
+token of the command line is rejected, or another program answers with another status than 401 or
+no JSON), `REJECTED` (HTTP 401 for the token of the token file: *New Token* may have replaced it after
+the start of the instance, or another process has the port),
+`NO_ANSWER` or `UNKNOWN` (a workspace is not known). A port, that answers before the start, belongs
+to another process; so does one, that answers with `OTHER` or `REJECTED` after the start - then the
+new launch has no server (`IAgentBridgePlugin` catches the `BindException`) and is terminated.
 
 **Clean end.** `StopDecision` decides, how `stop_launch` ends a launch:
 

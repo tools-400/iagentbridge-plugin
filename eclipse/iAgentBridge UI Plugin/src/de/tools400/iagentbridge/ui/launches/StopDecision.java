@@ -67,6 +67,9 @@ public final class StopDecision {
         case OTHER:
             return terminate("its port belongs to another process, which keeps running. start_launch rejects a new start on this port, " //$NON-NLS-1$
                 + "until that process ends; " + Hints.FOREIGN_PROCESS); //$NON-NLS-1$
+        case REJECTED:
+            return terminate("its server rejected the token: 'New Token' may have replaced the token file after its start, or another " //$NON-NLS-1$
+                + "process has its port. start_launch starts it again; it rejects the start, if another process has the port."); //$NON-NLS-1$
         case NO_ANSWER:
             return terminate("its server does not answer"); //$NON-NLS-1$
         default:
