@@ -50,6 +50,9 @@ Testinstanz.</p>
 auch das Feld <code>rendering</code>. Liegen Skript und Bild auf demselben Laufwerk, schreibt das Tool
 den Pfad des Bildes relativ zum Ordner des Skripts.</p>
 
+<p>Ist das Journal leer oder nennen <code>since</code> und <code>to</code> keinen Eintrag, meldet das
+Tool <code>The journal has no actions ...</code> und schreibt keine Datei.</p>
+
 <pre><code>{
   "format": "iagentbridge-ui-script/1",
   "description": "Seite UI-Tools: Im Vordergrund anwenden, Standardwerte wiederherstellen",
@@ -78,8 +81,6 @@ Bilder und eine Gruppe über ihren Text, wird ein Kommentar <code>// not in SWTB
 
 <table>
    <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
-   <tr><td><code>The journal has no actions ...</code></td><td><code>since</code> und
-      <code>to</code> nennen keinen Eintrag</td></tr>
    <tr><td><code>The file ... exists. Give 'overwrite': true to replace it.</code></td><td>die
       Datei gibt es schon</td></tr>
 </table>

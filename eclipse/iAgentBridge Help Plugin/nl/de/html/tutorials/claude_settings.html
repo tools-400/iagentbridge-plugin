@@ -30,9 +30,9 @@ Ihr Projekt wissen muss.</p>
 
 <p>Ob Claude Code vor dem Aufruf eines Tools fragt, hängt von seinem Berechtigungsmodus ab. Im
 Standardmodus (<code>default</code>) fragt es bei jedem Tool, das keine Regel erlaubt. Im Modus
-<code>auto</code> entscheidet ein Klassifizierer und fragt nur in Zweifelsfällen, mit
-<code>bypassPermissions</code> fragt es nie. Regeln gelten in jedem Modus: Was eine Regel erlaubt,
-ruft Claude Code ohne Rückfrage auf.</p>
+<code>auto</code> prüft ein Klassifizierer die Aufrufe und blockiert, was er für riskant hält. Mit
+<code>bypassPermissions</code> fragt es nur noch bei Tools mit einer <code>ask</code>-Regel und bei
+wenigen gefährlichen Aktionen. Was eine Regel erlaubt, ruft Claude Code ohne Rückfrage auf.</p>
 
 <p>Wählen Sie bei einer Rückfrage die Antwort, nach der Claude Code nicht mehr fragt, speichert es
 eine Regel für dieses Projekt, im Terminal in <code>.claude/settings.local.json</code>. Für alle

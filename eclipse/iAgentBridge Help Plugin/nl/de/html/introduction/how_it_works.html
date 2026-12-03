@@ -32,9 +32,10 @@ kein einzelnes Tool sagt, z. B. in welcher Reihenfolge er eine Änderung der Obe
 wann er Sie fragt. Einen eigenen Skill brauchen Sie dafür nicht. Andere Plug-ins, z. B.
 iRPGFormatter, bringen eigene Tools mit, manche auch eigene Anweisungen.</p>
 
-<div class="note"><b>Hinweis:</b> Claude Code liest Tools und Anweisungen nur beim Start einer
+<div class="note"><b>Hinweis:</b> Claude Code liest Tools und Anweisungen beim Start einer
 Sitzung. Haben Sie ein Plug-in installiert, iAgentBridge aktualisiert oder RDi erst nach dem Start
-der Sitzung gestartet, sieht der Agent das erst in einer neuen Sitzung.</div>
+der Sitzung gestartet, holt <code>/mcp</code> mit <i>Reconnect</i> die Tools in die laufende
+Sitzung; eine neue Sitzung liest Tools und Anweisungen neu.</div>
 
 <h2>Ein Aufruf nach dem anderen</h2>
 

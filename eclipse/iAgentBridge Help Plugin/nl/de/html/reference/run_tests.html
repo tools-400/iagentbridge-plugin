@@ -95,8 +95,9 @@ Tests laufen, warten die Aufrufe anderer Tools, auch die anderer Agenten.</div>
    <tr><td><code>timeout</code></td><td>der Testlauf dauerte länger als
       <code>timeoutSeconds</code>; das Tool hat den Start beendet</td></tr>
    <tr><td><code>stopped</code></td><td>der Testlauf wurde in der Ansicht <i>JUnit</i> gestoppt.
-      JUnit stoppt erst nach dem laufenden Test; ein Test, der hängt, endet nur mit dem Zeitlimit
-      oder mit <i>Beenden</i> in der Ansicht <i>Konsole</i>.</td></tr>
+      JUnit stoppt erst nach dem laufenden Test; einen Test, der hängt, beenden Sie mit
+      <i>Beenden</i> in der Ansicht <i>Konsole</i> oder indem Sie den Job in der Ansicht
+      <i>Fortschritt</i> abbrechen, sonst endet er mit dem Zeitlimit.</td></tr>
    <tr><td><code>aborted</code></td><td>der Start endete, bevor alle Tests liefen, z. B. weil ein
       Test <code>System.exit()</code> aufrief, die Test-VM nicht startete oder der Start in RDi
       beendet wurde; die Ansicht <i>Konsole</i> zeigt die Ausgabe der Test-VM. Auch wenn RDi den

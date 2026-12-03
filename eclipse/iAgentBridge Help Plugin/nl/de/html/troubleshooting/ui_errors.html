@@ -47,11 +47,13 @@ aller Aktionen unter <a href="../reference/actions.html">Aktionen</a>.</p>
       Token-Datei von iAgentBridge fehlt oder ist nicht lesbar, und die Startkonfiguration setzt kein
       <code>-Diagentbridge.token</code></td></tr>
    <tr><td><code>The test instance ... rejected the token (HTTP 401). ...</code></td><td>die
-      Startkonfiguration setzt mit <code>-Diagentbridge.token</code> ein anderes Token</td></tr>
+      Testinstanz liest das Token aus der Token-Datei, und die Datei wurde nach dem Start der
+      Testinstanz mit <i>Neues Token</i> erneuert; starten Sie die Testinstanz neu. Oder an dem Port
+      antwortet ein anderer Server.</td></tr>
    <tr><td><code>This RDi got a forwarded call of ..., but it is no test instance:
       -Diagentbridge.uiTools=true is missing. ...</code></td><td>der Port in
-      <code>-Diagentbridge.port</code> der Testinstanz gehört einem RDi ohne
-      <code>-Diagentbridge.uiTools=true</code>, z. B. dem, in dem Sie arbeiten</td></tr>
+      <code>-Diagentbridge.port</code> der Testinstanz gehört einem anderen RDi ohne
+      <code>-Diagentbridge.uiTools=true</code>, z. B. einem anderen Entwicklungs-RDi</td></tr>
    <tr><td><code>Unknown tool ...</code> und <code>Port ... belongs to an RDi without the UI tools of
       iAgentBridge. Check -Diagentbridge.port of the launch configuration.</code></td><td>in der
       Testinstanz an diesem Port fehlen die UI-Tools, z. B. weil die Startkonfiguration das Plug-in von

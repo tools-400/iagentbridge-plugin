@@ -507,7 +507,7 @@ an action, or to ask you.
 | `Several test instances with the UI tools are running: ...` | stop all but one, e.g. with `stop_launch` |
 | `... does not accept connections yet - still starting?` | the test instance is still starting, or its server is not running |
 | `... did not answer within 30 s - stopped in the debugger? ...` | the test instance stops at a breakpoint, or the port of its launch configuration is the port of the RDi, in which you work |
-| `... rejected the token (HTTP 401) ...` | the launch configuration sets another token with `-Diagentbridge.token` |
+| `... rejected the token (HTTP 401) ...` | the test instance reads the token file, and the token was renewed with *New Token* after it started: restart it; or another server answers at the port |
 | `The workbench of the test instance has ended. ...`, `The display of the test instance has ended. ...`, `No shell of the test instance is visible. ...` or `The test instance has no workbench window. ...` | the test instance ends or is still starting; `list_launches` shows, whether it runs |
 | `UI thread busy for 10 s - ...` | a long operation, a thread stopped in the debugger or a native dialog blocks the user interface of the test instance |
 | `Ref w17 is unknown or outdated, take a new snapshot.` | the widget does not exist any more |
@@ -677,7 +677,7 @@ with your plug-ins, whose name contains `Images`, the version of RDi and the lan
 |---|---|
 | `Expectation not met: ...` | the state is another one than expected; check the code or the expectation |
 | `Give one of 'ref', 'shell' and 'gone'.`, `Give 'text', 'value' or 'state' with 'ref'.`, `Unknown state '...'. ...` | wrong arguments of `ui_expect` |
-| `The journal has no actions ...` | `since` and `to` name no entry; the answer of a recorded call names its number after the name of the test instance |
+| `The journal has no actions ...` | no error: the journal is empty, or `since` and `to` name no entry, and `ui_journal` writes no file; the answer of a recorded call names its number after the name of the test instance |
 | `The file ... exists. Give 'overwrite': true to replace it.` | `ui_journal` does not replace a script without `overwrite` |
 | `There is no file or folder ...`, `The folder ... has no scripts (*.json).` | `file` of `ui_replay` names no script |
 | `The image ... belongs to the language 'de' (folder nl/de), the test instance runs in 'en'. ...` | take the image in a test instance with `-nl de`, e.g. *iAgentBridge Images 9.8 (de)* |
