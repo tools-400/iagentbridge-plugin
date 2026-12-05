@@ -30,13 +30,17 @@ tools, [EXTENDING.md](EXTENDING.md).
     which compares the resolver of `ui_replay` with SWTBot in views, an editor and the tool bar of a
     view. It needs SWTBot 3.1.0 in RDi, see [SWTBot tests](USAGE.md#swtbot-tests); the other
     projects do not. Its tests run in RDi 9.6, 9.8 and 9.9.
+  * `eclipse/iAgentBridge Help Plugin` (`de.tools400.iagentbridge.help`) is the help in RDi, with
+    `eclipse/iAgentBridge Help Feature` the feature: the English pages in `html/` and `toc/`, the
+    German ones in `nl/de/html/` and `nl/de/toc/`, and in `image-scripts/` the scripts of the images
+    of the pages.
   * `eclipse/iAgentBridge Update Site`: *Build All* in `site.xml`.
   * `build/iAgentBridge Build`: the release script.
   * `build/iAgentBridge Homepage`: the source of the home page.
 * To install the plug-in from the sources into the running RDi, choose *File > Export... > Plug-in
   Development > Deployable plug-ins and fragments*, select `de.tools400.iagentbridge.core.plugin`,
-  for the UI tools also `de.tools400.iagentbridge.ui.plugin`, and the destination *Install into
-  host*, then restart RDi.
+  for the UI tools also `de.tools400.iagentbridge.ui.plugin`, for the help
+  `de.tools400.iagentbridge.help`, and the destination *Install into host*, then restart RDi.
 * Java 8 byte code, so that the plug-in runs in RDi 9.6.
 * The plug-in uses internal classes of JDT (`CleanUpRefactoring`, `JavaPlugin`,
   `CodeFormatCleanUp`, `CleanUpConstants`), which are the only way to run Clean Up and Format like
@@ -67,7 +71,8 @@ tools, [EXTENDING.md](EXTENDING.md).
   * `iAgentBridge UI SWTBot Tests (de)`: the same with all tests of the SWTBot test project instead
     of the runner and the UI test project, see [SWTBot tests](USAGE.md#swtbot-tests).
   * `iAgentBridge Images 9.6 (en)` and `(de)` (`9.8`, `9.9`) for images for the documentation:
-    copies of `iAgentBridge (en)` and `(de)`, see [Test instances](USAGE.md#test-instances).
+    copies of `iAgentBridge (en)` and `(de)`, see [Test instances](USAGE.md#test-instances). The
+    scripts of the images of the help lie in `image-scripts/` of `iAgentBridge Help Plugin`.
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
   iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: no manual, no
   Eclipse Marketplace). Update site and home page go to `docs/` of the repository
@@ -191,11 +196,9 @@ formatter options (`org.eclipse.jdt.core.formatter.*`) of its own, but without t
 options all the same; the property page *Java Code Style > Formatter* shows *Enable project specific
 settings* and the profile *Unmanaged profile*, and the tool says `Unmanaged profile (project
 settings)` (in RDi 9.6 for a project with formatter options only in `org.eclipse.jdt.core.prefs`, as
-some projects of iSphere have them). The built-in
-profiles have the IDs `org.eclipse.jdt.ui.default.eclipse_profile` (the default),
-`org.eclipse.jdt.ui.default.sun_profile` and `org.eclipse.jdt.ui.default_profile`. In RDi 9.6 the
-result was byte for byte the result of *Source > Format* in the editor, with project settings and
-without.
+some projects of iSphere have them). The built-in profiles have the IDs
+`org.eclipse.jdt.ui.default.eclipse_profile` (the default), `org.eclipse.jdt.ui.default.sun_profile`
+and `org.eclipse.jdt.ui.default_profile`.
 
 ### Problems
 
@@ -262,34 +265,33 @@ refresh of `get_problems`, then `IProject.build(CLEAN_BUILD)` of each project li
 Clean* of the selected projects (`CleanDialog`), and then the build of `get_problems` with
 `INCREMENTAL_BUILD`, which builds the projects, that they reference, too; the builders of a cleaned
 project build it from scratch. Unlike `IWorkspace.build(..., CLEAN_BUILD, true, ...)` the clean
-leaves the referenced projects alone: in RDi 9.6 the class files of a referenced project kept their
-time stamps. The result is that of `get_problems` (`ProblemReport` with `build: clean`), with the
-warnings of files with unsaved changes. `FULL_BUILD` of `get_problems` leaves it to each builder,
-what it discards; for Java and plug-in projects it removed files without a source from the output
-folder like the clean.
+leaves the referenced projects alone. The result is that of `get_problems` (`ProblemReport` with
+`build: clean`), with the warnings of files with unsaved changes. `FULL_BUILD` of `get_problems`
+leaves it to each builder, what it discards; for Java and plug-in projects it removes files without
+a source from the output folder like the clean.
 
 ### Open and close projects
 
 `OpenProjectsTool` opens the projects with `IProject.open()` without `BACKGROUND_REFRESH`, like
 `import_projects`, in a job with the rule of the workspace root (`WorkspaceJobs`). A closed project
-has no references, so the tool reads `getReferencedProjects()` after the open, with the dynamic
-references of JDT (build path) and PDE (`Require-Bundle`); in RDi 9.6 they were there right after
-the open. In RDi 9.8 and 9.9 the reference of `Require-Bundle` to a closed plug-in project is
-missing, also later, while the one of the build path is there; *Project > Open Project* of RDi 9.8
-does not open that project either. It opens the closed ones of them and goes on with their
-references; referenced projects, that were open before, are not searched. If the references of an
-open project cannot be read, the job ends with that error; the projects handled before stay in the
-result.
+has no references, so with `referencedProjects` (default `true`) the tool reads
+`getReferencedProjects()` after the open, with the dynamic references of JDT (build path) and PDE
+(`Require-Bundle`), opens the closed ones of them and goes on with their references; referenced
+projects, that were open before, are not searched. If the references of an open project cannot be
+read, the job ends with that error; the projects handled before stay in the result. In RDi 9.8 and
+9.9 the reference of `Require-Bundle` to a closed plug-in project is missing, also later, while the
+one of the build path is there; *Project > Open Project* of RDi 9.8 does not open that project
+either.
 
 `CloseProjectsTool` lets `ProjectEditors` find the projects with unsaved changes and close the
 editors of the files of the other projects in one step in the UI thread, so that nothing can be
 typed between the check and the closing, before the job with the rule of the workspace root starts,
 for which the UI thread may wait. Unsaved changes are the dirty file buffers (`WorkspaceFiles`,
 which also sees the LPEX editor in RDi 9.6) and dirty editors; such a project stays open with its
-editors. Without that,
-`IProject.close()` closes the editors only after their files have gone, and the task tag scanner of
-iSphere (`biz.isphere.lpex.tasks`) logs `Resource ... does not exist` - *Project > Close Project*
-does not. The job checks the file buffers again and closes the projects.
+editors. Without closing the editors first, `IProject.close()` closes them only after their files
+have gone, and the task tag scanner of iSphere (`biz.isphere.lpex.tasks`) logs `Resource ... does
+not exist` - *Project > Close Project* does not. The job checks the file buffers again and closes
+the projects.
 
 `ProjectStateReport` builds the result of both tools.
 
@@ -453,12 +455,12 @@ on another platform or without a function the image of a window is not available
   (`UiPreferences.getTitleBarColor()`, none by default); the journal records the color, that the
   image got. The page `UiToolsPreferencePage` disables the fields of the title bar, when
   `canFixTitleBar()` is false, e.g. in RDi 9.6, and shows the note *Not available in this RDi.*
-  without a version or a reason, because the check names none.
-  `RedrawWindow` lets the window draw itself again. The tool waits 300 ms outside of the
-  UI thread, so that Windows can draw, takes the image in the UI thread, and `Activation.undo()`
-  restores the title bar, the cursor, the attribute and the cues, that were shown before
-  (`WM_QUERYUISTATE`), once, also if it is called again after a failure. A minimized or a maximized
-  shell, whose window reaches over the edges of the screen, gets no image with the title bar.
+  without a version or a reason, because the check names none. `RedrawWindow` lets the window draw
+  itself again. The tool waits 300 ms outside of the UI thread, so that Windows can draw, takes the
+  image in the UI thread, and `Activation.undo()` restores the title bar, the cursor, the attribute
+  and the cues, that were shown before (`WM_QUERYUISTATE`), once, also if it is called again after a
+  failure. A minimized or a maximized shell, whose window reaches over the edges of the screen, gets
+  no image with the title bar.
 * `WindowImage` works on the pixels without SWT types: `cropBorders()` cuts off the invisible
   borders for resizing (`SM_CXSIZEFRAME` + `SM_CXPADDEDBORDER`), which are black below the title bar
   (the title bar goes over the whole width), and `withBorder()` draws the visible border of one
@@ -802,11 +804,11 @@ with `ui_snapshot` (`maxNodes: 1`) for its modal shells and names them in its an
 names the instance, and compares its `workspace` with the resolved attribute `location` of the
 configuration, canonically and without case. Its result is `SAME`, `OTHER` (another workspace, the
 token of the command line is rejected, or another program answers with another status than 401 or
-no JSON), `REJECTED` (HTTP 401 for the token of the token file: *New Token* may have replaced it after
-the start of the instance, or another process has the port),
-`NO_ANSWER` or `UNKNOWN` (a workspace is not known). A port, that answers before the start, belongs
-to another process; so does one, that answers with `OTHER` or `REJECTED` after the start - then the
-new launch has no server (`IAgentBridgePlugin` catches the `BindException`) and is terminated.
+no JSON), `REJECTED` (HTTP 401 for the token of the token file: *New Token* may have replaced it
+after the start of the instance, or another process has the port), `NO_ANSWER` or `UNKNOWN` (a
+workspace is not known). A port, that answers before the start, belongs to another process; so does
+one, that answers with `OTHER` or `REJECTED` after the start - then the new launch has no server
+(`IAgentBridgePlugin` catches the `BindException`) and is terminated.
 
 **Clean end.** `StopDecision` decides, how `stop_launch` ends a launch:
 
@@ -886,6 +888,12 @@ of the package `tools`, e.g. `WorkspaceFiles`, stay internal.
 1. Implement `IMcpTool`: name, description for the agent, JSON schema of the arguments and
    `execute()`. Throw an `IllegalArgumentException` for invalid arguments.
 2. Add the tool to `IAgentBridgePlugin.createTools()`.
+3. Name the tool in `IAgentBridgePlugin.INSTRUCTIONS`, within the budget of 1000 characters
+   (`InstructionsBudgetTest`).
+4. Write its help page in English and German, `html/reference/<tool>.html` and
+   `nl/de/html/reference/<tool>.html` of `iAgentBridge Help Plugin`, and add it to
+   `toc/toc_reference.xml`, `nl/de/toc/toc_reference.xml` and the list of tools in
+   `reference/tools.html` of both languages.
 
 A tool, that belongs to another plug-in, e.g. to iRPGFormatter, lives in that plug-in or in a
 plug-in of its own and uses the extension point, see [EXTENDING.md](EXTENDING.md).
@@ -967,8 +975,8 @@ Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that 
 methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,
 `UiToolsTest`, `UiScriptPlayerTest` and the tests of the tools `ui_expect`, `ui_journal`,
 `ui_replay` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`, `HotCodeReplaceTest`,
-`LaunchStarterTest` and `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`,
-`SwtHintsTest` and `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
+`LaunchStarterTest` and `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `SwtHintsTest`,
+`WindowPainterTest` and `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
@@ -1002,10 +1010,13 @@ The texts for the user are in English and German; the locale of RDi decides:
 * `messages.properties` and `messages_de.properties` of the classes `Messages` of the packages
   `de.tools400.iagentbridge` and `de.tools400.iagentbridge.ui`: the preference pages and the names
   of the jobs, that the view *Progress* shows;
-* `plugin.properties` and `plugin_de.properties` of the core plug-in, the UI plug-in and the test
-  runner: the names of the bundles, of the preference pages and of the extension point;
-* `feature.properties` and `feature_de.properties` of both features: the description, the copyright
-  and the license, that the installation shows.
+* `plugin.properties` and `plugin_de.properties` of the core plug-in, the UI plug-in, the test
+  runner and the help plug-in: the names of the bundles, of the preference pages and of the
+  extension point;
+* `feature.properties` and `feature_de.properties` of the three features: the description, the
+  copyright and the license, that the installation shows;
+* the pages of the help in `iAgentBridge Help Plugin`: English in `html/` and `toc/`, German in
+  `nl/de/html/` and `nl/de/toc/`.
 
 What the agent reads is in English only: the descriptions and input schemas of the tools, their
 results and error texts (string constants with `//$NON-NLS-1$`), and the instructions
