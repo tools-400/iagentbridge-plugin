@@ -64,7 +64,7 @@ public final class LaunchProblems {
 
         Set<IProject> projects = affectedProjects(aConfiguration);
 
-        List<String> withErrors = new ArrayList<String>();
+        List<String> withErrors = new ArrayList<>();
         for (IProject project : projects) {
             if (project.isOpen() && (hasErrors(project, JAVA_PROBLEM) || aPdeProblems && hasErrors(project, PDE_PROBLEM))) {
                 withErrors.add(project.getName());
@@ -75,21 +75,21 @@ public final class LaunchProblems {
                 + ". Fix them (get_problems shows them) or start the launch by hand."; //$NON-NLS-1$
         }
 
-        List<IResource> dirty = new ArrayList<IResource>(aDirtyEditorFiles);
+        List<IResource> dirty = new ArrayList<>(aDirtyEditorFiles);
         for (IFileBuffer buffer : FileBuffers.getTextFileBufferManager().getFileBuffers()) {
             IResource resource = buffer.isDirty() ? resource(buffer.getLocation()) : null;
             if (resource != null) {
                 dirty.add(resource);
             }
         }
-        Set<String> unsaved = new LinkedHashSet<String>();
+        Set<String> unsaved = new LinkedHashSet<>();
         for (IResource resource : dirty) {
             if (projects.contains(resource.getProject())) {
                 unsaved.add(resource.getFullPath().toString());
             }
         }
         if (!unsaved.isEmpty()) {
-            return unsavedFiles(new ArrayList<String>(unsaved));
+            return unsavedFiles(new ArrayList<>(unsaved));
         }
 
         return null;
@@ -113,13 +113,13 @@ public final class LaunchProblems {
             if (bundle != null) {
                 Class<?> validator = bundle.loadClass("org.eclipse.pde.internal.launching.launcher.LaunchPluginValidator"); //$NON-NLS-1$
                 Method method = validator.getMethod("getAffectedProjects", ILaunchConfiguration.class); //$NON-NLS-1$
-                return new LinkedHashSet<IProject>(Arrays.asList((IProject[])method.invoke(null, aConfiguration)));
+                return new LinkedHashSet<>(Arrays.asList((IProject[])method.invoke(null, aConfiguration)));
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             // All plug-in and feature projects.
         }
 
-        Set<IProject> projects = new LinkedHashSet<IProject>();
+        Set<IProject> projects = new LinkedHashSet<>();
         for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
             try {
                 if (project.isOpen() && (project.hasNature(PLUGIN_NATURE) || project.hasNature(FEATURE_NATURE))) {

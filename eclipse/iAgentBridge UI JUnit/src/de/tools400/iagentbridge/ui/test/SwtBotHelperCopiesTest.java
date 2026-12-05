@@ -75,7 +75,7 @@ public class SwtBotHelperCopiesTest {
         int end = aText.indexOf(BODY);
         assertTrue(aText, start >= 0 && end > start);
 
-        List<String> helpers = new ArrayList<String>();
+        List<String> helpers = new ArrayList<>();
         StringBuilder helper = null;
         for (String line : aText.substring(start + HELPERS.length(), end).split("\n")) { //$NON-NLS-1$
             if (line.equals(JAVADOC)) {

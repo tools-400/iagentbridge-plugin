@@ -24,9 +24,9 @@ public final class WorkbenchState {
     private String perspectiveLabel;
     private String perspectiveId;
     private String activePart;
-    private final List<Part> views = new ArrayList<Part>();
-    private final List<Part> editors = new ArrayList<Part>();
-    private final List<WidgetNode> shells = new ArrayList<WidgetNode>();
+    private final List<Part> views = new ArrayList<>();
+    private final List<Part> editors = new ArrayList<>();
+    private final List<WidgetNode> shells = new ArrayList<>();
     private String nativeDialog;
     private boolean nativeDialogOpen;
 

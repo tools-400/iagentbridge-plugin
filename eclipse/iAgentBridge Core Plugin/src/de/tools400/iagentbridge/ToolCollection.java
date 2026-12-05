@@ -47,10 +47,10 @@ public final class ToolCollection {
     private final List<ToolError> errors;
 
     public ToolCollection() {
-        tools = new LinkedHashMap<String, IMcpTool>();
-        contributors = new LinkedHashMap<String, String>();
-        instructions = new TreeMap<String, String>();
-        errors = new ArrayList<ToolError>();
+        tools = new LinkedHashMap<>();
+        contributors = new LinkedHashMap<>();
+        instructions = new TreeMap<>();
+        errors = new ArrayList<>();
     }
 
     /**
@@ -110,7 +110,7 @@ public final class ToolCollection {
      * @return tools
      */
     public List<IMcpTool> getTools() {
-        return new ArrayList<IMcpTool>(tools.values());
+        return new ArrayList<>(tools.values());
     }
 
     /**
@@ -119,7 +119,7 @@ public final class ToolCollection {
      * @return names of the tools
      */
     public List<String> getNames() {
-        return new ArrayList<String>(tools.keySet());
+        return new ArrayList<>(tools.keySet());
     }
 
     /**
@@ -184,7 +184,7 @@ public final class ToolCollection {
      * @return errors, empty if all tools were added
      */
     public List<ToolError> getErrors() {
-        return new ArrayList<ToolError>(errors);
+        return new ArrayList<>(errors);
     }
 
     private static String failedToDescribe(IMcpTool aTool, String aContributor) {

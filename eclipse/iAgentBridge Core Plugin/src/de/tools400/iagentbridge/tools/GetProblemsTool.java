@@ -126,7 +126,7 @@ public class GetProblemsTool implements IMcpTool {
         if (files.isEmpty()) {
             projects = findProjects(root, projectNames);
         } else {
-            projects = new LinkedHashSet<IProject>();
+            projects = new LinkedHashSet<>();
             for (IFile file : files) {
                 projects.add(file.getProject());
             }
@@ -182,7 +182,7 @@ public class GetProblemsTool implements IMcpTool {
 
     private static Set<IFile> findFiles(IWorkspaceRoot aRoot, List<String> aPaths) throws IOException {
 
-        Set<IFile> files = new LinkedHashSet<IFile>();
+        Set<IFile> files = new LinkedHashSet<>();
         for (String path : aPaths) {
             try {
                 files.add(WorkspaceFiles.findFile(aRoot, path));
@@ -200,7 +200,7 @@ public class GetProblemsTool implements IMcpTool {
      */
     private static Set<IProject> findProjects(IWorkspaceRoot aRoot, List<String> aNames) {
 
-        Set<IProject> projects = new LinkedHashSet<IProject>();
+        Set<IProject> projects = new LinkedHashSet<>();
         if (aNames.isEmpty()) {
             for (IProject project : aRoot.getProjects()) {
                 if (project.isOpen()) {
@@ -252,7 +252,7 @@ public class GetProblemsTool implements IMcpTool {
      */
     private static void build(IWorkspace aWorkspace, Set<IProject> aProjects, int aKind, IProgressMonitor aMonitor) throws CoreException {
 
-        List<IBuildConfiguration> configurations = new ArrayList<IBuildConfiguration>();
+        List<IBuildConfiguration> configurations = new ArrayList<>();
         for (IProject project : aProjects) {
             configurations.add(project.getActiveBuildConfig());
         }

@@ -91,7 +91,7 @@ public final class JournalTarget {
      */
     public JournalTarget withPath(List<String> aPath) {
         return new JournalTarget(type, text, shell, scope, locator,
-            aPath == null ? Collections.<String> emptyList() : Collections.unmodifiableList(new ArrayList<String>(aPath)));
+            aPath == null ? Collections.<String> emptyList() : Collections.unmodifiableList(new ArrayList<>(aPath)));
     }
 
     public String getType() {

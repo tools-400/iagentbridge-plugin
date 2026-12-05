@@ -170,7 +170,7 @@ public final class MarkTarget {
      */
     private List<PixelRect> parentAreas(Display aDisplay) {
 
-        List<PixelRect> areas = new ArrayList<PixelRect>();
+        List<PixelRect> areas = new ArrayList<>();
         Widget widget = target.getWidget();
         Composite parent;
         if (widget instanceof Shell) {

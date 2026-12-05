@@ -38,9 +38,9 @@ public final class WidgetNode {
         type = aType;
         text = aText;
         ref = aRef;
-        values = new LinkedHashMap<String, Value>();
-        flags = new ArrayList<String>();
-        children = new ArrayList<WidgetNode>();
+        values = new LinkedHashMap<>();
+        flags = new ArrayList<>();
+        children = new ArrayList<>();
     }
 
     /**

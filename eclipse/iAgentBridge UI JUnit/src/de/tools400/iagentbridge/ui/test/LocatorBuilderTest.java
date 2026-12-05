@@ -338,7 +338,7 @@ public class LocatorBuilderTest {
     }
 
     private static void assertLocators(List<ScopeEntry> aScope, String... aLocators) {
-        List<String> actual = new ArrayList<String>();
+        List<String> actual = new ArrayList<>();
         for (ScopeEntry entry : aScope) {
             actual.add(entry.getLocator());
         }

@@ -185,7 +185,7 @@ public class StartLaunchTool implements IMcpTool {
         LaunchInfo info = Launches.info(aConfiguration);
         // A port with a variable is only known after the start.
         Integer port = info.getInstance().getPort();
-        List<RunningLaunch> running = new ArrayList<RunningLaunch>();
+        List<RunningLaunch> running = new ArrayList<>();
         for (ILaunch launch : Launches.running()) {
             running.add(Launches.describe(launch));
         }
@@ -217,7 +217,7 @@ public class StartLaunchTool implements IMcpTool {
      */
     private static List<IResource> dirtyEditorFiles() {
 
-        List<IResource> files = new ArrayList<IResource>();
+        List<IResource> files = new ArrayList<>();
         for (IWorkbenchWindow window : PlatformUI.getWorkbench().getWorkbenchWindows()) {
             for (IWorkbenchPage page : window.getPages()) {
                 for (IEditorPart editor : page.getDirtyEditors()) {

@@ -71,7 +71,7 @@ public final class JournalExport {
      * @return entries
      */
     public static List<JournalEntry> range(List<JournalEntry> anEntries, int aSince, int aTo) {
-        List<JournalEntry> range = new ArrayList<JournalEntry>();
+        List<JournalEntry> range = new ArrayList<>();
         for (JournalEntry entry : anEntries) {
             if (entry.getNumber() >= aSince && entry.getNumber() <= aTo) {
                 range.add(entry);
@@ -325,9 +325,9 @@ public final class JournalExport {
      */
     static final class Steps {
 
-        private final List<JournalEntry> entries = new ArrayList<JournalEntry>();
-        private final List<JsonObject> steps = new ArrayList<JsonObject>();
-        private final List<String> notes = new ArrayList<String>();
+        private final List<JournalEntry> entries = new ArrayList<>();
+        private final List<JsonObject> steps = new ArrayList<>();
+        private final List<String> notes = new ArrayList<>();
 
         /**
          * Returns the entries, from which the steps come.

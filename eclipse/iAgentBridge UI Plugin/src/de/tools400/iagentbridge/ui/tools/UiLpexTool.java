@@ -160,7 +160,7 @@ public class UiLpexTool extends AbstractActionTool {
         }
 
         Shell shell = ShellPicker.activeShell(getDisplay());
-        List<LpexWindow> windows = new ArrayList<LpexWindow>();
+        List<LpexWindow> windows = new ArrayList<>();
         if (shell != null) {
             collect(shell, windows);
         }

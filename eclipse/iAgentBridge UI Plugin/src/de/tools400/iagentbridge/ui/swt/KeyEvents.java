@@ -27,8 +27,8 @@ import de.tools400.iagentbridge.ui.model.KeyStroke;
  */
 public final class KeyEvents {
 
-    private static final Map<String, Integer> KEY_CODES = new HashMap<String, Integer>();
-    private static final Map<String, Character> CHARACTERS = new HashMap<String, Character>();
+    private static final Map<String, Integer> KEY_CODES = new HashMap<>();
+    private static final Map<String, Character> CHARACTERS = new HashMap<>();
 
     static {
         key(KeyStroke.ESC, SWT.ESC, SWT.ESC);

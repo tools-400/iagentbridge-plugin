@@ -161,7 +161,7 @@ public final class UiScriptPlayer {
         if (files == null || files.length == 0) {
             throw new IllegalArgumentException("The folder " + aFolder.getPath() + " has no scripts (*" + EXTENSION + ")."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         }
-        List<File> sorted = new ArrayList<File>(Arrays.asList(files));
+        List<File> sorted = new ArrayList<>(Arrays.asList(files));
         Collections.sort(sorted, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
 
         return sorted;

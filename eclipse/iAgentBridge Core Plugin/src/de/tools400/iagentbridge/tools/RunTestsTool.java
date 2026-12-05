@@ -118,7 +118,7 @@ public class RunTestsTool implements IMcpTool {
     private static ILaunchConfiguration findConfiguration(String aName) throws CoreException {
 
         ILaunchConfiguration[] configurations = DebugPlugin.getDefault().getLaunchManager().getLaunchConfigurations();
-        Map<String, Boolean> junitTypes = new HashMap<String, Boolean>();
+        Map<String, Boolean> junitTypes = new HashMap<>();
         for (ILaunchConfiguration configuration : configurations) {
             if (configuration.getName().equals(aName)) {
                 if (isJUnit(configuration.getType(), junitTypes)) {
@@ -135,7 +135,7 @@ public class RunTestsTool implements IMcpTool {
 
     private static String listJUnitConfigurations(ILaunchConfiguration[] aConfigurations, Map<String, Boolean> aJUnitTypes) throws CoreException {
 
-        Set<String> names = new TreeSet<String>();
+        Set<String> names = new TreeSet<>();
         for (ILaunchConfiguration configuration : aConfigurations) {
             if (isJUnit(configuration.getType(), aJUnitTypes)) {
                 names.add(configuration.getName());
@@ -193,7 +193,7 @@ public class RunTestsTool implements IMcpTool {
         }
 
         Set<IProject> projects = WorkspaceProjects.withReferencedProjects(Collections.singleton(project));
-        List<String> reasons = new ArrayList<String>();
+        List<String> reasons = new ArrayList<>();
         for (IProject referenced : projects) {
             int errors = countCompileErrors(referenced);
             if (errors > 0) {

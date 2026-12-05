@@ -70,7 +70,7 @@ public final class Launches {
      * @throws CoreException if the configurations cannot be read
      */
     public static List<ILaunchConfiguration> configurations() throws CoreException {
-        List<ILaunchConfiguration> configurations = new ArrayList<ILaunchConfiguration>();
+        List<ILaunchConfiguration> configurations = new ArrayList<>();
         for (ILaunchConfiguration configuration : getManager().getLaunchConfigurations()) {
             if (info(configuration).isAllowedType()) {
                 configurations.add(configuration);
@@ -119,7 +119,7 @@ public final class Launches {
      * @return launches with a process, that runs
      */
     public static List<ILaunch> running() {
-        List<ILaunch> launches = new ArrayList<ILaunch>();
+        List<ILaunch> launches = new ArrayList<>();
         for (ILaunch launch : getManager().getLaunches()) {
             if (!launch.isTerminated() && isAllowed(launch) && commandLine(launch) != null) {
                 launches.add(launch);

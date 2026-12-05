@@ -147,8 +147,9 @@ public class LaunchRulesTest {
         assertTrue(unknown.getReason(), unknown.getReason().contains("could not be compared")); //$NON-NLS-1$
         StopDecision rejected = StopDecision.before(testInstance, false, Identity.Result.REJECTED);
         assertEquals(Action.TERMINATE, rejected.getAction());
-        assertEquals("its server rejected the token: 'New Token' may have replaced the token file after its start, or another " //$NON-NLS-1$
-            + "process has its port. start_launch starts it again; it rejects the start, if another process has the port.", //$NON-NLS-1$
+        assertEquals(
+            "its server rejected the token: 'New Token' may have replaced the token file after its start, or another " //$NON-NLS-1$
+                + "process has its port. start_launch starts it again; it rejects the start, if another process has the port.", //$NON-NLS-1$
             rejected.getReason());
     }
 

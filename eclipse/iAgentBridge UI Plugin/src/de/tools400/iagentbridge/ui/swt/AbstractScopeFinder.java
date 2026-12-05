@@ -30,7 +30,7 @@ import de.tools400.iagentbridge.ui.model.ScopeEntry;
  */
 public abstract class AbstractScopeFinder {
 
-    private final Map<Control, ScopeScanner> scanners = new IdentityHashMap<Control, ScopeScanner>();
+    private final Map<Control, ScopeScanner> scanners = new IdentityHashMap<>();
 
     /**
      * Returns the scope of a widget.

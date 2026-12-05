@@ -337,7 +337,7 @@ public class UiScreenshotToolTest {
      */
     @Test
     public void testTitleBar() {
-        List<String> hints = new ArrayList<String>();
+        List<String> hints = new ArrayList<>();
         UiScreenshotTool.TitleBar active = UiScreenshotTool.TitleBar.ACTIVE;
         assertEquals(active, UiScreenshotTool.titleBar(active, true, false, false, true, 4950, true, hints));
         assertEquals(UiScreenshotTool.TitleBar.NONE,
@@ -381,7 +381,7 @@ public class UiScreenshotToolTest {
      */
     @Test
     public void testWithoutTitleBar() {
-        List<String> hints = new ArrayList<String>();
+        List<String> hints = new ArrayList<>();
         try {
             UiScreenshotTool.withoutTitleBar("PrintWindow failed", true, hints); //$NON-NLS-1$
             fail("an image for the documentation"); //$NON-NLS-1$

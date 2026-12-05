@@ -78,10 +78,10 @@ public final class TestRunReport {
     public TestRunReport(String aLaunch, int aMaxFailures) {
         launch = aLaunch;
         maxFailures = aMaxFailures;
-        failures = new ArrayList<Result>();
-        ignored = new ArrayList<Result>();
-        running = new ArrayList<String>();
-        warnings = new ArrayList<String>();
+        failures = new ArrayList<>();
+        ignored = new ArrayList<>();
+        running = new ArrayList<>();
+        warnings = new ArrayList<>();
         end = End.ABORTED;
     }
 
@@ -223,7 +223,7 @@ public final class TestRunReport {
             return null;
         }
 
-        List<String> lines = new ArrayList<String>();
+        List<String> lines = new ArrayList<>();
         for (String line : aTrace.split("\r?\n")) { //$NON-NLS-1$
             if (!isFilteredFrame(line)) {
                 lines.add(line);

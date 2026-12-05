@@ -65,7 +65,7 @@ public class WindowImageTest {
         assertEquals(3, cropped.getHeight());
         assertEquals("one column cut off at the left", 1, cropped.getLeft()); //$NON-NLS-1$
         assertEquals("the border lies left of it", 0, cropped.withBorder(BORDER, 3).getLeft()); //$NON-NLS-1$
-        List<Integer> expected = new ArrayList<Integer>(Collections.nCopies(5, Integer.valueOf(GRAY)));
+        List<Integer> expected = new ArrayList<>(Collections.nCopies(5, Integer.valueOf(GRAY)));
         expected.addAll(Collections.nCopies(10, Integer.valueOf(WHITE)));
         assertEquals(expected, list(cropped.getPixels()));
     }
@@ -278,7 +278,7 @@ public class WindowImageTest {
     }
 
     private static List<Integer> list(int[] aPixels) {
-        List<Integer> list = new ArrayList<Integer>();
+        List<Integer> list = new ArrayList<>();
         for (int pixel : aPixels) {
             list.add(Integer.valueOf(pixel));
         }

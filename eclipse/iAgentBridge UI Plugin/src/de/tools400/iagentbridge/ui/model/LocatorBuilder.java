@@ -178,7 +178,7 @@ public final class LocatorBuilder {
     public static int resolve(List<ScopeEntry> anEntries, String aLocator) {
 
         Call call = Call.parse(aLocator);
-        List<Integer> matches = new ArrayList<Integer>();
+        List<Integer> matches = new ArrayList<>();
 
         if (WITH_ID.equals(call.method) && call.text != null) {
             for (int i = 0; i < anEntries.size(); i++) {
@@ -443,7 +443,7 @@ public final class LocatorBuilder {
     }
 
     private static Map<String, String> partToolBarMethods() {
-        Map<String, String> methods = new LinkedHashMap<String, String>();
+        Map<String, String> methods = new LinkedHashMap<>();
         methods.put(TOOLBAR_BUTTON, "toolbarPushButton"); //$NON-NLS-1$
         methods.put(TOOLBAR_TOGGLE_BUTTON, "toolbarToggleButton"); //$NON-NLS-1$
         methods.put(TOOLBAR_RADIO_BUTTON, "toolbarRadioButton"); //$NON-NLS-1$
@@ -452,7 +452,7 @@ public final class LocatorBuilder {
     }
 
     private static Set<String> set(String... aValues) {
-        return new HashSet<String>(Arrays.asList(aValues));
+        return new HashSet<>(Arrays.asList(aValues));
     }
 
     private static String call(String aMethod, int anIndex) {

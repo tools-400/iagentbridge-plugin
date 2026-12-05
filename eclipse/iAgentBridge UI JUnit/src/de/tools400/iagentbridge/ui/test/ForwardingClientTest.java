@@ -110,8 +110,8 @@ public class ForwardingClientTest {
     }
 
     /**
-     * A test instance, whose command line sets the token, gets this very
-     * token: only another server at its port can reject it.
+     * A test instance, whose command line sets the token, gets this very token:
+     * only another server at its port can reject it.
      */
     @Test
     public void testCall_wrongToken_tokenOnCommandLine() throws IOException {

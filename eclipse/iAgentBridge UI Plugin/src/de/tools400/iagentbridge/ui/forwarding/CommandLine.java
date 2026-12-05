@@ -33,7 +33,7 @@ public final class CommandLine {
      */
     public static List<String> split(String aCommandLine) {
 
-        List<String> arguments = new ArrayList<String>();
+        List<String> arguments = new ArrayList<>();
         StringBuilder argument = new StringBuilder();
         boolean inArgument = false;
         boolean quoted = false;
@@ -74,7 +74,7 @@ public final class CommandLine {
      */
     public static Map<String, String> systemProperties(String aCommandLine) {
 
-        Map<String, String> properties = new LinkedHashMap<String, String>();
+        Map<String, String> properties = new LinkedHashMap<>();
         for (String argument : split(aCommandLine)) {
             if (argument.startsWith(SYSTEM_PROPERTY_PREFIX) && argument.length() > SYSTEM_PROPERTY_PREFIX.length()) {
                 String property = argument.substring(SYSTEM_PROPERTY_PREFIX.length());

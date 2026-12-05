@@ -32,10 +32,10 @@ import org.eclipse.swt.widgets.Widget;
  */
 public final class WidgetRefs {
 
-    private static final Map<Widget, String> REFS = new WeakHashMap<Widget, String>();
-    private static final Map<String, WeakReference<Widget>> WIDGETS = new HashMap<String, WeakReference<Widget>>();
+    private static final Map<Widget, String> REFS = new WeakHashMap<>();
+    private static final Map<String, WeakReference<Widget>> WIDGETS = new HashMap<>();
     /** Written outside of the UI thread, when a snapshot is written */
-    private static final Map<String, String> SHOWN_TEXTS = new ConcurrentHashMap<String, String>();
+    private static final Map<String, String> SHOWN_TEXTS = new ConcurrentHashMap<>();
     private static int next = 1;
 
     private WidgetRefs() {
@@ -53,7 +53,7 @@ public final class WidgetRefs {
         if (ref == null) {
             ref = "w" + next++; //$NON-NLS-1$
             REFS.put(aWidget, ref);
-            WIDGETS.put(ref, new WeakReference<Widget>(aWidget));
+            WIDGETS.put(ref, new WeakReference<>(aWidget));
         }
 
         return ref;

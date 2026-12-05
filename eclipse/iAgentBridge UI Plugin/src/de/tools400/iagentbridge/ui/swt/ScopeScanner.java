@@ -61,9 +61,9 @@ import de.tools400.iagentbridge.ui.model.ScopeEntry;
  */
 public final class ScopeScanner {
 
-    private final List<ScopeEntry> entries = new ArrayList<ScopeEntry>();
-    private final List<Widget> widgets = new ArrayList<Widget>();
-    private final Map<Widget, ScopeEntry> byWidget = new IdentityHashMap<Widget, ScopeEntry>();
+    private final List<ScopeEntry> entries = new ArrayList<>();
+    private final List<Widget> widgets = new ArrayList<>();
+    private final Map<Widget, ScopeEntry> byWidget = new IdentityHashMap<>();
     private final Scope scope;
     private final Control root;
 
@@ -153,7 +153,7 @@ public final class ScopeScanner {
      */
     private static List<Widget> children(Widget aWidget) {
 
-        List<Widget> children = new ArrayList<Widget>();
+        List<Widget> children = new ArrayList<>();
         if (aWidget instanceof CTabFolder) {
             CTabFolder folder = (CTabFolder)aWidget;
             children.addAll(Arrays.asList(folder.getItems()));

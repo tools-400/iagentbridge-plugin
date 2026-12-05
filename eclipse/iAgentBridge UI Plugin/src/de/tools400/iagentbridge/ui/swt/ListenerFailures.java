@@ -85,7 +85,7 @@ public final class ListenerFailures {
         }
 
         int depth = new Throwable().getStackTrace().length;
-        List<Throwable> held = new ArrayList<Throwable>();
+        List<Throwable> held = new ArrayList<>();
         Consumer<RuntimeException> runtimeBefore = (Consumer<RuntimeException>)getRuntime.invoke(aDisplay);
         Consumer<Error> errorBefore = (Consumer<Error>)getError.invoke(aDisplay);
         Consumer<RuntimeException> runtimeHandler = anException -> {

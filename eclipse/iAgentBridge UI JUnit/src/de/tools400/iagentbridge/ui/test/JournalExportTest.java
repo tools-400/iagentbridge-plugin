@@ -264,7 +264,7 @@ public class JournalExportTest {
     }
 
     private static List<String> steps(JournalExport.Script anExport) {
-        List<String> steps = new ArrayList<String>();
+        List<String> steps = new ArrayList<>();
         for (JsonObject step : anExport.getScript().getSteps()) {
             steps.add(step.toString());
         }

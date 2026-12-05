@@ -134,7 +134,7 @@ public class UiCommandTool extends AbstractActionTool {
      */
     private static Map<String, String> parameters(JsonObject anArguments) {
 
-        Map<String, String> parameters = new LinkedHashMap<String, String>();
+        Map<String, String> parameters = new LinkedHashMap<>();
         JsonElement element = anArguments.get("parameters"); //$NON-NLS-1$
         if (element == null || element.isJsonNull()) {
             return parameters;

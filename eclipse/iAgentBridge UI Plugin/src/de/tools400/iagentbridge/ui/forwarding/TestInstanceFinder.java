@@ -43,7 +43,7 @@ public final class TestInstanceFinder {
      */
     public static List<TestInstance> findRunning() {
 
-        List<TestInstance> instances = new ArrayList<TestInstance>();
+        List<TestInstance> instances = new ArrayList<>();
         for (ILaunch launch : getLaunchManager().getLaunches()) {
             ILaunchConfiguration configuration = launch.getLaunchConfiguration();
             if (launch.isTerminated() || configuration == null || !isEclipseApplication(configuration)) {
@@ -71,7 +71,7 @@ public final class TestInstanceFinder {
      */
     public static List<String> findConfigurations() {
 
-        List<String> names = new ArrayList<String>();
+        List<String> names = new ArrayList<>();
         ILaunchManager manager = getLaunchManager();
         ILaunchConfigurationType type = manager.getLaunchConfigurationType(TYPE_ECLIPSE_APPLICATION);
         if (type == null) {

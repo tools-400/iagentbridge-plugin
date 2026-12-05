@@ -64,7 +64,7 @@ public class PreferencesUiToolsTest {
                     window = workbench.getWorkbenchWindows()[0];
                 }
                 Command command = window.getService(ICommandService.class).getCommand(anId);
-                Map<String, String> parameters = new HashMap<String, String>();
+                Map<String, String> parameters = new HashMap<>();
                 for (int i = 0; i + 1 < aParameters.length; i += 2) {
                     parameters.put(aParameters[i], aParameters[i + 1]);
                 }

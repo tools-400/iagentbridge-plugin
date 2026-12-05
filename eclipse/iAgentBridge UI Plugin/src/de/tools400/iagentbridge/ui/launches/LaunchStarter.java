@@ -64,7 +64,7 @@ public final class LaunchStarter {
      */
     static Map<String, Boolean> workingCopyAttributes(boolean aDefaultConfigurationArea) {
 
-        Map<String, Boolean> attributes = new LinkedHashMap<String, Boolean>();
+        Map<String, Boolean> attributes = new LinkedHashMap<>();
         attributes.put(ATTR_AUTOMATIC_VALIDATE, Boolean.FALSE);
         if (aDefaultConfigurationArea) {
             attributes.put(ATTR_CLEAR_CONFIGURATION, Boolean.TRUE);
@@ -132,7 +132,7 @@ public final class LaunchStarter {
         // in memory, never into the file.
         ILaunchConfigurationWorkingCopy nested = copy.getWorkingCopy();
 
-        AtomicReference<Object> outcome = new AtomicReference<Object>();
+        AtomicReference<Object> outcome = new AtomicReference<>();
         Job job = Job.create(NLS.bind(Messages.Task_Starting_A, name), (ICoreRunnable)aMonitor -> {
             try {
                 outcome.set(nested.launch(aMode, aMonitor));

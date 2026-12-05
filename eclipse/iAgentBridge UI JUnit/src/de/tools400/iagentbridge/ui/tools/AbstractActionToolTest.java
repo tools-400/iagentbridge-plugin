@@ -168,7 +168,7 @@ public class AbstractActionToolTest {
     public void testOwnLateFailureIsNotInTheOwnResult() throws Exception {
 
         CountDownLatch dialogClosed = new CountDownLatch(1);
-        AtomicReference<Thread> actionThread = new AtomicReference<Thread>();
+        AtomicReference<Thread> actionThread = new AtomicReference<>();
         AtomicInteger calls = new AtomicInteger();
         // 1st call: the action, 2nd: the probe, 3rd: the step after the action,
         // while which the dialog closes.

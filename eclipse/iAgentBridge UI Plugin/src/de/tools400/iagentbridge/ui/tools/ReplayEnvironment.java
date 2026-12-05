@@ -78,7 +78,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
     private final Display display;
     private final File log;
     private final String language;
-    private final Map<String, AbstractUiTool> tools = new HashMap<String, AbstractUiTool>();
+    private final Map<String, AbstractUiTool> tools = new HashMap<>();
     private final UiScreenshotTool screenshotTool = new UiScreenshotTool();
     private Set<Shell> shellsBefore = Collections.emptySet();
     private long scriptStart;
@@ -175,7 +175,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         // The widgets of the marks of an image, like targets.
         List<String> markRefs = null;
         if (!aStep.getMarks().isEmpty()) {
-            markRefs = new ArrayList<String>();
+            markRefs = new ArrayList<>();
             for (ReplayStep.Mark mark : aStep.getMarks()) {
                 Look look = poll(deadline, () -> locate(mark.getScope(), mark.getLocator(), mark.getItem(), mark.getRow(), false));
                 if (!look.found) {
@@ -228,7 +228,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
     @Override
     public List<String> newErrors() {
 
-        List<String> errors = new ArrayList<String>();
+        List<String> errors = new ArrayList<>();
         try {
             for (ErrorLogEntry entry : ErrorLogParser.parse(UiErrorLogTool.read(log))) {
                 if (entry.getSeverity() == IStatus.ERROR && entry.getTime() >= scriptStart) {

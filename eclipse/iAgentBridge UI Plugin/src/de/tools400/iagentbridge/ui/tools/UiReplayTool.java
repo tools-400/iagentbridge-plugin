@@ -145,7 +145,7 @@ public class UiReplayTool extends AbstractUiTool {
             throw new IllegalArgumentException("There is no file or folder " + aFile.getPath() + "."); //$NON-NLS-1$ //$NON-NLS-2$
         }
 
-        List<ReplayRunner.Source> sources = new ArrayList<ReplayRunner.Source>();
+        List<ReplayRunner.Source> sources = new ArrayList<>();
         for (File file : UiScriptPlayer.list(aFile)) {
             sources.add(read(file));
         }

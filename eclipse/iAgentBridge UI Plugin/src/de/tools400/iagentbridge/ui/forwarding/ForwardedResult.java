@@ -62,7 +62,7 @@ public final class ForwardedResult {
         }
 
         StringBuilder text = new StringBuilder(heading);
-        List<JsonObject> images = new ArrayList<JsonObject>();
+        List<JsonObject> images = new ArrayList<>();
         boolean firstText = true;
         for (JsonElement element : (JsonArray)content) {
             if (!element.isJsonObject()) {

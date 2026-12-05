@@ -347,7 +347,7 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         };
 
         private final Executor ui;
-        private final AtomicReference<Runnable> stop = new AtomicReference<Runnable>();
+        private final AtomicReference<Runnable> stop = new AtomicReference<>();
 
         GuardSlot(Executor anUi) {
             ui = anUi;

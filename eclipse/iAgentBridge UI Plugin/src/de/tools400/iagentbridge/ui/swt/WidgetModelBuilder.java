@@ -199,7 +199,7 @@ public final class WidgetModelBuilder {
             addList((List)aControl, aNode);
         } else if (aControl instanceof TabFolder) {
             TabFolder folder = (TabFolder)aControl;
-            Set<TabItem> selection = new HashSet<TabItem>(Arrays.asList(folder.getSelection()));
+            Set<TabItem> selection = new HashSet<>(Arrays.asList(folder.getSelection()));
             for (TabItem item : folder.getItems()) {
                 aNode.addChild(item("tab", item, selection.contains(item)).setLocator(locator(item))); //$NON-NLS-1$
             }
@@ -226,7 +226,7 @@ public final class WidgetModelBuilder {
     private void addTree(Tree aTree, WidgetNode aNode) {
 
         addColumns(aNode, aTree.getColumns());
-        addTreeItems(aTree.getItems(), new HashSet<TreeItem>(Arrays.asList(aTree.getSelection())), Math.max(1, aTree.getColumnCount()),
+        addTreeItems(aTree.getItems(), new HashSet<>(Arrays.asList(aTree.getSelection())), Math.max(1, aTree.getColumnCount()),
             (aTree.getStyle() & SWT.CHECK) != 0, aNode);
     }
 
@@ -276,7 +276,7 @@ public final class WidgetModelBuilder {
             last = Math.min(count, first + Math.min(MAX_ROWS, aTable.getClientArea().height / itemHeight + 1));
         }
 
-        Set<TableItem> selection = new HashSet<TableItem>(Arrays.asList(aTable.getSelection()));
+        Set<TableItem> selection = new HashSet<>(Arrays.asList(aTable.getSelection()));
         int columns = Math.max(1, aTable.getColumnCount());
         boolean check = (aTable.getStyle() & SWT.CHECK) != 0;
         for (int i = first; i < last; i++) {
@@ -329,7 +329,7 @@ public final class WidgetModelBuilder {
     private static void addList(List aList, WidgetNode aNode) {
 
         String[] items = aList.getItems();
-        Set<Integer> selection = new HashSet<Integer>();
+        Set<Integer> selection = new HashSet<>();
         for (int index : aList.getSelectionIndices()) {
             selection.add(Integer.valueOf(index));
         }

@@ -175,7 +175,7 @@ public class ErrorLogTest {
 
     @Test
     public void testWrite_childrenCut() {
-        List<String> lines = new ArrayList<String>(Arrays.asList("!ENTRY a.b 4 0 2026-11-26 11:00:00.000", "!MESSAGE parent")); //$NON-NLS-1$ //$NON-NLS-2$
+        List<String> lines = new ArrayList<>(Arrays.asList("!ENTRY a.b 4 0 2026-11-26 11:00:00.000", "!MESSAGE parent")); //$NON-NLS-1$ //$NON-NLS-2$
         for (int i = 0; i < 25; i++) {
             lines.add("!SUBENTRY 1 c.d 4 0 2026-11-26 11:00:00.000"); //$NON-NLS-1$
             lines.add("!MESSAGE child " + i); //$NON-NLS-1$
@@ -221,7 +221,7 @@ public class ErrorLogTest {
         for (int i = 0; i < 2100; i++) {
             longMessage.append('x');
         }
-        List<String> lines = new ArrayList<String>(Arrays.asList("!ENTRY a.b 4 0 2026-11-26 11:00:00.000", "!MESSAGE " + longMessage, "!STACK 0")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        List<String> lines = new ArrayList<>(Arrays.asList("!ENTRY a.b 4 0 2026-11-26 11:00:00.000", "!MESSAGE " + longMessage, "!STACK 0")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         for (int i = 0; i < 40; i++) {
             lines.add("\tat A.m" + i + "(A.java)"); //$NON-NLS-1$ //$NON-NLS-2$
         }
@@ -281,7 +281,7 @@ public class ErrorLogTest {
 
     @Test
     public void testParse_longStackInLinearTime() {
-        List<String> lines = new ArrayList<String>();
+        List<String> lines = new ArrayList<>();
         lines.add("!ENTRY a.bundle 4 0 2026-11-26 12:00:01.000"); //$NON-NLS-1$
         lines.add("!MESSAGE java.lang.StackOverflowError"); //$NON-NLS-1$
         lines.add("!STACK 0"); //$NON-NLS-1$

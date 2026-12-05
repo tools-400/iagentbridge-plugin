@@ -35,7 +35,7 @@ public final class ProjectDirectories {
      * Directories, that are not searched: the metadata of a workspace, like the
      * wizard, and the repository of Git, which contains no projects.
      */
-    private static final Set<String> SKIPPED_DIRECTORIES = new HashSet<String>(Arrays.asList(".metadata", ".git")); //$NON-NLS-1$ //$NON-NLS-2$
+    private static final Set<String> SKIPPED_DIRECTORIES = new HashSet<>(Arrays.asList(".metadata", ".git")); //$NON-NLS-1$ //$NON-NLS-2$
 
     private ProjectDirectories() {
     }
@@ -67,7 +67,7 @@ public final class ProjectDirectories {
             throw new IllegalArgumentException("Not a directory."); //$NON-NLS-1$
         }
 
-        List<File> projects = new ArrayList<File>();
+        List<File> projects = new ArrayList<>();
         collect(aDirectory.getCanonicalFile(), new HashSet<String>(), projects, aCanceled);
 
         return projects;

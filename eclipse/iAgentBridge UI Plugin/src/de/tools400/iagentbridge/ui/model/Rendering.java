@@ -62,7 +62,7 @@ public final class Rendering {
      * @return rendering
      */
     public static Rendering of(int anSwtVersion, String anOs, int aDpi, String anAutoScale, String aTheme, String aFont) {
-        Map<String, JsonPrimitive> values = new LinkedHashMap<String, JsonPrimitive>();
+        Map<String, JsonPrimitive> values = new LinkedHashMap<>();
         values.put(SWT, new JsonPrimitive(Integer.valueOf(anSwtVersion)));
         values.put(OS, new JsonPrimitive(anOs));
         values.put(DPI, new JsonPrimitive(Integer.valueOf(aDpi)));
@@ -84,7 +84,7 @@ public final class Rendering {
         if (aJson == null || !aJson.isJsonObject()) {
             throw invalid();
         }
-        Map<String, JsonPrimitive> values = new LinkedHashMap<String, JsonPrimitive>();
+        Map<String, JsonPrimitive> values = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> value : aJson.getAsJsonObject().entrySet()) {
             if (!value.getValue().isJsonPrimitive()) {
                 throw invalid();
@@ -122,9 +122,9 @@ public final class Rendering {
      */
     public List<String> differences(Rendering anExpected) {
 
-        Set<String> names = new LinkedHashSet<String>(anExpected.values.keySet());
+        Set<String> names = new LinkedHashSet<>(anExpected.values.keySet());
         names.addAll(values.keySet());
-        List<String> differences = new ArrayList<String>();
+        List<String> differences = new ArrayList<>();
         for (String name : names) {
             JsonPrimitive actual = values.get(name);
             JsonPrimitive expected = anExpected.values.get(name);

@@ -33,7 +33,7 @@ public class UiMessagesTest {
     @Test
     public void testKeys() throws IOException {
 
-        Set<String> fields = new TreeSet<String>();
+        Set<String> fields = new TreeSet<>();
         for (Field field : Messages.class.getDeclaredFields()) {
             if (Modifier.isPublic(field.getModifiers()) && Modifier.isStatic(field.getModifiers()) && field.getType() == String.class) {
                 fields.add(field.getName());
@@ -42,7 +42,7 @@ public class UiMessagesTest {
 
         for (String file : new String[] { "messages.properties", "messages_de.properties" }) {
             Properties texts = load(file);
-            assertEquals(file, fields, new TreeSet<String>(texts.stringPropertyNames()));
+            assertEquals(file, fields, new TreeSet<>(texts.stringPropertyNames()));
             for (String key : texts.stringPropertyNames()) {
                 assertFalse(file + ": " + key, texts.getProperty(key).trim().isEmpty());
             }

@@ -45,9 +45,9 @@ public final class ClosedDialogs {
      * @param aFailures - the dialogs, whose closing threw an exception
      */
     public ClosedDialogs(List<String> aClosed, List<String> aStillOpen, List<Failure> aFailures) {
-        closed = Collections.unmodifiableList(new ArrayList<String>(aClosed));
-        stillOpen = Collections.unmodifiableList(new ArrayList<String>(aStillOpen));
-        failures = Collections.unmodifiableList(new ArrayList<Failure>(aFailures));
+        closed = Collections.unmodifiableList(new ArrayList<>(aClosed));
+        stillOpen = Collections.unmodifiableList(new ArrayList<>(aStillOpen));
+        failures = Collections.unmodifiableList(new ArrayList<>(aFailures));
     }
 
     /**

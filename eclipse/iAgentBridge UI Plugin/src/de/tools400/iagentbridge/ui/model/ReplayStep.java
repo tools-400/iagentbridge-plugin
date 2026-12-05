@@ -37,14 +37,14 @@ public final class ReplayStep {
     public static final String ARGUMENT_REPLAY = "replay"; //$NON-NLS-1$
 
     /** The actions, that take the argument 'snapshot' */
-    private static final Set<String> ACTIONS = new HashSet<String>(Arrays.asList("ui_click", "ui_type", "ui_select", "ui_check", "ui_key", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+    private static final Set<String> ACTIONS = new HashSet<>(Arrays.asList("ui_click", "ui_type", "ui_select", "ui_check", "ui_key", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
         "ui_menu", "ui_lpex", "ui_command")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
     /** The check, that waits with a timeout of its own */
     private static final String WAIT = "ui_wait"; //$NON-NLS-1$
 
     /** The checks, that do not act */
-    private static final Set<String> CHECKS = new HashSet<String>(Arrays.asList("ui_expect", WAIT)); //$NON-NLS-1$
+    private static final Set<String> CHECKS = new HashSet<>(Arrays.asList("ui_expect", WAIT)); //$NON-NLS-1$
 
     /** The tool of an image for the documentation */
     private static final String SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$
@@ -159,7 +159,7 @@ public final class ReplayStep {
         if (!anItem.isJsonArray()) {
             throw itemNoArray();
         }
-        List<String> item = new ArrayList<String>();
+        List<String> item = new ArrayList<>();
         for (JsonElement text : anItem.getAsJsonArray()) {
             if (!text.isJsonPrimitive() || !text.getAsJsonPrimitive().isString()) {
                 throw itemNoArray();
@@ -181,7 +181,7 @@ public final class ReplayStep {
         if (!aMarks.isJsonArray()) {
             throw marksNoArray();
         }
-        List<Mark> marks = new ArrayList<Mark>();
+        List<Mark> marks = new ArrayList<>();
         for (JsonElement mark : aMarks.getAsJsonArray()) {
             marks.add(Mark.of(mark));
         }

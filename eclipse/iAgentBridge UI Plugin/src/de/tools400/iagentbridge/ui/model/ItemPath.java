@@ -38,7 +38,7 @@ public final class ItemPath {
             throw new IllegalArgumentException("The path is empty."); //$NON-NLS-1$
         }
 
-        List<String> parts = new ArrayList<String>();
+        List<String> parts = new ArrayList<>();
         StringBuilder part = new StringBuilder();
         for (int i = 0; i < aPath.length(); i++) {
             char c = aPath.charAt(i);

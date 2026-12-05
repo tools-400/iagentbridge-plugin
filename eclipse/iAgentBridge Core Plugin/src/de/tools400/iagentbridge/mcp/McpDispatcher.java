@@ -99,7 +99,7 @@ public class McpDispatcher {
         serverName = aServerName;
         serverVersion = aServerVersion;
         instructions = anInstructions;
-        tools = new LinkedHashMap<String, IMcpTool>();
+        tools = new LinkedHashMap<>();
         for (IMcpTool tool : aTools) {
             tools.put(tool.getName(), tool);
         }

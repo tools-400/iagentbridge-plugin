@@ -32,7 +32,7 @@ public final class ErrorLogEntry {
         severity = aSeverity;
         code = aCode;
         time = aTime;
-        children = new ArrayList<ErrorLogEntry>();
+        children = new ArrayList<>();
     }
 
     public String getPlugin() {

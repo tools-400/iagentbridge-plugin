@@ -287,7 +287,7 @@ public final class WindowPainter {
         Rectangle client = aShell.getClientArea();
         Point clientOnScreen = aShell.toDisplay(client.x, client.y);
         ImageData content = ShellPainter.paint(aShell);
-        List<PixelRect> children = new ArrayList<PixelRect>();
+        List<PixelRect> children = new ArrayList<>();
         for (Control child : aShell.getChildren()) {
             if (child.isVisible()) {
                 Rectangle bounds = child.getBounds();
@@ -304,7 +304,7 @@ public final class WindowPainter {
 
         // The texts of the labels as Control.print draws them, whether the
         // window is active or not.
-        List<PixelRect> labels = new ArrayList<PixelRect>();
+        List<PixelRect> labels = new ArrayList<>();
         addLabels(aShell, new Rectangle(clientOnScreen.x, clientOnScreen.y, client.width, client.height), clientOnScreen, labels);
         WindowImage whole = WindowImage.of(ImagePixels.toArgb(printed), printed.width, printed.height).takeFromContent(contentRgb, content.width,
             offsetX, offsetY, labels);

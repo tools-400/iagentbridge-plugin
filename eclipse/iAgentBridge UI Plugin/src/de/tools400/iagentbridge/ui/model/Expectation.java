@@ -68,7 +68,7 @@ public final class Expectation {
 
         text = aText;
         value = aValue;
-        states = aStates == null ? Collections.<String> emptyList() : Collections.unmodifiableList(new ArrayList<String>(aStates));
+        states = aStates == null ? Collections.<String> emptyList() : Collections.unmodifiableList(new ArrayList<>(aStates));
         contains = aContains;
 
         for (String state : states) {
@@ -97,7 +97,7 @@ public final class Expectation {
      */
     public List<String> mismatches(WidgetNode aNode) {
 
-        List<String> mismatches = new ArrayList<String>();
+        List<String> mismatches = new ArrayList<>();
         if (text != null) {
             String actual = aNode.getText() == null ? "" : aNode.getText(); //$NON-NLS-1$
             if (!matches(actual, text)) {
@@ -143,10 +143,10 @@ public final class Expectation {
     }
 
     private static Map<String, List<String>> typesOfStates() {
-        List<String> selected = new ArrayList<String>(BUTTONS);
+        List<String> selected = new ArrayList<>(BUTTONS);
         selected.addAll(Arrays.asList("toolitem", "tab", ROW, ITEM)); //$NON-NLS-1$ //$NON-NLS-2$
 
-        Map<String, List<String>> types = new HashMap<String, List<String>>();
+        Map<String, List<String>> types = new HashMap<>();
         types.put(SELECTED, Collections.unmodifiableList(selected));
         types.put(CHECKED, Arrays.asList(ROW, ITEM));
         types.put("expanded", Arrays.asList(ITEM)); //$NON-NLS-1$
@@ -161,7 +161,7 @@ public final class Expectation {
      */
     public String describe() {
 
-        List<String> parts = new ArrayList<String>();
+        List<String> parts = new ArrayList<>();
         if (text != null) {
             parts.add((contains ? "text containing " : "text ") + quote(text)); //$NON-NLS-1$ //$NON-NLS-2$
         }

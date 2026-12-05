@@ -502,7 +502,7 @@ public class SwtBotCodeTest {
      * the steps.
      */
     private static List<String> statements(SwtBotCode.Code aCode) {
-        List<String> statements = new ArrayList<String>();
+        List<String> statements = new ArrayList<>();
         for (String line : aCode.getBody()) {
             if (!line.startsWith("// #") && !line.equals("SWTWorkbenchBot bot = new SWTWorkbenchBot();")) {
                 statements.add(line);

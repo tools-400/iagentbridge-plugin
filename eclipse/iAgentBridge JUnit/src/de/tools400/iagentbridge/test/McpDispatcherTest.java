@@ -143,8 +143,8 @@ public class McpDispatcherTest {
     @Test
     public void testInternalError_logged() {
 
-        final List<String> messages = new ArrayList<String>();
-        final List<Throwable> causes = new ArrayList<Throwable>();
+        final List<String> messages = new ArrayList<>();
+        final List<Throwable> causes = new ArrayList<>();
         McpDispatcher broken = new McpDispatcher("s", "1", null, Arrays.<IMcpTool> asList(new BrokenTool()), (aMessage, aThrowable) -> {
             messages.add(aMessage);
             causes.add(aThrowable);
@@ -164,8 +164,8 @@ public class McpDispatcherTest {
     @Test
     public void testToolException_logged() {
 
-        final List<String> messages = new ArrayList<String>();
-        final List<Throwable> causes = new ArrayList<Throwable>();
+        final List<String> messages = new ArrayList<>();
+        final List<Throwable> causes = new ArrayList<>();
         McpDispatcher logged = new McpDispatcher("s", "1", null, Arrays.<IMcpTool> asList(new FailingTool()), (aMessage, aThrowable) -> {
             messages.add(aMessage);
             causes.add(aThrowable);
@@ -187,7 +187,7 @@ public class McpDispatcherTest {
     @Test
     public void testOtherErrors_notLogged() {
 
-        final List<String> messages = new ArrayList<String>();
+        final List<String> messages = new ArrayList<>();
         McpDispatcher logged = new McpDispatcher("s", "1", null, Arrays.<IMcpTool> asList(new EchoTool()),
             (aMessage, aThrowable) -> messages.add(aMessage));
 

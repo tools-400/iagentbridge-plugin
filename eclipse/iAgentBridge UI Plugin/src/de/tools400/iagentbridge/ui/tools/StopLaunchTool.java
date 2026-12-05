@@ -163,7 +163,7 @@ public class StopLaunchTool implements IMcpTool {
      */
     private static ILaunch select(String aName) {
 
-        List<ILaunch> candidates = new ArrayList<ILaunch>();
+        List<ILaunch> candidates = new ArrayList<>();
         for (ILaunch launch : Launches.running()) {
             if (aName == null ? Launches.instance(launch).hasUiTools() : aName.equals(launch.getLaunchConfiguration().getName())) {
                 candidates.add(launch);

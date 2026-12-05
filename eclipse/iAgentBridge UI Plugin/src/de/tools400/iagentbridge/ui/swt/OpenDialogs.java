@@ -95,10 +95,10 @@ public final class OpenDialogs {
      */
     public static ClosedDialogs closeOpenedSince(Display aDisplay, Collection<Shell> aBefore) {
 
-        List<Shell> shells = new ArrayList<Shell>();
-        List<String> titles = new ArrayList<String>();
+        List<Shell> shells = new ArrayList<>();
+        List<String> titles = new ArrayList<>();
         // Shell does not override equals(): the keys are compared by identity.
-        Map<Shell, ClosedDialogs.Failure> failures = new LinkedHashMap<Shell, ClosedDialogs.Failure>();
+        Map<Shell, ClosedDialogs.Failure> failures = new LinkedHashMap<>();
         if (!aDisplay.isDisposed()) {
             for (Shell shell : aDisplay.getShells()) {
                 if (!shell.isDisposed() && shell.getParent() == null) {
@@ -109,8 +109,8 @@ public final class OpenDialogs {
 
         // Checked after all shells: a child, that refused the event Close, is
         // disposed together with its parent.
-        List<String> closed = new ArrayList<String>();
-        List<String> stillOpen = new ArrayList<String>();
+        List<String> closed = new ArrayList<>();
+        List<String> stillOpen = new ArrayList<>();
         for (int i = 0; i < shells.size(); i++) {
             if (shells.get(i).isDisposed() && !failures.containsKey(shells.get(i))) {
                 closed.add(titles.get(i));
@@ -119,7 +119,7 @@ public final class OpenDialogs {
             }
         }
 
-        return new ClosedDialogs(closed, stillOpen, new ArrayList<ClosedDialogs.Failure>(failures.values()));
+        return new ClosedDialogs(closed, stillOpen, new ArrayList<>(failures.values()));
     }
 
     private static void closeOpenedSince(Shell aShell, Collection<Shell> aBefore, List<Shell> aShells, List<String> aTitles,

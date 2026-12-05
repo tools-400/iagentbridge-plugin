@@ -99,7 +99,7 @@ public class UiSelectTool extends AbstractActionTool {
      */
     private static List<List<String>> paths(List<String> aValues) {
 
-        List<List<String>> paths = new ArrayList<List<String>>();
+        List<List<String>> paths = new ArrayList<>();
         for (String value : aValues) {
             paths.add(ItemPath.parse(value));
         }
@@ -194,7 +194,7 @@ public class UiSelectTool extends AbstractActionTool {
             aContext.record(target);
             WidgetEvents.selectList(list, indices);
         } else if (control instanceof Table) {
-            List<TableItem> rows = new ArrayList<TableItem>();
+            List<TableItem> rows = new ArrayList<>();
             for (String value : aValues) {
                 rows.add(ItemFinder.row((Table)control, value));
             }
@@ -204,7 +204,7 @@ public class UiSelectTool extends AbstractActionTool {
                 WidgetEvents.selectTableItem(rows.get(i), i > 0);
             }
         } else if (control instanceof Tree) {
-            List<TreeItem> items = new ArrayList<TreeItem>();
+            List<TreeItem> items = new ArrayList<>();
             for (List<String> path : paths(aValues)) {
                 TreeItem item = ItemFinder.treeItem((Tree)control, path);
                 if (item == null) {

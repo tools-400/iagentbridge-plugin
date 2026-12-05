@@ -113,7 +113,7 @@ public final class MarkArea {
      * Windows 11 build 26200, but the box is drawn with 13 (developer
      * 02.12.2026, image of the preference page IFS Projects)
      */
-    private static final Set<String> TEXT_TYPES = new HashSet<String>(
+    private static final Set<String> TEXT_TYPES = new HashSet<>(
         Arrays.asList("text", "combo", "ccombo", "label", "clabel", "styledtext", "link", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$
             "spinner", "item", "row", "checkbox", "radio")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 
@@ -284,7 +284,7 @@ public final class MarkArea {
 
     private static int mostFrequent(int[] aPixels, int aWidth, PixelRect aPart) {
 
-        Map<Integer, int[]> counts = new HashMap<Integer, int[]>();
+        Map<Integer, int[]> counts = new HashMap<>();
         int best = 0;
         int bestCount = -1;
         for (int y = aPart.getY(); y < aPart.getY() + aPart.getHeight(); y++) {

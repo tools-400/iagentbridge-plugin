@@ -53,7 +53,7 @@ public final class Snapshots {
         WorkbenchState state = WorkbenchStateBuilder.build(aDisplay);
         WidgetModelBuilder builder = new WidgetModelBuilder(aDisplay.getFocusControl(), new WorkbenchScopeFinder());
 
-        List<WidgetNode> roots = new ArrayList<WidgetNode>();
+        List<WidgetNode> roots = new ArrayList<>();
         if (aRef != null) {
             Widget widget = WidgetRefs.get(aRef);
             if (!(widget instanceof Control)) {

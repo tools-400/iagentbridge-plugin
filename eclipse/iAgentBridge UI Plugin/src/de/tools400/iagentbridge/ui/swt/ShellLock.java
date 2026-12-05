@@ -125,7 +125,7 @@ public final class ShellLock {
 
     private static Shell deepestModalShell(Display aDisplay) {
 
-        List<Shell> modal = new ArrayList<Shell>();
+        List<Shell> modal = new ArrayList<>();
         for (Shell shell : ShellPicker.visibleShells(aDisplay)) {
             if ((shell.getStyle() & APPLICATION_OR_SYSTEM_MODAL) != 0) {
                 modal.add(shell);
@@ -146,10 +146,10 @@ public final class ShellLock {
      */
     private static Shell blockingShell(Shell aBlocked) {
 
-        List<Shell> modal = new ArrayList<Shell>();
-        List<Shell> modalOfBlocked = new ArrayList<Shell>();
-        List<Shell> free = new ArrayList<Shell>();
-        List<Shell> freeOfBlocked = new ArrayList<Shell>();
+        List<Shell> modal = new ArrayList<>();
+        List<Shell> modalOfBlocked = new ArrayList<>();
+        List<Shell> free = new ArrayList<>();
+        List<Shell> freeOfBlocked = new ArrayList<>();
         for (Shell shell : ShellPicker.visibleShells(aBlocked.getDisplay())) {
             if (shell == aBlocked || !ShellPicker.isModal(shell)) {
                 continue;

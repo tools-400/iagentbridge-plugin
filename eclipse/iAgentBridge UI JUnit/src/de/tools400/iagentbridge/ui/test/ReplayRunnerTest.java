@@ -798,7 +798,7 @@ public class ReplayRunnerTest {
      * Returns the argument 'timeoutSeconds' of every step.
      */
     private static List<String> timeouts(List<ReplayStep> aSteps) {
-        List<String> timeouts = new ArrayList<String>();
+        List<String> timeouts = new ArrayList<>();
         for (ReplayStep step : aSteps) {
             JsonElement timeout = step.toArguments(null).get("timeoutSeconds"); //$NON-NLS-1$
             timeouts.add(timeout == null ? null : timeout.getAsString());
@@ -815,17 +815,17 @@ public class ReplayRunnerTest {
      */
     private static final class TestEnvironment implements ReplayRunner.Environment {
 
-        final List<ReplayStep> steps = new ArrayList<ReplayStep>();
-        final List<Long> waits = new ArrayList<Long>();
-        final List<Long> snapshotTimeouts = new ArrayList<Long>();
-        final List<Long> closeTimeouts = new ArrayList<Long>();
-        final Map<Integer, String> failures = new HashMap<Integer, String>();
-        final Map<Integer, Long> stepDurations = new HashMap<Integer, Long>();
-        final Map<Integer, String> hints = new HashMap<Integer, String>();
+        final List<ReplayStep> steps = new ArrayList<>();
+        final List<Long> waits = new ArrayList<>();
+        final List<Long> snapshotTimeouts = new ArrayList<>();
+        final List<Long> closeTimeouts = new ArrayList<>();
+        final Map<Integer, String> failures = new HashMap<>();
+        final Map<Integer, Long> stepDurations = new HashMap<>();
+        final Map<Integer, String> hints = new HashMap<>();
         /** Steps, whose failure is one of the action, not of the wait */
-        final Set<Integer> actionFailures = new HashSet<Integer>();
+        final Set<Integer> actionFailures = new HashSet<>();
         /** Late failures, that the next closings add, one per closing */
-        final List<String> lateFailuresOnClose = new ArrayList<String>();
+        final List<String> lateFailuresOnClose = new ArrayList<>();
         /**
          * A late failure, that the question for the language with this number
          * adds: the runner asks it, when it has read a script

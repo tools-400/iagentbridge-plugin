@@ -279,8 +279,8 @@ public class UiScriptPlayerTest {
      */
     private static final class TestInstance implements ReplayRunner.Environment {
 
-        final List<ReplayStep> steps = new ArrayList<ReplayStep>();
-        final List<Long> waits = new ArrayList<Long>();
+        final List<ReplayStep> steps = new ArrayList<>();
+        final List<Long> waits = new ArrayList<>();
         String pendingFailures = ""; //$NON-NLS-1$
         /** A late failure, that ends right after the new errors were read */
         String lateFailureAfterTheSteps = ""; //$NON-NLS-1$
@@ -339,7 +339,7 @@ public class UiScriptPlayerTest {
         public List<String> newErrors() {
             // Like ReplayEnvironment it takes the late failures, that ended
             // until now; one, that ends right after, stays open.
-            List<String> errors = new ArrayList<String>();
+            List<String> errors = new ArrayList<>();
             for (String failure : takePendingFailures().split("\n")) { //$NON-NLS-1$
                 if (!failure.isEmpty()) {
                     errors.add(failure);

@@ -52,7 +52,7 @@ public final class ItemFinder {
             last = Math.min(count, first + aTable.getClientArea().height / itemHeight + 1);
         }
 
-        List<String> texts = new ArrayList<String>();
+        List<String> texts = new ArrayList<>();
         for (int i = first; i < last; i++) {
             TableItem item = aTable.getItem(i);
             if (aText.equals(item.getText())) {
@@ -107,7 +107,7 @@ public final class ItemFinder {
         TreeItem[] items = aTree.getItems();
         for (int i = 0; i < aPath.size(); i++) {
             TreeItem found = null;
-            List<String> texts = new ArrayList<String>();
+            List<String> texts = new ArrayList<>();
             for (TreeItem item : items) {
                 // A viewer adds an empty item without data to an item, whose
                 // children it has not created yet.

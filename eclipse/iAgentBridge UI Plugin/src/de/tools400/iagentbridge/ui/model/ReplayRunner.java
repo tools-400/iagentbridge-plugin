@@ -126,7 +126,7 @@ public final class ReplayRunner {
         // Like every UI tool, ui_replay puts them in front of its result: they
         // belong to no script.
         String pendingFailures = environment.takePendingFailures();
-        List<ScriptResult> results = new ArrayList<ScriptResult>();
+        List<ScriptResult> results = new ArrayList<>();
         // The script, that played last: a late failure, that ends after it,
         // belongs to one of its actions.
         ScriptResult lastPlayed = null;
@@ -189,7 +189,7 @@ public final class ReplayRunner {
         }
 
         UiScript script;
-        List<ReplayStep> steps = new ArrayList<ReplayStep>();
+        List<ReplayStep> steps = new ArrayList<>();
         try {
             script = UiScript.parse(aSource.text);
         } catch (IllegalArgumentException e) {
@@ -446,7 +446,7 @@ public final class ReplayRunner {
         try {
             return environment.newErrors();
         } catch (RuntimeException e) {
-            List<String> errors = new ArrayList<String>();
+            List<String> errors = new ArrayList<>();
             errors.add("the error log could not be read: " + e); //$NON-NLS-1$
             return errors;
         }
@@ -617,7 +617,7 @@ public final class ReplayRunner {
         /** The text, to which the late failures of its actions are added */
         private final StringBuilder text;
         /** The late failures of its actions, that the text names */
-        private final List<String> lateFailures = new ArrayList<String>();
+        private final List<String> lateFailures = new ArrayList<>();
         /** Whether the script began to play its steps */
         private final boolean played;
         /** Whether the script stopped, because the thread was interrupted */

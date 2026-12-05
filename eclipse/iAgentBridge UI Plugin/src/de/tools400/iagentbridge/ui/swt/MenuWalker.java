@@ -115,7 +115,7 @@ public final class MenuWalker {
      */
     public static MenuItem find(Menu aRoot, List<String> aPath) throws ActionRejectedException {
 
-        List<Menu> shown = new ArrayList<Menu>();
+        List<Menu> shown = new ArrayList<>();
         Menu menu = aRoot;
         for (int i = 0; i < aPath.size(); i++) {
             String part = aPath.get(i);

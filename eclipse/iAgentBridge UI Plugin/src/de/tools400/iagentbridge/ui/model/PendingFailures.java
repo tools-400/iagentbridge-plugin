@@ -19,7 +19,7 @@ import java.util.List;
  */
 public final class PendingFailures {
 
-    private final List<String> messages = new ArrayList<String>();
+    private final List<String> messages = new ArrayList<>();
 
     /**
      * Adds the failure of an action.

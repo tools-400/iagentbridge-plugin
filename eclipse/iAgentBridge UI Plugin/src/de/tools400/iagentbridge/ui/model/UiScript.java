@@ -73,9 +73,9 @@ public final class UiScript {
     private UiScript(String aDescription, String aLanguage, List<String> aRequires, Rendering aRendering, List<JsonObject> aSteps) {
         description = aDescription;
         language = aLanguage;
-        requires = aRequires == null ? Collections.<String> emptyList() : Collections.unmodifiableList(new ArrayList<String>(aRequires));
+        requires = aRequires == null ? Collections.<String> emptyList() : Collections.unmodifiableList(new ArrayList<>(aRequires));
         rendering = aRendering;
-        steps = Collections.unmodifiableList(new ArrayList<JsonObject>(aSteps));
+        steps = Collections.unmodifiableList(new ArrayList<>(aSteps));
     }
 
     /**
@@ -121,7 +121,7 @@ public final class UiScript {
         if (stepsElement == null || !stepsElement.isJsonArray()) {
             throw new IllegalArgumentException("The script has no field '" + FIELD_STEPS + "'."); //$NON-NLS-1$ //$NON-NLS-2$
         }
-        List<JsonObject> steps = new ArrayList<JsonObject>();
+        List<JsonObject> steps = new ArrayList<>();
         JsonArray array = stepsElement.getAsJsonArray();
         for (int i = 0; i < array.size(); i++) {
             JsonElement step = array.get(i);
@@ -147,7 +147,7 @@ public final class UiScript {
      */
     private static List<String> requires(JsonElement aRequires) {
 
-        List<String> requires = new ArrayList<String>();
+        List<String> requires = new ArrayList<>();
         if (aRequires == null || aRequires.isJsonNull()) {
             return requires;
         }

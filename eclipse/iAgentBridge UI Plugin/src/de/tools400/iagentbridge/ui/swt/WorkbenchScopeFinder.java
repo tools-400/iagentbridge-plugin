@@ -68,8 +68,8 @@ public final class WorkbenchScopeFinder extends AbstractScopeFinder {
     public static final String MODEL_ELEMENT = "modelElement"; //$NON-NLS-1$
 
     private final Set<Shell> windows = Collections.newSetFromMap(new IdentityHashMap<Shell, Boolean>());
-    private final ScopeOwners<MPart> parts = new ScopeOwners<MPart>();
-    private final ScopeOwners<ToolBar> toolBars = new ScopeOwners<ToolBar>();
+    private final ScopeOwners<MPart> parts = new ScopeOwners<>();
+    private final ScopeOwners<ToolBar> toolBars = new ScopeOwners<>();
 
     /**
      * Creates the finder with the windows, views and editors of the workbench
@@ -218,9 +218,9 @@ public final class WorkbenchScopeFinder extends AbstractScopeFinder {
      */
     static final class ScopeOwners<T> {
 
-        private final Map<T, Scope> owners = new LinkedHashMap<T, Scope>();
-        private final Set<T> later = new HashSet<T>();
-        private final Set<Scope> taken = new HashSet<Scope>();
+        private final Map<T, Scope> owners = new LinkedHashMap<>();
+        private final Set<T> later = new HashSet<>();
+        private final Set<Scope> taken = new HashSet<>();
 
         /**
          * Adds the object of the next reference with its scope.

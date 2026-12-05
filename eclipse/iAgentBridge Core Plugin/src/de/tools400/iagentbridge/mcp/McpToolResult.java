@@ -73,7 +73,7 @@ public final class McpToolResult {
             throw new IllegalArgumentException("The MIME type of the image is missing."); //$NON-NLS-1$
         }
 
-        List<Image> newImages = new ArrayList<Image>(images);
+        List<Image> newImages = new ArrayList<>(images);
         newImages.add(new Image(aData.clone(), aMimeType.trim()));
 
         return new McpToolResult(text, error, Collections.unmodifiableList(newImages));

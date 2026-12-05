@@ -32,7 +32,7 @@ final class StatusMessages {
      */
     static String getMessages(IStatus aStatus) {
 
-        Set<String> messages = new LinkedHashSet<String>();
+        Set<String> messages = new LinkedHashSet<>();
         addMessages(messages, aStatus);
 
         StringBuilder text = new StringBuilder();

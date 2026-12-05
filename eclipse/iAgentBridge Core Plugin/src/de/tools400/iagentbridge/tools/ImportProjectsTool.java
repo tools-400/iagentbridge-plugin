@@ -106,7 +106,7 @@ public class ImportProjectsTool implements IMcpTool {
 
         SubMonitor progress = SubMonitor.convert(aMonitor, 2);
 
-        List<Search> searches = new ArrayList<Search>();
+        List<Search> searches = new ArrayList<>();
         SubMonitor searchProgress = SubMonitor.convert(progress.split(1), aPaths.size());
         for (String path : aPaths) {
             searches.add(search(path, searchProgress.split(1)));

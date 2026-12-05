@@ -87,7 +87,7 @@ final class TestRun {
         timeoutSeconds = aTimeoutSeconds;
         report = new TestRunReport(aConfiguration.getName(), aMaxFailures);
         lock = new Object();
-        running = new LinkedHashSet<ITestCaseElement>();
+        running = new LinkedHashSet<>();
     }
 
     /**

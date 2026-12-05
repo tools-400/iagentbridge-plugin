@@ -63,10 +63,10 @@ public final class MarkPreview {
      * The ancestors and the two controls, whose moves and sizes change the
      * frames
      */
-    private final List<Control> watched = new ArrayList<Control>();
+    private final List<Control> watched = new ArrayList<>();
 
     /** The controls with the paint listener */
-    private Set<Control> painted = new LinkedHashSet<Control>();
+    private Set<Control> painted = new LinkedHashSet<>();
 
     /** The frames in the coordinates of the shell */
     private List<PixelRect> frames = Collections.emptyList();
@@ -136,7 +136,7 @@ public final class MarkPreview {
         frames = frames(shell);
         Set<Control> next = controls(shell);
 
-        Set<Control> changed = new LinkedHashSet<Control>(painted);
+        Set<Control> changed = new LinkedHashSet<>(painted);
         changed.addAll(next);
         for (Control control : painted) {
             if (!next.contains(control) && !control.isDisposed()) {
@@ -163,7 +163,7 @@ public final class MarkPreview {
 
         Rectangle client = aShell.getClientArea();
         PixelRect inside = new PixelRect(client.x, client.y, client.width, client.height);
-        List<PixelRect> result = new ArrayList<PixelRect>();
+        List<PixelRect> result = new ArrayList<>();
         for (Control target : new Control[] { whole, text }) {
             PixelRect area = areaOnShell(target, aShell);
             if (area == null || !area.equals(MarkArea.visiblePart(area, clips(target, aShell)))) {
@@ -220,7 +220,7 @@ public final class MarkPreview {
      */
     private static List<PixelRect> clips(Control aTarget, Shell aShell) {
         Display display = aTarget.getDisplay();
-        List<PixelRect> clips = new ArrayList<PixelRect>();
+        List<PixelRect> clips = new ArrayList<>();
         for (Composite parent = aTarget.getParent(); parent != null; parent = parent.getParent()) {
             Rectangle client = display.map(parent, aShell, parent.getClientArea());
             clips.add(new PixelRect(client.x, client.y, client.width, client.height));
@@ -237,7 +237,7 @@ public final class MarkPreview {
      * the rectangle of a frame cuts.
      */
     private Set<Control> controls(Shell aShell) {
-        Set<Control> controls = new LinkedHashSet<Control>();
+        Set<Control> controls = new LinkedHashSet<>();
         if (frames.isEmpty()) {
             return controls;
         }
@@ -340,7 +340,7 @@ public final class MarkPreview {
             }
         }
         Set<Control> old = painted;
-        painted = new LinkedHashSet<Control>();
+        painted = new LinkedHashSet<>();
         frames = Collections.emptyList();
         redraw(old);
     }

@@ -380,7 +380,7 @@ public final class ActionTarget {
     private List<String> getPath() {
 
         if (widget instanceof TreeItem) {
-            List<String> path = new ArrayList<String>();
+            List<String> path = new ArrayList<>();
             for (TreeItem item = (TreeItem)widget; item != null; item = item.getParentItem()) {
                 path.add(0, item.getText());
             }

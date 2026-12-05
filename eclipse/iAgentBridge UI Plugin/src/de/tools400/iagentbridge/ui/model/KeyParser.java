@@ -23,7 +23,7 @@ import java.util.Map;
 public final class KeyParser {
 
     /** Names of the keys, with their alternative spellings */
-    private static final Map<String, String> NAMES = new HashMap<String, String>();
+    private static final Map<String, String> NAMES = new HashMap<>();
 
     static {
         name(KeyStroke.ESC, "ESC", "ESCAPE"); //$NON-NLS-1$ //$NON-NLS-2$
@@ -69,7 +69,7 @@ public final class KeyParser {
             throw new IllegalArgumentException("Argument 'keys' is empty."); //$NON-NLS-1$
         }
 
-        List<KeyStroke> strokes = new ArrayList<KeyStroke>();
+        List<KeyStroke> strokes = new ArrayList<>();
         for (String token : keys.split("\\s+")) { //$NON-NLS-1$
             strokes.add(parseStroke(token));
         }
@@ -80,7 +80,7 @@ public final class KeyParser {
     private static KeyStroke parseStroke(String aToken) {
 
         // "+" alone and "Ctrl++" are the key '+'.
-        List<String> parts = new ArrayList<String>(Arrays.asList(aToken.split("\\+", -1))); //$NON-NLS-1$
+        List<String> parts = new ArrayList<>(Arrays.asList(aToken.split("\\+", -1))); //$NON-NLS-1$
         String key;
         if (aToken.endsWith("++") || aToken.equals("+")) { //$NON-NLS-1$ //$NON-NLS-2$
             key = "+"; //$NON-NLS-1$

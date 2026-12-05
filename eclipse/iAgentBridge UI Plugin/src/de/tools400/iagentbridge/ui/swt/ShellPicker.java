@@ -50,7 +50,7 @@ public final class ShellPicker {
         }
 
         List<Shell> shells = visibleShells(aDisplay);
-        List<Shell> free = new ArrayList<Shell>();
+        List<Shell> free = new ArrayList<>();
         for (Shell shell : shells) {
             if (ShellLock.isFree(shell)) {
                 free.add(shell);
@@ -121,7 +121,7 @@ public final class ShellPicker {
      */
     public static List<Shell> visibleShells(Display aDisplay) {
 
-        List<Shell> shells = new ArrayList<Shell>();
+        List<Shell> shells = new ArrayList<>();
         for (Shell shell : aDisplay.getShells()) {
             if (!shell.isDisposed() && shell.isVisible()) {
                 shells.add(shell);

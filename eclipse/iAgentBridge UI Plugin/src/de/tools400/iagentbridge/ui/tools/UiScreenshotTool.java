@@ -529,13 +529,13 @@ public class UiScreenshotTool extends AbstractUiTool {
             }
         }
 
-        List<MarkTarget> marks = new ArrayList<MarkTarget>();
+        List<MarkTarget> marks = new ArrayList<>();
         for (Mark mark : aRequest.getMarks()) {
             marks.add(MarkTarget.of(mark.getRef(), mark.getArea(), mark.getStyle(), control.getShell()));
         }
 
         boolean file = aRequest.getFile() != null;
-        List<String> hints = new ArrayList<String>();
+        List<String> hints = new ArrayList<>();
         TitleBar titleBar = control instanceof Shell ? titleBar((Shell)control, aRequest, file, hints) : TitleBar.NONE;
 
         String sizeLimit = null;
@@ -681,7 +681,7 @@ public class UiScreenshotTool extends AbstractUiTool {
             return Capture.failed(aPrepared.entry, aPrepared.failure);
         }
 
-        List<String> hints = new ArrayList<String>(aPrepared.hints);
+        List<String> hints = new ArrayList<>(aPrepared.hints);
         try {
             ImageData data = null;
             Point origin = null;
@@ -708,8 +708,8 @@ public class UiScreenshotTool extends AbstractUiTool {
                 inside = new PixelRect(0, 0, data.width, data.height);
             }
 
-            List<PixelRect> frames = new ArrayList<PixelRect>();
-            List<MarkStyle> styles = new ArrayList<MarkStyle>();
+            List<PixelRect> frames = new ArrayList<>();
+            List<MarkStyle> styles = new ArrayList<>();
             int[] rgb = aPrepared.marks.isEmpty() ? null : ImagePixels.toRgb(data);
             for (MarkTarget mark : aPrepared.marks) {
                 frames.add(mark.frame(rgb, data.width, data.height, inside, origin, hints));
@@ -1097,7 +1097,7 @@ public class UiScreenshotTool extends AbstractUiTool {
             if (!aMarks.isJsonArray()) {
                 throw new IllegalArgumentException(MARKS_INVALID);
             }
-            List<Mark> marks = new ArrayList<Mark>();
+            List<Mark> marks = new ArrayList<>();
             for (JsonElement element : aMarks.getAsJsonArray()) {
                 if (!element.isJsonObject()) {
                     throw new IllegalArgumentException(MARKS_INVALID);

@@ -23,7 +23,7 @@ public final class Journal {
     public static final int DEFAULT_CAPACITY = 1000;
 
     private final int capacity;
-    private final Deque<JournalEntry> entries = new ArrayDeque<JournalEntry>();
+    private final Deque<JournalEntry> entries = new ArrayDeque<>();
     private int next = 1;
 
     /**
@@ -63,6 +63,6 @@ public final class Journal {
      * @return copy of the entries
      */
     public synchronized List<JournalEntry> getEntries() {
-        return new ArrayList<JournalEntry>(entries);
+        return new ArrayList<>(entries);
     }
 }

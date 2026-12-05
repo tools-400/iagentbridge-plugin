@@ -154,8 +154,8 @@ public final class UiThread {
      */
     public static <T> T read(Executor anExecutor, Deadline aDeadline, Callable<T> aCallable, Consumer<T> aLateResult) throws Exception {
 
-        AtomicReference<T> result = new AtomicReference<T>();
-        AtomicReference<Throwable> failure = new AtomicReference<Throwable>();
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
         // WAITING, STARTED, then FINISHED by the code or EXPIRED by this
         // thread: whoever comes second knows, that the other one is done.
         AtomicInteger state = new AtomicInteger(WAITING);
@@ -219,8 +219,8 @@ public final class UiThread {
         throws Exception {
 
         AtomicInteger state = new AtomicInteger(WAITING);
-        AtomicReference<T> result = new AtomicReference<T>();
-        AtomicReference<Throwable> failure = new AtomicReference<Throwable>();
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
 
         anExecutor.execute(() -> {
@@ -306,19 +306,19 @@ public final class UiThread {
         }
 
         static <T> Outcome<T> done(T aValue) {
-            return new Outcome<T>(Kind.DONE, aValue, 0);
+            return new Outcome<>(Kind.DONE, aValue, 0);
         }
 
         static <T> Outcome<T> dialogOpen() {
-            return new Outcome<T>(Kind.DIALOG_OPEN, null, 0);
+            return new Outcome<>(Kind.DIALOG_OPEN, null, 0);
         }
 
         static <T> Outcome<T> stillRunning(int aSeconds) {
-            return new Outcome<T>(Kind.STILL_RUNNING, null, aSeconds);
+            return new Outcome<>(Kind.STILL_RUNNING, null, aSeconds);
         }
 
         static <T> Outcome<T> notExecuted(int aSeconds) {
-            return new Outcome<T>(Kind.NOT_EXECUTED, null, aSeconds);
+            return new Outcome<>(Kind.NOT_EXECUTED, null, aSeconds);
         }
 
         public Kind getKind() {

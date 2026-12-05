@@ -133,7 +133,7 @@ public class PartScopesTest {
 
         show(PROJECT_EXPLORER);
         Scope scope = Scope.viewToolBar(PROJECT_EXPLORER);
-        List<String> mismatches = new ArrayList<String>();
+        List<String> mismatches = new ArrayList<>();
         Map<String, Widget> locators = locators(scope, mismatches);
         assertTrue("no locator in " + scope + " " + mismatches, !locators.isEmpty()); //$NON-NLS-1$ //$NON-NLS-2$
 
@@ -159,7 +159,7 @@ public class PartScopesTest {
      */
     private static void compare(Scope aScope, SWTBot aBot) {
 
-        List<String> mismatches = new ArrayList<String>();
+        List<String> mismatches = new ArrayList<>();
         Map<String, Widget> locators = locators(aScope, mismatches);
         assertTrue("no locator in " + aScope + " " + mismatches, !locators.isEmpty()); //$NON-NLS-1$ //$NON-NLS-2$
 
@@ -220,7 +220,7 @@ public class PartScopesTest {
         return UIThreadRunnable.syncExec(new Result<List<String>>() {
             @Override
             public List<String> run() {
-                List<String> items = new ArrayList<String>();
+                List<String> items = new ArrayList<>();
                 Control root = new WorkbenchScopeFinder().findRoot(aScope);
                 if (!(root instanceof ToolBar)) {
                     items.add("no tool bar: " + root); //$NON-NLS-1$
@@ -263,7 +263,7 @@ public class PartScopesTest {
         return UIThreadRunnable.syncExec(new Result<Map<String, Widget>>() {
             @Override
             public Map<String, Widget> run() {
-                Map<String, Widget> locators = new LinkedHashMap<String, Widget>();
+                Map<String, Widget> locators = new LinkedHashMap<>();
                 Control root = new WorkbenchScopeFinder().findRoot(aScope);
                 if (root == null) {
                     aMismatches.add(aScope + " is not open"); //$NON-NLS-1$
@@ -289,7 +289,7 @@ public class PartScopesTest {
      * bars and tab folders.
      */
     private static List<Widget> widgets(Control aControl) {
-        List<Widget> widgets = new ArrayList<Widget>();
+        List<Widget> widgets = new ArrayList<>();
         widgets.add(aControl);
         if (aControl instanceof ToolBar) {
             widgets.addAll(java.util.Arrays.asList(((ToolBar)aControl).getItems()));

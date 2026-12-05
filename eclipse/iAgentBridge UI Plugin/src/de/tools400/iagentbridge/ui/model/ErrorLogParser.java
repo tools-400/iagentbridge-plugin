@@ -49,8 +49,8 @@ public final class ErrorLogParser {
      */
     public static List<ErrorLogEntry> parse(List<String> aLines) {
 
-        List<ErrorLogEntry> entries = new ArrayList<ErrorLogEntry>();
-        List<ErrorLogEntry> levels = new ArrayList<ErrorLogEntry>();
+        List<ErrorLogEntry> entries = new ArrayList<>();
+        List<ErrorLogEntry> levels = new ArrayList<>();
         ErrorLogEntry current = null;
         Part part = Part.NONE;
 
@@ -101,7 +101,7 @@ public final class ErrorLogParser {
      */
     public static List<Long> sessions(List<String> aLines) {
 
-        List<Long> sessions = new ArrayList<Long>();
+        List<Long> sessions = new ArrayList<>();
         for (String line : aLines) {
             if (line.startsWith(SESSION)) {
                 String[] words = line.substring(SESSION.length()).trim().split(" +"); //$NON-NLS-1$

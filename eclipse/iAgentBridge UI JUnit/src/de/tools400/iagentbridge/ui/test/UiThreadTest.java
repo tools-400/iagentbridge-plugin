@@ -41,7 +41,7 @@ public class UiThreadTest {
     private static final RuntimeException NO_LATE_END = new IllegalStateException("not called");
 
     private FakeUiThread ui;
-    private final AtomicReference<Throwable> lateEnd = new AtomicReference<Throwable>(NO_LATE_END);
+    private final AtomicReference<Throwable> lateEnd = new AtomicReference<>(NO_LATE_END);
     private final CountDownLatch lateEndCalled = new CountDownLatch(1);
 
     @Before
@@ -197,7 +197,7 @@ public class UiThreadTest {
     @Test
     public void testRead_lateResult() throws Exception {
 
-        AtomicReference<String> late = new AtomicReference<String>();
+        AtomicReference<String> late = new AtomicReference<>();
         CountDownLatch handled = new CountDownLatch(1);
         try {
             UiThread.read(ui, Deadline.inSeconds(1), () -> {
@@ -235,7 +235,7 @@ public class UiThreadTest {
      */
     private static final class FakeUiThread implements Executor {
 
-        private final BlockingQueue<Runnable> queue = new LinkedBlockingQueue<Runnable>();
+        private final BlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
         private final Thread thread;
         private volatile boolean stopped;
 

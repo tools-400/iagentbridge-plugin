@@ -98,7 +98,7 @@ public final class ToolArguments {
 
         JsonElement element = anArguments.get(aName);
         if (isMissing(element)) {
-            return new ArrayList<String>();
+            return new ArrayList<>();
         }
 
         return toStringList(element, aName);
@@ -225,7 +225,7 @@ public final class ToolArguments {
 
     private static List<String> toStringList(JsonElement anElement, String aName) {
 
-        List<String> values = new ArrayList<String>();
+        List<String> values = new ArrayList<>();
         if (isString(anElement)) {
             values.add(anElement.getAsString());
         } else if (anElement.isJsonArray()) {

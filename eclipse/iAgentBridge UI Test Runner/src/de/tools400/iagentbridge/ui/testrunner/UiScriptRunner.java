@@ -46,7 +46,7 @@ import de.tools400.iagentbridge.ui.tools.UiScriptPlayer;
 public final class UiScriptRunner extends ParentRunner<File> {
 
     private final List<File> scripts;
-    private final Map<File, Description> descriptions = new HashMap<File, Description>();
+    private final Map<File, Description> descriptions = new HashMap<>();
     private UiScriptPlayer player;
 
     /**

@@ -82,25 +82,25 @@ public final class SwtBotCode {
     private static final String VIEW_TOOLBAR_PUSH_BUTTON = "toolbarPushButton"; //$NON-NLS-1$
 
     /** The families, whose widget has a click() in SWTBot */
-    private static final Set<String> CLICK_FAMILIES = new HashSet<String>(
+    private static final Set<String> CLICK_FAMILIES = new HashSet<>(
         Arrays.asList(LocatorBuilder.BUTTON, LocatorBuilder.CHECK_BOX, LocatorBuilder.RADIO, LocatorBuilder.TOGGLE_BUTTON, LocatorBuilder.LINK));
 
     /** The families, whose text the snapshot shows without mnemonic */
-    private static final Set<String> MNEMONIC_FAMILIES = new HashSet<String>(
+    private static final Set<String> MNEMONIC_FAMILIES = new HashSet<>(
         Arrays.asList(LocatorBuilder.BUTTON, LocatorBuilder.CHECK_BOX, LocatorBuilder.RADIO, LocatorBuilder.TOGGLE_BUTTON, LocatorBuilder.CTAB_ITEM,
             LocatorBuilder.TAB_ITEM, LocatorBuilder.LABEL, LocatorBuilder.CLABEL));
 
     /** The families of the fields, whose value is their text */
-    private static final Set<String> TEXT_FIELDS = new HashSet<String>(
+    private static final Set<String> TEXT_FIELDS = new HashSet<>(
         Arrays.asList(LocatorBuilder.TEXT, LocatorBuilder.STYLED_TEXT, LocatorBuilder.COMBO_BOX, LocatorBuilder.CCOMBO_BOX));
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
-    private final Set<String> imports = new TreeSet<String>();
-    private final Set<String> staticImports = new TreeSet<String>();
+    private final Set<String> imports = new TreeSet<>();
+    private final Set<String> staticImports = new TreeSet<>();
     private final Set<Helper> helpers = EnumSet.noneOf(Helper.class);
-    private final List<String> body = new ArrayList<String>();
-    private final List<String> notes = new ArrayList<String>();
+    private final List<String> body = new ArrayList<>();
+    private final List<String> notes = new ArrayList<>();
     private boolean menus;
     private int comments;
 
@@ -259,7 +259,7 @@ public final class SwtBotCode {
         } else if (LocatorBuilder.LIST.equals(aTarget.family) || LocatorBuilder.TABLE.equals(aTarget.family)) {
             statement(aTarget.code + ".select(" + literals(values) + ");"); //$NON-NLS-1$ //$NON-NLS-2$
         } else if (LocatorBuilder.TREE.equals(aTarget.family)) {
-            List<String> items = new ArrayList<String>();
+            List<String> items = new ArrayList<>();
             for (String value : values) {
                 items.add(treeItem(aTarget.code, ItemPath.parse(value)));
             }
@@ -687,7 +687,7 @@ public final class SwtBotCode {
     }
 
     private static String literals(List<String> aTexts) {
-        List<String> literals = new ArrayList<String>();
+        List<String> literals = new ArrayList<>();
         for (String text : aTexts) {
             literals.add(LocatorBuilder.literal(text));
         }
@@ -710,7 +710,7 @@ public final class SwtBotCode {
      * ui_expect, which take a single word, too.
      */
     private static List<String> strings(JsonElement anElement) {
-        List<String> strings = new ArrayList<String>();
+        List<String> strings = new ArrayList<>();
         if (anElement == null || anElement.isJsonNull()) {
             return strings;
         }
@@ -775,11 +775,11 @@ public final class SwtBotCode {
 
         private Code(String aDescription, SwtBotCode aCode, int aStepCount) {
             description = aDescription;
-            List<String> lines = new ArrayList<String>();
+            List<String> lines = new ArrayList<>();
             for (String name : aCode.staticImports) {
                 lines.add("import static " + name + ";"); //$NON-NLS-1$ //$NON-NLS-2$
             }
-            Set<String> classes = new TreeSet<String>(aCode.imports);
+            Set<String> classes = new TreeSet<>(aCode.imports);
             for (Helper helper : aCode.helpers) {
                 classes.addAll(Arrays.asList(helper.imports));
                 for (String name : helper.staticImports) {
@@ -787,14 +787,14 @@ public final class SwtBotCode {
                 }
             }
             Collections.sort(lines);
-            lines = new ArrayList<String>(new TreeSet<String>(lines));
+            lines = new ArrayList<>(new TreeSet<>(lines));
             for (String name : classes) {
                 lines.add("import " + name + ";"); //$NON-NLS-1$ //$NON-NLS-2$
             }
             imports = Collections.unmodifiableList(lines);
-            helpers = Collections.unmodifiableList(new ArrayList<Helper>(aCode.helpers));
-            body = Collections.unmodifiableList(new ArrayList<String>(aCode.body));
-            notes = Collections.unmodifiableList(new ArrayList<String>(aCode.notes));
+            helpers = Collections.unmodifiableList(new ArrayList<>(aCode.helpers));
+            body = Collections.unmodifiableList(new ArrayList<>(aCode.body));
+            notes = Collections.unmodifiableList(new ArrayList<>(aCode.notes));
             stepCount = aStepCount;
         }
 
@@ -860,7 +860,7 @@ public final class SwtBotCode {
          * @return names, e.g. 'typed'
          */
         public List<String> getHelpers() {
-            List<String> names = new ArrayList<String>();
+            List<String> names = new ArrayList<>();
             for (Helper helper : helpers) {
                 names.add(helper.methodName);
             }

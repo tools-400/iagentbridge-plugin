@@ -60,8 +60,8 @@ public final class ProblemReport {
         build = aBuild;
         minSeverity = aMinSeverity;
         maxProblems = aMaxProblems;
-        problems = new ArrayList<Problem>();
-        warnings = new ArrayList<String>();
+        problems = new ArrayList<>();
+        warnings = new ArrayList<>();
     }
 
     /**
@@ -93,7 +93,7 @@ public final class ProblemReport {
      */
     public JsonObject toJson() {
 
-        List<Problem> sorted = new ArrayList<Problem>(problems);
+        List<Problem> sorted = new ArrayList<>(problems);
         Collections.sort(sorted, ORDER);
 
         JsonObject counts = new JsonObject();

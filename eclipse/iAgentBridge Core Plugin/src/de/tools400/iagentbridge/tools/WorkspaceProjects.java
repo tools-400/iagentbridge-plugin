@@ -57,8 +57,8 @@ final class WorkspaceProjects {
      */
     static Set<IProject> withReferencedProjects(Set<IProject> aProjects) throws CoreException {
 
-        Set<IProject> projects = new LinkedHashSet<IProject>(aProjects);
-        List<IProject> pending = new ArrayList<IProject>(aProjects);
+        Set<IProject> projects = new LinkedHashSet<>(aProjects);
+        List<IProject> pending = new ArrayList<>(aProjects);
         while (!pending.isEmpty()) {
             IProject project = pending.remove(pending.size() - 1);
             for (IProject referenced : project.getReferencedProjects()) {

@@ -33,7 +33,7 @@ public final class ImportReport {
      * Creates an empty report.
      */
     public ImportReport() {
-        entries = new ArrayList<Entry>();
+        entries = new ArrayList<>();
     }
 
     /**

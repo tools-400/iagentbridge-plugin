@@ -84,7 +84,7 @@ public final class ErrorLogReport {
      */
     public String write(List<ErrorLogEntry> anEntries, boolean anEarlierInBackup) {
 
-        List<ErrorLogEntry> matching = new ArrayList<ErrorLogEntry>();
+        List<ErrorLogEntry> matching = new ArrayList<>();
         for (ErrorLogEntry entry : anEntries) {
             if (entry.getTime() >= since && severity.accepts(entry.getSeverity())) {
                 matching.add(entry);

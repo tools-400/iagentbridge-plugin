@@ -84,7 +84,7 @@ final class WorkspaceFiles {
      */
     static List<IFile> getFilesWithUnsavedChanges() {
 
-        List<IFile> files = new ArrayList<IFile>();
+        List<IFile> files = new ArrayList<>();
         for (IFileBuffer buffer : FileBuffers.getTextFileBufferManager().getFileBuffers()) {
             if (buffer.isDirty()) {
                 IFile file = FileBuffers.getWorkspaceFileAtLocation(buffer.getLocation());

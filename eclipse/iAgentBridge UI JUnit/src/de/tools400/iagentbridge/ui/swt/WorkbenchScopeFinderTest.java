@@ -36,7 +36,7 @@ public class WorkbenchScopeFinderTest {
      */
     @Test
     public void testFirstObjectOfAScope() {
-        WorkbenchScopeFinder.ScopeOwners<String> parts = new WorkbenchScopeFinder.ScopeOwners<String>();
+        WorkbenchScopeFinder.ScopeOwners<String> parts = new WorkbenchScopeFinder.ScopeOwners<>();
         parts.add("A", SAME); //$NON-NLS-1$
         parts.add("B", SAME); //$NON-NLS-1$
         parts.add("C", OTHER); //$NON-NLS-1$
@@ -64,7 +64,7 @@ public class WorkbenchScopeFinderTest {
      */
     @Test
     public void testReferenceWithoutObject() {
-        WorkbenchScopeFinder.ScopeOwners<String> parts = new WorkbenchScopeFinder.ScopeOwners<String>();
+        WorkbenchScopeFinder.ScopeOwners<String> parts = new WorkbenchScopeFinder.ScopeOwners<>();
         parts.add(null, VIEW);
         parts.add("B", VIEW); //$NON-NLS-1$
 

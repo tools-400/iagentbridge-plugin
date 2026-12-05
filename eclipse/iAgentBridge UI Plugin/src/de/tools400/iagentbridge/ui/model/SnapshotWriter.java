@@ -32,7 +32,7 @@ public final class SnapshotWriter {
     private int nodes;
     private int hiddenToolBars;
     private boolean cut;
-    private Map<String, String> shownItems = new HashMap<String, String>();
+    private Map<String, String> shownItems = new HashMap<>();
 
     /**
      * Creates the writer.
@@ -58,7 +58,7 @@ public final class SnapshotWriter {
         nodes = 0;
         hiddenToolBars = 0;
         cut = false;
-        shownItems = new HashMap<String, String>();
+        shownItems = new HashMap<>();
 
         writeState(aState);
         for (WidgetNode root : aRoots) {

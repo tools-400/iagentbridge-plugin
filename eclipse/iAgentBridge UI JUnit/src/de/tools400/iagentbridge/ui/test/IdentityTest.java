@@ -85,8 +85,8 @@ public class IdentityTest {
     }
 
     /**
-     * Another server rejects the token of the command line: its server has
-     * this very token.
+     * Another server rejects the token of the command line: its server has this
+     * very token.
      */
     @Test
     public void testRejectedTokenOfTheCommandLine() throws IOException {

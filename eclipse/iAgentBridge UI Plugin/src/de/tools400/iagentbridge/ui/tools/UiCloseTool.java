@@ -90,7 +90,7 @@ public class UiCloseTool extends AbstractUiTool {
      */
     private static List<String> unsavedParts() {
 
-        List<String> unsaved = new ArrayList<String>();
+        List<String> unsaved = new ArrayList<>();
         for (IWorkbenchWindow window : PlatformUI.getWorkbench().getWorkbenchWindows()) {
             for (IWorkbenchPage page : window.getPages()) {
                 for (IEditorPart editor : page.getDirtyEditors()) {

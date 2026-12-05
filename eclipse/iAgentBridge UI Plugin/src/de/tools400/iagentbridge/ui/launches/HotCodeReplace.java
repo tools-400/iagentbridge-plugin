@@ -32,7 +32,7 @@ public final class HotCodeReplace {
      */
     private static final long SAME_RUN_MILLIS = 2000;
 
-    private static final Map<IDebugTarget, Result> RESULTS = new WeakHashMap<IDebugTarget, Result>();
+    private static final Map<IDebugTarget, Result> RESULTS = new WeakHashMap<>();
 
     private static long registered;
 

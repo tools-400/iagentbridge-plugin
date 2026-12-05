@@ -437,7 +437,7 @@ public class McpHttpServerTest {
 
     private static class Response {
         int status;
-        Map<String, String> headers = new HashMap<String, String>();
+        Map<String, String> headers = new HashMap<>();
         String contentType;
         String allow;
         String body;

@@ -55,7 +55,7 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
     private ColorFieldEditor color;
 
     /** The numbers of the marks: line width, radius, padding */
-    private final List<SpinnerFieldEditor> numbers = new ArrayList<SpinnerFieldEditor>();
+    private final List<SpinnerFieldEditor> numbers = new ArrayList<>();
 
     /** The toggle button of the preview of the marks, not stored */
     private Button preview;

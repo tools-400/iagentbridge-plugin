@@ -83,8 +83,8 @@ public class CleanUpTool implements IMcpTool {
         List<String> paths = ToolArguments.getStringList(anArguments, ARGUMENT_FILES);
         IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
 
-        List<Target> targets = new ArrayList<Target>();
-        Set<ICompilationUnit> units = new LinkedHashSet<ICompilationUnit>();
+        List<Target> targets = new ArrayList<>();
+        Set<ICompilationUnit> units = new LinkedHashSet<>();
         for (String path : paths) {
             Target target = new Target(path);
             targets.add(target);
@@ -100,7 +100,7 @@ public class CleanUpTool implements IMcpTool {
             }
         }
 
-        List<String> messages = new ArrayList<String>();
+        List<String> messages = new ArrayList<>();
         if (!units.isEmpty()) {
             messages = runCleanUp(units);
         }
@@ -184,7 +184,7 @@ public class CleanUpTool implements IMcpTool {
         PerformRefactoringOperation operation = new PerformRefactoringOperation(refactoring, CheckConditionsOperation.ALL_CONDITIONS);
         ResourcesPlugin.getWorkspace().run(operation, refactoring.getSchedulingRule(), IWorkspace.AVOID_UPDATE, new NullProgressMonitor());
 
-        List<String> messages = new ArrayList<String>();
+        List<String> messages = new ArrayList<>();
         addMessages(messages, operation.getConditionStatus());
         addMessages(messages, operation.getValidationStatus());
 
