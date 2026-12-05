@@ -57,9 +57,19 @@ them.</p>
 <pre><code>In the test instance "My Plug-in (de)", test the preference page "My Plug-in":
 Open it, check whether all fields are there, and close it again. No screenshots, no script.</code></pre>
 
-<p>Because you ask for the test explicitly, the agent does not ask back. If it changes the user
-interface of a plug-in itself, it asks you first whether it shall test, which screenshots you want
-and whether it shall save the flow as a script.</p>
+<p>Because you ask for the test explicitly, the agent does not ask back, and it saves a script only
+if you say so. If it changes the user interface of a plug-in itself, it asks you first, in your
+language:</p>
+
+<ul>
+   <li>whether it shall test: <i>Yes, this time</i>, <i>Yes, this session</i>, <i>No, not this
+      time</i> or <i>No, not this session</i>;</li>
+   <li>which screenshots you want: <i>Per checked dialog</i> (the default), <i>None</i> or
+      <i>After every step</i>;</li>
+   <li>whether it shall save the flow as a <a href="../tutorials/save_script.html">script</a> that
+      <a href="../reference/ui_replay.html"><code>ui_replay</code></a> plays again later:
+      <i>Yes</i> or <i>No</i>.</li>
+</ul>
 
 <h2>3. Watching the Agent</h2>
 

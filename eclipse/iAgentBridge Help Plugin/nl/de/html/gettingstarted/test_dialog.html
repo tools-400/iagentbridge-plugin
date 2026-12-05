@@ -58,9 +58,19 @@ freigibt.</p>
 <pre><code>Teste in der Testinstanz "Mein Plug-in (de)" die Benutzervorgabenseite "Mein Plug-in":
 Öffne sie, prüfe, ob alle Felder da sind, und schließe sie wieder. Keine Screenshots, kein Skript.</code></pre>
 
-<p>Weil Sie den Test ausdrücklich verlangen, fragt der Agent nicht nach. Ändert er selbst die
-Oberfläche eines Plug-ins, fragt er Sie vorher, ob er testen soll, welche Screenshots Sie möchten und
-ob er den Ablauf als Skript speichern soll.</p>
+<p>Weil Sie den Test ausdrücklich verlangen, fragt der Agent nicht nach, und ein Skript speichert er
+nur, wenn Sie es sagen. Ändert er selbst die Oberfläche eines Plug-ins, fragt er Sie vorher in Ihrer
+Sprache, sinngemäß:</p>
+
+<ul>
+   <li>ob er testen soll: <i>Ja, diesmal</i>, <i>Ja, in dieser Sitzung</i>, <i>Nein, diesmal
+      nicht</i> oder <i>Nein, in dieser Sitzung nicht</i>;</li>
+   <li>welche Screenshots Sie möchten: <i>Pro geprüftem Dialog</i> (Standard), <i>Keine</i> oder
+      <i>Nach jedem Schritt</i>;</li>
+   <li>ob er den Ablauf als <a href="../tutorials/save_script.html">Skript</a> speichern soll, das
+      <a href="../reference/ui_replay.html"><code>ui_replay</code></a> später wieder abspielt:
+      <i>Ja</i> oder <i>Nein</i>.</li>
+</ul>
 
 <h2>3. Dem Agenten zusehen</h2>
 

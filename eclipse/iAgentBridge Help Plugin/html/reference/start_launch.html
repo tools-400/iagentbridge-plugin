@@ -77,6 +77,17 @@ without a restart; <a href="list_launches.html"><code>list_launches</code></a> s
 it can belong to an earlier build:
 Restart the test instance to test a change.</p>
 
+<p>A change that the virtual machine cannot replace, e.g. a new super class or interface, fails,
+and JDT shows the dialog <i>Hot Code Replace Failed</i> in the RDi you work in: Close it and restart
+the test instance. <i>Window &gt; Preferences &gt; Java &gt; Debug</i>, group <i>Hot Code
+Replace</i>, turns off this dialog and the one about obsolete methods: <i>Show error when hot code
+replace fails</i>, <i>Show error when hot code replace is not supported</i> and <i>Show error when
+obsolete methods remain after hot code replace</i>.</p>
+
+<p>In run mode RDi asks in a dialog whether to debug instead, if the workspace contains breakpoints
+and <i>Launch in debug mode when workspace contains breakpoints</i> under <i>Window &gt;
+Preferences &gt; Run/Debug &gt; Launching</i> is set to <i>Prompt</i>.</p>
+
 <h2>Error Messages</h2>
 
 <table>

@@ -1,8 +1,8 @@
 # iAgentBridge – Developer notes
 
 How the plug-in works, how to add a tool, how to run the tests and how it is translated. For its
-use, see [USAGE.md](USAGE.md), for its installation [README.md](README.md), for plug-ins, that add
-tools, [EXTENDING.md](EXTENDING.md).
+use, see the [help](https://tools-400.github.io/iagentbridge/help/), for its installation
+[README.md](README.md), for plug-ins, that add tools, [EXTENDING.md](EXTENDING.md).
 
 ## Setup
 
@@ -28,8 +28,9 @@ tools, [EXTENDING.md](EXTENDING.md).
     shipped) holds the SWTBot tests: `PreferencesUiToolsTest`, the flow of the script of
     `iAgentBridge UI Tests` as code of `ui_journal` with `format: swtbot`, and `PartScopesTest`,
     which compares the resolver of `ui_replay` with SWTBot in views, an editor and the tool bar of a
-    view. It needs SWTBot 3.1.0 in RDi, see [SWTBot tests](USAGE.md#swtbot-tests); the other
-    projects do not. Its tests run in RDi 9.6, 9.8 and 9.9.
+    view. It needs SWTBot 3.1.0 in RDi, see [SWTBot
+    tests](https://tools-400.github.io/iagentbridge/help/html/tutorials/swtbot_test.html); the
+    other projects do not. Its tests run in RDi 9.6, 9.8 and 9.9.
   * `eclipse/iAgentBridge Help Plugin` (`de.tools400.iagentbridge.help`) is the help in RDi, with
     `eclipse/iAgentBridge Help Feature` the feature: the English pages in `html/` and `toc/`, the
     German ones in `nl/de/html/` and `nl/de/toc/`, and in `image-scripts/` the scripts of the images
@@ -64,14 +65,18 @@ tools, [EXTENDING.md](EXTENDING.md).
     `IFS Projects iAgentBridge Help Plugin` (repository `ifs-projects-plugin`) with the tools
     `ifs_projects_compile` and `ifs_projects_check_syntax` and their help. They set
     `-Diagentbridge.uiTools=true` and `-Diagentbridge.serverName=rdi096test` (`rdi098test`,
-    `rdi099test`), and *Use @argfile* is off in them, see [Test instances](USAGE.md#test-instances).
+    `rdi099test`), and *Use @argfile* is off in them, see [Letting the Agent Test a
+    Dialog](https://tools-400.github.io/iagentbridge/help/html/gettingstarted/test_dialog.html).
   * `iAgentBridge UI Tests (de)`, a *JUnit Plug-in Test* of `UiScriptsTest` with the plug-ins of
     `iAgentBridge (de)` plus the runner and the UI test project, which clears its workspace and its
-    configuration area at every run, see [Scripts as JUnit tests](USAGE.md#scripts-as-junit-tests).
+    configuration area at every run, see [Running Scripts as JUnit Tests without an
+    Agent](https://tools-400.github.io/iagentbridge/help/html/tutorials/script_junit.html).
   * `iAgentBridge UI SWTBot Tests (de)`: the same with all tests of the SWTBot test project instead
-    of the runner and the UI test project, see [SWTBot tests](USAGE.md#swtbot-tests).
+    of the runner and the UI test project, see [SWTBot
+    tests](https://tools-400.github.io/iagentbridge/help/html/tutorials/swtbot_test.html).
   * `iAgentBridge Images 9.6 (en)` and `(de)` (`9.8`, `9.9`) for images for the documentation:
-    copies of `iAgentBridge (en)` and `(de)`, see [Test instances](USAGE.md#test-instances). The
+    copies of `iAgentBridge (en)` and `(de)`, see [Creating Images for the
+    Documentation](https://tools-400.github.io/iagentbridge/help/html/tutorials/doc_images.html). The
     scripts of the images of the help lie in `image-scripts/` of `iAgentBridge Help Plugin`.
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
   iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: no manual, no
@@ -577,8 +582,11 @@ what SWTBot cannot do becomes a comment with the step. The calls and their signa
 the sources of SWTBot 3.1.0 (the `*.source` bundles of its update site). Whoever changes an action,
 its arguments or what the journal records, checks the replay (`ReplayStep`, `ReplayEnvironment`)
 and the SWTBot code (`SwtBotCode`) in the same commit. Whoever changes `SwtBotCode`, compiles the
-code of every row of the table in [SWTBot tests](USAGE.md#swtbot-tests) outside of RDi against
-SWTBot 3.1.0 and the bundles of RDi 9.6, and in RDi with the `MANIFEST.MF`, that USAGE.md names.
+code of every row of the table in [SWTBot Code of
+`ui_journal`](https://tools-400.github.io/iagentbridge/help/html/reference/ui_journal.html#swtbot)
+outside of RDi against SWTBot 3.1.0 and the bundles of RDi 9.6, and in RDi with the `MANIFEST.MF`,
+that [the help](https://tools-400.github.io/iagentbridge/help/html/tutorials/swtbot_test.html)
+names.
 
 **Replay.** `ReplayRunner` plays scripts without SWT types; the test instance is behind its
 interface `Environment`, so that a test runs it with a clock of its own.
@@ -983,7 +991,8 @@ of views and editors, the replay, the forwarding from the RDi, in which you work
 and the start and end of launches with hot code replace. The JUnit runner runs with the launch
 configuration `iAgentBridge UI Tests (de)`, the SWTBot tests with `iAgentBridge UI SWTBot Tests
 (de)`, in RDi 9.6, 9.8 and 9.9 with `run_tests` or *Run As* - the SWTBot tests only, when nobody
-works at the computer, see [SWTBot tests](USAGE.md#swtbot-tests); `PartScopesTest`
+works at the computer, see [SWTBot
+tests](https://tools-400.github.io/iagentbridge/help/html/tutorials/swtbot_test.html); `PartScopesTest`
 writes the locators, that it compared, into `part-scopes-report.txt` in the workspace of the test,
 which stays until the next run.
 

@@ -72,10 +72,108 @@ actions on a widget without a locator, e.g. <i>Minimize</i> of a part stack, whi
 SWTBot does not see either, images with a mark of such a widget and <code>gone</code> with a
 reference. The result names them and open actions.</p>
 
+<h2 id="locators">Locators and Scopes</h2>
+
+<p>A locator names a widget as SWTBot 3.1.0 finds it in its scope: by its text
+(<code>button("OK")</code>, <code>checkBox("Replace")</code>, <code>cTabItem("General")</code>,
+<code>label("Port:")</code>), by the label in front of it (<code>textWithLabel("Port:")</code>), by
+its tooltip (<code>toolbarButtonWithTooltip("Refresh")</code>), by its ID
+(<code>withId("...")</code>) or by its type and index (<code>tree(1)</code>). The index counts the
+widgets that the same locator finds before it, e.g. <code>button("Browse...", 1)</code> for the
+second one. A group has the locator <code>group("...")</code> with its text, e.g. for a mark around
+it; SWTBot has none, so its code has a comment there.</p>
+
+<p>The scope is the object of SWTBot in which the widget lies:</p>
+
+<table>
+   <tr><th>Scope</th><th>Widgets</th></tr>
+   <tr><td><code>shell("...").bot()</code></td><td>of a dialog</td></tr>
+   <tr><td><code>viewById("...").bot()</code></td><td>of a view</td></tr>
+   <tr><td><code>viewById("...")</code></td><td>the items of the tool bar of a view</td></tr>
+   <tr><td><code>editorByTitle("...").bot()</code></td><td>of an editor</td></tr>
+   <tr><td><code>workbench()</code></td><td>of the rest of the window of the workbench</td></tr>
+</table>
+
+<p>The snapshot shows the locator, the journal adds the scope. A step of
+<a href="ui_wait.html"><code>ui_wait</code></a> has neither: Its condition names what it waits for.
+A locator with a text or a label depends on the language of the test instance, and an index changes
+when a widget is added in front: Give important widgets of your plug-in an ID with
+<code>setData("org.eclipse.swtbot.widget.key", "...")</code>, then the locator is
+<code>withId("...")</code>.</p>
+
+<p>SWTBot finds only the first of two editors with the same name or of two views with the same ID:
+The widgets of the later one get the scope <code>workbench()</code>, in which their locator
+separates them, e.g. by an index; the items of the tool bar of such a view get no locator. A view
+that was dragged out of the window lies in a shell without a title: Its scope is
+<code>shell("").bot()</code>, which fits every dialog without a title.</p>
+
+<h2 id="swtbot">SWTBot Code</h2>
+
 <p>With <code>format: swtbot</code> the tool returns the imports and helper methods of the test class
 and the body of a test method, with a comment per step. It is pure SWTBot without iAgentBridge,
-for the runner of JUnit 4. What SWTBot cannot do, e.g. the LPEX editor, keys to a widget,
-images and a group by its text, becomes a comment <code>// not in SWTBot: ...</code>.</p>
+for the runner of JUnit 4 - not <code>SWTBotJunit4ClassRunner</code> or <code>SWTBotTestCase</code>,
+which take an image of the whole screen at a failure. What SWTBot cannot do, e.g. the LPEX editor,
+keys to a widget, images and a group by its text, becomes a comment
+<code>// not in SWTBot: ...</code>.</p>
+
+<p>A step is <code>bot.</code>, its scope, its locator and the call of SWTBot, one bot per scope.
+The code uses no keyboard and never activates a shell:</p>
+
+<table>
+   <tr><th>Step</th><th>SWTBot code</th></tr>
+   <tr><td><code>ui_click</code></td><td><code>click()</code> of a button, checkbox, radio or
+      toggle button, link or tool item, <code>activate()</code> of a tab, <code>select()</code> or
+      <code>doubleClick()</code> of a row or a tree item</td></tr>
+   <tr><td><code>ui_type</code></td><td><code>setText()</code>, for a spinner
+      <code>setSelection()</code>, then <code>typed()</code>; with <code>submit</code> also
+      <code>submit()</code></td></tr>
+   <tr><td><code>ui_select</code></td><td><code>setSelection()</code> of a combo,
+      <code>select()</code> of a list, of rows of a table or of tree items</td></tr>
+   <tr><td><code>ui_check</code></td><td><code>select()</code> or <code>deselect()</code> of a
+      checkbox, <code>press()</code> or <code>unpress()</code> of a toggle button,
+      <code>click()</code> of a radio button, <code>check()</code> or <code>uncheck()</code> of a row
+      or a tree item</td></tr>
+   <tr><td><code>ui_menu</code></td><td><code>menu().menu("Window", "Preferences...").click()</code>
+      of the shell, with <code>ref</code> <code>contextMenu().menu(...).click()</code> of the
+      widget</td></tr>
+   <tr><td><code>ui_key</code></td><td>ESC <code>close()</code> of the shell, ENTER
+      <code>defaultButton(...).click()</code>; keys to a widget become a comment</td></tr>
+   <tr><td><code>ui_command</code></td><td><code>command(id, parameters ...)</code></td></tr>
+   <tr><td><code>ui_wait</code></td><td><code>waitForShell()</code>, <code>waitForText()</code> or
+      <code>waitForJobs()</code>, with the timeout of the step</td></tr>
+   <tr><td><code>ui_expect</code></td><td><code>assertEquals()</code>, <code>assertTrue()</code> or
+      <code>assertFalse()</code> of the text, the value and each state; <code>shell</code> and
+      <code>gone</code> <code>waitForShell()</code> with 10 s, as long as the JUnit runner waits for
+      a target</td></tr>
+   <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code></td><td>a comment</td></tr>
+</table>
+
+<p>The code has only the helper methods that it calls:</p>
+
+<ul>
+   <li><code>workbench()</code> - the window of the workbench, the scope <code>workbench()</code>:
+      Its title changes with the workspace and the perspective.</li>
+   <li><code>command()</code> - an Eclipse command, asynchronously, because it may open a modal
+      dialog.</li>
+   <li><code>treeItem()</code> - a tree item by its texts from the root: It expands each level and
+      waits for the next one, like <a href="ui_select.html"><code>ui_select</code></a>.</li>
+   <li><code>typed()</code> and <code>submit()</code> - KeyUp and FocusOut like
+      <a href="ui_type.html"><code>ui_type</code></a>, and DefaultSelection: <code>setText()</code>
+      of SWTBot sends neither, so a preference page would not check the value.</li>
+   <li><code>defaultButton()</code> - the default button of a dialog, which ENTER clicks: Its text
+      differs between the versions of RDi.</li>
+   <li><code>waitForShell()</code> - <code>ui_wait</code> and <code>ui_expect</code> with
+      <code>shell</code> and <code>gone</code>: Like the UI tools it counts only visible shells,
+      <code>Conditions.waitForShell()</code> of SWTBot also a hidden one.</li>
+   <li><code>waitForText()</code> and <code>waitForJobs()</code> - <code>ui_wait</code> with
+      <code>text</code> and <code>jobsIdle</code>.</li>
+   <li><code>withoutMnemonic()</code> - a text of a button without <code>&amp;</code>, as
+      <code>ui_expect</code> compares it.</li>
+</ul>
+
+<p>SWTBot can take the focus from you: Some of its calls, e.g. <code>select()</code> of a tree item,
+call <code>forceActive()</code> of the shell, and its keyboard (<code>typeText()</code>,
+<code>pressShortcut()</code>), which the code does not use, types into the window in front.</p>
 
 <h2>Error Messages</h2>
 

@@ -77,6 +77,20 @@ Testinstanz neu. Im Debug-Modus übernimmt Hot Code Replace geänderte Methodenr
 Neustart; <a href="list_launches.html"><code>list_launches</code></a> zeigt das Ergebnis. Es kann aber zu einem früheren Build gehören:
 Starten Sie die Testinstanz neu, um eine Änderung zu testen.</p>
 
+<p>Eine Änderung, die die virtuelle Maschine nicht ersetzen kann, z. B. eine neue Oberklasse oder
+Schnittstelle, schlägt fehl, und JDT zeigt im RDi, in dem Sie arbeiten, den Dialog <i>Sofortige
+Codeersetzung fehlgeschlagen</i>: Schließen Sie ihn und starten Sie die Testinstanz neu.
+<i>Fenster &gt; Benutzervorgaben &gt; Java &gt; Debug</i>, Gruppe <i>Sofortige Codeersetzung</i>,
+schaltet diesen Dialog und den zu herabgestuften Methoden ab: <i>Fehler anzeigen, wenn sofortige
+Codeersetzung fehlschlägt</i>, <i>Fehler anzeigen, wenn sofortige Codeersetzung nicht unterstützt
+wird</i> und <i>Fehler anzeigen, wenn herabgestufte Methoden nach sofortiger Codeersetzung
+verbleiben</i>.</p>
+
+<p>Im Modus <code>run</code> fragt RDi in einem Dialog, ob stattdessen im Debug-Modus gestartet werden
+soll, wenn der Arbeitsbereich Unterbrechungspunkte enthält und <i>Im Debugmodus starten, wenn
+Arbeitsbereich Unterbrechungspunkte enthält</i> unter <i>Fenster &gt; Benutzervorgaben &gt;
+Ausführen/Debug &gt; Startvorgang</i> auf <i>Benutzereingabe</i> steht.</p>
+
 <h2>Fehlermeldungen</h2>
 
 <table>

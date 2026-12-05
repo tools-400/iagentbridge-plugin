@@ -69,9 +69,17 @@ with every run.</p>
    <li>The server listens only on <code>127.0.0.1</code>. Other computers cannot reach it.</li>
    <li>Every request must send a token. The token is stored in a file in your user directory. It
       protects against other users of the computer and against web pages, not against programs that
-      run under your user: They can read the file.</li>
+      run under your user: They can read the file and the entry of the server in
+      <code>~/.claude.json</code>, which holds the token, too. Keep the token file private.</li>
    <li>The server rejects requests of web pages of other hosts.</li>
-   <li>The UI tools read and operate only a test instance, never the RDi you work in.</li>
+   <li>The UI tools read and operate only a test instance, never the RDi you work in. A click in
+      the test instance can run commands on the IBM i like a click of yours: Give the test instance
+      a workspace of its own and connections to test systems and test libraries only.</li>
+   <li><code>start_launch</code> starts only launch configurations of the types <i>Eclipse
+      Application</i> and <i>JUnit Plug-in Test</i> of the workspace, no other programs, and
+      <code>stop_launch</code> ends only these. A test instance closes without saving: With unsaved
+      changes <code>ui_close</code> refuses, and <code>stop_launch</code> too, unless
+      <code>force</code> is <code>true</code>.</li>
 </ul>
 
 <h2>Next</h2>

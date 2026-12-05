@@ -55,8 +55,8 @@ Further information is available on the
 
 * RDi 9.6, 9.8 or 9.9.
 * An MCP client with the transport *Streamable HTTP* and its own HTTP headers, e.g. Claude Code.
-* Only for [SWTBot tests](USAGE.md#swtbot-tests) of the UI tools: SWTBot 3.1.0 in RDi, see
-  [Installation](#installation).
+* Only for [SWTBot tests](https://tools-400.github.io/iagentbridge/help/html/tutorials/swtbot_test.html)
+  of the UI tools: SWTBot 3.1.0 in RDi, see [Installation](#installation).
 
 ## Installation
 
@@ -83,8 +83,8 @@ adds it.
 
 ## Usage
 
-[USAGE.md](USAGE.md) describes how to connect an MCP client, the tools and the UI tools, the
-preferences and system properties, test instances and security.
+How to use iAgentBridge is described in the [help](https://tools-400.github.io/iagentbridge/help/).
+It is part of the feature *iAgentBridge Help* as well: *Help > Help Contents > iAgentBridge* in RDi.
 
 ## For developers
 

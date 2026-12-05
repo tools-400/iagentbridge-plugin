@@ -72,10 +72,112 @@ sind, Aktionen auf einem Widget ohne Locator, z. B. <i>Minimieren</i> eines Part
 SWTBot nicht sieht, Bilder mit einer Markierung eines solchen Widgets und <code>gone</code> mit einer
 Referenz. Das Ergebnis nennt sie und offene Aktionen.</p>
 
+<h2 id="locators">Locators und Scopes</h2>
+
+<p>Ein Locator nennt ein Widget so, wie SWTBot 3.1.0 es in seinem Scope findet: über seinen Text
+(<code>button("OK")</code>, <code>checkBox("Replace")</code>, <code>cTabItem("General")</code>,
+<code>label("Port:")</code>), über das Label davor (<code>textWithLabel("Port:")</code>), über
+seinen Tooltip (<code>toolbarButtonWithTooltip("Refresh")</code>), über seine ID
+(<code>withId("...")</code>) oder über seinen Typ und Index (<code>tree(1)</code>). Der Index zählt
+die Widgets, die derselbe Locator davor findet, z. B. <code>button("Browse...", 1)</code> für das
+zweite. Eine Gruppe hat den Locator <code>group("...")</code> mit ihrem Text, z. B. für eine
+Markierung um sie; SWTBot kennt keinen, darum hat sein Code dort einen Kommentar.</p>
+
+<p>Der Scope ist das Objekt von SWTBot, in dem das Widget liegt:</p>
+
+<table>
+   <tr><th>Scope</th><th>Widgets</th></tr>
+   <tr><td><code>shell("...").bot()</code></td><td>eines Dialogs</td></tr>
+   <tr><td><code>viewById("...").bot()</code></td><td>einer Ansicht</td></tr>
+   <tr><td><code>viewById("...")</code></td><td>die Elemente der Werkzeugleiste einer Ansicht</td></tr>
+   <tr><td><code>editorByTitle("...").bot()</code></td><td>eines Editors</td></tr>
+   <tr><td><code>workbench()</code></td><td>des übrigen Fensters der Workbench</td></tr>
+</table>
+
+<p>Der Snapshot zeigt den Locator, das Journal ergänzt den Scope. Ein Schritt von
+<a href="ui_wait.html"><code>ui_wait</code></a> hat keins von beiden: Seine Bedingung nennt, worauf
+er wartet. Ein Locator mit einem Text oder Label hängt von der Sprache der Testinstanz ab, und ein
+Index ändert sich, wenn davor ein Widget dazukommt: Geben Sie wichtigen Widgets Ihres Plug-ins eine
+ID mit <code>setData("org.eclipse.swtbot.widget.key", "...")</code>, dann ist der Locator
+<code>withId("...")</code>.</p>
+
+<p>SWTBot findet von zwei Editoren mit demselben Namen oder zwei Ansichten mit derselben ID nur den
+ersten: Die Widgets des späteren bekommen den Scope <code>workbench()</code>, in dem ihr Locator sie
+unterscheidet, z. B. über einen Index; die Elemente der Werkzeugleiste einer solchen Ansicht bekommen
+keinen Locator. Eine Ansicht, die aus dem Fenster gezogen wurde, liegt in einer Shell ohne Titel: Ihr
+Scope ist <code>shell("").bot()</code>, der zu jedem Dialog ohne Titel passt.</p>
+
+<h2 id="swtbot">SWTBot-Code</h2>
+
 <p>Mit <code>format: swtbot</code> liefert das Tool die Imports und Hilfsmethoden der Testklasse und
 den Rumpf einer Testmethode, mit einem Kommentar je Schritt. Es ist reines SWTBot ohne iAgentBridge,
-für den Runner von JUnit 4. Was SWTBot nicht kann, z. B. den LPEX-Editor, Tasten an ein Widget,
-Bilder und eine Gruppe über ihren Text, wird ein Kommentar <code>// not in SWTBot: ...</code>.</p>
+für den Runner von JUnit 4 - nicht <code>SWTBotJunit4ClassRunner</code> oder
+<code>SWTBotTestCase</code>, die bei einem Fehler ein Bild des ganzen Bildschirms aufnehmen. Was
+SWTBot nicht kann, z. B. den LPEX-Editor, Tasten an ein Widget, Bilder und eine Gruppe über ihren
+Text, wird ein Kommentar <code>// not in SWTBot: ...</code>.</p>
+
+<p>Ein Schritt ist <code>bot.</code>, sein Scope, sein Locator und der Aufruf von SWTBot, ein Bot je
+Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
+
+<table>
+   <tr><th>Schritt</th><th>SWTBot-Code</th></tr>
+   <tr><td><code>ui_click</code></td><td><code>click()</code> einer Schaltfläche, eines
+      Kontrollkästchens, Optionsfelds, einer Umschaltfläche, eines Links oder
+      Werkzeugleistenelements, <code>activate()</code> einer Registerkarte, <code>select()</code>
+      oder <code>doubleClick()</code> einer Zeile oder eines Baumelements</td></tr>
+   <tr><td><code>ui_type</code></td><td><code>setText()</code>, bei einem Spinner
+      <code>setSelection()</code>, dann <code>typed()</code>; mit <code>submit</code> auch
+      <code>submit()</code></td></tr>
+   <tr><td><code>ui_select</code></td><td><code>setSelection()</code> eines Kombinationsfelds,
+      <code>select()</code> einer Liste, von Zeilen einer Tabelle oder von Baumelementen</td></tr>
+   <tr><td><code>ui_check</code></td><td><code>select()</code> oder <code>deselect()</code> eines
+      Kontrollkästchens, <code>press()</code> oder <code>unpress()</code> einer Umschaltfläche,
+      <code>click()</code> eines Optionsfelds, <code>check()</code> oder <code>uncheck()</code> einer
+      Zeile oder eines Baumelements</td></tr>
+   <tr><td><code>ui_menu</code></td><td><code>menu().menu("Window", "Preferences...").click()</code>
+      der Shell, mit <code>ref</code> <code>contextMenu().menu(...).click()</code> des
+      Widgets</td></tr>
+   <tr><td><code>ui_key</code></td><td>ESC <code>close()</code> der Shell, ENTER
+      <code>defaultButton(...).click()</code>; Tasten an ein Widget werden ein Kommentar</td></tr>
+   <tr><td><code>ui_command</code></td><td><code>command(id, parameters ...)</code></td></tr>
+   <tr><td><code>ui_wait</code></td><td><code>waitForShell()</code>, <code>waitForText()</code> oder
+      <code>waitForJobs()</code>, mit dem Timeout des Schritts</td></tr>
+   <tr><td><code>ui_expect</code></td><td><code>assertEquals()</code>, <code>assertTrue()</code> oder
+      <code>assertFalse()</code> des Texts, des Werts und jedes Zustands; <code>shell</code> und
+      <code>gone</code> <code>waitForShell()</code> mit 10 s, so lange, wie der JUnit-Runner auf ein
+      Ziel wartet</td></tr>
+   <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code></td><td>ein Kommentar</td></tr>
+</table>
+
+<p>Der Code hat nur die Hilfsmethoden, die er aufruft:</p>
+
+<ul>
+   <li><code>workbench()</code> - das Fenster der Workbench, der Scope <code>workbench()</code>:
+      Sein Titel ändert sich mit dem Arbeitsbereich und der Perspektive.</li>
+   <li><code>command()</code> - ein Eclipse-Befehl, asynchron, weil er einen modalen Dialog öffnen
+      kann.</li>
+   <li><code>treeItem()</code> - ein Baumelement über seine Texte von der Wurzel an: Die Methode
+      klappt jede Ebene auf und wartet auf die nächste, wie
+      <a href="ui_select.html"><code>ui_select</code></a>.</li>
+   <li><code>typed()</code> und <code>submit()</code> - KeyUp und FocusOut wie
+      <a href="ui_type.html"><code>ui_type</code></a>, und DefaultSelection: <code>setText()</code>
+      von SWTBot sendet keins davon, sodass eine Seite der Benutzervorgaben den Wert nicht
+      prüfen würde.</li>
+   <li><code>defaultButton()</code> - die Standardschaltfläche eines Dialogs, die ENTER klickt: Ihr
+      Text unterscheidet sich zwischen den Versionen von RDi.</li>
+   <li><code>waitForShell()</code> - <code>ui_wait</code> und <code>ui_expect</code> mit
+      <code>shell</code> und <code>gone</code>: Wie die UI-Tools zählt sie nur sichtbare Shells,
+      <code>Conditions.waitForShell()</code> von SWTBot auch eine verborgene.</li>
+   <li><code>waitForText()</code> und <code>waitForJobs()</code> - <code>ui_wait</code> mit
+      <code>text</code> und <code>jobsIdle</code>.</li>
+   <li><code>withoutMnemonic()</code> - ein Text einer Schaltfläche ohne <code>&amp;</code>, wie
+      <code>ui_expect</code> ihn vergleicht.</li>
+</ul>
+
+<p>SWTBot kann Ihnen den Fokus nehmen: Manche seiner Aufrufe, z. B. <code>select()</code> eines
+Baumelements, rufen <code>forceActive()</code> der Shell auf, und seine Tastatur
+(<code>typeText()</code>, <code>pressShortcut()</code>), die der Code nicht verwendet, tippt in das
+Fenster im Vordergrund.</p>
 
 <h2>Fehlermeldungen</h2>
 

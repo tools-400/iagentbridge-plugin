@@ -2,7 +2,8 @@
 
 How to write a plug-in that adds a tool, and instructions for the AI agent, to the MCP server of
 iAgentBridge, and how its help joins the help of iAgentBridge. For the use of the plug-in, see
-[USAGE.md](USAGE.md), for its internals [DEVELOPMENT.md](DEVELOPMENT.md).
+the [help](https://tools-400.github.io/iagentbridge/help/), for its internals
+[DEVELOPMENT.md](DEVELOPMENT.md).
 
 An extension plug-in is an ordinary Eclipse plug-in, that requires
 `de.tools400.iagentbridge.core.plugin` and contributes to its extension point. It is shipped as a
