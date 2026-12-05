@@ -25,9 +25,13 @@ import org.osgi.framework.Version;
 import de.tools400.iagentbridge.mcp.McpDispatcher;
 import de.tools400.iagentbridge.mcp.McpHttpServer;
 import de.tools400.iagentbridge.preferences.Preferences;
+import de.tools400.iagentbridge.tools.CleanProjectsTool;
 import de.tools400.iagentbridge.tools.CleanUpTool;
+import de.tools400.iagentbridge.tools.CloseProjectsTool;
+import de.tools400.iagentbridge.tools.FormatJavaTool;
 import de.tools400.iagentbridge.tools.GetProblemsTool;
 import de.tools400.iagentbridge.tools.ImportProjectsTool;
+import de.tools400.iagentbridge.tools.OpenProjectsTool;
 import de.tools400.iagentbridge.tools.RunTestsTool;
 import de.tools400.iagentbridge.tools.WorkspaceInfoTool;
 
@@ -48,9 +52,12 @@ public class IAgentBridgePlugin extends AbstractUIPlugin {
      * EXTENDING.md.
      */
     public static final String INSTRUCTIONS = "Tools of a running IBM Rational Developer for i (RDi, Eclipse) instance. " //$NON-NLS-1$
+        + "clean_projects runs 'Project > Clean' on projects and returns their problems. " //$NON-NLS-1$
         + "clean_up runs 'Source > Clean Up' with the clean-up profile of RDi on Java files of the RDi workspace. " //$NON-NLS-1$
+        + "format_java runs 'Source > Format' on Java files of the RDi workspace. " //$NON-NLS-1$
         + "get_problems builds projects of the RDi workspace and returns their compile errors and warnings. " //$NON-NLS-1$
         + "import_projects imports existing projects, e.g. of a Git working copy, into the RDi workspace. " //$NON-NLS-1$
+        + "open_projects and close_projects open and close projects of the RDi workspace. " //$NON-NLS-1$
         + "run_tests runs a JUnit or JUnit Plug-in Test launch configuration of RDi and returns the results of the tests. " //$NON-NLS-1$
         + "workspace_info tells which RDi, workspace and projects this server belongs to. " //$NON-NLS-1$
         + "Other installed plug-ins may add further tools, which describe themselves."; //$NON-NLS-1$
@@ -161,9 +168,13 @@ public class IAgentBridgePlugin extends AbstractUIPlugin {
     private ToolCollection createTools(String aUrl) {
 
         ToolCollection tools = new ToolCollection();
+        tools.add(new CleanProjectsTool(), PLUGIN_ID);
         tools.add(new CleanUpTool(), PLUGIN_ID);
+        tools.add(new CloseProjectsTool(), PLUGIN_ID);
+        tools.add(new FormatJavaTool(), PLUGIN_ID);
         tools.add(new GetProblemsTool(), PLUGIN_ID);
         tools.add(new ImportProjectsTool(), PLUGIN_ID);
+        tools.add(new OpenProjectsTool(), PLUGIN_ID);
         tools.add(new RunTestsTool(), PLUGIN_ID);
         tools.add(new WorkspaceInfoTool(aUrl), PLUGIN_ID);
         ContributedTools.addTo(tools);

@@ -14,17 +14,25 @@ Further information is available on the
 * **Clean Up** (`clean_up`): runs *Source > Clean Up* of RDi on Java files, with the clean-up
   profile of the project or else of the workspace, including the formatter. The agent gets back,
   which files Clean Up changed.
+* **Format** (`format_java`): runs *Source > Format* of RDi on Java files, with the formatter
+  settings of the project or else of the workspace.
 * **Problems** (`get_problems`): builds projects of the workspace and returns the errors and
   warnings of the view *Problems*, e.g. Java compile errors and errors in `MANIFEST.MF`, so that
   the agent can check, that its code compiles.
+* **Clean** (`clean_projects`): cleans projects like *Project > Clean*, builds them again and
+  returns their errors and warnings like `get_problems`.
 * **Tests** (`run_tests`): runs a JUnit or JUnit Plug-in Test launch configuration of RDi and
   returns the results: which tests failed, with expected and actual value and a short stack trace.
   A timeout ends tests, that hang.
 * **Import** (`import_projects`): imports existing projects, e.g. of a Git working copy, into the
   workspace, like *File > Import > Existing Projects into Workspace*, so that the agent can build
   and test them.
-* **Workspace information** (`workspace_info`): tells the agent, which RDi, workspace and Java
-  projects it talks to and which clean-up profile applies to each project.
+* **Open and close projects** (`open_projects`, `close_projects`): like *Project > Open Project*
+  and *Project > Close Project*; `open_projects` also opens the closed projects, that a project
+  references.
+* **Workspace information** (`workspace_info`): tells the agent, which RDi, workspace and projects
+  it talks to: the open Java projects with the clean-up profile, that applies to each of them, the
+  other open projects and the closed projects.
 * **User interface of a test instance** (optional feature *iAgentBridge UI*, for developers of RDi
   plug-ins): lets the agent start a test instance of RDi from the workspace and read and operate
   its user interface like a user (`ui_snapshot`, `ui_click` and more), e.g. to check a new dialog,

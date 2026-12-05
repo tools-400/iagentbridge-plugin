@@ -3,9 +3,13 @@
 
 <toc label="Referenz" link_to="toc/toc.xml#reference">
    <topic label="Tools" href="html/reference/tools.html">
+      <topic label="clean_projects" href="html/reference/clean_projects.html" />
       <topic label="clean_up" href="html/reference/clean_up.html" />
+      <topic label="close_projects" href="html/reference/close_projects.html" />
+      <topic label="format_java" href="html/reference/format_java.html" />
       <topic label="get_problems" href="html/reference/get_problems.html" />
       <topic label="import_projects" href="html/reference/import_projects.html" />
+      <topic label="open_projects" href="html/reference/open_projects.html" />
       <topic label="run_tests" href="html/reference/run_tests.html" />
       <topic label="workspace_info" href="html/reference/workspace_info.html" />
    </topic>

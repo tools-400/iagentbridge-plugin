@@ -186,6 +186,31 @@ public final class ToolArguments {
     }
 
     /**
+     * Returns an optional argument, that is a boolean.
+     *
+     * @param anArguments - arguments of the tool
+     * @param aName - name of the argument
+     * @param aDefault - value, if the argument is missing
+     * @return value of the argument or the default value
+     * @throws IllegalArgumentException if the argument is no boolean, e.g. the
+     *         string "true"
+     * @since 1.2.0
+     */
+    public static boolean getBoolean(JsonObject anArguments, String aName, boolean aDefault) {
+
+        JsonElement element = anArguments.get(aName);
+        if (isMissing(element)) {
+            return aDefault;
+        }
+
+        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isBoolean()) {
+            throw new IllegalArgumentException("Argument '" + aName + "' must be true or false."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        return element.getAsBoolean();
+    }
+
+    /**
      * Converts a path of Git Bash like '/c/dir/file' into a Windows path like
      * 'C:/dir/file'. Other paths are returned trimmed, but unchanged.
      *

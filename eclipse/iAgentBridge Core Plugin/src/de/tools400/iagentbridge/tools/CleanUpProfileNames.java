@@ -8,6 +8,9 @@
 
 package de.tools400.iagentbridge.tools;
 
+import java.util.Collections;
+import java.util.Map;
+
 /**
  * Describes the clean-up profile, that applies to a project, with the rule of
  * JDT (CleanUpPreferenceUtil.loadOptions): a project with the key
@@ -24,8 +27,7 @@ public final class CleanUpProfileNames {
 
     private static final String BUILT_IN_PROFILE_NAME = "Eclipse [built-in]"; //$NON-NLS-1$
 
-    /** Prefix of the IDs of profiles created by the user */
-    private static final String USER_PROFILE_PREFIX = "_"; //$NON-NLS-1$
+    private static final Map<String, String> BUILT_IN_NAMES = Collections.singletonMap(BUILT_IN_PROFILE_ID, BUILT_IN_PROFILE_NAME);
 
     private CleanUpProfileNames() {
     }
@@ -41,28 +43,6 @@ public final class CleanUpProfileNames {
      *         Profile (Helios) (project settings)'
      */
     public static String describe(String aProjectProfileId, String aWorkspaceProfileId) {
-
-        if (aProjectProfileId != null) {
-            return toName(aProjectProfileId) + " (project settings)"; //$NON-NLS-1$
-        }
-
-        if (aWorkspaceProfileId != null) {
-            return toName(aWorkspaceProfileId) + " (workspace settings)"; //$NON-NLS-1$
-        }
-
-        return BUILT_IN_PROFILE_NAME + " (default)"; //$NON-NLS-1$
-    }
-
-    private static String toName(String aProfileId) {
-
-        if (BUILT_IN_PROFILE_ID.equals(aProfileId)) {
-            return BUILT_IN_PROFILE_NAME;
-        }
-
-        if (aProfileId.startsWith(USER_PROFILE_PREFIX)) {
-            return aProfileId.substring(USER_PROFILE_PREFIX.length());
-        }
-
-        return aProfileId;
+        return ProfileNames.describe(aProjectProfileId, aWorkspaceProfileId, BUILT_IN_NAMES, BUILT_IN_PROFILE_NAME);
     }
 }

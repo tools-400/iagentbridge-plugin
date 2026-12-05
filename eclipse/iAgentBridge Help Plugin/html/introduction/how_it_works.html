@@ -63,10 +63,17 @@ there:</p>
 
 <table>
    <tr><th>Tool</th><th>Job</th></tr>
+   <tr><td><a href="../reference/clean_projects.html"><code>clean_projects</code></a></td>
+      <td><i>iAgentBridge: Refreshing projects</i>, <i>iAgentBridge: Cleaning projects</i>,
+      <i>iAgentBridge: Building projects</i></td></tr>
+   <tr><td><a href="../reference/close_projects.html"><code>close_projects</code></a></td>
+      <td><i>iAgentBridge: Closing projects</i></td></tr>
    <tr><td><a href="../reference/get_problems.html"><code>get_problems</code></a></td>
       <td><i>iAgentBridge: Refreshing projects</i>, <i>iAgentBridge: Building projects</i></td></tr>
    <tr><td><a href="../reference/import_projects.html"><code>import_projects</code></a></td>
       <td><i>iAgentBridge: Importing projects</i></td></tr>
+   <tr><td><a href="../reference/open_projects.html"><code>open_projects</code></a></td>
+      <td><i>iAgentBridge: Opening projects</i></td></tr>
    <tr><td><a href="../reference/run_tests.html"><code>run_tests</code></a></td>
       <td><i>iAgentBridge: Running the tests of ...</i></td></tr>
 </table>
@@ -83,8 +90,10 @@ tools only read:
 <code>workspace_info</code>, <code>get_problems</code> (it builds the projects, but changes no
 sources), <code>list_launches</code>, <code>ui_snapshot</code>, <code>ui_error_log</code>,
 <code>ui_expect</code>, <code>ui_wait</code> and <code>ui_journal</code> without <code>file</code>.
-Others change something, e.g.: <code>clean_up</code>
-changes and saves files, <code>import_projects</code> changes the workspace,
+Others change something, e.g.: <code>clean_up</code> and <code>format_java</code>
+change and save files, <code>import_projects</code>, <code>open_projects</code> and
+<code>close_projects</code> change the workspace, <code>clean_projects</code> discards the results
+of the build,
 <code>run_tests</code> and <code>start_launch</code> run code, and the actions of the UI tools
 operate the test instance.</p>
 
@@ -95,11 +104,13 @@ operate the test instance.</p>
       outside, e.g. in a Git worktree, see
       <a href="../tutorials/git_projects.html">Working with Git Working Copies and
       Worktrees</a>.</li>
-   <li>The agent changes files outside of RDi. That is why <code>clean_up</code> and
-      <code>get_problems</code> read them from disk first.</li>
+   <li>The agent changes files outside of RDi. That is why <code>clean_up</code>,
+      <code>format_java</code>, <code>get_problems</code> and <code>clean_projects</code> read them
+      from disk first.</li>
    <li>The tools never overwrite unsaved changes in an editor of RDi:
-      <code>clean_up</code> skips the file, <code>get_problems</code> warns, and
-      <code>run_tests</code> does not start the tests. Save or discard such changes
+      <code>clean_up</code> and <code>format_java</code> skip the file,
+      <code>get_problems</code> and <code>clean_projects</code> warn, <code>close_projects</code>
+      leaves the project open, and <code>run_tests</code> does not start the tests. Save or discard such changes
       before the agent goes on working.</li>
 </ul>
 

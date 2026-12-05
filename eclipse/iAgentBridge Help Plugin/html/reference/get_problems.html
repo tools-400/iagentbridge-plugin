@@ -99,11 +99,13 @@ keeps it, and the error of a builder is also written to the
 <table>
    <tr><th>Message</th><th>Cause and remedy</th></tr>
    <tr><td><code>Project '...' is not an open project of the RDi workspace ...</code></td><td>the
-      project does not exist, or it is closed</td></tr>
+      project does not exist, or it is closed; <a href="open_projects.html"><code>open_projects</code></a>
+      opens a closed project</td></tr>
    <tr><td><code>&lt;path&gt;: File not found.</code></td><td>the path does not exist</td></tr>
    <tr><td><code>&lt;path&gt;: The file does not belong to an open project of the RDi workspace
       ...</code></td><td>the file is outside of the projects of the workspace, e.g. in a
-      Git worktree or in a closed project</td></tr>
+      Git worktree or in a closed project; <a href="open_projects.html"><code>open_projects</code></a>
+      opens a closed project</td></tr>
    <tr><td><code>Pass either 'projects' or 'files', not both.</code></td><td>both arguments are
       given</td></tr>
    <tr><td><code>Argument '...' must be ...</code></td><td>an argument has a wrong type or

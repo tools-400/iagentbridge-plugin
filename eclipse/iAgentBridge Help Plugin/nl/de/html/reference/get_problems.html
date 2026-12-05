@@ -98,11 +98,13 @@ die Fehler deshalb trotzdem. RDi zeigt für einen solchen Fehler keinen Dialog: 
 <table>
    <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>Project '...' is not an open project of the RDi workspace ...</code></td><td>das
-      Projekt gibt es nicht, oder es ist geschlossen</td></tr>
+      Projekt gibt es nicht, oder es ist geschlossen; ein geschlossenes Projekt öffnet
+      <a href="open_projects.html"><code>open_projects</code></a></td></tr>
    <tr><td><code>&lt;path&gt;: File not found.</code></td><td>den Pfad gibt es nicht</td></tr>
    <tr><td><code>&lt;path&gt;: The file does not belong to an open project of the RDi workspace
       ...</code></td><td>die Datei liegt außerhalb der Projekte des Arbeitsbereichs, z. B. in einem
-      Git-Worktree oder in einem geschlossenen Projekt</td></tr>
+      Git-Worktree oder in einem geschlossenen Projekt; ein geschlossenes Projekt öffnet
+      <a href="open_projects.html"><code>open_projects</code></a></td></tr>
    <tr><td><code>Pass either 'projects' or 'files', not both.</code></td><td>beide Argumente sind
       angegeben</td></tr>
    <tr><td><code>Argument '...' must be ...</code></td><td>ein Argument hat einen falschen Typ oder

@@ -25,13 +25,15 @@ import de.tools400.iagentbridge.mcp.McpToolResult;
 
 /**
  * Describes the RDi instance, the server belongs to: product, Eclipse, Java,
- * workspace and the open Java projects with their clean-up profiles.
+ * workspace, the open Java projects with their clean-up profiles, the other
+ * open projects and the closed projects.
  */
 public class WorkspaceInfoTool implements IMcpTool {
 
     private static final String DESCRIPTION = "Describes the RDi (Eclipse) instance, this MCP server runs in: product and version, " //$NON-NLS-1$
-        + "Eclipse platform, Java, workspace location, server URL and the open Java projects with their locations and the " //$NON-NLS-1$
-        + "clean-up profile, that applies to them. Use it to check, which RDi and workspace you are talking to."; //$NON-NLS-1$
+        + "Eclipse platform, Java, workspace location, server URL, the open Java projects with their locations and the " //$NON-NLS-1$
+        + "clean-up profile, that applies to them, the other open projects and the closed projects with their locations. " //$NON-NLS-1$
+        + "Use it to check, which RDi and workspace you are talking to."; //$NON-NLS-1$
 
     private static final String UNKNOWN = "unknown"; //$NON-NLS-1$
 
@@ -75,19 +77,35 @@ public class WorkspaceInfoTool implements IMcpTool {
         info.addProperty("workspace", root.getLocation().toOSString()); //$NON-NLS-1$
         info.addProperty("serverUrl", serverUrl); //$NON-NLS-1$
 
-        JsonArray projects = new JsonArray();
+        JsonArray javaProjects = new JsonArray();
+        JsonArray otherProjects = new JsonArray();
+        JsonArray closedProjects = new JsonArray();
         for (IProject project : root.getProjects()) {
-            if (project.isOpen() && project.hasNature(JavaCore.NATURE_ID)) {
-                JsonObject projectInfo = new JsonObject();
-                projectInfo.addProperty("name", project.getName()); //$NON-NLS-1$
-                projectInfo.addProperty("location", project.getLocation() == null ? UNKNOWN : project.getLocation().toOSString()); //$NON-NLS-1$
+            // hasNature() fails for a closed project.
+            if (!project.isOpen()) {
+                closedProjects.add(describe(project));
+            } else if (project.hasNature(JavaCore.NATURE_ID)) {
+                JsonObject projectInfo = describe(project);
                 projectInfo.addProperty("cleanUpProfile", CleanUpProfiles.describe(project)); //$NON-NLS-1$
-                projects.add(projectInfo);
+                javaProjects.add(projectInfo);
+            } else {
+                otherProjects.add(describe(project));
             }
         }
-        info.add("javaProjects", projects); //$NON-NLS-1$
+        info.add("javaProjects", javaProjects); //$NON-NLS-1$
+        info.add("otherProjects", otherProjects); //$NON-NLS-1$
+        info.add("closedProjects", closedProjects); //$NON-NLS-1$
 
         return McpToolResult.success(JsonTexts.toText(info));
+    }
+
+    private static JsonObject describe(IProject aProject) {
+
+        JsonObject projectInfo = new JsonObject();
+        projectInfo.addProperty("name", aProject.getName()); //$NON-NLS-1$
+        projectInfo.addProperty("location", aProject.getLocation() == null ? UNKNOWN : aProject.getLocation().toOSString()); //$NON-NLS-1$
+
+        return projectInfo;
     }
 
     private static String getVersion(Bundle aBundle) {

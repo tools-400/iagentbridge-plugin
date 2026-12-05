@@ -35,10 +35,27 @@ final class WorkspaceProjects {
      */
     static IProject findOpenProject(IWorkspaceRoot aRoot, String aName) {
 
+        IProject project = findProject(aRoot, aName);
+        if (project != null && project.isOpen()) {
+            return project;
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the project of the given name, open or closed.
+     *
+     * @param aRoot - root of the workspace
+     * @param aName - name of the project
+     * @return project or <code>null</code>, if there is no project of that name
+     */
+    static IProject findProject(IWorkspaceRoot aRoot, String aName) {
+
         // IWorkspaceRoot.getProject() throws an exception for a name of more
         // than one segment like 'a/b'.
         for (IProject project : aRoot.getProjects()) {
-            if (project.isOpen() && project.getName().equals(aName)) {
+            if (project.getName().equals(aName)) {
                 return project;
             }
         }

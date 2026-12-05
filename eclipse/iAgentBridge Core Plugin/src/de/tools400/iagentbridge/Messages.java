@@ -48,6 +48,9 @@ public class Messages extends NLS {
     public static String Task_Building_projects;
     public static String Task_Running_tests_A;
     public static String Task_Importing_projects;
+    public static String Task_Opening_projects;
+    public static String Task_Closing_projects;
+    public static String Task_Cleaning_projects;
 
     static {
         // initialize resource bundle

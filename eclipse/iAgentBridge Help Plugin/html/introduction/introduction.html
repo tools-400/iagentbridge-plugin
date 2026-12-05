@@ -28,9 +28,13 @@ ports (39096, 39098 and 39099) and can run their servers at the same time.</p>
 
 <table>
    <tr><th>Tool</th><th>Content</th></tr>
+   <tr><td><a href="../reference/clean_projects.html"><code>clean_projects</code></a></td><td>cleans projects like <i>Project &gt; Clean...</i>,
+      builds them again and returns their errors and warnings</td></tr>
    <tr><td><a href="../reference/clean_up.html"><code>clean_up</code></a></td><td>runs <i>Source &gt; Clean Up...</i> on Java files,
       with the clean-up profile of the project or of the workspace, including the
       formatter</td></tr>
+   <tr><td><a href="../reference/format_java.html"><code>format_java</code></a></td><td>runs <i>Source &gt; Format</i> on Java files,
+      with the formatter settings of the project or of the workspace</td></tr>
    <tr><td><a href="../reference/get_problems.html"><code>get_problems</code></a></td><td>builds projects and returns the errors and warnings
       of the <i>Problems</i> view, e.g. Java compile errors and errors in
       <code>MANIFEST.MF</code></td></tr>
@@ -38,8 +42,12 @@ ports (39096, 39098 and 39099) and can run their servers at the same time.</p>
       <i>JUnit Plug-in Test</i> and returns the results</td></tr>
    <tr><td><a href="../reference/import_projects.html"><code>import_projects</code></a></td><td>imports existing projects, e.g. of a
       Git working copy, into the workspace</td></tr>
+   <tr><td><a href="../reference/open_projects.html"><code>open_projects</code></a>,
+      <a href="../reference/close_projects.html"><code>close_projects</code></a></td><td>open and close projects of
+      the workspace like <i>Project &gt; Open Project</i> and <i>Project &gt; Close
+      Project</i></td></tr>
    <tr><td><a href="../reference/workspace_info.html"><code>workspace_info</code></a></td><td>tells the agent which RDi, which workspace
-      and which Java projects it talks to</td></tr>
+      and which projects it talks to</td></tr>
 </table>
 
 <p>Other plug-ins can add further tools, e.g. <code>format_rpg</code> of iRPGFormatter, which

@@ -22,7 +22,7 @@ The API is in the exported package `de.tools400.iagentbridge.mcp`:
 |---|---|
 | `IMcpTool` | the tool: name, description, JSON schema of the arguments and `execute()` |
 | `McpToolResult` | the result: `success(text)` or `error(text)`, since 1.1.0 with images: `withImage(data, mimeType)`, see *Images* in [Rules](#4-rules) |
-| `ToolArguments` | reads the arguments: `getStringList()`, since 1.1.0 also `getString()` (a string, that must not be empty) and the optional arguments `getOptionalStringList()`, `getChoice()` (one of fixed strings) and `getInt()`, and `toLocalPath()`, which turns a path of Git Bash like `/c/dir/file` into `C:/dir/file` |
+| `ToolArguments` | reads the arguments: `getStringList()`, since 1.1.0 also `getString()` (a string, that must not be empty) and the optional arguments `getOptionalStringList()`, `getChoice()` (one of fixed strings) and `getInt()`, since 1.2.0 `getBoolean()`, and `toLocalPath()`, which turns a path of Git Bash like `/c/dir/file` into `C:/dir/file` |
 | `ToolJobs` | since 1.1.0: `runAndWait()` schedules a job, which the view *Progress* shows and in which the user can cancel it, and waits for its end, see *Jobs* in [Rules](#4-rules) |
 
 The other classes of the package, `McpDispatcher`, `McpHttpServer`, `McpResponse` and

@@ -38,8 +38,9 @@ tools, [EXTENDING.md](EXTENDING.md).
   for the UI tools also `de.tools400.iagentbridge.ui.plugin`, and the destination *Install into
   host*, then restart RDi.
 * Java 8 byte code, so that the plug-in runs in RDi 9.6.
-* The plug-in uses internal classes of JDT (`CleanUpRefactoring`, `JavaPlugin`), which are the
-  only way to run Clean Up like the menu. RDi shows *Discouraged access* warnings for them.
+* The plug-in uses internal classes of JDT (`CleanUpRefactoring`, `JavaPlugin`,
+  `CodeFormatCleanUp`, `CleanUpConstants`), which are the only way to run Clean Up and Format like
+  the menu. RDi shows *Discouraged access* warnings for them.
 * The HTTP server is `com.sun.net.httpserver` of the JRE. The execution environment JavaSE-1.8
   does not export it, so the project settings report the access as a warning instead of an error.
   At runtime Equinox loads it from the JRE, because the Eclipse launcher enables
@@ -80,12 +81,13 @@ Packages of `iAgentBridge Core Plugin`:
 |---|---|
 | `de.tools400.iagentbridge` | `IAgentBridgePlugin` (activator, starts, stops and restarts the server), `IAgentBridgeStartup` (`org.eclipse.ui.startup`), `ServerSettings` (port and token), `ClientCommands` (command for Claude Code), `ToolCollection` (the tools and the instructions of the server), `ContributedTools` (the tools and the instructions of other plug-ins), `Messages` |
 | `de.tools400.iagentbridge.mcp` | the protocol: `McpHttpServer`, `McpDispatcher`, `McpResponse`, `IMcpErrorLog`, `IMcpTool`, `McpToolResult`, `ToolArguments`, and `ToolJobs` (runs a job and waits for it); exported for the tools of other plug-ins |
-| `de.tools400.iagentbridge.tools` | the tools: `CleanUpTool`, `GetProblemsTool`, `ImportProjectsTool`, `RunTestsTool`, `WorkspaceInfoTool` and their helpers, e.g. `WorkspaceFiles` (file of the workspace for a path of the client, unsaved changes), `WorkspaceProjects` (projects and the projects, that they reference), `WorkspaceJobs` (runs an operation on the resources in a job and waits for it), `CleanUpProfiles` (which clean-up profile applies to a project), `CleanUpProfileNames` (the text, that names that profile), `JsonTexts` (the JSON texts of the tools), `StatusMessages`, `ProblemReport` (result of `get_problems`), `ProjectDirectories` (search of `import_projects`), `ImportReport` (result of `import_projects`), `TestRun` (launch and listeners of `run_tests`), `TestRunReport` (result of `run_tests`) and `RunTestsArguments` (arguments and input schema of `run_tests`) |
+| `de.tools400.iagentbridge.tools` | the tools: `CleanProjectsTool`, `CleanUpTool`, `CloseProjectsTool`, `FormatJavaTool`, `GetProblemsTool`, `ImportProjectsTool`, `OpenProjectsTool`, `RunTestsTool`, `WorkspaceInfoTool` and their helpers, e.g. `WorkspaceFiles` (file of the workspace for a path of the client, unsaved changes), `WorkspaceProjects` (projects and the projects, that they reference), `WorkspaceJobs` (runs an operation on the resources in a job and waits for it), `CleanUpRun` (the run of `clean_up` and `format_java`), `CleanUpProfiles` (which clean-up profile applies to a project), `CleanUpProfileNames` (the text, that names that profile), `FormatterProfiles` and `FormatterProfileNames` (the same for the formatter profile), `ProfileNames` (the rule of both), `ProjectProblems` (refresh, clean, build and markers of `get_problems` and `clean_projects`), `ProjectStates` (the projects and the job result of `open_projects` and `close_projects`), `ProjectReport` (result per project of `import_projects`, `open_projects` and `close_projects`), `ProjectStateReport` (the result of `open_projects` and `close_projects`), `ProjectEditors` (closes the editors of projects), `JsonTexts` (the JSON texts of the tools), `StatusMessages`, `ProblemReport` (result of `get_problems`), `ProjectDirectories` (search of `import_projects`), `ImportReport` (result of `import_projects`), `TestRun` (launch and listeners of `run_tests`), `TestRunReport` (result of `run_tests`) and `RunTestsArguments` (arguments and input schema of `run_tests`) |
 | `de.tools400.iagentbridge.preferences` | `Preferences` and their defaults |
 | `de.tools400.iagentbridge.preferencepages` | `IAgentBridgePreferencePage` |
 
-`ServerSettings`, `ClientCommands`, `ToolCollection`, `CleanUpProfileNames`, `JsonTexts`,
-`ProblemReport`, `ProjectDirectories`, `ImportReport`, `TestRunReport`, `RunTestsArguments` and the
+`ServerSettings`, `ClientCommands`, `ToolCollection`, `CleanUpProfileNames`,
+`FormatterProfileNames`, `ProfileNames`, `JsonTexts`, `ProblemReport`, `ProjectDirectories`,
+`ImportReport`, `ProjectReport`, `ProjectStateReport`, `TestRunReport`, `RunTestsArguments` and the
 package `mcp` except `ToolJobs` have no Eclipse dependencies, so that the tests run outside of
 RDi. Gson is imported with `Import-Package` from RDi (2.2.4 and 2.8.2 in RDi 9.6), so the code
 uses only the API of Gson 2.2.4, e.g. `new JsonParser().parse(...)`.
@@ -173,6 +175,28 @@ from the profile of the workspace (`CleanUpPreferenceUtil.loadOptions`). `CleanU
 describes the profile with the same rule. `CleanUpPreferenceUtil.hasSettingsInScope` is no help
 here: it checks the keys of the save actions (`sp_...`).
 
+`CleanUpRun` holds the run, which `CleanUpTool` and `FormatJavaTool` share: the checks of the
+files, the refactoring and the comparison of the contents.
+
+### Format
+
+*Source > Format* on files of the *Package Explorer* is `FormatAllAction`, which delegates to
+`MultiFormatAction`, a `CleanUpAction`: it runs `CleanUpRefactoring` with one
+`CodeFormatCleanUp`, whose options contain only `cleanup.format_source_code = true`, and with
+`setUseOptionsFromProfile(false)`, so that the clean-up keeps these options. `FormatJavaTool` does
+the same through `CleanUpRun`. The formatter takes the options of the Java project, i.e. those of
+the project settings or else those of the workspace. `FormatterProfileNames` names the profile with
+the key `formatter_profile` of `org.eclipse.jdt.ui` like `CleanUpProfileNames`. A project with
+formatter options (`org.eclipse.jdt.core.formatter.*`) of its own, but without that key, uses its
+options all the same; the property page *Java Code Style > Formatter* shows *Enable project specific
+settings* and the profile *Unmanaged profile*, and the tool says `Unmanaged profile (project
+settings)` (in RDi 9.6 for a project with formatter options only in `org.eclipse.jdt.core.prefs`, as
+some projects of iSphere have them). The built-in
+profiles have the IDs `org.eclipse.jdt.ui.default.eclipse_profile` (the default),
+`org.eclipse.jdt.ui.default.sun_profile` and `org.eclipse.jdt.ui.default_profile`. In RDi 9.6 the
+result was byte for byte the result of *Source > Format* in the editor, with project settings and
+without.
+
 ### Problems
 
 `GetProblemsTool` runs two jobs with the rule of the workspace root, one after the other; the thread
@@ -230,6 +254,44 @@ searches the projects first, so that RDi can save and build meanwhile, and impor
   of the project.
 
 `ImportReport` builds the result; an error of one project does not stop the others.
+
+### Clean
+
+`CleanProjectsTool` runs three jobs with the rule of the workspace root (`ProjectProblems`): the
+refresh of `get_problems`, then `IProject.build(CLEAN_BUILD)` of each project like *Project >
+Clean* of the selected projects (`CleanDialog`), and then the build of `get_problems` with
+`INCREMENTAL_BUILD`, which builds the projects, that they reference, too; the builders of a cleaned
+project build it from scratch. Unlike `IWorkspace.build(..., CLEAN_BUILD, true, ...)` the clean
+leaves the referenced projects alone: in RDi 9.6 the class files of a referenced project kept their
+time stamps. The result is that of `get_problems` (`ProblemReport` with `build: clean`), with the
+warnings of files with unsaved changes. `FULL_BUILD` of `get_problems` leaves it to each builder,
+what it discards; for Java and plug-in projects it removed files without a source from the output
+folder like the clean.
+
+### Open and close projects
+
+`OpenProjectsTool` opens the projects with `IProject.open()` without `BACKGROUND_REFRESH`, like
+`import_projects`, in a job with the rule of the workspace root (`WorkspaceJobs`). A closed project
+has no references, so the tool reads `getReferencedProjects()` after the open, with the dynamic
+references of JDT (build path) and PDE (`Require-Bundle`); in RDi 9.6 they were there right after
+the open. In RDi 9.8 and 9.9 the reference of `Require-Bundle` to a closed plug-in project is
+missing, also later, while the one of the build path is there; *Project > Open Project* of RDi 9.8
+does not open that project either. It opens the closed ones of them and goes on with their
+references; referenced projects, that were open before, are not searched. If the references of an
+open project cannot be read, the job ends with that error; the projects handled before stay in the
+result.
+
+`CloseProjectsTool` lets `ProjectEditors` find the projects with unsaved changes and close the
+editors of the files of the other projects in one step in the UI thread, so that nothing can be
+typed between the check and the closing, before the job with the rule of the workspace root starts,
+for which the UI thread may wait. Unsaved changes are the dirty file buffers (`WorkspaceFiles`,
+which also sees the LPEX editor in RDi 9.6) and dirty editors; such a project stays open with its
+editors. Without that,
+`IProject.close()` closes the editors only after their files have gone, and the task tag scanner of
+iSphere (`biz.isphere.lpex.tasks`) logs `Resource ... does not exist` - *Project > Close Project*
+does not. The job checks the file buffers again and closes the projects.
+
+`ProjectStateReport` builds the result of both tools.
 
 ### Test runs
 
@@ -844,16 +906,20 @@ Test*.
 | `ServerSettingsTest` | port, server name and `serverEnabled` from the preferences and the system properties |
 | `ClientCommandsTest` | the name of the server and the command for Claude Code |
 | `CleanUpProfileNamesTest` | the description of the clean-up profile of a project |
+| `FormatterProfileNamesTest` | the description of the formatter profile of a project |
 | `ProblemReportTest` | the result of `get_problems`: order, severity filter, counts, cut and JSON |
 | `TestRunReportTest` | the result of `run_tests`: counts, ends, cut, filter of the stack traces, ignored tests with a reason and JSON |
 | `RunTestsArgumentsTest` | the input schema of `run_tests`: what `maxFailures` limits |
 | `ProjectDirectoriesTest` | the search of `import_projects` in temporary directories |
 | `ImportReportTest` | the result of `import_projects` |
+| `ProjectStateReportTest` | the result of `open_projects` and `close_projects` |
 | `CheckNLSMessages` | that `messages.properties` and `messages_de.properties` have exactly the keys of `Messages`; its launch is in `eclipse/iAgentBridge JUnit/launches` |
 
 Tested by hand with a test instance, because they need RDi: the build and the markers of
 `get_problems`, the launch and the events of JDT of `run_tests` with test projects with green, red
-and hanging tests, and the import of `import_projects`.
+and hanging tests, the import of `import_projects`, open and close with references, unsaved changes
+and editors, the comparison of `format_java` with *Source > Format*, and the clean of
+`clean_projects` with referenced projects.
 
 The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 

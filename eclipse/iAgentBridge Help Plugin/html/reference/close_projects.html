@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>close_projects</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>close_projects<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi:</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Closes open projects of the workspace, like <i>Project &gt; Close
+Project</i>.</p>
+
+<p>An agent closes, e.g., projects that it does not need, so that RDi does not build them.
+<a href="workspace_info.html"><code>workspace_info</code></a> names the projects of the
+workspace.</p>
+
+<h2>How It Works</h2>
+
+<p>Like the menu, the tool first closes the editors of the files of a project and then the
+project.</p>
+
+<p>Unlike the menu, the tool does not ask whether unsaved changes shall be saved: if a file of a
+project has unsaved changes in an editor of RDi, the project stays open with all its editors. This
+also holds for RPG sources in the LPEX editor.</p>
+
+<p>The tool runs as the job <i>iAgentBridge: Closing projects</i>. The <i>Progress</i> view
+shows it, and you can cancel it there.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>projects</code></td><td>required</td><td>names of projects of the
+      workspace</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<pre><code>{
+  "counts": { "closed": 1, "alreadyClosed": 1, "failed": 1 },
+  "projects": [
+    { "result": "alreadyClosed", "project": "my.old", "location": "C:/git/repo/my.old" },
+    { "result": "failed", "project": "my.lib", "location": "C:/git/repo/my.lib",
+      "message": "The project stays open, because these files have unsaved changes in an RDi editor: C:/git/repo/my.lib/src/lib/Lib.java. Save or discard the changes in RDi first." },
+    { "result": "closed", "project": "my.app", "location": "C:/git/repo/my.app" }
+  ]
+}</code></pre>
+
+<table>
+   <tr><th><code>result</code></th><th>Meaning</th></tr>
+   <tr><td><code>closed</code></td><td>the project is closed now</td></tr>
+   <tr><td><code>alreadyClosed</code></td><td>the project was closed already</td></tr>
+   <tr><td><code>failed</code></td><td><code>message</code> names the reason, see below.
+      <code>location</code> is missing if the workspace has no project of that name.</td></tr>
+</table>
+
+<p>If a project could not be closed, the tool fails with the same JSON: with
+<code>"cancelled": true</code> if the job was cancelled in the <i>Progress</i> view, and with
+<code>error</code> (<code>Closing the projects failed: ...</code>) if it ended with an error of
+RDi. The listed projects were handled before.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The RDi workspace ... has no project of that name.</code></td><td>the project name
+      does not exist in the workspace</td></tr>
+   <tr><td><code>The project stays open, because these files have unsaved changes in an RDi editor:
+      ...</code></td><td>save or discard the changes in RDi; then the agent closes the
+      project</td></tr>
+   <tr><td>Messages of RDi</td><td>RDi could not close the project; the message names the
+      reason</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

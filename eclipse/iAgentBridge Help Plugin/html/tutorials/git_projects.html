@@ -46,8 +46,8 @@ and reports the errors.</p>
       <td>nothing</td></tr>
    <tr><td><code>existing</code></td><td>The directory is already a project of the workspace.
       With <code>The project is closed in RDi.</code> it is closed.</td><td>Open a
-      closed project with <i>Project &gt; Open Project</i>. The tools work only with
-      open projects.</td></tr>
+      closed project with <i>Project &gt; Open Project</i>, or the agent opens it with
+      <a href="../reference/open_projects.html"><code>open_projects</code></a>. The tools work only with open projects.</td></tr>
    <tr><td><code>failed</code> with <code>A project of that name is already in the RDi workspace at
       ...</code></td><td>A project of the same name from another directory is already in the
       workspace, e.g. from a second clone or a worktree of the same
@@ -65,8 +65,8 @@ disturb each other. For RDi, however, the worktree is a foreign directory:</p>
 
 <ul>
    <li>The tools work only with files of open projects of the workspace, because they use
-      their settings, editors and builds. <code>clean_up</code> and
-      <code>get_problems</code> reject a file in the worktree with <code>The file does not belong
+      their settings, editors and builds. <code>clean_up</code>,
+      <code>format_java</code> and <code>get_problems</code> reject a file in the worktree with <code>The file does not belong
       to an open project of the RDi workspace ...</code>.</li>
    <li>The projects in the worktree have the same names as those in the working copy that are
       already in the workspace. A workspace knows every project name only once, that is why

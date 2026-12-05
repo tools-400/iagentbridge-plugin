@@ -11,8 +11,8 @@
 <h1>workspace_info<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi:</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span></h1>
 
 <p class="shortdesc">Describes the RDi in which the server runs: product and version,
-Eclipse platform, Java, location of the workspace, address of the server and the open
-Java projects.</p>
+Eclipse platform, Java, location of the workspace, address of the server, the open Java projects, the
+other open projects and the closed projects.</p>
 
 <p>An agent checks with it which RDi and which workspace it talks to. The tool has no
 arguments.</p>
@@ -32,6 +32,18 @@ arguments.</p>
       "location": "C:\\git\\my-plugin\\eclipse\\My Plugin",
       "cleanUpProfile": "My Clean Up Profile (project settings)"
     }
+  ],
+  "otherProjects": [
+    {
+      "name": "My Help Plugin",
+      "location": "C:\\git\\my-plugin\\eclipse\\My Help Plugin"
+    }
+  ],
+  "closedProjects": [
+    {
+      "name": "My Old Plugin",
+      "location": "C:\\git\\old-plugin\\eclipse\\My Old Plugin"
+    }
   ]
 }</code></pre>
 
@@ -40,8 +52,10 @@ with the information whether the profile comes from the project settings (<code>
 settings</code>) or from the settings of the workspace (<code>workspace settings</code>). If none is
 set in either, it shows <code>Eclipse [built-in] (default)</code>.</p>
 
-<div class="note"><b>Note:</b> The tool names only Java projects. A plug-in project without
-Java code, e.g. one with help pages only, is missing in the list.</div>
+<p><code>otherProjects</code> names the open projects without Java, e.g. a plug-in project with
+help pages only or an IFS project, <code>closedProjects</code> the closed projects, each with its
+location. <a href="open_projects.html"><code>open_projects</code></a> opens a closed project,
+<a href="close_projects.html"><code>close_projects</code></a> closes an open one.</p>
 
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
 

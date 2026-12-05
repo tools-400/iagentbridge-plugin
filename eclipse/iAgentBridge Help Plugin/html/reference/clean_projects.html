@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>clean_projects</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>clean_projects<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi:</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Cleans projects like <i>Project &gt; Clean...</i>, builds them again and then
+returns their errors and warnings like
+<a href="get_problems.html"><code>get_problems</code></a>.</p>
+
+<p>An agent calls the tool when the errors of <code>get_problems</code> seem out of date or the
+results of the build are incomplete.</p>
+
+<h2>How It Works</h2>
+
+<ol>
+   <li>The tool reads the projects and the projects they depend on from disk, like
+      <code>get_problems</code>.</li>
+   <li>It cleans the named projects like <i>Project &gt; Clean...</i> with the selected
+      projects: every builder of a project discards its state, its errors and the files it has
+      created, e.g. the class files. It does not clean the projects they depend on.</li>
+   <li>It builds the projects and the projects they depend on.</li>
+   <li>It returns the errors of the named projects.</li>
+</ol>
+
+<p><code>get_problems</code> with <code>build: "full"</code> also builds the projects completely
+anew, but leaves it to each builder what it discards. For Java and plug-in projects the result is
+the same: both remove, e.g., files from the output folder that have no source any more.</p>
+
+<p>Reading, cleaning and building run as the jobs <i>iAgentBridge: Refreshing projects</i>,
+<i>iAgentBridge: Cleaning projects</i> and <i>iAgentBridge: Building projects</i>. The
+<i>Progress</i> view shows them, and you can cancel them there.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>projects</code></td><td>required</td><td>names of open projects of the
+      workspace</td></tr>
+   <tr><td><code>minSeverity</code></td><td><code>warning</code></td><td>lowest severity that is
+      returned: <code>error</code>, <code>warning</code> or <code>info</code></td></tr>
+   <tr><td><code>maxProblems</code></td><td><code>200</code></td><td>highest number of returned
+      errors</td></tr>
+</table>
+
+<h2>Result</h2>
+
+<p>The result has the structure of the result of
+<a href="get_problems.html"><code>get_problems</code></a>, with <code>"build": "clean"</code>:</p>
+
+<pre><code>{
+  "build": "clean",
+  "counts": { "error": 1, "warning": 0 },
+  "truncated": false,
+  "problems": [
+    { "severity": "error", "file": "C:/git/repo/my.app/src/app/Broken.java", "project": "my.app",
+      "line": 4, "message": "Type mismatch: cannot convert from String to int",
+      "type": "org.eclipse.jdt.core.problem", "id": 16777233 }
+  ]
+}</code></pre>
+
+<p>Like with <code>get_problems</code>, <code>warnings</code> lists the files with unsaved changes
+in an editor of RDi, whose errors are those of the file on disk, and errors of the jobs, e.g.
+<code>The clean failed, the problems may be incomplete: ...</code>.</p>
+
+<h2>Error Messages</h2>
+
+<p>The tool fails with one of these messages:</p>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The RDi workspace ... has no project '...'.</code></td><td>the project name does
+      not exist in the workspace</td></tr>
+   <tr><td><code>Project '...' is closed. Open it with open_projects first.</code></td><td>the
+      project is closed; <a href="open_projects.html"><code>open_projects</code></a> opens
+      it</td></tr>
+   <tr><td><code>Argument '...' must be ...</code></td><td>an argument has a wrong type or
+      value</td></tr>
+   <tr><td><code>The refresh, the clean or the build was cancelled in RDi.</code></td><td>a job
+      was cancelled in the <i>Progress</i> view</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

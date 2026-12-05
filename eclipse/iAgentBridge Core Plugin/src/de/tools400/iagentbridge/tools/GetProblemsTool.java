@@ -9,35 +9,24 @@
 package de.tools400.iagentbridge.tools;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.eclipse.core.resources.IBuildConfiguration;
 import org.eclipse.core.resources.IFile;
-import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
-import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.IWorkspaceRoot;
 import org.eclipse.core.resources.IncrementalProjectBuilder;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
-import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
-import org.eclipse.core.runtime.NullProgressMonitor;
-import org.eclipse.core.runtime.SubMonitor;
-import org.eclipse.core.runtime.jobs.Job;
-import org.eclipse.jdt.core.IJavaModelMarker;
 
 import com.google.gson.JsonObject;
 
-import de.tools400.iagentbridge.Messages;
 import de.tools400.iagentbridge.mcp.IMcpTool;
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.mcp.ToolArguments;
-import de.tools400.iagentbridge.tools.ProblemReport.Problem;
 import de.tools400.iagentbridge.tools.ProblemReport.Severity;
 
 /**
@@ -118,8 +107,7 @@ public class GetProblemsTool implements IMcpTool {
             Severity.ERROR.getLabel(), Severity.WARNING.getLabel(), Severity.INFO.getLabel()));
         int maxProblems = ToolArguments.getInt(anArguments, ARGUMENT_MAX_PROBLEMS, DEFAULT_MAX_PROBLEMS, 1);
 
-        IWorkspace workspace = ResourcesPlugin.getWorkspace();
-        IWorkspaceRoot root = workspace.getRoot();
+        IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
 
         Set<IFile> files = findFiles(root, paths);
         Set<IProject> projects;
@@ -139,43 +127,36 @@ public class GetProblemsTool implements IMcpTool {
             // MANIFEST.MF changed, only after the refresh, often in a job of
             // its own. The build job is scheduled after it and runs after it.
             // The client gets the errors of the jobs in the warnings.
-            IStatus refreshResult = WorkspaceJobs.runAndWait(Messages.Task_Refreshing_projects, monitor -> refresh(projects, monitor));
+            IStatus refreshResult = ProjectProblems.refresh(projects);
             if (refreshResult.getSeverity() == IStatus.CANCEL) {
                 return McpToolResult.error(CANCELED);
             }
-            IStatus buildResult = WorkspaceJobs.runAndWait(Messages.Task_Building_projects, monitor -> build(workspace, projects, kind, monitor));
+            IStatus buildResult = ProjectProblems.build(projects, kind);
             if (buildResult.getSeverity() == IStatus.CANCEL) {
                 return McpToolResult.error(CANCELED);
             }
-            addJobError(report, "Reading the projects from disk failed", refreshResult); //$NON-NLS-1$
-            addJobError(report, "The build failed", buildResult); //$NON-NLS-1$
+            ProjectProblems.addJobError(report, "Reading the projects from disk failed", refreshResult); //$NON-NLS-1$
+            ProjectProblems.addJobError(report, "The build failed", buildResult); //$NON-NLS-1$
         }
 
-        // Without the automatic build, that may still be running or that the
-        // refresh has started, some markers would be missing.
-        Job.getJobManager().join(ResourcesPlugin.FAMILY_AUTO_BUILD, new NullProgressMonitor());
+        ProjectProblems.joinAutoBuild();
 
         if (files.isEmpty()) {
             for (IProject project : projects) {
-                addProblems(report, project.findMarkers(IMarker.PROBLEM, true, IResource.DEPTH_INFINITE));
+                ProjectProblems.addProblems(report, project, IResource.DEPTH_INFINITE);
             }
         } else {
             // A broken build path stops the Java builder. It removes the
             // problems of all files and adds one to the project.
             for (IProject project : projects) {
-                addProblems(report, project.findMarkers(IMarker.PROBLEM, true, IResource.DEPTH_ZERO));
+                ProjectProblems.addProblems(report, project, IResource.DEPTH_ZERO);
             }
             for (IFile file : files) {
-                addProblems(report, file.findMarkers(IMarker.PROBLEM, true, IResource.DEPTH_ZERO));
+                ProjectProblems.addProblems(report, file, IResource.DEPTH_ZERO);
             }
         }
 
-        for (IFile file : WorkspaceFiles.getFilesWithUnsavedChanges()) {
-            if (files.isEmpty() ? projects.contains(file.getProject()) : files.contains(file)) {
-                report
-                    .addWarning(WorkspaceFiles.getPath(file) + " has unsaved changes in an RDi editor. Its problems are those of the file on disk."); //$NON-NLS-1$
-            }
-        }
+        ProjectProblems.addUnsavedFiles(report, file -> files.isEmpty() ? projects.contains(file.getProject()) : files.contains(file));
 
         return report.toToolResult();
     }
@@ -220,88 +201,5 @@ public class GetProblemsTool implements IMcpTool {
         }
 
         return projects;
-    }
-
-    /**
-     * Names the error of a job in the warnings. The problems are still useful:
-     * after an error, e.g. of a builder, the build goes on with the other
-     * builders and projects.
-     */
-    private static void addJobError(ProblemReport aReport, String aText, IStatus aResult) {
-
-        if (aResult.matches(IStatus.ERROR)) {
-            aReport.addWarning(aText + ", the problems may be incomplete: " + StatusMessages.getMessages(aResult)); //$NON-NLS-1$
-        }
-    }
-
-    /**
-     * Reads the projects and the projects they depend on from disk, because the
-     * client changes files outside of RDi.
-     */
-    private static void refresh(Set<IProject> aProjects, IProgressMonitor aMonitor) throws CoreException {
-
-        Set<IProject> projects = WorkspaceProjects.withReferencedProjects(aProjects);
-        SubMonitor progress = SubMonitor.convert(aMonitor, projects.size());
-        for (IProject project : projects) {
-            project.refreshLocal(IResource.DEPTH_INFINITE, progress.split(1));
-        }
-    }
-
-    /**
-     * Builds the projects and the projects they depend on.
-     */
-    private static void build(IWorkspace aWorkspace, Set<IProject> aProjects, int aKind, IProgressMonitor aMonitor) throws CoreException {
-
-        List<IBuildConfiguration> configurations = new ArrayList<>();
-        for (IProject project : aProjects) {
-            configurations.add(project.getActiveBuildConfig());
-        }
-
-        aWorkspace.build(configurations.toArray(new IBuildConfiguration[configurations.size()]), aKind, true, aMonitor);
-    }
-
-    private static void addProblems(ProblemReport aReport, IMarker[] aMarkers) {
-
-        for (IMarker marker : aMarkers) {
-            try {
-                IResource resource = marker.getResource();
-                Severity severity = toSeverity(marker.getAttribute(IMarker.SEVERITY, IMarker.SEVERITY_INFO));
-                String file = WorkspaceFiles.getPath(resource);
-                String project = resource.getProject().getName();
-                int line = marker.getAttribute(IMarker.LINE_NUMBER, -1);
-                String message = marker.getAttribute(IMarker.MESSAGE, ""); //$NON-NLS-1$
-                String type = marker.getType();
-                Integer id = getJavaProblemId(marker);
-                aReport.add(new Problem(severity, file, project, line, message, type, id));
-            } catch (CoreException e) {
-                // The marker has been deleted in the meantime.
-            }
-        }
-    }
-
-    private static Severity toSeverity(int aMarkerSeverity) {
-
-        switch (aMarkerSeverity) {
-        case IMarker.SEVERITY_ERROR:
-            return Severity.ERROR;
-        case IMarker.SEVERITY_WARNING:
-            return Severity.WARNING;
-        default:
-            return Severity.INFO;
-        }
-    }
-
-    private static Integer getJavaProblemId(IMarker aMarker) throws CoreException {
-
-        if (!aMarker.isSubtypeOf(IJavaModelMarker.JAVA_MODEL_PROBLEM_MARKER)) {
-            return null;
-        }
-
-        Object id = aMarker.getAttribute(IJavaModelMarker.ID);
-        if (id instanceof Integer) {
-            return (Integer)id;
-        }
-
-        return null;
     }
 }

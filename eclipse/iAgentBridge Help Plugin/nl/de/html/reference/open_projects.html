@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>open_projects</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>open_projects<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Öffnet geschlossene Projekte des Arbeitsbereichs, wie <i>Projekt &gt; Projekt
+öffnen</i>, und die geschlossenen Projekte, auf die sie verweisen.</p>
+
+<p>Ein Agent ruft das Tool auf, wenn ein Projekt, das er erstellen, testen oder mit den anderen Tools
+bearbeiten will, geschlossen ist. Die geschlossenen Projekte nennt
+<a href="workspace_info.html"><code>workspace_info</code></a>.</p>
+
+<h2>Arbeitsweise</h2>
+
+<p>Nach dem Öffnen liest das Tool die Projekte, auf die ein Projekt verweist, z. B. die Projekte
+seines Java-Erstellungspfads oder die Plug-ins aus <code>Require-Bundle</code>, und öffnet die
+geschlossenen davon, auch die, auf die diese wiederum verweisen. Das entspricht der Antwort
+<i>Ja</i> auf die Frage von RDi, ob es diese Projekte auch öffnen soll. Ein Projekt, auf das
+verwiesen wird, das aber schon offen war, durchsucht das Tool nicht weiter.</p>
+
+<div class="note"><b>Hinweis:</b> Ein geschlossenes Plug-in-Projekt aus <code>Require-Bundle</code>
+öffnet das Tool nur in RDi 9.6. In RDi 9.8 und 9.9 kennt RDi diesen Verweis nicht, solange das
+Plug-in-Projekt geschlossen ist. Nennen Sie das Projekt dann selbst in
+<code>projects</code>.</div>
+
+<p>Danach erstellt RDi die geöffneten Projekte, wenn <i>Projekt &gt; Automatisch erstellen</i>
+eingeschaltet ist; <a href="get_problems.html"><code>get_problems</code></a> erstellt sie und liefert
+ihre Fehler.</p>
+
+<p>Das Tool läuft als Job <i>iAgentBridge: Projekte öffnen</i>. Die Ansicht <i>Fortschritt</i>
+zeigt ihn, und Sie können ihn dort abbrechen.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>projects</code></td><td>Pflicht</td><td>Namen von Projekten des
+      Arbeitsbereichs</td></tr>
+   <tr><td><code>referencedProjects</code></td><td><code>true</code></td><td><code>true</code>
+      öffnet auch die geschlossenen Projekte, auf die die Projekte direkt oder indirekt verweisen,
+      <code>false</code> nur die genannten Projekte</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<pre><code>{
+  "counts": { "opened": 2, "alreadyOpen": 1, "failed": 0 },
+  "projects": [
+    { "result": "opened", "project": "my.app", "location": "C:/git/repo/my.app" },
+    { "result": "alreadyOpen", "project": "my.test", "location": "C:/git/repo/my.test" },
+    { "result": "opened", "project": "my.lib", "location": "C:/git/repo/my.lib",
+      "message": "Referenced by project 'my.app'." }
+  ]
+}</code></pre>
+
+<table>
+   <tr><th><code>result</code></th><th>Bedeutung</th></tr>
+   <tr><td><code>opened</code></td><td>das Projekt ist jetzt offen; hat das Tool es wegen eines
+      Verweises geöffnet, nennt <code>message</code> das Projekt, das auf es verweist</td></tr>
+   <tr><td><code>alreadyOpen</code></td><td>das genannte Projekt war schon offen</td></tr>
+   <tr><td><code>failed</code></td><td><code>message</code> nennt den Grund, siehe unten.
+      <code>location</code> fehlt, wenn der Arbeitsbereich kein Projekt dieses Namens hat.</td></tr>
+</table>
+
+<p>Konnte ein Projekt nicht geöffnet werden, scheitert das Tool mit demselben JSON: mit
+<code>"cancelled": true</code>, wenn der Job in der Ansicht <i>Fortschritt</i> abgebrochen wurde,
+und mit <code>error</code> (<code>Opening the projects failed: ...</code>), wenn er mit einem
+Fehler von RDi endete. Die aufgeführten Projekte wurden vorher bearbeitet.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
+   <tr><td><code>The RDi workspace ... has no project of that name.</code></td><td>den
+      Projektnamen gibt es im Arbeitsbereich nicht; ein Projekt außerhalb des Arbeitsbereichs
+      importiert <a href="import_projects.html"><code>import_projects</code></a></td></tr>
+   <tr><td><code>Argument 'referencedProjects' must be true or false.</code></td><td>das Argument
+      ist kein Wahrheitswert</td></tr>
+   <tr><td>Meldungen von RDi</td><td>RDi konnte das Projekt nicht öffnen; die Meldung nennt den
+      Grund</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

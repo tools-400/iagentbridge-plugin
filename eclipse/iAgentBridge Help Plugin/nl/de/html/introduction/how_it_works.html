@@ -63,10 +63,17 @@ können:</p>
 
 <table>
    <tr><th>Tool</th><th>Job</th></tr>
+   <tr><td><a href="../reference/clean_projects.html"><code>clean_projects</code></a></td>
+      <td><i>iAgentBridge: Projekte aktualisieren</i>, <i>iAgentBridge: Projekte bereinigen</i>,
+      <i>iAgentBridge: Projekte erstellen</i></td></tr>
+   <tr><td><a href="../reference/close_projects.html"><code>close_projects</code></a></td>
+      <td><i>iAgentBridge: Projekte schließen</i></td></tr>
    <tr><td><a href="../reference/get_problems.html"><code>get_problems</code></a></td>
       <td><i>iAgentBridge: Projekte aktualisieren</i>, <i>iAgentBridge: Projekte erstellen</i></td></tr>
    <tr><td><a href="../reference/import_projects.html"><code>import_projects</code></a></td>
       <td><i>iAgentBridge: Projekte importieren</i></td></tr>
+   <tr><td><a href="../reference/open_projects.html"><code>open_projects</code></a></td>
+      <td><i>iAgentBridge: Projekte öffnen</i></td></tr>
    <tr><td><a href="../reference/run_tests.html"><code>run_tests</code></a></td>
       <td><i>iAgentBridge: Tests von ... ausführen</i></td></tr>
 </table>
@@ -83,8 +90,10 @@ Tools lesen nur:
 <code>workspace_info</code>, <code>get_problems</code> (es erstellt die Projekte, ändert aber keine
 Quellen), <code>list_launches</code>, <code>ui_snapshot</code>, <code>ui_error_log</code>,
 <code>ui_expect</code>, <code>ui_wait</code> und <code>ui_journal</code> ohne <code>file</code>.
-Andere ändern etwas, z. B.: <code>clean_up</code>
-ändert und sichert Dateien, <code>import_projects</code> ändert den Arbeitsbereich,
+Andere ändern etwas, z. B.: <code>clean_up</code> und <code>format_java</code>
+ändern und sichern Dateien, <code>import_projects</code>, <code>open_projects</code> und
+<code>close_projects</code> ändern den Arbeitsbereich, <code>clean_projects</code> verwirft die
+Ergebnisse der Erstellung,
 <code>run_tests</code> und <code>start_launch</code> führen Code aus, und die Aktionen der UI-Tools
 bedienen die Testinstanz.</p>
 
@@ -95,11 +104,13 @@ bedienen die Testinstanz.</p>
       außerhalb, z. B. in einem Git-Worktree, lehnen sie ab, siehe
       <a href="../tutorials/git_projects.html">Mit Git-Arbeitskopien und Worktrees
       arbeiten</a>.</li>
-   <li>Der Agent ändert Dateien außerhalb von RDi. <code>clean_up</code> und
-      <code>get_problems</code> lesen sie deshalb vorher von der Platte ein.</li>
+   <li>Der Agent ändert Dateien außerhalb von RDi. <code>clean_up</code>,
+      <code>format_java</code>, <code>get_problems</code> und <code>clean_projects</code> lesen sie
+      deshalb vorher von der Platte ein.</li>
    <li>Ungesicherte Änderungen in einem Editor von RDi überschreiben die Tools nie:
-      <code>clean_up</code> überspringt die Datei, <code>get_problems</code> warnt, und
-      <code>run_tests</code> startet die Tests nicht. Sichern oder verwerfen Sie solche Änderungen,
+      <code>clean_up</code> und <code>format_java</code> überspringen die Datei,
+      <code>get_problems</code> und <code>clean_projects</code> warnen, <code>close_projects</code>
+      lässt das Projekt offen, und <code>run_tests</code> startet die Tests nicht. Sichern oder verwerfen Sie solche Änderungen,
       bevor der Agent weiterarbeitet.</li>
 </ul>
 

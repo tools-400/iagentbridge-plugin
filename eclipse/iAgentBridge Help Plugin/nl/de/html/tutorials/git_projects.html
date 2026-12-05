@@ -46,8 +46,9 @@ und berichtet die Fehler.</p>
       <td>nichts</td></tr>
    <tr><td><code>existing</code></td><td>Das Verzeichnis ist schon ein Projekt des Arbeitsbereichs.
       Mit <code>The project is closed in RDi.</code> ist es geschlossen.</td><td>Öffnen Sie ein
-      geschlossenes Projekt mit <i>Projekt &gt; Projekt öffnen</i>. Die Tools arbeiten nur mit
-      offenen Projekten.</td></tr>
+      geschlossenes Projekt mit <i>Projekt &gt; Projekt öffnen</i>, oder der Agent öffnet es mit
+      <a href="../reference/open_projects.html"><code>open_projects</code></a>. Die Tools arbeiten
+      nur mit offenen Projekten.</td></tr>
    <tr><td><code>failed</code> mit <code>A project of that name is already in the RDi workspace at
       ...</code></td><td>Ein Projekt desselben Namens aus einem anderen Verzeichnis ist schon im
       Arbeitsbereich, z. B. aus einem zweiten Klon oder einem Worktree desselben
@@ -65,8 +66,8 @@ einander nicht stören. Für RDi ist der Worktree aber ein fremdes Verzeichnis:<
 
 <ul>
    <li>Die Tools arbeiten nur mit Dateien offener Projekte des Arbeitsbereichs, denn sie benutzen
-      deren Einstellungen, Editoren und Erstellung. <code>clean_up</code> und
-      <code>get_problems</code> lehnen eine Datei im Worktree ab mit <code>The file does not belong
+      deren Einstellungen, Editoren und Erstellung. <code>clean_up</code>,
+      <code>format_java</code> und <code>get_problems</code> lehnen eine Datei im Worktree ab mit <code>The file does not belong
       to an open project of the RDi workspace ...</code>.</li>
    <li>Die Projekte im Worktree heißen wie die in der Arbeitskopie, die schon im Arbeitsbereich
       sind. Ein Arbeitsbereich kennt jeden Projektnamen nur einmal, deshalb lehnt

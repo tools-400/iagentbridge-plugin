@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>clean_projects</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>clean_projects<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi:</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span></h1>
+
+<p class="shortdesc">Bereinigt Projekte wie <i>Projekt &gt; Bereinigen...</i>, erstellt sie neu und
+liefert danach ihre Fehler und Warnungen wie
+<a href="get_problems.html"><code>get_problems</code></a>.</p>
+
+<p>Ein Agent ruft das Tool auf, wenn die Fehler von <code>get_problems</code> veraltet scheinen oder
+die Ergebnisse der Erstellung unvollständig sind.</p>
+
+<h2>Arbeitsweise</h2>
+
+<ol>
+   <li>Das Tool liest die Projekte und die Projekte, von denen sie abhängen, von der Platte ein, wie
+      <code>get_problems</code>.</li>
+   <li>Es bereinigt die genannten Projekte wie <i>Projekt &gt; Bereinigen...</i> mit den
+      ausgewählten Projekten: Jeder Builder eines Projekts verwirft seinen Zustand, seine Fehler und
+      die Dateien, die er erzeugt hat, z. B. die Klassendateien. Die Projekte, von denen sie
+      abhängen, bereinigt es nicht.</li>
+   <li>Es erstellt die Projekte und die Projekte, von denen sie abhängen.</li>
+   <li>Es liefert die Fehler der genannten Projekte.</li>
+</ol>
+
+<p><code>get_problems</code> mit <code>build: "full"</code> erstellt die Projekte ebenfalls
+vollständig neu, überlässt es aber jedem Builder, was er dabei verwirft. Bei Java- und
+Plug-in-Projekten ist das Ergebnis dasselbe: Beide entfernen z. B. Dateien aus dem
+Ausgabeordner, zu denen es keine Quelle mehr gibt.</p>
+
+<p>Einlesen, Bereinigen und Erstellen laufen als Jobs <i>iAgentBridge: Projekte
+aktualisieren</i>, <i>iAgentBridge: Projekte bereinigen</i> und <i>iAgentBridge: Projekte
+erstellen</i>. Die Ansicht <i>Fortschritt</i> zeigt sie, und Sie können sie dort abbrechen.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>projects</code></td><td>Pflicht</td><td>Namen von offenen Projekten des
+      Arbeitsbereichs</td></tr>
+   <tr><td><code>minSeverity</code></td><td><code>warning</code></td><td>niedrigster
+      Schweregrad, der geliefert wird: <code>error</code>, <code>warning</code> oder
+      <code>info</code></td></tr>
+   <tr><td><code>maxProblems</code></td><td><code>200</code></td><td>höchste Zahl der gelieferten
+      Fehler</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<p>Das Ergebnis hat den Aufbau des Ergebnisses von
+<a href="get_problems.html"><code>get_problems</code></a>, mit <code>"build": "clean"</code>:</p>
+
+<pre><code>{
+  "build": "clean",
+  "counts": { "error": 1, "warning": 0 },
+  "truncated": false,
+  "problems": [
+    { "severity": "error", "file": "C:/git/repo/my.app/src/app/Broken.java", "project": "my.app",
+      "line": 4, "message": "Type mismatch: cannot convert from String to int",
+      "type": "org.eclipse.jdt.core.problem", "id": 16777233 }
+  ]
+}</code></pre>
+
+<p>In <code>warnings</code> stehen wie bei <code>get_problems</code> die Dateien mit
+ungesicherten Änderungen in einem Editor von RDi, deren Fehler die der Datei auf der Platte sind,
+und Fehler der Jobs, z. B. <code>The clean failed, the problems may be incomplete: ...</code>.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<p>Das Tool scheitert mit einer dieser Meldungen:</p>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
+   <tr><td><code>The RDi workspace ... has no project '...'.</code></td><td>den Projektnamen gibt
+      es im Arbeitsbereich nicht</td></tr>
+   <tr><td><code>Project '...' is closed. Open it with open_projects first.</code></td><td>das
+      Projekt ist geschlossen; <a href="open_projects.html"><code>open_projects</code></a> öffnet
+      es</td></tr>
+   <tr><td><code>Argument '...' must be ...</code></td><td>ein Argument hat einen falschen Typ oder
+      Wert</td></tr>
+   <tr><td><code>The refresh, the clean or the build was cancelled in RDi.</code></td><td>ein Job
+      wurde in der Ansicht <i>Fortschritt</i> abgebrochen</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

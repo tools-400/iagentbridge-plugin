@@ -9,6 +9,8 @@
 package de.tools400.iagentbridge.test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 
@@ -129,6 +131,25 @@ public class ToolArgumentsTest {
         assertInvalid(a -> ToolArguments.getInt(a, "maxProblems", 200, 1), "{\"maxProblems\":1e999999999}", noInteger);
         assertInvalid(a -> ToolArguments.getInt(a, "maxProblems", 200, 1), "{\"maxProblems\":0}", "Argument 'maxProblems' must be at least 1.");
         assertInvalid(a -> ToolArguments.getInt(a, "maxProblems", 200, 1), "{\"maxProblems\":-5}", "Argument 'maxProblems' must be at least 1.");
+    }
+
+    @Test
+    public void testGetBoolean() {
+
+        assertTrue(ToolArguments.getBoolean(arguments("{\"referencedProjects\":true}"), "referencedProjects", false));
+        assertFalse(ToolArguments.getBoolean(arguments("{\"referencedProjects\":false}"), "referencedProjects", true));
+        assertTrue(ToolArguments.getBoolean(arguments("{}"), "referencedProjects", true));
+        assertFalse(ToolArguments.getBoolean(arguments("{\"referencedProjects\":null}"), "referencedProjects", false));
+    }
+
+    @Test
+    public void testGetBoolean_invalid() {
+
+        String message = "Argument 'referencedProjects' must be true or false.";
+        assertInvalid(a -> ToolArguments.getBoolean(a, "referencedProjects", true), "{\"referencedProjects\":\"true\"}", message);
+        assertInvalid(a -> ToolArguments.getBoolean(a, "referencedProjects", true), "{\"referencedProjects\":1}", message);
+        assertInvalid(a -> ToolArguments.getBoolean(a, "referencedProjects", true), "{\"referencedProjects\":[true]}", message);
+        assertInvalid(a -> ToolArguments.getBoolean(a, "referencedProjects", true), "{\"referencedProjects\":{}}", message);
     }
 
     @Test
