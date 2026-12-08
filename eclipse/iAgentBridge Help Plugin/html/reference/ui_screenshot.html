@@ -51,7 +51,15 @@ no title bar, and the result tells why; with <code>file</code> this is an error.
       language, by the rule of the Eclipse help.</td></tr>
    <tr><td><code>width</code>, <code>height</code></td><td>–</td><td>size of the shell with border
       and title bar, set before the image, so that every image has the same size; both together, 100
-      to 10000. The shell keeps the size afterwards.</td></tr>
+      to 10000. The shell keeps the size afterwards. Choose the smallest size at which no hint says
+      that something must be scrolled or is cut off; with tabs, the width that the hint names, see
+      <a href="#size">Size Hints</a>.</td></tr>
+   <tr><td><code>tabGap</code></td><td>preferences (<code>80</code>)</td><td>pixels between the
+      last tab and the right edge of its tab folder that the size hints check, 1 to 300; only with
+      <code>file</code> and not with <code>ref</code>. Without it, the value of the page
+      <i>iAgentBridge &gt; UI tools</i> of the preferences applies; when played with
+      <a href="ui_replay.html"><code>ui_replay</code></a>, 80 applies if the step names no
+      value.</td></tr>
    <tr><td><code>titleBar</code></td><td><code>active</code></td><td>the title bar of a shell:
       <code>active</code> without the tint of Windows 11, the same with every run, needs RDi 9.8 or
       newer; <code>inactive</code> gray as for a window in the background; <code>tinted</code>
@@ -123,6 +131,50 @@ call is a step of the journal, and the result names the values of the rendering 
 was made, e.g. <code>rendered with {"swt":4950,"dpi":96,...}</code>.
 <a href="ui_replay.html"><code>ui_replay</code></a> writes the images of a script again only with
 <code>screenshots: true</code>.</p>
+
+<h2 id="size">Size Hints</h2>
+
+<p>With <code>file</code>, the tool checks for a shell, after setting the size and before the
+image, whether the size hides something. What it finds is a hint in the answer of the MCP server to
+the call, before the line <code>Screenshot of ...</code>; when played with
+<a href="ui_replay.html"><code>ui_replay</code></a>, after <code>Step ... of ...:</code>. The
+hints are in English because the agent reads them: It then takes the image again with a better
+size. They are no errors; the image is written all the same and does not change because of the
+check. All visible controls of the shell are checked.</p>
+
+<table>
+   <tr><th>Hint in the answer</th><th>Meaning</th></tr>
+   <tr><td><code>Tab 'Prototype' of ctabfolder [w12] is hidden: the shell must be
+      wider.</code></td><td>The tab folder does not show all tabs.</td></tr>
+   <tr><td><code>tree [w31] must be scrolled vertically: it shows 60 % of its
+      content.</code></td><td>The control shows only part of its content. A visible scroll bar
+      whose thumb fills the whole track is no hint.</td></tr>
+   <tr><td><code>button "Apply" [w45] is only partly visible in its parent.</code>, <code>... lies
+      outside of its parent.</code></td><td>The parent shows the control only partly or not at all.
+      Controls in a container that must be scrolled are covered by the hint about the
+      container.</td></tr>
+   <tr><td><code>The text of label "Name:" [w50] is cut off: it needs 140 px, it has
+      120.</code></td><td>A label or button is narrower than its text.</td></tr>
+   <tr><td><code>The last tab of ctabfolder [w12] ends 246 px before the edge of its folder instead
+      of 80: width 915 gives 89 (checked).</code></td><td>The space after the last tab differs from
+      <code>tabGap</code>. The tool briefly set the shell to the width named, measured again and set
+      the requested size back. With several tab folders, the one with the smallest space
+      counts.</td></tr>
+   <tr><td><code>... instead of 80: width 1112 (171 px after the last tab) is the smallest without
+      more findings; at 1102: tree [w191] must be scrolled horizontally: ...</code></td><td>At the
+      width that would give <code>tabGap</code>, a hint would be added. The tool names the smallest
+      width, in steps of 10 pixels, at which none is added, and the reason.</td></tr>
+   <tr><td><code>... instead of 80: the shell is maximized, minimized or full screen, so no width is
+      tried; ...</code></td><td>The tool tries no width, because the shell would lose its state.
+      Give <code>width</code> and <code>height</code>.</td></tr>
+   <tr><td><code>Size: nothing must be scrolled or is cut off; 80 px after the last
+      tab.</code></td><td>The size hides nothing.</td></tr>
+</table>
+
+<p>An image shows as much as necessary and as little as possible: Start from the size with which
+the dialog opens and make it smaller in steps of 10 pixels as long as no hint comes. With tabs, take
+the width that the hint names. Whether enough margin remains on the right and at the bottom, the
+tool does not check for dialogs without tabs; judge that from the image.</p>
 
 <h2>Error Messages</h2>
 

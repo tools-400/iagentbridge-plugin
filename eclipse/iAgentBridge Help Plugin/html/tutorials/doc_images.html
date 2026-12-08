@@ -89,10 +89,34 @@ and the DPI of the screen.</p>
 <div class="note"><b>Note:</b> Image scripts are not shipped. Do not add the folder
 <code>image-scripts</code> to <code>bin.includes</code> of the <code>build.properties</code>.</div>
 
-<h2 id="size">3. Changing the Size of an Image</h2>
+<h2 id="choose">3. Choosing the Size</h2>
+
+<p>An image is as small as possible and as large as necessary:</p>
+
+<ul>
+   <li>Nothing must be scrolled: No tab is hidden, no control is cut off, no label or button is
+      shortened. Multi-line fields may wrap their text.</li>
+   <li>After the last tab of a dialog with tabs, 80 pixels remain to the right edge of the tab
+      folder, more only if something would have to be scrolled otherwise.</li>
+   <li>Images of the same dialog have the same size.</li>
+</ul>
+
+<p>The agent does not check this by eye: For every image with <code>file</code>,
+<code>ui_screenshot</code> names what must be scrolled or is cut off and, with tabs, the width that
+leaves 80 pixels after the last tab, e.g.:</p>
+
+<pre><code>The last tab of ctabfolder [w134] ends 246 px before the edge of its folder instead of 80:
+width 915 gives 89 (checked).</code></pre>
+
+<p>The agent then takes the image again with the width named, until no hint hides anything. You
+set the space under <i>Window &gt; Preferences &gt; iAgentBridge &gt; UI tools</i> in the group
+<i>Images</i>. All hints are listed in <a href="../reference/ui_screenshot.html#size">Size
+Hints</a>.</p>
+
+<h2 id="size">4. Changing the Size of an Image</h2>
 
 <p>If an image shows too much or too little, e.g. because the page has grown and a field is only
-partly visible, write:</p>
+partly visible, write, as described in <a href="#choose">Choosing the Size</a>:</p>
 
 <pre><code>The image html/images/preferences.png of "My Plug-in Help" is too small. In the image script,
 change the size to 900 x 700 pixels and renew the image in the test instance
@@ -107,7 +131,7 @@ widgets and not their position.</p>
 not fit on the screen or is below the minimum size of the window, the tool writes no
 image and names the reason.</p>
 
-<h2>4. Renewing the Images after a Change</h2>
+<h2>5. Renewing the Images after a Change</h2>
 
 <p>If you have changed the dialog, write:</p>
 

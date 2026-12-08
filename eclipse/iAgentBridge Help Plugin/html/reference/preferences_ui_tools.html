@@ -11,8 +11,8 @@
 <h1>Preferences: UI Tools<span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
 
 <p class="shortdesc">Under <i>Window &gt; Preferences &gt; iAgentBridge &gt; UI tools</i>
-you set up the dialogs of the test instance and the marks and the title bar of the
-images.</p>
+you set up the dialogs of the test instance, the marks and the title bar of the images and the
+space after the last tab.</p>
 
 <p>The page comes with the feature <i>iAgentBridge UI</i>. Set it up in the RDi you
 work in: It passes the values to the test instance with every call of a UI tool.</p>
@@ -40,6 +40,9 @@ images and the button Preview" /></p>
       Windows 11, white with the default settings of Windows.</td></tr>
    <tr><td><i>Color:</i> of the title bar</td><td>light blue gray,
       <code>#EEF4F9</code></td><td>Color of the active title bar; only enabled with the check box above.</td></tr>
+   <tr><td><i>Space after the last tab (pixels):</i></td><td>80</td><td>1 to 300. Pixels between
+      the last tab and the right edge of its tab folder that <code>ui_screenshot</code> checks for an
+      image for the documentation; it names the width that leaves this space.</td></tr>
 </table>
 
 <p>Color, line width, radius, space and <i>Preview</i> are in the group <i>Marks of
@@ -51,6 +54,10 @@ was recorded, see <a href="ui_screenshot.html"><code>ui_screenshot</code></a>.</
 images</i> and need RDi 9.8 or newer: In an RDi that cannot set the color, e.g.
 RDi 9.6, both are disabled, and the group shows <i>Not available in this RDi.</i> The
 color, too, applies only to new images: A script keeps the color with which it was recorded.</p>
+
+<p>The space is in the group <i>Images</i>. It changes only the hints of
+<code>ui_screenshot</code>, not the image; a call can override it for one image with
+<code>tabGap</code>, see <a href="ui_screenshot.html#size">Size Hints</a>.</p>
 
 <h2>Next</h2>
 
