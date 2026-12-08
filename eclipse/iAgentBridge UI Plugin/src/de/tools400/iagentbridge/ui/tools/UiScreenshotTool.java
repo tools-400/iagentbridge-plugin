@@ -84,7 +84,8 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "to the front. A shell has its title bar and menu bar ('titleBar'), a control ('ref') is an area without title bar. With 'file' " //$NON-NLS-1$
         + "the image is also written there in full size, e.g. for the documentation or a help page, and the call is a step of the journal, " //$NON-NLS-1$
         + "which ui_replay runs with 'screenshots': true; 'width' and 'height' set the size of the shell before, so that every image has the " //$NON-NLS-1$
-        + "same size; a shell, that cannot have it, is an error. 'mark' draws frames with round corners around widgets: around the " //$NON-NLS-1$
+        + "same size; a shell, that cannot have it, is an error. With 'file' the result of a shell names, what must be scrolled or is cut " //$NON-NLS-1$
+        + "off, and the width, that leaves 'tabGap' pixels after the last tab; the image stays the same. 'mark' draws frames with round corners around widgets: around the " //$NON-NLS-1$
         + "visible text of a text field, combo, label or item, around box and text of a check box or radio button, around the whole " //$NON-NLS-1$
         + "control else; 'color', 'lineWidth', 'radius' and 'padding' (pixels between the area and the line) come from the mark, else from the " //$NON-NLS-1$
         + "page 'UI tools' of the preferences, by default color " + MarkStyle.hex(MarkStyle.DEFAULT_COLOR) + ", line " + MarkStyle.DEFAULT_LINE_WIDTH //$NON-NLS-1$ //$NON-NLS-2$
@@ -106,7 +107,8 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "\"file\":{\"type\":\"string\",\"description\":\"Absolute path of a PNG file, to which the image is written in full size, " //$NON-NLS-1$
         + "without 'maxWidth'; an existing file is replaced, missing folders are created.\"}," //$NON-NLS-1$
         + "\"width\":{\"type\":\"integer\",\"minimum\":" + MIN_SIZE + ",\"maximum\":" + MAX_SIZE //$NON-NLS-1$ //$NON-NLS-2$
-        + ",\"description\":\"Width of the shell, set before the image, with 'height'. The shell keeps the size.\"}," //$NON-NLS-1$
+        + ",\"description\":\"Width of the shell, set before the image, with 'height'. The shell keeps the size. Choose the smallest " //$NON-NLS-1$
+        + "size, at which no hint says that something must be scrolled or is cut off; with tabs take the width that the hint names.\"}," //$NON-NLS-1$
         + "\"height\":{\"type\":\"integer\",\"minimum\":" + MIN_SIZE + ",\"maximum\":" + MAX_SIZE //$NON-NLS-1$ //$NON-NLS-2$
         + ",\"description\":\"Height of the shell, set before the image, with 'width'.\"}," //$NON-NLS-1$
         + "\"titleBar\":{\"type\":\"string\",\"enum\":[\"active\",\"inactive\",\"tinted\",\"none\"],\"description\":\"The title bar of a shell: " //$NON-NLS-1$

@@ -51,7 +51,15 @@ keine Titelleiste, und das Ergebnis sagt warum; mit <code>file</code> ist das ei
       Regel der Eclipse-Hilfe.</td></tr>
    <tr><td><code>width</code>, <code>height</code></td><td>–</td><td>Größe der Shell mit Rahmen
       und Titelleiste, gesetzt vor dem Bild, damit jedes Bild gleich groß ist; beide zusammen, 100
-      bis 10000. Die Shell behält die Größe danach.</td></tr>
+      bis 10000. Die Shell behält die Größe danach. Wählen Sie die kleinste Größe, bei der kein
+      Hinweis sagt, dass etwas gescrollt werden muss oder abgeschnitten ist; bei Reitern die Breite,
+      die der Hinweis nennt, siehe <a href="#size">Hinweise zur Größe</a>.</td></tr>
+   <tr><td><code>tabGap</code></td><td>Benutzervorgaben (<code>80</code>)</td><td>Pixel zwischen
+      dem letzten Reiter und dem rechten Rand seines Reiterordners, die die Hinweise zur Größe
+      prüfen, 1 bis 300; nur mit <code>file</code> und nicht mit <code>ref</code>. Ohne den Wert gilt
+      der der Seite <i>iAgentBridge &gt; UI-Tools</i> der Benutzervorgaben; beim Abspielen mit
+      <a href="ui_replay.html"><code>ui_replay</code></a> gilt 80, wenn der Schritt keinen Wert
+      nennt.</td></tr>
    <tr><td><code>titleBar</code></td><td><code>active</code></td><td>die Titelleiste einer Shell:
       <code>active</code> ohne die Tönung von Windows 11, bei jedem Lauf gleich, braucht RDi 9.8 oder
       neuer; <code>inactive</code> grau wie bei einem Fenster im Hintergrund; <code>tinted</code>
@@ -123,6 +131,50 @@ Aufruf ein Schritt des Journals, und das Ergebnis nennt die Werte des Renderings
 entstand, z. B. <code>rendered with {"swt":4950,"dpi":96,...}</code>.
 <a href="ui_replay.html"><code>ui_replay</code></a> schreibt die Bilder eines Skripts nur mit
 <code>screenshots: true</code> neu.</p>
+
+<h2 id="size">Hinweise zur Größe</h2>
+
+<p>Mit <code>file</code> prüft das Tool bei einer Shell nach dem Setzen der Größe und vor dem Bild,
+ob die Größe etwas verbirgt. Was es findet, steht als Hinweis in der Antwort des MCP-Servers auf den
+Aufruf, vor der Zeile <code>Screenshot of ...</code>; beim Abspielen mit
+<a href="ui_replay.html"><code>ui_replay</code></a> nach <code>Step ... of ...:</code>. Die Hinweise
+sind englisch, weil der Agent sie liest: Er nimmt das Bild danach mit einer passenderen Größe noch
+einmal auf. Sie sind keine Fehler, das Bild wird trotzdem geschrieben und ändert sich durch die
+Prüfung nicht. Geprüft werden alle sichtbaren Controls der Shell.</p>
+
+<table>
+   <tr><th>Hinweis in der Antwort</th><th>Bedeutung</th></tr>
+   <tr><td><code>Tab 'Prototype' of ctabfolder [w12] is hidden: the shell must be
+      wider.</code></td><td>Der Reiterordner zeigt nicht alle Reiter.</td></tr>
+   <tr><td><code>tree [w31] must be scrolled vertically: it shows 60 % of its
+      content.</code></td><td>Das Control zeigt nur einen Teil seines Inhalts. Ein sichtbarer
+      Rollbalken, dessen Schieber die ganze Bahn füllt, ist kein Hinweis.</td></tr>
+   <tr><td><code>button "Apply" [w45] is only partly visible in its parent.</code>, <code>... lies
+      outside of its parent.</code></td><td>Das Elternelement zeigt das Control nur zum Teil oder
+      gar nicht. Controls in einem Behälter, der gescrollt werden muss, meldet der Hinweis über
+      den Behälter.</td></tr>
+   <tr><td><code>The text of label "Name:" [w50] is cut off: it needs 140 px, it has
+      120.</code></td><td>Eine Beschriftung oder Schaltfläche ist schmaler als ihr Text.</td></tr>
+   <tr><td><code>The last tab of ctabfolder [w12] ends 246 px before the edge of its folder instead
+      of 80: width 915 gives 89 (checked).</code></td><td>Der Abstand nach dem letzten Reiter weicht
+      von <code>tabGap</code> ab. Das Tool hat die Shell kurz auf die genannte Breite gesetzt,
+      nachgemessen und die verlangte Größe wieder gesetzt. Bei mehreren Reiterordnern zählt der mit
+      dem kleinsten Abstand.</td></tr>
+   <tr><td><code>... instead of 80: width 1112 (171 px after the last tab) is the smallest without
+      more findings; at 1102: tree [w191] must be scrolled horizontally: ...</code></td><td>Bei der
+      Breite, die <code>tabGap</code> ergäbe, käme ein Hinweis dazu. Das Tool nennt die kleinste
+      Breite in Schritten von 10 Pixeln, bei der keiner dazukommt, und den Grund.</td></tr>
+   <tr><td><code>... instead of 80: the shell is maximized, minimized or full screen, so no width is
+      tried; ...</code></td><td>Das Tool probiert keine Breite aus, weil die Shell sonst ihren
+      Zustand verlöre. Geben Sie <code>width</code> und <code>height</code> an.</td></tr>
+   <tr><td><code>Size: nothing must be scrolled or is cut off; 80 px after the last
+      tab.</code></td><td>Die Größe verbirgt nichts.</td></tr>
+</table>
+
+<p>Ein Bild zeigt so viel wie nötig und so wenig wie möglich: Gehen Sie von der Größe aus, mit der
+der Dialog öffnet, und verkleinern Sie in Schritten von 10 Pixeln, solange kein Hinweis kommt. Bei
+Reitern nehmen Sie die Breite, die der Hinweis nennt. Ob rechts und unten genug Rand bleibt, prüft
+das Tool bei Dialogen ohne Reiter nicht; das beurteilen Sie am Bild.</p>
 
 <h2>Fehlermeldungen</h2>
 

@@ -90,10 +90,35 @@ Bildschirms.</p>
 <code>image-scripts</code> nicht in <code>bin.includes</code> der <code>build.properties</code>
 auf.</div>
 
-<h2 id="size">3. Die Größe eines Bildes ändern</h2>
+<h2 id="choose">3. Die Größe wählen</h2>
+
+<p>Ein Bild ist so klein wie möglich und so groß wie nötig:</p>
+
+<ul>
+   <li>Nichts muss gescrollt werden: Kein Reiter ist ausgeblendet, kein Control abgeschnitten, keine
+      Beschriftung oder Schaltfläche gekürzt. Mehrzeilige Felder dürfen ihren Text umbrechen.</li>
+   <li>Nach dem letzten Reiter eines Dialogs mit Reitern bleiben 80 Pixel bis zum rechten Rand des
+      Reiterordners, mehr nur, wenn sonst etwas gescrollt werden müsste.</li>
+   <li>Bilder desselben Dialogs haben dieselbe Größe.</li>
+</ul>
+
+<p>Das prüft der Agent nicht nach Augenmaß: <code>ui_screenshot</code> nennt bei jedem Bild mit
+<code>file</code>, was gescrollt werden muss oder abgeschnitten ist, und bei Reitern die Breite, die
+80 Pixel nach dem letzten Reiter lässt, z. B.:</p>
+
+<pre><code>The last tab of ctabfolder [w134] ends 246 px before the edge of its folder instead of 80:
+width 915 gives 89 (checked).</code></pre>
+
+<p>Der Agent nimmt das Bild dann mit der genannten Breite noch einmal auf, bis kein Hinweis mehr
+etwas verbirgt. Den Abstand stellen Sie unter <i>Fenster &gt; Benutzervorgaben &gt; iAgentBridge
+&gt; UI-Tools</i> in der Gruppe <i>Bilder</i> ein. Alle Hinweise stehen in
+<a href="../reference/ui_screenshot.html#size">Hinweise zur Größe</a>.</p>
+
+<h2 id="size">4. Die Größe eines Bildes ändern</h2>
 
 <p>Zeigt ein Bild zu viel oder zu wenig, z. B. weil die Seite gewachsen ist und ein Feld nur noch
-zum Teil zu sehen ist, schreiben Sie:</p>
+zum Teil zu sehen ist, schreiben Sie, wie in <a href="#choose">Die Größe wählen</a>
+beschrieben:</p>
 
 <pre><code>Das Bild html/images/preferences.png von "Mein Plug-in Help" ist zu klein. Ändere im Bildskript
 die Größe auf 900 x 700 Pixel und erneuere das Bild in der Testinstanz
@@ -108,7 +133,7 @@ Widgets und nicht deren Lage.</p>
 nicht auf den Bildschirm oder liegt sie unter der Mindestgröße des Fensters, schreibt das Tool kein
 Bild und nennt den Grund.</p>
 
-<h2>4. Die Bilder nach einer Änderung erneuern</h2>
+<h2>5. Die Bilder nach einer Änderung erneuern</h2>
 
 <p>Haben Sie den Dialog geändert, schreiben Sie:</p>
 

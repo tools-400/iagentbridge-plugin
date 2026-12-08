@@ -11,8 +11,8 @@
 <h1>Benutzervorgaben: UI-Tools<span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
 
 <p class="shortdesc">Unter <i>Fenster &gt; Benutzervorgaben &gt; iAgentBridge &gt; UI-Tools</i>
-stellen Sie die Dialoge der Testinstanz und die Markierungen und die Titelleiste der Bilder
-ein.</p>
+stellen Sie die Dialoge der Testinstanz, die Markierungen und die Titelleiste der Bilder und den
+Abstand nach dem letzten Reiter ein.</p>
 
 <p>Die Seite gibt es mit dem Feature <i>iAgentBridge UI</i>. Stellen Sie sie im RDi ein, in dem Sie
 arbeiten: Es gibt die Werte mit jedem Aufruf eines UI-Tools an die Testinstanz weiter.</p>
@@ -40,6 +40,10 @@ Bilder und der Schaltfläche Vorschau" /></p>
       Windows 11, bei den Standardeinstellungen von Windows weiß.</td></tr>
    <tr><td><i>Farbe:</i> der Titelleiste</td><td>Hellblaugrau, <code>#EEF4F9</code></td><td>Farbe
       der aktiven Titelleiste; nur mit dem Kontrollkästchen darüber aktiv.</td></tr>
+   <tr><td><i>Abstand nach dem letzten Reiter (Pixel):</i></td><td>80</td><td>1 bis 300. Pixel
+      zwischen dem letzten Reiter und dem rechten Rand seines Reiterordners, die
+      <code>ui_screenshot</code> bei einem Bild für die Dokumentation prüft; es nennt die Breite, die
+      diesen Abstand lässt.</td></tr>
 </table>
 
 <p>Farbe, Linienbreite, Radius, Abstand und <i>Vorschau</i> stehen in der Gruppe <i>Markierungen der
@@ -51,6 +55,10 @@ aufgenommen wurde, siehe <a href="ui_screenshot.html"><code>ui_screenshot</code>
 Bilder</i> und brauchen RDi 9.8 oder neuer: In einem RDi, das die Farbe nicht setzen kann, z. B.
 RDi 9.6, sind beide inaktiv, und die Gruppe zeigt <i>In diesem RDi nicht verfügbar.</i> Auch die
 Farbe gilt nur für neue Bilder: Ein Skript behält die Farbe, mit der es aufgenommen wurde.</p>
+
+<p>Der Abstand steht in der Gruppe <i>Bilder</i>. Er ändert nur die Hinweise von
+<code>ui_screenshot</code>, nicht das Bild; ein Aufruf kann ihn mit <code>tabGap</code> für ein Bild
+überschreiben, siehe <a href="ui_screenshot.html#size">Hinweise zur Größe</a>.</p>
 
 <h2>Weiter</h2>
 
