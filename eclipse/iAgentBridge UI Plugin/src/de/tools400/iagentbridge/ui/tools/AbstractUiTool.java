@@ -88,6 +88,7 @@ public abstract class AbstractUiTool implements IMcpTool {
         JsonObject arguments = UiArguments.withMarkDefaults(UiArguments.withKeepDialogsBehind(anArguments, UiPreferences.isKeepDialogsBehind()),
             UiPreferences.getMarkStyle());
         arguments = UiArguments.withTitleBarColorDefault(arguments, UiPreferences.getTitleBarColor());
+        arguments = UiArguments.withTabGapDefault(arguments, UiPreferences.getTabGap());
         return new Forwarding(client, System.getProperties()).forward(running, configurations, getName(), arguments);
     }
 

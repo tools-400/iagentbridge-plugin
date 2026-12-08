@@ -48,6 +48,7 @@ import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.model.SnapshotWriter;
+import de.tools400.iagentbridge.ui.model.TabGap;
 import de.tools400.iagentbridge.ui.preferences.UiPreferences;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.ImagePixels;
@@ -56,6 +57,7 @@ import de.tools400.iagentbridge.ui.swt.MarkTarget;
 import de.tools400.iagentbridge.ui.swt.RenderingReader;
 import de.tools400.iagentbridge.ui.swt.ShellPainter;
 import de.tools400.iagentbridge.ui.swt.ShellPicker;
+import de.tools400.iagentbridge.ui.swt.SizeCheck;
 import de.tools400.iagentbridge.ui.swt.UiThread;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 import de.tools400.iagentbridge.ui.swt.WidgetModelBuilder;
@@ -113,6 +115,9 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "\"titleBarColor\":{\"type\":\"string\",\"description\":\"Color #RRGGBB of the active title bar. Default: the one of the page " //$NON-NLS-1$
         + "'UI tools' of the preferences (#EEF4F9 by default), if it sets one, else none: Windows draws the title bar without its tint, " //$NON-NLS-1$
         + "white with its default settings. Needs RDi 9.8 or later.\"}," //$NON-NLS-1$
+        + "\"tabGap\":{\"type\":\"integer\",\"minimum\":" + TabGap.MIN + ",\"maximum\":" + TabGap.MAX //$NON-NLS-1$ //$NON-NLS-2$
+        + ",\"description\":\"Pixels after the last tab of a folder, that the hints of an image with 'file' check. Default: the one " //$NON-NLS-1$
+        + "of the page 'UI tools' of the preferences (" + TabGap.DEFAULT + " by default).\"}," //$NON-NLS-1$ //$NON-NLS-2$
         + "\"mark\":{\"type\":\"array\",\"description\":\"Frames around widgets of the image, e.g. [{\\\"ref\\\":\\\"w17\\\"}]. 'area': " //$NON-NLS-1$
         + "'text' frames the visible text, 'control' the whole control; default by the kind of the widget. 'padding': free pixels " //$NON-NLS-1$
         + "between the area and the line; 'color' #RRGGBB, 'lineWidth' and 'radius' in pixels; a missing value comes from the " //$NON-NLS-1$
@@ -135,6 +140,7 @@ public class UiScreenshotTool extends AbstractUiTool {
     private static final String ARGUMENT_TITLE_BAR_COLOR = "titleBarColor"; //$NON-NLS-1$
     private static final String ARGUMENT_MARK = "mark"; //$NON-NLS-1$
     private static final String ARGUMENT_AREA = "area"; //$NON-NLS-1$
+    private static final String ARGUMENT_TAB_GAP = "tabGap"; //$NON-NLS-1$
 
     private static final int DEFAULT_MAX_WIDTH = 1280;
     private static final int MIN_WIDTH = 100;
@@ -224,7 +230,7 @@ public class UiScreenshotTool extends AbstractUiTool {
     McpToolResult execute(JsonObject anArguments, Consumer<String> aHints) throws Exception {
 
         Request request = Request.parse(anArguments, markDefaults(anArguments, UiPreferences.getMarkStyle()),
-            titleBarColorDefault(anArguments, UiPreferences.getTitleBarColor()));
+            titleBarColorDefault(anArguments, UiPreferences.getTitleBarColor()), tabGapDefault(anArguments, UiPreferences.getTabGap()));
         if (request.getFile() != null) {
             String otherLanguage = ImageLanguage.check(request.getFile().getPath(), Platform.getNL());
             if (otherLanguage != null) {
@@ -552,6 +558,11 @@ public class UiScreenshotTool extends AbstractUiTool {
             }
         }
 
+        boolean probed = false;
+        if (file && control instanceof Shell) {
+            probed = checkSize((Shell)control, aRequest.getTabGap(), hints);
+        }
+
         // After the size: the parents show the widgets of the marks.
         for (MarkTarget mark : marks) {
             mark.checkVisible();
@@ -586,8 +597,28 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
 
         Rendering rendering = aRequest.getFile() == null ? null : rendering(aDisplay);
-        return new Prepared(control, titleBar, marks, description, hints, entry, activation, titleBar != TitleBar.NONE || aRequest.getWidth() > 0,
-            rendering);
+        return new Prepared(control, titleBar, marks, description, hints, entry, activation,
+            titleBar != TitleBar.NONE || aRequest.getWidth() > 0 || probed, rendering);
+    }
+
+    /**
+     * Checks the size of the shell of an image for the documentation (plan of
+     * the size of dialogs for images): what must be scrolled or is cut off, and
+     * the space after the last tab. The hints go to the result; the image does
+     * not change. A failure of the check goes to the error log and is a hint:
+     * the image is taken all the same. Runs in the UI thread.
+     *
+     * @return <code>true</code>, if the shell had another size for a while
+     */
+    private boolean checkSize(Shell aShell, int aTabGap, List<String> aHints) {
+        SizeCheck check = new SizeCheck(aShell, aTabGap);
+        try {
+            aHints.addAll(check.run());
+        } catch (RuntimeException | LinkageError e) {
+            logError("The size of an image of " + getName() + " could not be checked.", e); //$NON-NLS-1$ //$NON-NLS-2$
+            aHints.add("The size could not be checked: " + e + "."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        return check.isProbed();
     }
 
     /**
@@ -933,6 +964,37 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
+     * Returns the space after the last tab of an image, that names none, like
+     * the defaults of the marks: for a step of a script the default of the
+     * code; else the space, that the forwarding RDi passes, else the preference
+     * of this test instance. It changes only the hints, not the image.
+     *
+     * @param anArguments - arguments of the tool
+     * @param aPreference - the preference of this RDi
+     * @return pixels
+     * @throws IllegalArgumentException if the passed space is wrong
+     */
+    static int tabGapDefault(JsonObject anArguments, int aPreference) {
+
+        if (UiArguments.isReplay(anArguments)) {
+            return TabGap.DEFAULT;
+        }
+        if (anArguments.has(UiArguments.ARGUMENT_TAB_GAP_DEFAULT)) {
+            return tabGap(anArguments, UiArguments.ARGUMENT_TAB_GAP_DEFAULT);
+        }
+
+        return aPreference;
+    }
+
+    private static int tabGap(JsonObject anArguments, String aName) {
+        int tabGap = ToolArguments.getInt(anArguments, aName, TabGap.DEFAULT, TabGap.MIN);
+        if (tabGap > TabGap.MAX) {
+            throw new IllegalArgumentException("Argument '" + aName + "' must be at most " + TabGap.MAX + "."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
+        return tabGap;
+    }
+
+    /**
      * A mark of the arguments: the reference of a widget, the area, that its
      * frame encloses, and the style of the frame.
      */
@@ -991,9 +1053,10 @@ public class UiScreenshotTool extends AbstractUiTool {
         private final TitleBar titleBar;
         private final Integer titleBarColor;
         private final List<Mark> marks;
+        private final int tabGap;
 
         private Request(String aShell, String aRef, int aMaxWidth, boolean aReturnImage, File aFile, int aWidth, int aHeight, TitleBar aTitleBar,
-            Integer aTitleBarColor, List<Mark> aMarks) {
+            Integer aTitleBarColor, List<Mark> aMarks, int aTabGap) {
             shell = aShell;
             ref = aRef;
             maxWidth = aMaxWidth;
@@ -1004,20 +1067,21 @@ public class UiScreenshotTool extends AbstractUiTool {
             titleBar = aTitleBar;
             titleBarColor = aTitleBarColor;
             marks = aMarks;
+            tabGap = aTabGap;
         }
 
         /**
          * Reads the arguments, the marks with the default style of the code and
-         * the active title bar without a color: a short form for the tests; the
-         * tool reads them with its defaults
-         * ({@link #parse(JsonObject, MarkStyle, Integer)}).
+         * the active title bar without a color and the default space after the
+         * last tab: a short form for the tests; the tool reads them with its
+         * defaults ({@link #parse(JsonObject, MarkStyle, Integer, int)}).
          *
          * @param anArguments - arguments of the tool
          * @return the request
          * @throws IllegalArgumentException if an argument is wrong
          */
         static Request parse(JsonObject anArguments) {
-            return parse(anArguments, MarkStyle.DEFAULT, null);
+            return parse(anArguments, MarkStyle.DEFAULT, null, TabGap.DEFAULT);
         }
 
         /**
@@ -1028,10 +1092,12 @@ public class UiScreenshotTool extends AbstractUiTool {
          * @param aTitleBarColorDefault - the color of the active title bar,
          *        where the arguments name none, or <code>null</code> for none;
          *        another title bar ignores it
+         * @param aTabGapDefault - the space after the last tab, where the
+         *        arguments name none
          * @return the request
          * @throws IllegalArgumentException if an argument is wrong
          */
-        static Request parse(JsonObject anArguments, MarkStyle aMarkDefaults, Integer aTitleBarColorDefault) {
+        static Request parse(JsonObject anArguments, MarkStyle aMarkDefaults, Integer aTitleBarColorDefault, int aTabGapDefault) {
 
             String shell = UiArguments.getOptionalString(anArguments, ARGUMENT_SHELL);
             String ref = UiArguments.getOptionalString(anArguments, ARGUMENT_REF);
@@ -1085,8 +1151,17 @@ public class UiScreenshotTool extends AbstractUiTool {
                 titleBarColor = aTitleBarColorDefault;
             }
 
+            int tabGap = aTabGapDefault;
+            if (isGiven(anArguments, ARGUMENT_TAB_GAP)) {
+                if (ref != null || file == null) {
+                    throw new IllegalArgumentException("Argument '" + ARGUMENT_TAB_GAP //$NON-NLS-1$
+                        + "' is for the image of a shell for the documentation, with 'file' and without 'ref'."); //$NON-NLS-1$
+                }
+                tabGap = tabGap(anArguments, ARGUMENT_TAB_GAP);
+            }
+
             return new Request(shell, ref, maxWidth, returnImage, file, width, height, titleBar, titleBarColor,
-                marks(anArguments.get(ARGUMENT_MARK), aMarkDefaults));
+                marks(anArguments.get(ARGUMENT_MARK), aMarkDefaults), tabGap);
         }
 
         private static List<Mark> marks(JsonElement aMarks, MarkStyle aMarkDefaults) {
@@ -1195,6 +1270,16 @@ public class UiScreenshotTool extends AbstractUiTool {
          */
         List<Mark> getMarks() {
             return marks;
+        }
+
+        /**
+         * Returns the space after the last tab, that the hints of an image for
+         * the documentation check.
+         *
+         * @return pixels
+         */
+        int getTabGap() {
+            return tabGap;
         }
     }
 }

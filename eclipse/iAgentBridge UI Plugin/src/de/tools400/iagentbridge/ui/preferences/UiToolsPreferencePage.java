@@ -32,6 +32,7 @@ import org.eclipse.ui.IWorkbenchPreferencePage;
 import de.tools400.iagentbridge.ui.Messages;
 import de.tools400.iagentbridge.ui.model.MarkArea;
 import de.tools400.iagentbridge.ui.model.MarkStyle;
+import de.tools400.iagentbridge.ui.model.TabGap;
 import de.tools400.iagentbridge.ui.swt.MarkPreview;
 import de.tools400.iagentbridge.ui.swt.WindowPainter;
 
@@ -41,7 +42,9 @@ import de.tools400.iagentbridge.ui.swt.WindowPainter;
  * windows, the style of the marks of an image, that names no values of its own,
  * with a preview of the marks on two controls of the page, that is not stored
  * and goes off, when another page is shown, and the color of the active title
- * bar of an image, that names none, disabled in an RDi, that cannot set it.
+ * bar of an image, that names none, disabled in an RDi, that cannot set it, and
+ * the space after the last tab, that ui_screenshot checks in an image for the
+ * documentation.
  */
 public class UiToolsPreferencePage extends FieldEditorPreferencePage implements IWorkbenchPreferencePage {
 
@@ -79,6 +82,12 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
      * check names none (developer 01.12.2026)
      */
     private boolean canColorTitleBar;
+
+    /** The group of the images, whose layout the field editors replace */
+    private Group images;
+
+    /** The space after the last tab */
+    private SpinnerFieldEditor tabGap;
 
     /**
      * Creates the page.
@@ -132,6 +141,11 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
         if (!canColorTitleBar) {
             note(titleBar, Messages.Note_Not_available_in_this_RDi);
         }
+
+        images = group(Messages.Label_Images);
+        tabGap = new SpinnerFieldEditor(UiPreferences.TAB_GAP, Messages.Label_Space_after_the_last_tab_pixels_colon, TabGap.MIN, TabGap.MAX, images);
+        addField(tabGap);
+        note(images, Messages.Note_Space_after_the_last_tab);
     }
 
     /**
@@ -230,7 +244,7 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
     @Override
     protected void adjustGridLayout() {
         super.adjustGridLayout();
-        for (Group group : new Group[] { marks, titleBar }) {
+        for (Group group : new Group[] { marks, titleBar, images }) {
             if (group != null) {
                 GridLayout layout = (GridLayout)group.getLayout();
                 layout.marginWidth = MARGIN;
@@ -243,16 +257,22 @@ public class UiToolsPreferencePage extends FieldEditorPreferencePage implements 
             int width = buttonLayout instanceof GridData && ((GridData)buttonLayout).widthHint > 0 ? ((GridData)buttonLayout).widthHint
                 : button.computeSize(SWT.DEFAULT, SWT.DEFAULT).x;
             for (SpinnerFieldEditor number : numbers) {
-                Spinner spinner = number.getSpinnerControl(marks);
-                if (spinner.getLayoutData() instanceof GridData) {
-                    GridData layout = (GridData)spinner.getLayoutData();
-                    // The hint is the width of the text of the spinner without
-                    // its border and its arrows.
-                    layout.widthHint = width - spinner.computeTrim(0, 0, 0, 0).width;
-                    layout.horizontalAlignment = SWT.BEGINNING;
-                    layout.grabExcessHorizontalSpace = false;
-                }
+                setWidth(number.getSpinnerControl(marks), width);
             }
+            if (tabGap != null) {
+                setWidth(tabGap.getSpinnerControl(images), width);
+            }
+        }
+    }
+
+    private static void setWidth(Spinner aSpinner, int aWidth) {
+        if (aSpinner.getLayoutData() instanceof GridData) {
+            GridData layout = (GridData)aSpinner.getLayoutData();
+            // The hint is the width of the text of the spinner without its
+            // border and its arrows.
+            layout.widthHint = aWidth - aSpinner.computeTrim(0, 0, 0, 0).width;
+            layout.horizontalAlignment = SWT.BEGINNING;
+            layout.grabExcessHorizontalSpace = false;
         }
     }
 

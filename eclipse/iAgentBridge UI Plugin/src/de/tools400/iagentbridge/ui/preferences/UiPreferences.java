@@ -13,6 +13,7 @@ import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.ui.preferences.ScopedPreferenceStore;
 
 import de.tools400.iagentbridge.ui.model.MarkStyle;
+import de.tools400.iagentbridge.ui.model.TabGap;
 
 /**
  * The preferences of the UI tools.
@@ -59,6 +60,13 @@ public final class UiPreferences {
      */
     public static final int DEFAULT_TITLE_BAR_COLOR = 0xEEF4F9;
 
+    /**
+     * Preference: the space after the last tab of a folder in an image for the
+     * documentation, in pixels, that ui_screenshot checks (plan of the size of
+     * dialogs for images)
+     */
+    public static final String TAB_GAP = "tabGap"; //$NON-NLS-1$
+
     private static ScopedPreferenceStore store;
 
     private UiPreferences() {
@@ -81,6 +89,7 @@ public final class UiPreferences {
             store.setDefault(MARK_PADDING, MarkStyle.DEFAULT.getPadding().intValue());
             store.setDefault(TITLE_BAR_OWN_COLOR, true);
             store.setDefault(TITLE_BAR_COLOR, MarkStyle.rgbText(DEFAULT_TITLE_BAR_COLOR));
+            store.setDefault(TAB_GAP, TabGap.DEFAULT);
         }
         return store;
     }
@@ -121,5 +130,16 @@ public final class UiPreferences {
         }
         Integer color = MarkStyle.parseRgbText(preferences.getString(TITLE_BAR_COLOR));
         return color == null ? Integer.valueOf(DEFAULT_TITLE_BAR_COLOR) : color;
+    }
+
+    /**
+     * Returns the space after the last tab of a folder, that ui_screenshot
+     * checks in an image for the documentation, that names none.
+     *
+     * @return pixels, the default for a stored value out of the range
+     */
+    public static int getTabGap() {
+        int tabGap = getStore().getInt(TAB_GAP);
+        return TabGap.isValid(tabGap) ? tabGap : TabGap.DEFAULT;
     }
 }

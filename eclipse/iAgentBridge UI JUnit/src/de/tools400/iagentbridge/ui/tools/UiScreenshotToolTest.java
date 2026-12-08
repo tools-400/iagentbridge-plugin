@@ -38,6 +38,7 @@ import de.tools400.iagentbridge.ui.model.MarkArea;
 import de.tools400.iagentbridge.ui.model.MarkStyle;
 import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
+import de.tools400.iagentbridge.ui.model.TabGap;
 import de.tools400.iagentbridge.ui.model.UiScript;
 
 /**
@@ -267,7 +268,7 @@ public class UiScreenshotToolTest {
             UiScreenshotTool.markDefaults(arguments("{\"replay\":true,\"markDefaults\":{\"lineWidth\":5}}"), preferences)); //$NON-NLS-1$
 
         UiScreenshotTool.Request request = UiScreenshotTool.Request
-            .parse(arguments("{\"mark\":[{\"ref\":\"w3\"},{\"ref\":\"w4\",\"color\":\"#112233\",\"radius\":2}]}"), preferences, null); //$NON-NLS-1$
+            .parse(arguments("{\"mark\":[{\"ref\":\"w3\"},{\"ref\":\"w4\",\"color\":\"#112233\",\"radius\":2}]}"), preferences, null, TabGap.DEFAULT); //$NON-NLS-1$
         assertEquals(preferences, request.getMarks().get(0).getStyle());
         MarkStyle own = request.getMarks().get(1).getStyle();
         assertEquals(Integer.valueOf(0x112233), own.getColor());
@@ -315,18 +316,19 @@ public class UiScreenshotToolTest {
     public void testTitleBarColorFromDefault() {
         Integer white = Integer.valueOf(0xFFFFFF);
 
-        assertEquals(white, UiScreenshotTool.Request.parse(arguments("{}"), MarkStyle.DEFAULT, white).getTitleBarColor()); //$NON-NLS-1$
+        assertEquals(white, UiScreenshotTool.Request.parse(arguments("{}"), MarkStyle.DEFAULT, white, TabGap.DEFAULT).getTitleBarColor()); //$NON-NLS-1$
         assertEquals("the color of the call", Integer.valueOf(0x112233), //$NON-NLS-1$
-            UiScreenshotTool.Request.parse(arguments("{\"titleBarColor\":\"#112233\"}"), MarkStyle.DEFAULT, white).getTitleBarColor()); //$NON-NLS-1$
+            UiScreenshotTool.Request.parse(arguments("{\"titleBarColor\":\"#112233\"}"), MarkStyle.DEFAULT, white, TabGap.DEFAULT) //$NON-NLS-1$
+                .getTitleBarColor());
         for (String other : new String[] { "{\"titleBar\":\"inactive\"}", "{\"titleBar\":\"tinted\"}", "{\"titleBar\":\"none\"}", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             "{\"ref\":\"w1\"}" }) { //$NON-NLS-1$
-            assertNull(other, UiScreenshotTool.Request.parse(arguments(other), MarkStyle.DEFAULT, white).getTitleBarColor());
+            assertNull(other, UiScreenshotTool.Request.parse(arguments(other), MarkStyle.DEFAULT, white, TabGap.DEFAULT).getTitleBarColor());
         }
 
         String file = quote(new File(folder.getRoot(), "p.png").getPath()); //$NON-NLS-1$
         JsonObject image = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColorDefault\":\"#FFFFFF\"}"); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColor\":\"#FFFFFF\",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
-            UiScreenshotTool.journalArguments(image, UiScreenshotTool.Request.parse(image, MarkStyle.DEFAULT, white), false, null));
+            UiScreenshotTool.journalArguments(image, UiScreenshotTool.Request.parse(image, MarkStyle.DEFAULT, white, TabGap.DEFAULT), false, null));
     }
 
     /**
@@ -451,6 +453,71 @@ public class UiScreenshotToolTest {
             + ", but its copy for this result could not be saved; do not repeat the step: java.io.IOException: There is not enough space on the disk", //$NON-NLS-1$
             result.getText());
         assertEquals(JournalEntry.OK, entry.getResult());
+    }
+
+    /**
+     * The space after the last tab (plan of the size of dialogs for images):
+     * the one of the call for an image of a shell for the documentation, else
+     * the default; the journal keeps the one of the call, not the default of
+     * the forwarding RDi.
+     */
+    @Test
+    public void testTabGap() {
+        String file = quote(new File(folder.getRoot(), "p.png").getPath()); //$NON-NLS-1$
+        assertEquals(TabGap.DEFAULT, UiScreenshotTool.Request.parse(arguments("{}")).getTabGap()); //$NON-NLS-1$
+        assertEquals(50, UiScreenshotTool.Request.parse(arguments("{\"file\":" + file + "}"), MarkStyle.DEFAULT, null, 50).getTabGap()); //$NON-NLS-1$ //$NON-NLS-2$
+
+        JsonObject image = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"tabGap\":120,\"tabGapDefault\":50}"); //$NON-NLS-1$ //$NON-NLS-2$
+        UiScreenshotTool.Request request = UiScreenshotTool.Request.parse(image, MarkStyle.DEFAULT, null, 50);
+        assertEquals(120, request.getTabGap());
+        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"tabGap\":120,\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+            UiScreenshotTool.journalArguments(image, request, false, null));
+
+        assertEquals(1, UiScreenshotTool.Request.parse(arguments("{\"file\":" + file + ",\"tabGap\":1}")).getTabGap()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(300, UiScreenshotTool.Request.parse(arguments("{\"file\":" + file + ",\"tabGap\":300}")).getTabGap()); //$NON-NLS-1$ //$NON-NLS-2$
+        String[][] cases = { { "{\"file\":" + file + ",\"tabGap\":0}", "Argument 'tabGap' must be at least 1." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + file + ",\"tabGap\":301}", "Argument 'tabGap' must be at most 300." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + file + ",\"tabGap\":8.5}", "Argument 'tabGap' must be an integer." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"tabGap\":80}", "Argument 'tabGap' is for the image of a shell for the documentation, with 'file' and without 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"ref\":\"w7\",\"file\":" + file + ",\"tabGap\":80}", //$NON-NLS-1$ //$NON-NLS-2$
+                "Argument 'tabGap' is for the image of a shell for the documentation, with 'file' and without 'ref'." } }; //$NON-NLS-1$
+        for (String[] invalid : cases) {
+            try {
+                UiScreenshotTool.Request.parse(arguments(invalid[0]));
+                fail("accepted: " + invalid[0]); //$NON-NLS-1$
+            } catch (IllegalArgumentException e) {
+                assertEquals(invalid[0], invalid[1], e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * The default of the space after the last tab: for a step of a script the
+     * one of the code, else the one, that the forwarding RDi passes, else the
+     * preference of the test instance.
+     */
+    @Test
+    public void testTabGapDefault() {
+        assertEquals(TabGap.DEFAULT, UiScreenshotTool.tabGapDefault(arguments("{\"replay\":true,\"tabGapDefault\":50}"), 60)); //$NON-NLS-1$
+        assertEquals(50, UiScreenshotTool.tabGapDefault(arguments("{\"tabGapDefault\":50}"), 60)); //$NON-NLS-1$
+        assertEquals(60, UiScreenshotTool.tabGapDefault(arguments("{}"), 60)); //$NON-NLS-1$
+        try {
+            UiScreenshotTool.tabGapDefault(arguments("{\"tabGapDefault\":301}"), 60); //$NON-NLS-1$
+            fail("accepted 301"); //$NON-NLS-1$
+        } catch (IllegalArgumentException e) {
+            assertEquals("Argument 'tabGapDefault' must be at most 300.", e.getMessage()); //$NON-NLS-1$
+        }
+    }
+
+    /**
+     * The input schema names 'tabGap' with its range.
+     */
+    @Test
+    public void testTabGapInSchema() {
+        JsonObject tabGap = new UiScreenshotTool().getInputSchema().getAsJsonObject("properties").getAsJsonObject("tabGap"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("integer", tabGap.get("type").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(1, tabGap.get("minimum").getAsInt()); //$NON-NLS-1$
+        assertEquals(300, tabGap.get("maximum").getAsInt()); //$NON-NLS-1$
     }
 
     /**

@@ -8,6 +8,7 @@
 
 package de.tools400.iagentbridge.ui.swtbot.tests;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -42,10 +43,11 @@ import org.junit.Test;
  * format 'swtbot' from the same flow in the test instance (de): the page
  * UI-Tools of the preferences applies 'Im Vordergrund', 'Standardwerte
  * wiederherstellen' sets 'Im Hintergrund' again, ENTER closes the dialog with
- * OK. Each step checks both radio buttons. Plain SWTBot, the JUnit runner; it
- * takes the focus: run it with the launch configuration 'iAgentBridge UI SWTBot
- * Tests (de)' of the project 'iAgentBridge Launches (RDi 9.6)' only, when
- * nobody works at the computer.
+ * OK. Each step checks both radio buttons; the spinner of the group 'Bilder'
+ * shows the default space after the last tab. Plain SWTBot, the JUnit runner;
+ * it takes the focus: run it with the launch configuration 'iAgentBridge UI
+ * SWTBot Tests (de)' of the project 'iAgentBridge Launches (RDi 9.6)' only,
+ * when nobody works at the computer.
  */
 public class PreferencesUiToolsTest {
 
@@ -145,6 +147,8 @@ public class PreferencesUiToolsTest {
         treeItem(bot.shell("Benutzervorgaben").bot().tree(), "iAgentBridge", "UI-Tools").select();
         // #7 ui_expect
         assertTrue(bot.shell("Benutzervorgaben").bot().radio("Im Hintergrund: hinter alle anderen Fenster legen (sie flackern kurz)").isSelected());
+        // The group 'Bilder' (plan of the size of dialogs for images)
+        assertEquals(80, bot.shell("Benutzervorgaben").bot().spinnerWithLabel("Abstand nach dem letzten Reiter (Pixel):").getSelection());
         // #8 ui_check
         bot.shell("Benutzervorgaben").bot().radio("Im Vordergrund: über den anderen Fenstern liegen lassen").click();
         // #9 ui_click

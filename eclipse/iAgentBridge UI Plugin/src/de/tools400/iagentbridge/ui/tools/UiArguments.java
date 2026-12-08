@@ -49,6 +49,13 @@ public final class UiArguments {
      */
     public static final String ARGUMENT_TITLE_BAR_COLOR_DEFAULT = "titleBarColorDefault"; //$NON-NLS-1$
 
+    /**
+     * Argument of a forwarded call: the space after the last tab, that
+     * ui_screenshot checks in an image, that names none, as the preferences of
+     * the forwarding RDi say. Not in the schemas.
+     */
+    public static final String ARGUMENT_TAB_GAP_DEFAULT = "tabGapDefault"; //$NON-NLS-1$
+
     private UiArguments() {
     }
 
@@ -158,7 +165,8 @@ public final class UiArguments {
     /**
      * Returns the arguments of an action for the journal: without the
      * arguments, that do not describe the action ('forwarded', 'snapshot',
-     * 'keepDialogsBehind', 'markDefaults', 'titleBarColorDefault').
+     * 'keepDialogsBehind', 'markDefaults', 'titleBarColorDefault',
+     * 'tabGapDefault').
      *
      * @param anArguments - the arguments
      * @return arguments as JSON
@@ -169,7 +177,7 @@ public final class UiArguments {
         for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
             if (!ForwardingClient.ARGUMENT_FORWARDED.equals(argument.getKey()) && !ARGUMENT_SNAPSHOT.equals(argument.getKey())
                 && !ARGUMENT_KEEP_DIALOGS_BEHIND.equals(argument.getKey()) && !ARGUMENT_MARK_DEFAULTS.equals(argument.getKey())
-                && !ARGUMENT_TITLE_BAR_COLOR_DEFAULT.equals(argument.getKey())) {
+                && !ARGUMENT_TITLE_BAR_COLOR_DEFAULT.equals(argument.getKey()) && !ARGUMENT_TAB_GAP_DEFAULT.equals(argument.getKey())) {
                 arguments.add(argument.getKey(), argument.getValue());
             }
         }
@@ -242,6 +250,24 @@ public final class UiArguments {
         JsonObject arguments = copy(anArguments);
         if (!arguments.has(ARGUMENT_TITLE_BAR_COLOR_DEFAULT)) {
             arguments.addProperty(ARGUMENT_TITLE_BAR_COLOR_DEFAULT, aColor == null ? "" : MarkStyle.hex(aColor.intValue())); //$NON-NLS-1$
+        }
+
+        return arguments;
+    }
+
+    /**
+     * Returns the arguments for the test instance: a copy with the space after
+     * the last tab of the forwarding RDi, unless the arguments have it already.
+     *
+     * @param anArguments - the arguments of the call
+     * @param aTabGap - the preference of the forwarding RDi
+     * @return the arguments to forward
+     */
+    public static JsonObject withTabGapDefault(JsonObject anArguments, int aTabGap) {
+
+        JsonObject arguments = copy(anArguments);
+        if (!arguments.has(ARGUMENT_TAB_GAP_DEFAULT)) {
+            arguments.addProperty(ARGUMENT_TAB_GAP_DEFAULT, Integer.valueOf(aTabGap));
         }
 
         return arguments;

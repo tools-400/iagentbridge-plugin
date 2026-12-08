@@ -89,6 +89,22 @@ public class UiArgumentsTest {
     }
 
     /**
+     * The forwarding RDi adds its space after the last tab, unless the call has
+     * it; the journal leaves it out.
+     */
+    @Test
+    public void testWithTabGapDefault() {
+        JsonObject arguments = parse("{\"shell\":\"P\"}");
+
+        JsonObject forwarded = UiArguments.withTabGapDefault(arguments, 80);
+        assertEquals("{\"shell\":\"P\",\"tabGapDefault\":80}", forwarded.toString());
+        assertFalse("the arguments of the caller stay unchanged", arguments.has("tabGapDefault"));
+        JsonObject given = parse("{\"tabGapDefault\":120}");
+        assertEquals("{\"tabGapDefault\":120}", UiArguments.withTabGapDefault(given, 80).toString());
+        assertEquals("{\"shell\":\"P\"}", UiArguments.forJournal(forwarded));
+    }
+
+    /**
      * The forwarding RDi adds its preference, unless the call has it.
      */
     @Test
