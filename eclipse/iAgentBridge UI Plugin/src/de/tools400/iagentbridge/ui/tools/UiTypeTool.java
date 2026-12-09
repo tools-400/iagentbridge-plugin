@@ -21,6 +21,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.ibm.lpex.core.LpexWindow;
 
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.WidgetEvents;
@@ -48,7 +49,7 @@ public class UiTypeTool extends AbstractActionTool {
 
     @Override
     public String getName() {
-        return "ui_type"; //$NON-NLS-1$
+        return UiToolNames.TYPE;
     }
 
     @Override

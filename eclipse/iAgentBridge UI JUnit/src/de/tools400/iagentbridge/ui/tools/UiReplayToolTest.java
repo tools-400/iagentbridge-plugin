@@ -9,6 +9,7 @@
 package de.tools400.iagentbridge.ui.tools;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.File;
@@ -24,6 +25,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
+import de.tools400.iagentbridge.ui.model.ReplayStep;
 
 /**
  * The arguments of ui_replay and the scripts, that it reads: one file, or all
@@ -65,6 +67,17 @@ public class UiReplayToolTest {
         long[][] cases = { { -500, 1 }, { 0, 1 }, { 1, 1 }, { 1000, 1 }, { 1001, 2 }, { 4800, 5 }, { 10000, 10 }, { 49000, 10 } };
         for (long[] millis : cases) {
             assertEquals(String.valueOf(millis[0]), millis[1], ReplayEnvironment.uiSeconds(millis[0]));
+        }
+    }
+
+    /**
+     * The test instance has a tool for every step, that a script may have.
+     */
+    @Test
+    public void testToolsOfTheSteps() {
+        ReplayEnvironment environment = new ReplayEnvironment(null, null, "en"); //$NON-NLS-1$
+        for (String tool : ReplayStep.getTools()) {
+            assertTrue(tool, environment.knows(tool));
         }
     }
 

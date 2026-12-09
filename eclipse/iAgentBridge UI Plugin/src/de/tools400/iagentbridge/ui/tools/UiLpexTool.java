@@ -22,6 +22,7 @@ import com.ibm.lpex.core.LpexWindow;
 
 import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.LpexLines;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.LpexEdits;
@@ -56,7 +57,7 @@ public class UiLpexTool extends AbstractActionTool {
 
     @Override
     public String getName() {
-        return "ui_lpex"; //$NON-NLS-1$
+        return UiToolNames.LPEX;
     }
 
     @Override

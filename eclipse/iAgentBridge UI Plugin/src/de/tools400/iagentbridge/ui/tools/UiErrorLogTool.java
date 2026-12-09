@@ -26,6 +26,7 @@ import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.ErrorLogParser;
 import de.tools400.iagentbridge.ui.model.ErrorLogReport;
 import de.tools400.iagentbridge.ui.model.ErrorLogReport.Severity;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 
 /**
  * Tool 'ui_error_log': returns the entries of the error log (.metadata/.log) of
@@ -52,7 +53,7 @@ public class UiErrorLogTool extends AbstractUiTool {
 
     @Override
     public String getName() {
-        return "ui_error_log"; //$NON-NLS-1$
+        return UiToolNames.ERROR_LOG;
     }
 
     @Override

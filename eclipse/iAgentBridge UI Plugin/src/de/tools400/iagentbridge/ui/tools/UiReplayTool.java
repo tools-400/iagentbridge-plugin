@@ -24,6 +24,7 @@ import com.google.gson.JsonParser;
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 
 /**
  * Plays scripts of ui_journal in the test instance: a file, or all files *.json
@@ -91,7 +92,7 @@ public class UiReplayTool extends AbstractUiTool {
 
     @Override
     public String getName() {
-        return "ui_replay"; //$NON-NLS-1$
+        return UiToolNames.REPLAY;
     }
 
     @Override

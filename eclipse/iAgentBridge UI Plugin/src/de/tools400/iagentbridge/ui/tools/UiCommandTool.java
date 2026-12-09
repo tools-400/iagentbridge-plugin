@@ -28,6 +28,7 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.Hints;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 
@@ -50,7 +51,7 @@ public class UiCommandTool extends AbstractActionTool {
 
     @Override
     public String getName() {
-        return "ui_command"; //$NON-NLS-1$
+        return UiToolNames.COMMAND;
     }
 
     @Override

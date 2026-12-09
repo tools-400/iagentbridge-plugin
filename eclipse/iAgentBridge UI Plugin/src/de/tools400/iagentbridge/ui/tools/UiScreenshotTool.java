@@ -49,6 +49,7 @@ import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.model.SnapshotWriter;
 import de.tools400.iagentbridge.ui.model.TabGap;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.preferences.UiPreferences;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.ImagePixels;
@@ -193,7 +194,7 @@ public class UiScreenshotTool extends AbstractUiTool {
 
     @Override
     public String getName() {
-        return "ui_screenshot"; //$NON-NLS-1$
+        return UiToolNames.SCREENSHOT;
     }
 
     @Override

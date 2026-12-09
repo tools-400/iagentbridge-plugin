@@ -52,7 +52,6 @@ public final class JournalExport {
     private static final String ARGUMENT_FILE = "file"; //$NON-NLS-1$
     private static final String ARGUMENT_MARK = "mark"; //$NON-NLS-1$
     private static final String MARK_TARGET = "target"; //$NON-NLS-1$
-    private static final String TOOL_SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$
 
     private static final String TYPE_ITEM = "item"; //$NON-NLS-1$
     private static final String TYPE_ROW = "row"; //$NON-NLS-1$
@@ -162,7 +161,7 @@ public final class JournalExport {
                 addEntry(step, entry, arguments);
             }
             addOtherArguments(step, arguments);
-            if (TOOL_SCREENSHOT.equals(entry.getTool()) && aScriptFolder != null) {
+            if (UiToolNames.SCREENSHOT.equals(entry.getTool()) && aScriptFolder != null) {
                 relativizeFile(step, aScriptFolder);
             }
             steps.entries.add(entry);

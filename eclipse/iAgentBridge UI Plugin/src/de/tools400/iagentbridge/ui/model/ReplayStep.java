@@ -36,24 +36,15 @@ public final class ReplayStep {
      */
     public static final String ARGUMENT_REPLAY = "replay"; //$NON-NLS-1$
 
-    /** The action, that moves a sash */
-    private static final String RESIZE = "ui_resize"; //$NON-NLS-1$
-
     /** The arguments of ui_resize, of which a step gives exactly one */
     private static final List<String> RESIZE_FIELDS = Collections.unmodifiableList(Arrays.asList(SashWeights.ARGUMENT_WEIGHTS, "position", "by")); //$NON-NLS-1$ //$NON-NLS-2$
 
     /** The actions, that take the argument 'snapshot' */
-    private static final Set<String> ACTIONS = new HashSet<>(Arrays.asList("ui_click", "ui_type", "ui_select", "ui_check", "ui_key", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-        "ui_menu", "ui_lpex", "ui_command", RESIZE)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-
-    /** The check, that waits with a timeout of its own */
-    private static final String WAIT = "ui_wait"; //$NON-NLS-1$
+    private static final Set<String> ACTIONS = new HashSet<>(Arrays.asList(UiToolNames.CLICK, UiToolNames.TYPE, UiToolNames.SELECT, UiToolNames.CHECK,
+        UiToolNames.KEY, UiToolNames.MENU, UiToolNames.LPEX, UiToolNames.COMMAND, UiToolNames.RESIZE));
 
     /** The checks, that do not act */
-    private static final Set<String> CHECKS = new HashSet<>(Arrays.asList("ui_expect", WAIT)); //$NON-NLS-1$
-
-    /** The tool of an image for the documentation */
-    private static final String SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$
+    private static final Set<String> CHECKS = new HashSet<>(Arrays.asList(UiToolNames.EXPECT, UiToolNames.WAIT));
 
     /** The arguments of the checks, that name a shell */
     private static final List<String> SHELL_FIELDS = Collections.unmodifiableList(Arrays.asList("shell", "gone")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -91,6 +82,20 @@ public final class ReplayStep {
     }
 
     /**
+     * Returns the tools, whose steps a script may have.
+     *
+     * @return the names of the tools
+     */
+    public static Set<String> getTools() {
+
+        Set<String> tools = new HashSet<>(ACTIONS);
+        tools.addAll(CHECKS);
+        tools.add(UiToolNames.SCREENSHOT);
+
+        return Collections.unmodifiableSet(tools);
+    }
+
+    /**
      * Reads a step of a script.
      *
      * @param aStep - the step
@@ -104,7 +109,7 @@ public final class ReplayStep {
         if (tool == null) {
             throw new IllegalArgumentException("A step has no field '" + UiScript.FIELD_TOOL + "'."); //$NON-NLS-1$ //$NON-NLS-2$
         }
-        if (!ACTIONS.contains(tool) && !CHECKS.contains(tool) && !SCREENSHOT.equals(tool)) {
+        if (!getTools().contains(tool)) {
             throw new IllegalArgumentException("Unknown tool '" + tool + "'."); //$NON-NLS-1$ //$NON-NLS-2$
         }
         if (aStep.has(FIELD_REF)) {
@@ -112,7 +117,7 @@ public final class ReplayStep {
         }
         // ui_wait has no target, its condition says, what it waits for: a
         // scope would be a second wait outside of its timeout.
-        if (WAIT.equals(tool) && (aStep.has(JournalExport.FIELD_SCOPE) || aStep.has(JournalExport.FIELD_LOCATOR))) {
+        if (UiToolNames.WAIT.equals(tool) && (aStep.has(JournalExport.FIELD_SCOPE) || aStep.has(JournalExport.FIELD_LOCATOR))) {
             throw new IllegalArgumentException(
                 "A step of ui_wait names its condition with 'shell', 'text', 'gone' or 'jobsIdle', not with 'scope' or 'locator'."); //$NON-NLS-1$
         }
@@ -129,7 +134,7 @@ public final class ReplayStep {
         if (CHECKS.contains(tool)) {
             checkShellTitles(aStep);
         }
-        if (RESIZE.equals(tool)) {
+        if (UiToolNames.RESIZE.equals(tool)) {
             checkResize(aStep, locator);
         }
 
@@ -142,14 +147,14 @@ public final class ReplayStep {
             throw new IllegalArgumentException("'item' and 'row' need a 'locator'."); //$NON-NLS-1$
         }
 
-        List<Mark> marks = SCREENSHOT.equals(tool) ? marks(aStep.get(FIELD_MARK)) : Collections.<Mark> emptyList();
+        List<Mark> marks = UiToolNames.SCREENSHOT.equals(tool) ? marks(aStep.get(FIELD_MARK)) : Collections.<Mark> emptyList();
 
         JsonObject arguments = new JsonObject();
         for (Map.Entry<String, JsonElement> field : aStep.entrySet()) {
             String name = field.getKey();
             if (!UiScript.FIELD_TOOL.equals(name) && !JournalExport.FIELD_SCOPE.equals(name) && !JournalExport.FIELD_LOCATOR.equals(name)
                 && !JournalExport.FIELD_ITEM.equals(name) && !JournalExport.FIELD_ROW.equals(name)
-                && !(SCREENSHOT.equals(tool) && FIELD_MARK.equals(name))) {
+                && !(UiToolNames.SCREENSHOT.equals(tool) && FIELD_MARK.equals(name))) {
                 arguments.add(name, field.getValue());
             }
         }
@@ -165,7 +170,7 @@ public final class ReplayStep {
     private static void checkResize(JsonObject aStep, String aLocator) {
 
         if (aLocator == null) {
-            throw new IllegalArgumentException("A step of " + RESIZE + " needs a 'scope' and a 'locator' of its sash."); //$NON-NLS-1$ //$NON-NLS-2$
+            throw new IllegalArgumentException("A step of " + UiToolNames.RESIZE + " needs a 'scope' and a 'locator' of its sash."); //$NON-NLS-1$ //$NON-NLS-2$
         }
         int given = 0;
         for (String field : RESIZE_FIELDS) {
@@ -175,7 +180,7 @@ public final class ReplayStep {
             }
         }
         if (given != 1) {
-            throw new IllegalArgumentException("A step of " + RESIZE + " gives exactly one of 'weights', 'position' and 'by'."); //$NON-NLS-1$ //$NON-NLS-2$
+            throw new IllegalArgumentException("A step of " + UiToolNames.RESIZE + " gives exactly one of 'weights', 'position' and 'by'."); //$NON-NLS-1$ //$NON-NLS-2$
         }
         SashWeights.parse(aStep);
     }
@@ -232,7 +237,7 @@ public final class ReplayStep {
      * @return <code>true</code> for ui_wait
      */
     public boolean isWait() {
-        return WAIT.equals(tool);
+        return UiToolNames.WAIT.equals(tool);
     }
 
     /**
@@ -272,7 +277,7 @@ public final class ReplayStep {
      * @return <code>true</code> for ui_screenshot
      */
     public boolean isScreenshot() {
-        return SCREENSHOT.equals(tool);
+        return UiToolNames.SCREENSHOT.equals(tool);
     }
 
     /**

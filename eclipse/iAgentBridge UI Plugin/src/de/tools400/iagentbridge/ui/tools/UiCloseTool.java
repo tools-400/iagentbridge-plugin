@@ -25,6 +25,7 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.launches.CloseResult;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.OpenDialogs;
 import de.tools400.iagentbridge.ui.swt.UiThread;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
@@ -44,7 +45,7 @@ public class UiCloseTool extends AbstractUiTool {
 
     @Override
     public String getName() {
-        return "ui_close"; //$NON-NLS-1$
+        return UiToolNames.CLOSE;
     }
 
     @Override

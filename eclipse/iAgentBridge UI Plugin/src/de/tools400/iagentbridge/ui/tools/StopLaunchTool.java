@@ -32,6 +32,7 @@ import de.tools400.iagentbridge.ui.launches.StopDecision;
 import de.tools400.iagentbridge.ui.launches.StopDecision.Action;
 import de.tools400.iagentbridge.ui.model.Deadline;
 import de.tools400.iagentbridge.ui.model.Hints;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 
 /**
  * Tool 'stop_launch': ends a launch. A test instance with the UI tools closes
@@ -58,7 +59,7 @@ public class StopLaunchTool implements IMcpTool {
 
     @Override
     public String getName() {
-        return "stop_launch"; //$NON-NLS-1$
+        return UiToolNames.STOP_LAUNCH;
     }
 
     @Override
@@ -149,7 +150,7 @@ public class StopLaunchTool implements IMcpTool {
     private static StopDecision close(TestInstance anInstance) {
         try {
             Response response = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, CLOSE_TIMEOUT_MILLIS).send(anInstance,
-                Forwarding.token(anInstance, System.getProperties()), "ui_close", new JsonObject()); //$NON-NLS-1$
+                Forwarding.token(anInstance, System.getProperties()), UiToolNames.CLOSE, new JsonObject());
             return StopDecision.afterClose(response);
         } catch (IOException e) {
             return StopDecision

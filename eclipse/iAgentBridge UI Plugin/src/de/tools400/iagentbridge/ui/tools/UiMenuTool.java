@@ -24,6 +24,7 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.ItemPath;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.MenuWalker;
@@ -52,7 +53,7 @@ public class UiMenuTool extends AbstractActionTool {
 
     @Override
     public String getName() {
-        return "ui_menu"; //$NON-NLS-1$
+        return UiToolNames.MENU;
     }
 
     @Override

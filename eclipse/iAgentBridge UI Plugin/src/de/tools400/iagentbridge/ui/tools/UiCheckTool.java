@@ -18,6 +18,7 @@ import org.eclipse.swt.widgets.Widget;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.WidgetEvents;
 
@@ -39,7 +40,7 @@ public class UiCheckTool extends AbstractActionTool {
 
     @Override
     public String getName() {
-        return "ui_check"; //$NON-NLS-1$
+        return UiToolNames.CHECK;
     }
 
     @Override

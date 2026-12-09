@@ -47,6 +47,7 @@ import de.tools400.iagentbridge.ui.launches.StartChecks;
 import de.tools400.iagentbridge.ui.launches.WorkspaceLock;
 import de.tools400.iagentbridge.ui.model.Deadline;
 import de.tools400.iagentbridge.ui.model.Hints;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.UiThread;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 
@@ -92,7 +93,7 @@ public class StartLaunchTool implements IMcpTool {
 
     @Override
     public String getName() {
-        return "start_launch"; //$NON-NLS-1$
+        return UiToolNames.START_LAUNCH;
     }
 
     @Override
@@ -299,7 +300,7 @@ public class StartLaunchTool implements IMcpTool {
             JsonObject arguments = new JsonObject();
             arguments.addProperty("maxNodes", Integer.valueOf(1)); //$NON-NLS-1$
             Response response = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, SNAPSHOT_TIMEOUT_MILLIS).send(anInstance,
-                Forwarding.token(anInstance, System.getProperties()), "ui_snapshot", arguments); //$NON-NLS-1$
+                Forwarding.token(anInstance, System.getProperties()), UiToolNames.SNAPSHOT, arguments);
             if (response.getKind() != Kind.ANSWERED || response.getResult().isError()) {
                 return ""; //$NON-NLS-1$
             }

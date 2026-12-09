@@ -25,6 +25,7 @@ import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.SashWeights;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.model.WidgetNode;
 import de.tools400.iagentbridge.ui.swt.AbstractScopeFinder;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
@@ -76,7 +77,7 @@ public class UiExpectTool extends AbstractUiTool {
 
     @Override
     public String getName() {
-        return "ui_expect"; //$NON-NLS-1$
+        return UiToolNames.EXPECT;
     }
 
     @Override

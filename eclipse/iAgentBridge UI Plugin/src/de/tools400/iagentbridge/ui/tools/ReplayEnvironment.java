@@ -44,6 +44,7 @@ import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.Scope;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.AbstractScopeFinder;
 import de.tools400.iagentbridge.ui.swt.OpenDialogs;
 import de.tools400.iagentbridge.ui.swt.RenderingReader;
@@ -72,9 +73,6 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
     /** Pause between two looks for a target */
     private static final long POLL_MILLIS = 200;
 
-    private static final String UI_EXPECT = "ui_expect"; //$NON-NLS-1$
-    private static final String UI_WAIT = "ui_wait"; //$NON-NLS-1$
-
     private final Display display;
     private final File log;
     private final String language;
@@ -97,9 +95,19 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         log = aLog;
         language = aLanguage;
         for (AbstractUiTool tool : Arrays.asList(new UiClickTool(), new UiTypeTool(), new UiSelectTool(), new UiCheckTool(), new UiKeyTool(),
-            new UiMenuTool(), new UiLpexTool(), new UiCommandTool(), new UiWaitTool(), new UiExpectTool(), screenshotTool)) {
+            new UiMenuTool(), new UiLpexTool(), new UiCommandTool(), new UiResizeTool(), new UiWaitTool(), new UiExpectTool(), screenshotTool)) {
             tools.put(tool.getName(), tool);
         }
+    }
+
+    /**
+     * Tells, whether the environment can play a step of a tool.
+     *
+     * @param aTool - name of the tool, e.g. ui_click
+     * @return <code>true</code>, if it has the tool
+     */
+    boolean knows(String aTool) {
+        return tools.containsKey(aTool);
     }
 
     @Override
@@ -166,7 +174,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
                 waitFailure = true;
                 return look.reason + " after " + seconds(aWaitMillis) + " s."; //$NON-NLS-1$ //$NON-NLS-2$
             }
-        } else if (UI_EXPECT.equals(aStep.getTool())) {
+        } else if (UiToolNames.EXPECT.equals(aStep.getTool())) {
             // A check of a shell waits for it like a step for its target; then
             // ui_expect reports, whether it is met.
             shellMissing = !poll(deadline, () -> shellCondition(aStep)).found;
@@ -208,7 +216,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         // not met in time or whose checks the busy UI thread did not take,
         // failed, because the wait ended.
         waitFailure = shellMissing
-            || UI_WAIT.equals(aStep.getTool()) && (UiWaitTool.isTimedOut(result.getText()) || UiWaitTool.isBusy(result.getText()));
+            || UiToolNames.WAIT.equals(aStep.getTool()) && (UiWaitTool.isTimedOut(result.getText()) || UiWaitTool.isBusy(result.getText()));
 
         return result.getText();
     }

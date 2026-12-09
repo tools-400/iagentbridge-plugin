@@ -37,9 +37,9 @@ public final class UiScript {
     public static final String FIELD_TOOL = "tool"; //$NON-NLS-1$
 
     /**
-     * The tool of an image for the documentation and its argument with the file
+     * The argument of ui_screenshot with the file of an image for the
+     * documentation
      */
-    private static final String TOOL_SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$
     private static final String ARGUMENT_FILE = "file"; //$NON-NLS-1$
 
     private static final String FIELD_FORMAT = "format"; //$NON-NLS-1$
@@ -221,7 +221,7 @@ public final class UiScript {
     private static boolean hasImages(List<JsonObject> aSteps) {
         for (JsonObject step : aSteps) {
             JsonElement tool = step.get(FIELD_TOOL);
-            if (tool != null && tool.isJsonPrimitive() && TOOL_SCREENSHOT.equals(tool.getAsString()) && step.has(ARGUMENT_FILE)) {
+            if (tool != null && tool.isJsonPrimitive() && UiToolNames.SCREENSHOT.equals(tool.getAsString()) && step.has(ARGUMENT_FILE)) {
                 return true;
             }
         }

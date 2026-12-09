@@ -28,6 +28,7 @@ import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.Deadline;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.model.WaitCondition;
 import de.tools400.iagentbridge.ui.model.WaitCondition.Kind;
 import de.tools400.iagentbridge.ui.swt.ShellPicker;
@@ -74,7 +75,7 @@ public class UiWaitTool extends AbstractUiTool {
 
     @Override
     public String getName() {
-        return "ui_wait"; //$NON-NLS-1$
+        return UiToolNames.WAIT;
     }
 
     @Override

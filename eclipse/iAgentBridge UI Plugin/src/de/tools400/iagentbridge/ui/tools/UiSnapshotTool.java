@@ -15,6 +15,7 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.mcp.ToolArguments;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.UiThread;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 
@@ -41,7 +42,7 @@ public class UiSnapshotTool extends AbstractUiTool {
 
     @Override
     public String getName() {
-        return "ui_snapshot"; //$NON-NLS-1$
+        return UiToolNames.SNAPSHOT;
     }
 
     @Override

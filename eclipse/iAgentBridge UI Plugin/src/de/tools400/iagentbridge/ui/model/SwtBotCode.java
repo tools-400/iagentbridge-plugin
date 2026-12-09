@@ -62,19 +62,6 @@ public final class SwtBotCode {
     private static final String IMPORT_ASSERT = "org.junit.Assert."; //$NON-NLS-1$
     private static final String WIDGET_OF_TYPE = "org.eclipse.swtbot.swt.finder.matchers.WidgetMatcherFactory.widgetOfType"; //$NON-NLS-1$
 
-    private static final String TOOL_CLICK = "ui_click"; //$NON-NLS-1$
-    private static final String TOOL_TYPE = "ui_type"; //$NON-NLS-1$
-    private static final String TOOL_SELECT = "ui_select"; //$NON-NLS-1$
-    private static final String TOOL_CHECK = "ui_check"; //$NON-NLS-1$
-    private static final String TOOL_RESIZE = "ui_resize"; //$NON-NLS-1$
-    private static final String TOOL_MENU = "ui_menu"; //$NON-NLS-1$
-    private static final String TOOL_KEY = "ui_key"; //$NON-NLS-1$
-    private static final String TOOL_COMMAND = "ui_command"; //$NON-NLS-1$
-    private static final String TOOL_WAIT = "ui_wait"; //$NON-NLS-1$
-    private static final String TOOL_EXPECT = "ui_expect"; //$NON-NLS-1$
-    private static final String TOOL_LPEX = "ui_lpex"; //$NON-NLS-1$
-    private static final String TOOL_SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$
-
     private static final String KIND_ITEM = "item"; //$NON-NLS-1$
     private static final String KIND_ROW = "row"; //$NON-NLS-1$
 
@@ -145,13 +132,13 @@ public final class SwtBotCode {
         int commentsBefore = comments;
         String tool = anEntry.getTool();
         try {
-            if (TOOL_COMMAND.equals(tool)) {
+            if (UiToolNames.COMMAND.equals(tool)) {
                 command(aStep);
-            } else if (TOOL_WAIT.equals(tool)) {
+            } else if (UiToolNames.WAIT.equals(tool)) {
                 waitFor(aStep);
-            } else if (TOOL_LPEX.equals(tool)) {
+            } else if (UiToolNames.LPEX.equals(tool)) {
                 comment("the LPEX editor", aStep); //$NON-NLS-1$
-            } else if (TOOL_SCREENSHOT.equals(tool)) {
+            } else if (UiToolNames.SCREENSHOT.equals(tool)) {
                 comment("an image for the documentation", aStep); //$NON-NLS-1$
             } else if (!aStep.has(JournalExport.FIELD_LOCATOR)) {
                 addWithoutTarget(tool, aStep);
@@ -172,11 +159,11 @@ public final class SwtBotCode {
      * of a shell.
      */
     private void addWithoutTarget(String aTool, JsonObject aStep) {
-        if (TOOL_MENU.equals(aTool)) {
+        if (UiToolNames.MENU.equals(aTool)) {
             menuBar(aStep);
-        } else if (TOOL_KEY.equals(aTool)) {
+        } else if (UiToolNames.KEY.equals(aTool)) {
             key(aStep);
-        } else if (TOOL_EXPECT.equals(aTool)) {
+        } else if (UiToolNames.EXPECT.equals(aTool)) {
             expectShell(aStep);
         } else {
             comment("a step without target", aStep); //$NON-NLS-1$
@@ -190,22 +177,22 @@ public final class SwtBotCode {
 
         if (aTarget.problem != null) {
             comment(aTarget.problem, aStep);
-        } else if (TOOL_CLICK.equals(aTool)) {
+        } else if (UiToolNames.CLICK.equals(aTool)) {
             click(aTarget, aStep);
-        } else if (TOOL_TYPE.equals(aTool)) {
+        } else if (UiToolNames.TYPE.equals(aTool)) {
             type(aTarget, aStep);
-        } else if (TOOL_SELECT.equals(aTool)) {
+        } else if (UiToolNames.SELECT.equals(aTool)) {
             select(aTarget, aStep);
-        } else if (TOOL_CHECK.equals(aTool)) {
+        } else if (UiToolNames.CHECK.equals(aTool)) {
             check(aTarget, aStep);
-        } else if (TOOL_RESIZE.equals(aTool)) {
+        } else if (UiToolNames.RESIZE.equals(aTool)) {
             resize(aTarget, aStep);
-        } else if (TOOL_MENU.equals(aTool)) {
+        } else if (UiToolNames.MENU.equals(aTool)) {
             statement(aTarget.code + ".contextMenu().menu(" + literals(ItemPath.parse(string(aStep, "path"))) + ").click();"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             menus = true;
-        } else if (TOOL_KEY.equals(aTool)) {
+        } else if (UiToolNames.KEY.equals(aTool)) {
             comment("keys to a widget - the code sends no keys", aStep); //$NON-NLS-1$
-        } else if (TOOL_EXPECT.equals(aTool)) {
+        } else if (UiToolNames.EXPECT.equals(aTool)) {
             expect(aTarget, aStep);
         } else {
             comment("a step with target", aStep); //$NON-NLS-1$

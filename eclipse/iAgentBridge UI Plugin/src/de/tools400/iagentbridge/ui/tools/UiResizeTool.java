@@ -16,6 +16,7 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.SashWeights;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.SashMover;
 
@@ -49,7 +50,7 @@ public class UiResizeTool extends AbstractActionTool {
 
     @Override
     public String getName() {
-        return "ui_resize"; //$NON-NLS-1$
+        return UiToolNames.RESIZE;
     }
 
     @Override

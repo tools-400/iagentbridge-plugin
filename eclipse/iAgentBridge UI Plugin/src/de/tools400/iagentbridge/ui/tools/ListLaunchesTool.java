@@ -24,6 +24,7 @@ import de.tools400.iagentbridge.ui.launches.LaunchInfo;
 import de.tools400.iagentbridge.ui.launches.LaunchStarter;
 import de.tools400.iagentbridge.ui.launches.Launches;
 import de.tools400.iagentbridge.ui.launches.RunningLaunch;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 
 /**
  * Tool 'list_launches': the Eclipse Applications and JUnit Plug-in Tests, that
@@ -39,7 +40,7 @@ public class ListLaunchesTool implements IMcpTool {
 
     @Override
     public String getName() {
-        return "list_launches"; //$NON-NLS-1$
+        return UiToolNames.LIST_LAUNCHES;
     }
 
     @Override

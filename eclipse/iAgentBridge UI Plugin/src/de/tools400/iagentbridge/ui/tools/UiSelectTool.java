@@ -28,6 +28,7 @@ import com.google.gson.JsonParser;
 import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.Deadline;
 import de.tools400.iagentbridge.ui.model.ItemPath;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.ItemFinder;
@@ -60,7 +61,7 @@ public class UiSelectTool extends AbstractActionTool {
 
     @Override
     public String getName() {
-        return "ui_select"; //$NON-NLS-1$
+        return UiToolNames.SELECT;
     }
 
     @Override

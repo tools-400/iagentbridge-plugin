@@ -31,6 +31,7 @@ import de.tools400.iagentbridge.ui.model.JournalExport;
 import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.SwtBotCode;
 import de.tools400.iagentbridge.ui.model.UiScript;
+import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.RenderingReader;
 import de.tools400.iagentbridge.ui.swt.UiThread;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
@@ -77,7 +78,7 @@ public class UiJournalTool extends AbstractUiTool {
 
     @Override
     public String getName() {
-        return "ui_journal"; //$NON-NLS-1$
+        return UiToolNames.JOURNAL;
     }
 
     @Override
