@@ -81,7 +81,9 @@ its tooltip (<code>toolbarButtonWithTooltip("Refresh")</code>), by its ID
 (<code>withId("...")</code>) or by its type and index (<code>tree(1)</code>). The index counts the
 widgets that the same locator finds before it, e.g. <code>button("Browse...", 1)</code> for the
 second one. A group has the locator <code>group("...")</code> with its text, e.g. for a mark around
-it; SWTBot has none, so its code has a comment there.</p>
+it; SWTBot has none, so its code has a comment there. A sash has <code>sash()</code>,
+<code>sash(1)</code>, ... by its index alone; SWTBot does not know it either, its code finds it in
+helper methods.</p>
 
 <p>The scope is the object of SWTBot in which the widget lies:</p>
 
@@ -133,6 +135,7 @@ The code uses no keyboard and never activates a shell:</p>
       checkbox, <code>press()</code> or <code>unpress()</code> of a toggle button,
       <code>click()</code> of a radio button, <code>check()</code> or <code>uncheck()</code> of a row
       or a tree item</td></tr>
+   <tr><td><code>ui_resize</code></td><td><code>setWeights(bot, index, weights ...)</code></td></tr>
    <tr><td><code>ui_menu</code></td><td><code>menu().menu("Window", "Preferences...").click()</code>
       of the shell, with <code>ref</code> <code>contextMenu().menu(...).click()</code> of the
       widget</td></tr>
@@ -142,7 +145,8 @@ The code uses no keyboard and never activates a shell:</p>
    <tr><td><code>ui_wait</code></td><td><code>waitForShell()</code>, <code>waitForText()</code> or
       <code>waitForJobs()</code>, with the timeout of the step</td></tr>
    <tr><td><code>ui_expect</code></td><td><code>assertEquals()</code>, <code>assertTrue()</code> or
-      <code>assertFalse()</code> of the text, the value and each state; <code>shell</code> and
+      <code>assertFalse()</code> of the text, the value and each state,
+      <code>assertArrayEquals()</code> of the weights; <code>shell</code> and
       <code>gone</code> <code>waitForShell()</code> with 10 s, as long as the JUnit runner waits for
       a target</td></tr>
    <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code></td><td>a comment</td></tr>
@@ -167,6 +171,10 @@ The code uses no keyboard and never activates a shell:</p>
       <code>Conditions.waitForShell()</code> of SWTBot also a hidden one.</li>
    <li><code>waitForText()</code> and <code>waitForJobs()</code> - <code>ui_wait</code> with
       <code>text</code> and <code>jobsIdle</code>.</li>
+   <li><code>setWeights()</code> and <code>weights()</code> - set and read the weights of the
+      SashForm of a sash, like <a href="ui_resize.html"><code>ui_resize</code></a> and
+      <code>ui_expect</code>: SWTBot knows no sash, the methods find it by the scope and the index of
+      <code>sash()</code>.</li>
    <li><code>withoutMnemonic()</code> - a text of a button without <code>&amp;</code>, as
       <code>ui_expect</code> compares it.</li>
 </ul>

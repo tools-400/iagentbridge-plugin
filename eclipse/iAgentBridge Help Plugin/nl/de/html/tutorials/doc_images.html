@@ -114,6 +114,14 @@ etwas verbirgt. Den Abstand stellen Sie unter <i>Fenster &gt; Benutzervorgaben &
 &gt; UI-Tools</i> in der Gruppe <i>Bilder</i> ein. Alle Hinweise stehen in
 <a href="../reference/ui_screenshot.html#size">Hinweise zur Größe</a>.</p>
 
+<p>Teilt ein Trenner den Dialog, z. B. zwischen dem Baum und den Reitern von <i>Run
+Configurations</i>, bekommt ein schmaler Bereich schnell einen Rollbalken. Dann verschiebt der Agent
+den Trenner vor dem Bild mit <a href="../reference/ui_resize.html"><code>ui_resize</code></a>. Das
+Bildskript hält die Gewichte der SashForm fest, nicht die Pixel: Die Aufteilung ist bei jeder Größe
+des Fensters gleich, und <code>width</code> und <code>height</code> von <code>ui_screenshot</code>
+bestimmen danach die Pixel. Ein Dialog wie <i>Run Configurations</i> speichert die Gewichte beim
+Schließen; das Skript setzt sie darum am Ende zurück.</p>
+
 <h2 id="size">4. Die Größe eines Bildes ändern</h2>
 
 <p>Zeigt ein Bild zu viel oder zu wenig, z. B. weil die Seite gewachsen ist und ein Feld nur noch

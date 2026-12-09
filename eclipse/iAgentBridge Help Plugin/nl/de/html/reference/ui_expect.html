@@ -23,8 +23,8 @@ keine Ereignisse.</p>
 <table>
    <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
    <tr><td><code>ref</code></td><td>–</td><td>Referenz eines Widgets, einer Zeile oder eines
-      Baumelements aus dem letzten Snapshot; dazu <code>text</code>, <code>value</code> oder
-      <code>state</code></td></tr>
+      Baumelements aus dem letzten Snapshot; dazu <code>text</code>, <code>value</code>,
+      <code>state</code> oder <code>weights</code></td></tr>
    <tr><td><code>text</code></td><td>–</td><td>erwarteter Text, ohne Mnemonic, nicht
       gekürzt</td></tr>
    <tr><td><code>value</code></td><td>–</td><td>erwarteter Wert eines Felds, einer Auswahl oder
@@ -34,6 +34,9 @@ keine Ereignisse.</p>
       <code>expanded</code>, <code>collapsed</code>, <code>default</code>, <code>focus</code>,
       <code>active</code>, <code>modal</code>; <code>not</code> davor verneint eines, z. B.
       <code>not disabled</code> für eine Schaltfläche</td></tr>
+   <tr><td><code>weights</code></td><td>–</td><td>erwartete Gewichte der SashForm eines Trenners,
+      wie der Snapshot sie zeigt, z. B. <code>[237, 762]</code>; immer auf Gleichheit
+      verglichen</td></tr>
    <tr><td><code>contains</code></td><td><code>false</code></td><td><code>true</code> vergleicht
       Text und Wert mit „enthält“</td></tr>
    <tr><td><code>shell</code></td><td>–</td><td>Titel einer Shell, die offen und sichtbar
@@ -57,9 +60,10 @@ ist ein Fehler und kommt nicht in ein Skript.</p>
 prüft mit <code>ui_expect</code>, was die Änderung zeigen soll.</p>
 
 <p>Ein SWTBot-Test macht daraus <code>assertEquals()</code>, <code>assertTrue()</code> oder
-<code>assertFalse()</code> für Text, Wert und jeden Zustand, aus <code>shell</code> und
-<code>gone</code> die Hilfsmethode <code>waitForShell()</code> mit 10 Sekunden, so lange, wie der
-JUnit-Runner auf ein Ziel wartet.</p>
+<code>assertFalse()</code> für Text, Wert und jeden Zustand, aus <code>weights</code>
+<code>assertArrayEquals()</code> mit der Hilfsmethode <code>weights()</code>, aus
+<code>shell</code> und <code>gone</code> die Hilfsmethode <code>waitForShell()</code> mit 10
+Sekunden, so lange, wie der JUnit-Runner auf ein Ziel wartet.</p>
 
 <h2>Fehlermeldungen</h2>
 
@@ -67,8 +71,8 @@ JUnit-Runner auf ein Ziel wartet.</p>
    <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>Expectation not met: ...</code></td><td>der Zustand ist ein anderer als erwartet;
       prüfen Sie den Code oder die Erwartung</td></tr>
-   <tr><td><code>Give one of 'ref', 'shell' and 'gone'.</code>, <code>Give 'text', 'value' or
-      'state' with 'ref'.</code>, <code>Unknown state '...'. ...</code></td><td>falsche
+   <tr><td><code>Give one of 'ref', 'shell' and 'gone'.</code>, <code>Give 'text', 'value',
+      'state' or 'weights' with 'ref'.</code>, <code>Unknown state '...'. ...</code></td><td>falsche
       Argumente</td></tr>
 </table>
 

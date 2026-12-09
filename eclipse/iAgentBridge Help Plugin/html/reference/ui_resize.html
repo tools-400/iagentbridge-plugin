@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_resize</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_resize<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Changes the size of a part of a window in the test instance. Currently it
+moves a sash (divider) of a SashForm, e.g. between the tree and the tabs of <i>Run
+Configurations</i>.</p>
+
+<p><code>ui_resize</code> is an action of the UI tools. What applies to all actions is described
+under <a href="actions.html">Actions</a>. The tool rejects other targets than the sash of a
+SashForm.</p>
+
+<h2>Arguments</h2>
+
+<p>Give exactly one of <code>weights</code>, <code>position</code> and <code>by</code> with
+<code>ref</code>.</p>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>ref</code></td><td>required</td><td>reference of a sash from the last snapshot,
+      e.g. <code>w216</code>, or of its SashForm; the SashForm with <code>position</code> or
+      <code>by</code> only, if it has exactly one sash</td></tr>
+   <tr><td><code>weights</code></td><td>–</td><td>new weights of all areas of the SashForm, also of
+      the hidden ones, each at least 0, together greater than 0, e.g.
+      <code>[262, 738]</code></td></tr>
+   <tr><td><code>position</code></td><td>–</td><td>new position of the sash in pixels from the left
+      (top) edge of the SashForm, at its current size</td></tr>
+   <tr><td><code>by</code></td><td>–</td><td>movement in pixels, positive to the right
+      (down)</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> returns
+      no snapshot afterwards</td></tr>
+</table>
+
+<h2>Effect</h2>
+
+<p>Under Windows a sash moves only in its own code, which the events of the UI tools do not
+reach. The tool therefore sets the weights of the SashForm, as SWT does it when the mouse is
+released, and sends no events. The SashForm divides its areas by these weights at every
+size.</p>
+
+<p>The snapshot shows the weights of its SashForm at every sash, in per mille of their sum:</p>
+
+<pre><code>sash [w216] weights=237,762 vertical locator=sash()</code></pre>
+
+<p>The tool turns a position or a movement in pixels into weights at the current size: the two
+areas next to the sash share their weights in the ratio of their new widths, the other areas keep
+theirs. As with a drag of the mouse, both areas stay at least 20 pixels wide.</p>
+
+<h2>Result</h2>
+
+<p>The number in the journal, the new and the old weights and the widths of the visible
+areas:</p>
+
+<pre><code>Set the weights of the SashForm of sash [w216] to 262,738 (before 237,762): the visible areas are
+200 and 566 px wide at a width of 769 px.</code></pre>
+
+<p>With the old weights a script can set the sash back at its end.</p>
+
+<h2>Script and SWTBot</h2>
+
+<p>The journal always records the weights, also when the agent gave <code>position</code> or
+<code>by</code>. So the script gives the same split at every size of the window. For an image the
+step comes before <a href="ui_screenshot.html"><code>ui_screenshot</code></a>, whose
+<code>width</code> and <code>height</code> then decide the pixels.</p>
+
+<p><i>Run Configurations</i> stores the weights, when it closes, for the next time it opens. A
+script therefore checks the weights, that it finds, at its start with
+<a href="ui_expect.html"><code>ui_expect</code></a> and sets them back at its end:</p>
+
+<pre><code>{"tool":"ui_expect","scope":"shell(\"Run Configurations\").bot()","locator":"sash()","weights":[237,762]}
+{"tool":"ui_resize","scope":"shell(\"Run Configurations\").bot()","locator":"sash()","weights":[262,738]}
+{"tool":"ui_screenshot", ...}
+{"tool":"ui_resize","scope":"shell(\"Run Configurations\").bot()","locator":"sash()","weights":[237,762]}</code></pre>
+
+<p>SWTBot knows no sash. An SWTBot test turns the step into the helper method
+<code>setWeights()</code>, which finds the sash by the scope and the index:</p>
+
+<pre><code>setWeights(bot.shell("Run Configurations").bot(), 0, 262, 738);</code></pre>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>ui_resize works on sashes of a SashForm only (sash() in a snapshot); ... is
+      none.</code></td><td>the reference names neither a sash nor a SashForm</td></tr>
+   <tr><td><code>... lies in no SashForm. ui_resize works on sashes of a SashForm
+      only.</code></td><td>the sash belongs to no SashForm; the tool cannot move such sashes
+      yet</td></tr>
+   <tr><td><code>... has 2 visible sashes. Give the reference of one of its
+      sashes.</code></td><td><code>position</code> or <code>by</code> with a SashForm, that has
+      more than one sash</td></tr>
+   <tr><td><code>... shows one area maximized and no sash. Restore the area
+      first.</code></td><td>the SashForm shows one area maximized</td></tr>
+   <tr><td><code>'weights' has 2 values, but the SashForm has 3 areas. ...</code></td><td>give a
+      weight for each area, also for a hidden one, as the snapshot shows them</td></tr>
+   <tr><td><code>Give exactly one of 'weights', 'position' and 'by'.</code>, <code>Argument
+      'weights' must be an array of whole numbers of at least 0, ...</code>, <code>Argument
+      'weights' has no weight greater than 0.</code>, <code>Argument 'weights' adds up to more than
+      2147483647; ...</code></td><td>wrong arguments</td></tr>
+</table>
+
+<p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -24,6 +24,7 @@
          <topic label="ui_type" href="html/reference/ui_type.html" />
          <topic label="ui_select" href="html/reference/ui_select.html" />
          <topic label="ui_check" href="html/reference/ui_check.html" />
+         <topic label="ui_resize" href="html/reference/ui_resize.html" />
          <topic label="ui_menu" href="html/reference/ui_menu.html" />
          <topic label="ui_key" href="html/reference/ui_key.html" />
          <topic label="ui_command" href="html/reference/ui_command.html" />

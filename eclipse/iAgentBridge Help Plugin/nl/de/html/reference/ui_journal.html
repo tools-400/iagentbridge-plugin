@@ -81,7 +81,9 @@ seinen Tooltip (<code>toolbarButtonWithTooltip("Refresh")</code>), über seine I
 (<code>withId("...")</code>) oder über seinen Typ und Index (<code>tree(1)</code>). Der Index zählt
 die Widgets, die derselbe Locator davor findet, z. B. <code>button("Browse...", 1)</code> für das
 zweite. Eine Gruppe hat den Locator <code>group("...")</code> mit ihrem Text, z. B. für eine
-Markierung um sie; SWTBot kennt keinen, darum hat sein Code dort einen Kommentar.</p>
+Markierung um sie; SWTBot kennt keinen, darum hat sein Code dort einen Kommentar. Ein Trenner hat
+<code>sash()</code>, <code>sash(1)</code>, ... allein über seinen Index; SWTBot kennt ihn auch nicht,
+sein Code findet ihn in Hilfsmethoden.</p>
 
 <p>Der Scope ist das Objekt von SWTBot, in dem das Widget liegt:</p>
 
@@ -134,6 +136,7 @@ Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
       Kontrollkästchens, <code>press()</code> oder <code>unpress()</code> einer Umschaltfläche,
       <code>click()</code> eines Optionsfelds, <code>check()</code> oder <code>uncheck()</code> einer
       Zeile oder eines Baumelements</td></tr>
+   <tr><td><code>ui_resize</code></td><td><code>setWeights(bot, index, gewichte ...)</code></td></tr>
    <tr><td><code>ui_menu</code></td><td><code>menu().menu("Window", "Preferences...").click()</code>
       der Shell, mit <code>ref</code> <code>contextMenu().menu(...).click()</code> des
       Widgets</td></tr>
@@ -143,7 +146,8 @@ Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
    <tr><td><code>ui_wait</code></td><td><code>waitForShell()</code>, <code>waitForText()</code> oder
       <code>waitForJobs()</code>, mit dem Timeout des Schritts</td></tr>
    <tr><td><code>ui_expect</code></td><td><code>assertEquals()</code>, <code>assertTrue()</code> oder
-      <code>assertFalse()</code> des Texts, des Werts und jedes Zustands; <code>shell</code> und
+      <code>assertFalse()</code> des Texts, des Werts und jedes Zustands,
+      <code>assertArrayEquals()</code> der Gewichte; <code>shell</code> und
       <code>gone</code> <code>waitForShell()</code> mit 10 s, so lange, wie der JUnit-Runner auf ein
       Ziel wartet</td></tr>
    <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code></td><td>ein Kommentar</td></tr>
@@ -170,6 +174,10 @@ Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
       <code>Conditions.waitForShell()</code> von SWTBot auch eine verborgene.</li>
    <li><code>waitForText()</code> und <code>waitForJobs()</code> - <code>ui_wait</code> mit
       <code>text</code> und <code>jobsIdle</code>.</li>
+   <li><code>setWeights()</code> und <code>weights()</code> - die Gewichte der SashForm eines
+      Trenners setzen und lesen, wie <a href="ui_resize.html"><code>ui_resize</code></a> und
+      <code>ui_expect</code>: SWTBot kennt keinen Trenner, die Methoden finden ihn über den Scope und
+      den Index von <code>sash()</code>.</li>
    <li><code>withoutMnemonic()</code> - ein Text einer Schaltfläche ohne <code>&amp;</code>, wie
       <code>ui_expect</code> ihn vergleicht.</li>
 </ul>

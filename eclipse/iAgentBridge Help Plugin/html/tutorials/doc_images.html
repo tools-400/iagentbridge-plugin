@@ -113,6 +113,14 @@ set the space under <i>Window &gt; Preferences &gt; iAgentBridge &gt; UI tools</
 <i>Images</i>. All hints are listed in <a href="../reference/ui_screenshot.html#size">Size
 Hints</a>.</p>
 
+<p>If a sash divides the dialog, e.g. between the tree and the tabs of <i>Run Configurations</i>, a
+narrow area soon gets a scroll bar. Then the agent moves the sash with
+<a href="../reference/ui_resize.html"><code>ui_resize</code></a> before the image. The image script
+records the weights of the SashForm, not the pixels: the split is the same at every size of the
+window, and <code>width</code> and <code>height</code> of <code>ui_screenshot</code> decide the
+pixels afterwards. A dialog like <i>Run Configurations</i> stores the weights, when it closes; the
+script therefore sets them back at its end.</p>
+
 <h2 id="size">4. Changing the Size of an Image</h2>
 
 <p>If an image shows too much or too little, e.g. because the page has grown and a field is only

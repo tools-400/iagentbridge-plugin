@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_resize</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_resize<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz,</span></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Ändert die Größe eines Teils eines Fensters in der Testinstanz. Derzeit verschiebt
+es einen Trenner einer SashForm, z. B. zwischen dem Baum und den Reitern von <i>Run
+Configurations</i>.</p>
+
+<p><code>ui_resize</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>. Andere Ziele als den Trenner einer SashForm lehnt das Tool
+ab.</p>
+
+<h2>Argumente</h2>
+
+<p>Geben Sie zu <code>ref</code> genau eines an: <code>weights</code>, <code>position</code> oder
+<code>by</code>.</p>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>ref</code></td><td>Pflicht</td><td>Referenz eines Trenners aus dem letzten
+      Snapshot, z. B. <code>w216</code>, oder seiner SashForm; die SashForm mit
+      <code>position</code> oder <code>by</code> nur, wenn sie genau einen Trenner hat</td></tr>
+   <tr><td><code>weights</code></td><td>–</td><td>neue Gewichte aller Bereiche der SashForm, auch
+      der ausgeblendeten, jedes mindestens 0, zusammen größer als 0, z. B.
+      <code>[262, 738]</code></td></tr>
+   <tr><td><code>position</code></td><td>–</td><td>neue Lage des Trenners in Pixeln vom linken
+      (oberen) Rand der SashForm, bei ihrer aktuellen Größe</td></tr>
+   <tr><td><code>by</code></td><td>–</td><td>Verschiebung in Pixeln, positiv nach rechts
+      (unten)</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
+      danach keinen Snapshot</td></tr>
+</table>
+
+<h2>Wirkung</h2>
+
+<p>Ein Trenner bewegt sich unter Windows nur in seinem eigenen Code, den die Ereignisse der
+UI-Tools nicht erreichen. Das Tool setzt darum die Gewichte der SashForm, wie SWT es beim Loslassen
+der Maus tut, und schickt keine Ereignisse. Die SashForm teilt ihre Bereiche bei jeder Größe nach
+diesen Gewichten auf.</p>
+
+<p>Der Snapshot zeigt bei jedem Trenner die Gewichte seiner SashForm, in Promille ihrer Summe:</p>
+
+<pre><code>sash [w216] weights=237,762 vertical locator=sash()</code></pre>
+
+<p>Eine Lage oder Verschiebung in Pixeln rechnet das Tool bei der aktuellen Größe in Gewichte um:
+Die beiden Bereiche neben dem Trenner teilen sich ihre Gewichte im Verhältnis ihrer neuen Breiten,
+die übrigen behalten ihre. Wie beim Ziehen mit der Maus bleiben beide Bereiche mindestens 20 Pixel
+breit.</p>
+
+<h2>Ergebnis</h2>
+
+<p>Die Nummer im Journal, die neuen und die alten Gewichte und die Breiten der sichtbaren
+Bereiche:</p>
+
+<pre><code>Set the weights of the SashForm of sash [w216] to 262,738 (before 237,762): the visible areas are
+200 and 566 px wide at a width of 769 px.</code></pre>
+
+<p>Mit den alten Gewichten kann ein Skript den Trenner am Ende zurücksetzen.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<p>Das Journal schreibt immer die Gewichte, auch wenn der Agent <code>position</code> oder
+<code>by</code> angegeben hat. So ergibt das Skript bei jeder Größe des Fensters dieselbe Aufteilung.
+Für ein Bild steht der Schritt vor <a href="ui_screenshot.html"><code>ui_screenshot</code></a>,
+dessen <code>width</code> und <code>height</code> dann die Pixel bestimmen.</p>
+
+<p><i>Run Configurations</i> speichert die Gewichte beim Schließen für das nächste Öffnen. Ein
+Skript prüft darum am Anfang mit <a href="ui_expect.html"><code>ui_expect</code></a> die Gewichte,
+die es vorfindet, und setzt sie am Ende zurück:</p>
+
+<pre><code>{"tool":"ui_expect","scope":"shell(\"Run Configurations\").bot()","locator":"sash()","weights":[237,762]}
+{"tool":"ui_resize","scope":"shell(\"Run Configurations\").bot()","locator":"sash()","weights":[262,738]}
+{"tool":"ui_screenshot", ...}
+{"tool":"ui_resize","scope":"shell(\"Run Configurations\").bot()","locator":"sash()","weights":[237,762]}</code></pre>
+
+<p>SWTBot kennt keinen Trenner. Ein SWTBot-Test macht aus dem Schritt die Hilfsmethode
+<code>setWeights()</code>, die den Trenner über Scope und Index findet:</p>
+
+<pre><code>setWeights(bot.shell("Run Configurations").bot(), 0, 262, 738);</code></pre>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
+   <tr><td><code>ui_resize works on sashes of a SashForm only (sash() in a snapshot); ... is
+      none.</code></td><td>die Referenz nennt keinen Trenner und keine SashForm</td></tr>
+   <tr><td><code>... lies in no SashForm. ui_resize works on sashes of a SashForm
+      only.</code></td><td>der Trenner gehört zu keiner SashForm; solche Trenner kann das Tool noch
+      nicht verschieben</td></tr>
+   <tr><td><code>... has 2 visible sashes. Give the reference of one of its
+      sashes.</code></td><td><code>position</code> oder <code>by</code> mit einer SashForm, die mehr
+      als einen Trenner hat</td></tr>
+   <tr><td><code>... shows one area maximized and no sash. Restore the area
+      first.</code></td><td>die SashForm zeigt einen Bereich maximiert</td></tr>
+   <tr><td><code>'weights' has 2 values, but the SashForm has 3 areas. ...</code></td><td>geben
+      Sie für jeden Bereich ein Gewicht an, auch für einen ausgeblendeten, wie der Snapshot sie
+      zeigt</td></tr>
+   <tr><td><code>Give exactly one of 'weights', 'position' and 'by'.</code>, <code>Argument
+      'weights' must be an array of whole numbers of at least 0, ...</code>, <code>Argument
+      'weights' has no weight greater than 0.</code>, <code>Argument 'weights' adds up to more than
+      2147483647; ...</code></td><td>falsche Argumente</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>
