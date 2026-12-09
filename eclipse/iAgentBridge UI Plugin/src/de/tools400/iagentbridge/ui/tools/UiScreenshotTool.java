@@ -596,6 +596,13 @@ public class UiScreenshotTool extends AbstractUiTool {
                 activation = WindowPainter.hideKeyboardCues(control.getShell(), file);
             }
         } catch (RuntimeException | LinkageError e) {
+            if (activation != null) {
+                // E.g. a listener of Paint threw an exception in redraw(),
+                // which comes out of RedrawWindow without the handler of the
+                // workbench of RDi 9.8: the title bar, the cues and the focus
+                // become as before.
+                undo(activation);
+            }
             if (entry == null) {
                 throw e;
             }

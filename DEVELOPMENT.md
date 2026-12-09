@@ -480,10 +480,12 @@ on another platform or without a function the image of a window is not available
   image got. The page `UiToolsPreferencePage` disables the fields of the title bar, when
   `canFixTitleBar()` is false, e.g. in RDi 9.6, and shows the note *Not available in this RDi.*
   without a version or a reason, because the check names none. `RedrawWindow` lets the window draw
-  itself again. The tool waits 300 ms outside of the UI thread, so that Windows can draw, takes the
-  image in the UI thread, and `Activation.undo()` restores the title bar, the attribute and the
-  cues, that were shown before (`WM_QUERYUISTATE`), and last gives the focus back, if no window got
-  it since then and the active window of the UI thread is still the same (`givesFocusBack()`):
+  itself again; the exception of a listener of `Paint` comes out of it like out of `SetFocus`, and
+  then `prepare()` restores the title bar, the cues and the focus at once. The tool waits 300 ms
+  outside of the UI thread, so that Windows can draw, takes the image in the UI thread, and
+  `Activation.undo()` restores the title bar, the attribute and the cues, that were shown before
+  (`WM_QUERYUISTATE`), and last gives the focus back, if no window got it since then and the active
+  window of the UI thread is still the same (`givesFocusBack()`):
   otherwise `SetFocus` would activate the window of the focus again, and the SWT of RDi 9.6 to 9.9
   has no `IsWindow`. It does so once, also if it is called again after a failure. A minimized or a
   maximized shell, whose window reaches over the edges of the screen, gets no image with the title
