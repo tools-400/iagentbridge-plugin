@@ -36,6 +36,10 @@
             class="de.tools400.iagentbridge.ui.tools.UiCheckTool">
       </tool>
       <tool
+            id="de.tools400.iagentbridge.ui.resize"
+            class="de.tools400.iagentbridge.ui.tools.UiResizeTool">
+      </tool>
+      <tool
             id="de.tools400.iagentbridge.ui.key"
             class="de.tools400.iagentbridge.ui.tools.UiKeyTool">
       </tool>

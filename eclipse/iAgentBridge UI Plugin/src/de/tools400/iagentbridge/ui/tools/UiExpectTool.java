@@ -24,6 +24,7 @@ import de.tools400.iagentbridge.ui.model.Expectation;
 import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.model.SashWeights;
 import de.tools400.iagentbridge.ui.model.WidgetNode;
 import de.tools400.iagentbridge.ui.swt.AbstractScopeFinder;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
@@ -53,7 +54,8 @@ public class UiExpectTool extends AbstractUiTool {
 
     private static final String DESCRIPTION = "Checks a state in the test instance of RDi and records the check in the journal, so that a " //$NON-NLS-1$
         + "script of ui_journal checks it, too: with 'ref' the text, the value or the state words of a widget, a row or a tree item, as " //$NON-NLS-1$
-        + "the snapshot shows them (e.g. ['selected'] for a checkbox, ['disabled'], ['not checked'] for a row or a tree item); with 'shell' a " //$NON-NLS-1$
+        + "the snapshot shows them (e.g. ['selected'] for a checkbox, ['disabled'], ['not checked'] for a row or a tree item), or the " //$NON-NLS-1$
+        + "weights of the SashForm of a sash; with 'shell' a " //$NON-NLS-1$
         + "visible shell with this title; with 'gone' the title of a shell or a reference, that is closed or hidden. Sends no events. A " //$NON-NLS-1$
         + "check, that is not met, is an error and does not go into a script." //$NON-NLS-1$
         + DESCRIPTION_SUFFIX;
@@ -65,6 +67,8 @@ public class UiExpectTool extends AbstractUiTool {
         + "\"state\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Expected state words of the snapshot: selected, " //$NON-NLS-1$
         + "checked, disabled, expanded, collapsed, default, focus, active, modal; 'not ' in front negates one, e.g. 'not disabled' for a " //$NON-NLS-1$
         + "button.\"}," //$NON-NLS-1$
+        + "\"weights\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"description\":\"Expected weights of the SashForm of " //$NON-NLS-1$
+        + "a sash, as the snapshot shows them, e.g. [237, 762].\"}," //$NON-NLS-1$
         + "\"contains\":{\"type\":\"boolean\",\"description\":\"true: text and value contain the expected ones. Default: false.\"}," //$NON-NLS-1$
         + "\"shell\":{\"type\":\"string\",\"description\":\"Without 'ref': title of a shell, that is open and visible.\"}," //$NON-NLS-1$
         + "\"gone\":{\"type\":\"string\",\"description\":\"Without 'ref': title of a shell or reference of a widget, that is closed or " //$NON-NLS-1$
@@ -226,13 +230,15 @@ public class UiExpectTool extends AbstractUiTool {
             String value = UiArguments.getOptionalRawString(anArguments, ARGUMENT_VALUE);
             List<String> states = ToolArguments.getOptionalStringList(anArguments, ARGUMENT_STATE);
             boolean contains = UiArguments.getBoolean(anArguments, ARGUMENT_CONTAINS, false);
-            if (ref == null && (text != null || value != null || isGiven(anArguments, ARGUMENT_STATE) || isGiven(anArguments, ARGUMENT_CONTAINS))) {
-                throw new IllegalArgumentException("'text', 'value', 'state' and 'contains' belong to 'ref'."); //$NON-NLS-1$
+            int[] weights = SashWeights.parse(anArguments);
+            if (ref == null && (text != null || value != null || isGiven(anArguments, ARGUMENT_STATE) || isGiven(anArguments, ARGUMENT_CONTAINS)
+                || weights != null)) {
+                throw new IllegalArgumentException("'text', 'value', 'state', 'weights' and 'contains' belong to 'ref'."); //$NON-NLS-1$
             }
 
-            Expectation expectation = new Expectation(text, value, states, contains);
+            Expectation expectation = new Expectation(text, value, states, contains, weights);
             if (ref != null && expectation.isEmpty()) {
-                throw new IllegalArgumentException("Give 'text', 'value' or 'state' with 'ref'."); //$NON-NLS-1$
+                throw new IllegalArgumentException("Give 'text', 'value', 'state' or 'weights' with 'ref'."); //$NON-NLS-1$
             }
 
             return new Request(ref, shell, gone, expectation);

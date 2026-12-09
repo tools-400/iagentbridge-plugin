@@ -29,6 +29,7 @@ import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Link;
 import org.eclipse.swt.widgets.List;
 import org.eclipse.swt.widgets.ProgressBar;
+import org.eclipse.swt.widgets.Sash;
 import org.eclipse.swt.widgets.Scale;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Slider;
@@ -50,6 +51,7 @@ import com.ibm.lpex.core.LpexView;
 import com.ibm.lpex.core.LpexWindow;
 
 import de.tools400.iagentbridge.ui.model.Mnemonics;
+import de.tools400.iagentbridge.ui.model.SashWeights;
 import de.tools400.iagentbridge.ui.model.ScopeEntry;
 import de.tools400.iagentbridge.ui.model.WidgetNode;
 
@@ -415,6 +417,10 @@ public final class WidgetModelBuilder {
 
         if (aControl instanceof LpexWindow) {
             addLpex((LpexWindow)aControl, node);
+        }
+        if (aControl instanceof Sash) {
+            node.addFlag(SashMover.orientationOf((Sash)aControl));
+            node.addPlainValue(SashWeights.ARGUMENT_WEIGHTS, SashMover.weightsOf((Sash)aControl));
         }
 
         if (!aControl.isEnabled()) {

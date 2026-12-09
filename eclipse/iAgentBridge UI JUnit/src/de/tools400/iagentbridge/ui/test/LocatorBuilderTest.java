@@ -178,6 +178,17 @@ public class LocatorBuilderTest {
     }
 
     @Test
+    public void testSash() {
+        // A sash has no text: no label before it gives it a locator, only its
+        // index among the sashes of the scope.
+        List<ScopeEntry> scope = scope(label("Types:"), target(LocatorBuilder.SASH), box(), target(LocatorBuilder.TREE), target(LocatorBuilder.SASH));
+        assertLocators(scope, "label(\"Types:\")", "sash()", null, "tree()", "sash(1)");
+        assertNull(scope.get(1).getLabel());
+        assertResolvesBack(scope);
+        assertEquals(-1, LocatorBuilder.resolve(scope, "sash(2)"));
+    }
+
+    @Test
     public void testNoLocator() {
         // A label with a text has a locator, e.g. for a mark; an empty one not.
         List<ScopeEntry> scope = scope(ScopeEntry.other(null), box(), label(""));

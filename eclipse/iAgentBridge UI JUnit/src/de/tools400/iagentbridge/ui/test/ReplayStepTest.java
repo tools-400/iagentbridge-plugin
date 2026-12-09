@@ -110,6 +110,27 @@ public class ReplayStepTest {
         assertFalse(ReplayStep.of(json("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\"}")).isScreenshot()); //$NON-NLS-1$
     }
 
+    /**
+     * ui_resize acts on a sash, which its locator names; the script has its
+     * weights.
+     */
+    @Test
+    public void testResize() {
+        ReplayStep step = ReplayStep
+            .of(json("{\"tool\":\"ui_resize\",\"scope\":\"shell(\\\"Run Configurations\\\").bot()\",\"locator\":\"sash()\",\"weights\":[262,738]}")); //$NON-NLS-1$
+        assertEquals("sash()", step.getLocator()); //$NON-NLS-1$
+        assertTrue(step.isActing());
+        assertEquals("{\"weights\":[262,738],\"ref\":\"w7\",\"snapshot\":false,\"replay\":true}", step.toArguments("w7").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertEquals("a step written by hand may move the sash by pixels", "by", //$NON-NLS-1$ //$NON-NLS-2$
+            ReplayStep.of(json("{\"tool\":\"ui_resize\",\"scope\":\"workbench()\",\"locator\":\"sash(1)\",\"by\":-40}")).toArguments("w8") //$NON-NLS-1$ //$NON-NLS-2$
+                .entrySet().iterator().next().getKey());
+
+        assertEquals("a weight 0, that ui_resize records for an area away from the sash", "[441,559,0]", //$NON-NLS-1$ //$NON-NLS-2$
+            ReplayStep.of(json("{\"tool\":\"ui_resize\",\"scope\":\"workbench()\",\"locator\":\"sash()\",\"weights\":[441,559,0]}")) //$NON-NLS-1$
+                .toArguments("w9").get("weights").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
     @Test
     public void testDescribe() {
         assertEquals("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\",\"item\":[\"A\"]}", //$NON-NLS-1$
@@ -140,6 +161,15 @@ public class ReplayStepTest {
             { "{\"tool\":\"ui_wait\",\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"button(\\\"OK\\\")\",\"jobsIdle\":true}", //$NON-NLS-1$
                 WAIT_WITH_TARGET },
             { "{\"tool\":\"ui_wait\",\"locator\":\"button(\\\"OK\\\")\",\"shell\":\"P\"}", WAIT_WITH_TARGET }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_resize\",\"ref\":\"w5\",\"weights\":[1,2]}", "A step names its target with 'scope' and 'locator', not with 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"tool\":\"ui_resize\",\"scope\":\"workbench()\",\"weights\":[1,2]}", //$NON-NLS-1$
+                "A step of ui_resize needs a 'scope' and a 'locator' of its sash." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_resize\",\"scope\":\"workbench()\",\"locator\":\"sash()\"}", //$NON-NLS-1$
+                "A step of ui_resize gives exactly one of 'weights', 'position' and 'by'." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_resize\",\"scope\":\"workbench()\",\"locator\":\"sash()\",\"weights\":[1,2],\"by\":5}", //$NON-NLS-1$
+                "A step of ui_resize gives exactly one of 'weights', 'position' and 'by'." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_resize\",\"scope\":\"workbench()\",\"locator\":\"sash()\",\"weights\":[262.5,737.5]}", //$NON-NLS-1$
+                "Argument 'weights' must be an array of whole numbers of at least 0, one for each area of the SashForm, e.g. [262, 738]." }, //$NON-NLS-1$
             { "{\"tool\":\"ui_expect\",\"shell\":\" w3 \"}", //$NON-NLS-1$
                 "'shell' names the reference w3, which a script cannot use: name the shell by its title." } }; //$NON-NLS-1$
         for (String[] invalid : cases) {

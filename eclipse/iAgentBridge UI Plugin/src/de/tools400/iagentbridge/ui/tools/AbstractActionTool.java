@@ -493,8 +493,22 @@ public abstract class AbstractActionTool extends AbstractUiTool {
          * @param aTarget - the target
          */
         public void record(ActionTarget aTarget) {
+            record(aTarget, arguments);
+        }
+
+        /**
+         * Records the action on a widget in the journal with other arguments
+         * than those of the call, e.g. the weights, that ui_resize sets, in
+         * place of a movement in pixels, and activates the view or editor of
+         * the widget. Called in the UI thread, after the checks and before the
+         * events.
+         *
+         * @param aTarget - the target
+         * @param anArguments - the arguments for the journal
+         */
+        public void record(ActionTarget aTarget, String anArguments) {
             if (recorded) {
-                entry = aTarget.record(getJournal(), new WorkbenchScopeFinder(), tool, arguments);
+                entry = aTarget.record(getJournal(), new WorkbenchScopeFinder(), tool, anArguments);
             }
             description = tool + " " + aTarget.describe(); //$NON-NLS-1$
             aTarget.activatePart();

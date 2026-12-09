@@ -50,6 +50,16 @@ public class SwtHintsTest {
     }
 
     @Test
+    public void testSashMover() {
+        assertEquals("ui_resize works on sashes of a SashForm only (sash() in a snapshot); tree [w17] is none.", //$NON-NLS-1$
+            SashMover.noSash("tree [w17]")); //$NON-NLS-1$
+        assertEquals("The SashForm of sash [w19] shows one area maximized and no sash. Restore the area first.", //$NON-NLS-1$
+            SashMover.maximized("sash [w19]", true)); //$NON-NLS-1$
+        assertEquals("the SashForm itself, not its parent", "sashform [w18] shows one area maximized and no sash. Restore the area first.", //$NON-NLS-1$ //$NON-NLS-2$
+            SashMover.maximized("sashform [w18]", false)); //$NON-NLS-1$
+    }
+
+    @Test
     public void testLpexEdits() {
         assertEquals("The document \"HELLO.RPGLE\" is read-only; no text was inserted. If it was opened for browsing, open the source for " //$NON-NLS-1$
             + "editing instead and repeat; otherwise ask the developer, why it is read-only.", LpexEdits.readOnly("HELLO.RPGLE")); //$NON-NLS-1$ //$NON-NLS-2$

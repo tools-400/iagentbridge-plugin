@@ -151,6 +151,47 @@ public class SwtBotCodeTest {
             statements(journal));
     }
 
+    /**
+     * SWTBot has no sash: the helpers find it by the scope and the index of its
+     * locator; a step without weights, a sash without its index and another
+     * target become comments.
+     */
+    @Test
+    public void testResize() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        ok(journal, "ui_expect", "{\"ref\":\"w1\",\"weights\":[237,762]}", inDialog("sash", null, "sash()"));
+        ok(journal, "ui_resize", "{\"ref\":\"w1\",\"weights\":[262,738]}", inDialog("sash", null, "sash()"));
+        ok(journal, "ui_resize", "{\"ref\":\"w2\",\"weights\":[100,200,700]}", inWindow("sash", null).withLocator("sash(1)"));
+        ok(journal, "ui_resize", "{\"ref\":\"w1\",\"by\":40}", inDialog("sash", null, "sash()"));
+        ok(journal, "ui_resize", "{\"ref\":\"w3\",\"weights\":[1,2]}", inDialog("tree", null, "tree()"));
+        ok(journal, "ui_expect", "{\"ref\":\"w1\",\"state\":[\"disabled\"]}", inDialog("sash", null, "sash()"));
+        ok(journal, "ui_expect", "{\"ref\":\"w3\",\"weights\":[1,2]}", inDialog("tree", null, "tree()"));
+
+        SwtBotCode.Code code = SwtBotCode.of(journal.getEntries(), null);
+        assertEquals(Arrays.asList( //
+            "assertArrayEquals(new int[] { 237, 762 }, weights(bot.shell(\"Benutzervorgaben\").bot(), 0));", //
+            "setWeights(bot.shell(\"Benutzervorgaben\").bot(), 0, 262, 738);", //
+            "setWeights(workbench().bot(), 1, 100, 200, 700);", //
+            "// not in SWTBot: no weights for sash(): {\"tool\":\"ui_resize\",\"scope\":\"shell(\\\"Benutzervorgaben\\\").bot()\","
+                + "\"locator\":\"sash()\",\"by\":40}",
+            "// not in SWTBot: no weights for tree(): {\"tool\":\"ui_resize\",\"scope\":\"shell(\\\"Benutzervorgaben\\\").bot()\","
+                + "\"locator\":\"tree()\",\"weights\":[1,2]}",
+            "// not in SWTBot: only the weights of a sash: {\"tool\":\"ui_expect\",\"scope\":\"shell(\\\"Benutzervorgaben\\\").bot()\","
+                + "\"locator\":\"sash()\",\"state\":[\"disabled\"]}",
+            "// not in SWTBot: no weights of tree(): {\"tool\":\"ui_expect\",\"scope\":\"shell(\\\"Benutzervorgaben\\\").bot()\","
+                + "\"locator\":\"tree()\",\"weights\":[1,2]}"),
+            statements(code));
+        assertEquals(Arrays.asList("workbench", "setWeights", "weights"), code.getHelpers());
+        assertTrue(code.getImports().contains("import static org.eclipse.swtbot.swt.finder.matchers.WidgetMatcherFactory.widgetOfType;"));
+        assertTrue(code.getImports().contains("import static org.junit.Assert.assertArrayEquals;"));
+        assertTrue(code.getImports().contains("import org.eclipse.swt.custom.SashForm;"));
+        assertTrue(code.getImports().contains("import org.eclipse.swt.widgets.Sash;"));
+        assertTrue(code.getImports().contains("import org.eclipse.swtbot.swt.finder.results.Result;"));
+        String text = code.getText();
+        assertTrue(text, text.contains("\n    private static void setWeights(SWTBot aBot, int anIndex, final int... aWeights) {\n"));
+        assertTrue(text, text.contains("\n    private static int[] weights(SWTBot aBot, int anIndex) {\n"));
+    }
+
     @Test
     public void testMenu() {
         Journal journal = new Journal(Journal.DEFAULT_CAPACITY);

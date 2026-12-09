@@ -30,6 +30,7 @@ import org.eclipse.swt.widgets.ExpandItem;
 import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Link;
+import org.eclipse.swt.widgets.Sash;
 import org.eclipse.swt.widgets.Scale;
 import org.eclipse.swt.widgets.Slider;
 import org.eclipse.swt.widgets.Spinner;
@@ -274,6 +275,8 @@ public final class ScopeScanner {
             return LocatorBuilder.TABLE;
         } else if (aWidget instanceof LpexWindow) {
             return LocatorBuilder.LPEX;
+        } else if (aWidget instanceof Sash) {
+            return LocatorBuilder.SASH;
         }
         return null;
     }

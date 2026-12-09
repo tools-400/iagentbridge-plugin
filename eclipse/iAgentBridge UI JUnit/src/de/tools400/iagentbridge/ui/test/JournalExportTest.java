@@ -63,6 +63,28 @@ public class JournalExportTest {
     }
 
     /**
+     * A step of ui_resize has the weights, that the tool recorded in place of a
+     * movement in pixels, as an array, and the locator of its sash.
+     */
+    @Test
+    public void testScript_resize() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        ok(journal.add("ui_resize", "{\"ref\":\"w12\",\"weights\":[262,738]}",
+            JournalTarget.of("sash", null).inShell("Run Configurations").inScope("shell(\"Run Configurations\").bot()").withLocator("sash()")));
+        ok(journal.add("ui_expect", "{\"ref\":\"w12\",\"weights\":[262,738]}",
+            JournalTarget.of("sash", null).inShell("Run Configurations").inScope("shell(\"Run Configurations\").bot()").withLocator("sash()")));
+
+        JournalExport.Script export = JournalExport.toScript(journal.getEntries(), null, "en");
+
+        assertEquals(
+            Arrays.asList( //
+                "{\"tool\":\"ui_resize\",\"scope\":\"shell(\\\"Run Configurations\\\").bot()\",\"locator\":\"sash()\",\"weights\":[262,738]}",
+                "{\"tool\":\"ui_expect\",\"scope\":\"shell(\\\"Run Configurations\\\").bot()\",\"locator\":\"sash()\",\"weights\":[262,738]}"),
+            steps(export));
+        assertTrue(export.getNotes().isEmpty());
+    }
+
+    /**
      * A reference is valid in one session only: a step of ui_expect or ui_wait,
      * whose 'gone' names a reference, cannot be replayed.
      */

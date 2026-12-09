@@ -24,7 +24,8 @@ import de.tools400.iagentbridge.ui.model.WidgetNode;
 
 /**
  * ui_expect compares a widget or an entry, as the snapshot describes it, with
- * an expected text, value and state words of the snapshot.
+ * an expected text, value, state words of the snapshot and the weights of the
+ * SashForm of a sash.
  */
 public class ExpectationTest {
 
@@ -111,6 +112,22 @@ public class ExpectationTest {
         assertEquals(NONE, new Expectation(null, null, Arrays.asList("selected"), false).mismatches(tab)); //$NON-NLS-1$
         WidgetNode toolItem = WidgetNode.widget("toolitem", "Link with Editor", "w44"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertEquals(NONE, new Expectation(null, null, Arrays.asList("not selected"), false).mismatches(toolItem)); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testWeights() {
+        WidgetNode sash = WidgetNode.widget("sash", null, "w12").addFlag("vertical").addPlainValue("weights", "237,762"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        assertEquals(NONE, new Expectation(null, null, null, false, new int[] { 237, 762 }).mismatches(sash));
+        assertEquals(Arrays.asList("weights are 237,762, expected 262,738"), //$NON-NLS-1$
+            new Expectation(null, null, null, false, new int[] { 262, 738 }).mismatches(sash));
+        assertEquals("compared as they are, also with 'contains'", Arrays.asList("weights are 237,762, expected 237"), //$NON-NLS-1$ //$NON-NLS-2$
+            new Expectation(null, null, null, true, new int[] { 237 }).mismatches(sash));
+        assertEquals(Arrays.asList("has no weights, expected 237,762 (only a sash of a SashForm has weights)"), //$NON-NLS-1$
+            new Expectation(null, null, null, false, new int[] { 237, 762 }).mismatches(WidgetNode.widget("tree", null, "w13"))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("a sash outside of a SashForm", Arrays.asList("has no weights, expected 500,500 (only a sash of a SashForm has weights)"), //$NON-NLS-1$ //$NON-NLS-2$
+            new Expectation(null, null, null, false, new int[] { 500, 500 }).mismatches(WidgetNode.widget("sash", null, "w14"))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("weights 237,762", new Expectation(null, null, null, false, new int[] { 237, 762 }).describe()); //$NON-NLS-1$
+        assertFalse(new Expectation(null, null, null, false, new int[] { 237, 762 }).isEmpty());
     }
 
     @Test

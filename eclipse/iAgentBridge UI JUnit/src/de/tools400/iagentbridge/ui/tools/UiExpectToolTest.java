@@ -37,6 +37,9 @@ public class UiExpectToolTest {
 
         request = UiExpectTool.Request.parse(arguments("{\"ref\":\"w31\",\"state\":\"selected\"}")); //$NON-NLS-1$
         assertEquals("a single state as a string, like other lists of the tools", "state selected", request.getExpectation().describe()); //$NON-NLS-1$ //$NON-NLS-2$
+
+        request = UiExpectTool.Request.parse(arguments("{\"ref\":\"w12\",\"weights\":[237,762]}")); //$NON-NLS-1$
+        assertEquals("weights 237,762", request.getExpectation().describe()); //$NON-NLS-1$
     }
 
     @Test
@@ -54,9 +57,12 @@ public class UiExpectToolTest {
         String[][] cases = { { "{}", "Give one of 'ref', 'shell' and 'gone'." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"ref\":\"w1\",\"shell\":\"x\"}", "Give only one of 'ref', 'shell' and 'gone'." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"shell\":\"x\",\"gone\":\"y\"}", "Give only one of 'ref', 'shell' and 'gone'." }, //$NON-NLS-1$ //$NON-NLS-2$
-            { "{\"ref\":\"w1\"}", "Give 'text', 'value' or 'state' with 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
-            { "{\"shell\":\"x\",\"text\":\"y\"}", "'text', 'value', 'state' and 'contains' belong to 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
-            { "{\"gone\":\"x\",\"contains\":false}", "'text', 'value', 'state' and 'contains' belong to 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"ref\":\"w1\"}", "Give 'text', 'value', 'state' or 'weights' with 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"shell\":\"x\",\"text\":\"y\"}", "'text', 'value', 'state', 'weights' and 'contains' belong to 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"gone\":\"x\",\"contains\":false}", "'text', 'value', 'state', 'weights' and 'contains' belong to 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"shell\":\"x\",\"weights\":[1,2]}", "'text', 'value', 'state', 'weights' and 'contains' belong to 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"ref\":\"w1\",\"weights\":[262,-1]}", "Argument 'weights' must be an array of whole numbers of at least 0" }, //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"ref\":\"w1\",\"weights\":\"262,738\"}", "Argument 'weights' must be an array of whole numbers of at least 0" }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"ref\":\"w1\",\"state\":[\"enabled\"]}", "Unknown state 'enabled'. " }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"ref\":\"w1\",\"state\":1}", "Argument 'state' must be an array of strings." } }; //$NON-NLS-1$ //$NON-NLS-2$
         for (String[] invalid : cases) {

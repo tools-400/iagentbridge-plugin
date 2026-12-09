@@ -106,12 +106,12 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
+| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*) and `RenderingReader` (what the look of an image depends on); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`; for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*) and `RenderingReader` (what the look of an image depends on); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
 `UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
@@ -398,7 +398,9 @@ scope, so that a script of `ui_replay` and a SWTBot test use the same text.
   nearest label in front of it, if only containers, empty labels and labels `*` lie between them, or
   the type. `resolve()` finds the widget of a locator again. A `Label` and a `CLabel` have
   `label("...")` and `clabel("...")` like in SWTBot, a `Group` has `group("...")` with its text,
-  which SWTBot lacks: `resolve()` finds it, `SwtBotCode` writes a comment instead.
+  which SWTBot lacks: `resolve()` finds it, `SwtBotCode` writes a comment instead. A `Sash` has
+  `sash()`, `sash(1)`, ... by its index alone, which SWTBot lacks, too: `SwtBotCode` finds it with
+  `widget(widgetOfType(Sash.class), index)` in its helpers.
 * The items of the tool bar of a view have the methods of the view in SWTBot
   (`SWTBotWorkbenchPart`): by the tooltip only, the first item with it, without index and ID
   (`buildPartToolBar`, `resolvePartToolBar`).
@@ -569,13 +571,15 @@ locator, not an image with a mark of such a widget and not `gone` with a referen
 (`ReplayStep.isReference()`, also with blanks around it), which `ReplayStep` rejects. With `file`
 the path of an image is written relative to the folder of the script, if both lie on the same
 drive. `Expectation` compares the node, that `WidgetModelBuilder.describeTarget()` builds for a
-widget or an item, with the expected text, value and state words.
+widget or an item, with the expected text, value, state words and weights.
 
 **SWTBot code.** `SwtBotCode` turns the same steps as a script (`JournalExport.steps()`, each step
 with its entry) into code of SWTBot 3.1.0, as text without SWT types: per step a comment with its
 number and tool, then `bot.`, the scope, the locator and the call of SWTBot for the tool. The scope
 `workbench()` is a helper method; `withId("...")` becomes the method of the type of the entry, e.g.
 `textWithId("...")` - a tab or a tool item, whose type does not tell the method, becomes a comment.
+`ui_resize` and `ui_expect` with `weights` on a sash become the helpers `setWeights()` and
+`weights()`, which find the sash by the scope and the index of `sash()`.
 The helper methods (`Helper`) carry their imports; the code has only the helpers, that it calls,
 and the imports, that they and the body need. It never writes keys, `typeText()` or `activate()`;
 what SWTBot cannot do becomes a comment with the step. The calls and their signatures are read in
@@ -665,6 +669,20 @@ with `undo check`, like the change of a key, so that LPEX counts it and an undo 
 own, and then with `parse`, so that the RPG parser of RDi colors it at once; a read-only document is
 rejected. After `setText` a field gets KeyUp and FocusOut: JFace field editors check their value on
 KeyUp (`VALIDATE_ON_KEY_STROKE`) or on FocusOut (`VALIDATE_ON_FOCUS_LOST`), not on Modify.
+
+**Sashes.** Under Windows a `Sash` moves only in its native code (`WM_LBUTTONDOWN`, `WM_MOUSEMOVE`,
+`WM_KEYDOWN`), which events of `notifyListeners` do not reach. `ui_resize` sets the weights of its
+`SashForm` with `setWeights()` instead (`SashMover`), without events: one weight for each area, also
+for a hidden one, as SWT wants it. A position or a movement in pixels becomes weights at the current
+size: the two areas next to the sash share their weights in the ratio of their new sizes and keep 20
+px each, like `SashForm.onDragSash()` at the end of a drag (`SashWeights`). The journal records the
+weights, that were set, in place of pixels (`ActionContext.record(ActionTarget, String)`), because
+`SashFormLayout` divides by the weights at every size: `ui_screenshot` with `width` and `height`
+after the step then gives the same pixels at every size of the window before it. A sash outside of a
+`SashForm` and a `SashForm` with a maximized area are rejected. The snapshot shows a sash with its
+orientation and the weights of its `SashForm` (`getWeights()`, per mille of their sum), which
+`ui_expect` with `weights` compares as they are. *Run Configurations* stores its weights, when it
+closes (`persistSashWeights()`): a script, that moves its sash, sets it back at its end.
 
 **Checks.** `ActionTarget` checks, that the control of the widget is visible and enabled. Before the
 events it activates the view or the editor of the widget like a click into the part, because the
@@ -949,7 +967,8 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, and the files of `ui_journal` |
 | `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the helper methods and imports, the comments for what SWTBot cannot do |
 | `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
-| `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect` |
+| `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect`, also of the weights of a sash |
+| `SashWeightsTest`, `UiResizeToolTest` | the weights of `ui_resize`: a movement in pixels as weights with two and three areas, the limit of 20 px, the argument `weights`, exactly one of `weights`, `position` and `by`, and the weights in place of pixels in the journal |
 | `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step and the check of the language and the rendering of a script with images |
 | `UiScriptPlayerTest` | the scripts of a folder and the result of a script for the JUnit runner: passed, failed, stopped, skipped, the late failures with the names of their scripts, images |
 | `UiReplayToolTest` | the arguments and files of `ui_replay`, the time, that a look, the snapshot and the closing wait for the UI thread, and that writing to the error log outside of a platform does not fail |
@@ -982,9 +1001,10 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that call package visible
 methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,
 `UiToolsTest`, `UiScriptPlayerTest` and the tests of the tools `ui_expect`, `ui_journal`,
-`ui_replay` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`, `HotCodeReplaceTest`,
-`LaunchStarterTest` and `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `SwtHintsTest`,
-`WindowPainterTest` and `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
+`ui_replay`, `ui_resize` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`,
+`HotCodeReplaceTest`, `LaunchStarterTest` and `LaunchHintsTest` in
+`de.tools400.iagentbridge.ui.launches`, `SwtHintsTest`, `WindowPainterTest` and
+`WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,

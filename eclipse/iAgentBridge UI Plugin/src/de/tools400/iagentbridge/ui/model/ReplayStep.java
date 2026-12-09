@@ -36,9 +36,15 @@ public final class ReplayStep {
      */
     public static final String ARGUMENT_REPLAY = "replay"; //$NON-NLS-1$
 
+    /** The action, that moves a sash */
+    private static final String RESIZE = "ui_resize"; //$NON-NLS-1$
+
+    /** The arguments of ui_resize, of which a step gives exactly one */
+    private static final List<String> RESIZE_FIELDS = Collections.unmodifiableList(Arrays.asList(SashWeights.ARGUMENT_WEIGHTS, "position", "by")); //$NON-NLS-1$ //$NON-NLS-2$
+
     /** The actions, that take the argument 'snapshot' */
     private static final Set<String> ACTIONS = new HashSet<>(Arrays.asList("ui_click", "ui_type", "ui_select", "ui_check", "ui_key", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-        "ui_menu", "ui_lpex", "ui_command")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        "ui_menu", "ui_lpex", "ui_command", RESIZE)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
     /** The check, that waits with a timeout of its own */
     private static final String WAIT = "ui_wait"; //$NON-NLS-1$
@@ -123,6 +129,9 @@ public final class ReplayStep {
         if (CHECKS.contains(tool)) {
             checkShellTitles(aStep);
         }
+        if (RESIZE.equals(tool)) {
+            checkResize(aStep, locator);
+        }
 
         List<String> item = item(aStep.get(JournalExport.FIELD_ITEM));
         String row = string(aStep, JournalExport.FIELD_ROW);
@@ -146,6 +155,29 @@ public final class ReplayStep {
         }
 
         return new ReplayStep(aStep, tool, scope, locator, item, row, marks, arguments);
+    }
+
+    /**
+     * Checks a step of ui_resize: a locator of its sash and exactly one of
+     * 'weights', 'position' and 'by'; weights, that are whole numbers of at
+     * least 0 and together greater than 0.
+     */
+    private static void checkResize(JsonObject aStep, String aLocator) {
+
+        if (aLocator == null) {
+            throw new IllegalArgumentException("A step of " + RESIZE + " needs a 'scope' and a 'locator' of its sash."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        int given = 0;
+        for (String field : RESIZE_FIELDS) {
+            JsonElement element = aStep.get(field);
+            if (element != null && !element.isJsonNull()) {
+                given++;
+            }
+        }
+        if (given != 1) {
+            throw new IllegalArgumentException("A step of " + RESIZE + " gives exactly one of 'weights', 'position' and 'by'."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        SashWeights.parse(aStep);
     }
 
     /**

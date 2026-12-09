@@ -16,15 +16,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What ui_expect expects of a widget or an entry: a text, a value and state
- * words, compared with the node, that the snapshot shows for it. A state is a
- * word of the snapshot, e.g. 'selected' for checkboxes, radios, toggles and
- * selected entries or 'checked' for entries with a check mark in trees and
- * tables; 'not ' in front negates it. One of the states, that are bound to
- * types - 'selected', 'checked', 'expanded' and 'collapsed' -, on a type of
- * node, that never shows it, is a mismatch, also with 'not ': else 'not
- * checked' would be met by every checkbox. The other states are compared
- * without their type.
+ * What ui_expect expects of a widget or an entry: a text, a value, state words
+ * and the weights of the SashForm of a sash, compared with the node, that the
+ * snapshot shows for it. A state is a word of the snapshot, e.g. 'selected' for
+ * checkboxes, radios, toggles and selected entries or 'checked' for entries
+ * with a check mark in trees and tables; 'not ' in front negates it. One of the
+ * states, that are bound to types - 'selected', 'checked', 'expanded' and
+ * 'collapsed' -, on a type of node, that never shows it, is a mismatch, also
+ * with 'not ': else 'not checked' would be met by every checkbox. The other
+ * states are compared without their type.
  */
 public final class Expectation {
 
@@ -53,6 +53,7 @@ public final class Expectation {
     private final String value;
     private final List<String> states;
     private final boolean contains;
+    private final String weights;
 
     /**
      * Creates an expectation.
@@ -65,7 +66,25 @@ public final class Expectation {
      * @throws IllegalArgumentException if a state is no word of the snapshot
      */
     public Expectation(String aText, String aValue, List<String> aStates, boolean aContains) {
+        this(aText, aValue, aStates, aContains, null);
+    }
 
+    /**
+     * Creates an expectation, that may include the weights of the SashForm of a
+     * sash.
+     *
+     * @param aText - expected text without mnemonic, or <code>null</code>
+     * @param aValue - expected value, or <code>null</code>
+     * @param aStates - expected state words, or <code>null</code>
+     * @param aContains - <code>true</code>: text and value contain the expected
+     *        ones, instead of being equal
+     * @param aWeights - expected weights, or <code>null</code>; they are always
+     *        compared as they are
+     * @throws IllegalArgumentException if a state is no word of the snapshot
+     */
+    public Expectation(String aText, String aValue, List<String> aStates, boolean aContains, int[] aWeights) {
+
+        weights = aWeights == null ? null : SashWeights.format(aWeights);
         text = aText;
         value = aValue;
         states = aStates == null ? Collections.<String> emptyList() : Collections.unmodifiableList(new ArrayList<>(aStates));
@@ -82,10 +101,11 @@ public final class Expectation {
     /**
      * Returns whether the expectation expects nothing.
      *
-     * @return <code>true</code>, if neither text, value nor state is given
+     * @return <code>true</code>, if neither text, value, state nor weights are
+     *         given
      */
     public boolean isEmpty() {
-        return text == null && value == null && states.isEmpty();
+        return text == null && value == null && states.isEmpty() && weights == null;
     }
 
     /**
@@ -111,6 +131,15 @@ public final class Expectation {
                 mismatches.add("has no value, expected " + expected(value)); //$NON-NLS-1$
             } else if (!matches(actual.getText(), value)) {
                 mismatches.add("value is " + quote(actual.getText()) + ", expected " + expected(value)); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+        }
+
+        if (weights != null) {
+            WidgetNode.Value actual = aNode.getValues().get(SashWeights.ARGUMENT_WEIGHTS);
+            if (actual == null) {
+                mismatches.add("has no weights, expected " + weights + " (only a sash of a SashForm has weights)"); //$NON-NLS-1$ //$NON-NLS-2$
+            } else if (!weights.equals(actual.getText())) {
+                mismatches.add("weights are " + actual.getText() + ", expected " + weights); //$NON-NLS-1$ //$NON-NLS-2$
             }
         }
 
@@ -170,6 +199,9 @@ public final class Expectation {
         }
         if (!states.isEmpty()) {
             parts.add("state " + join(states)); //$NON-NLS-1$
+        }
+        if (weights != null) {
+            parts.add("weights " + weights); //$NON-NLS-1$
         }
 
         return join(parts);

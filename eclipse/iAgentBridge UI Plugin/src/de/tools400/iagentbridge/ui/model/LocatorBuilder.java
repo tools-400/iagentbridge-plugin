@@ -31,7 +31,8 @@ import java.util.Set;
  * and everything from a tab on is removed; '...WithLabel(L)' matches every
  * widget of the family, before which any label with the text L lies; the index
  * counts the matches in the order of the finder. The forms, that SWTBot does
- * not know, are <code>lpex()</code> and <code>group()</code>.
+ * not know, are <code>lpex()</code>, <code>sash()</code> and
+ * <code>group()</code>.
  */
 public final class LocatorBuilder {
 
@@ -58,6 +59,12 @@ public final class LocatorBuilder {
     public static final String TOOLBAR_RADIO_BUTTON = "toolbarRadioButton"; //$NON-NLS-1$
     public static final String TOOLBAR_DROP_DOWN_BUTTON = "toolbarDropDownButton"; //$NON-NLS-1$
     public static final String LPEX = "lpex"; //$NON-NLS-1$
+
+    /**
+     * A sash by its index: a form of the UI tools, that SWTBot 3.1.0 does not
+     * know, for ui_resize
+     */
+    public static final String SASH = "sash"; //$NON-NLS-1$
     public static final String LABEL = "label"; //$NON-NLS-1$
     public static final String CLABEL = "clabel"; //$NON-NLS-1$
 
@@ -93,7 +100,7 @@ public final class LocatorBuilder {
     /** Families, that SWTBot finds by their index alone: tree(1) */
     private static final Set<String> INDEX_FORMS = set(BUTTON, CHECK_BOX, RADIO, TOGGLE_BUTTON, TEXT, COMBO_BOX, CCOMBO_BOX, SPINNER, STYLED_TEXT,
         LIST, SCALE, SLIDER, DATE_TIME, TREE, TABLE, LINK, CTAB_ITEM, TAB_ITEM, TOOLBAR_BUTTON, TOOLBAR_TOGGLE_BUTTON, TOOLBAR_RADIO_BUTTON,
-        TOOLBAR_DROP_DOWN_BUTTON, LPEX);
+        TOOLBAR_DROP_DOWN_BUTTON, LPEX, SASH);
 
     /**
      * Methods of a view of SWTBot (SWTBotWorkbenchPart) for the items of its

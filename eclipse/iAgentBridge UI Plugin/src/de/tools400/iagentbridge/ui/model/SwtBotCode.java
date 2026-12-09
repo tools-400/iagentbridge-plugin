@@ -33,9 +33,10 @@ import com.google.gson.JsonObject;
  * scope of the window of the workbench is the helper <code>workbench()</code>.
  * The code uses no keyboard and never activates a shell: a field gets setText()
  * and the helper typed(), ESC closes the shell, ENTER clicks its default
- * button. What SWTBot cannot do, e.g. the LPEX editor or keys to a widget,
- * becomes a comment with the step. Pure text without SWT types, so that it is
- * tested outside of RDi.
+ * button. SWTBot has no sash: the helpers setWeights() and weights() find it by
+ * its index like the locator sash(). What SWTBot cannot do, e.g. the LPEX
+ * editor or keys to a widget, becomes a comment with the step. Pure text
+ * without SWT types, so that it is tested outside of RDi.
  */
 public final class SwtBotCode {
 
@@ -59,11 +60,13 @@ public final class SwtBotCode {
     private static final String IMPORT_WORKBENCH_BOT = "org.eclipse.swtbot.eclipse.finder.SWTWorkbenchBot"; //$NON-NLS-1$
     private static final String IMPORT_CONDITIONS = "org.eclipse.swtbot.swt.finder.waits.Conditions"; //$NON-NLS-1$
     private static final String IMPORT_ASSERT = "org.junit.Assert."; //$NON-NLS-1$
+    private static final String WIDGET_OF_TYPE = "org.eclipse.swtbot.swt.finder.matchers.WidgetMatcherFactory.widgetOfType"; //$NON-NLS-1$
 
     private static final String TOOL_CLICK = "ui_click"; //$NON-NLS-1$
     private static final String TOOL_TYPE = "ui_type"; //$NON-NLS-1$
     private static final String TOOL_SELECT = "ui_select"; //$NON-NLS-1$
     private static final String TOOL_CHECK = "ui_check"; //$NON-NLS-1$
+    private static final String TOOL_RESIZE = "ui_resize"; //$NON-NLS-1$
     private static final String TOOL_MENU = "ui_menu"; //$NON-NLS-1$
     private static final String TOOL_KEY = "ui_key"; //$NON-NLS-1$
     private static final String TOOL_COMMAND = "ui_command"; //$NON-NLS-1$
@@ -195,6 +198,8 @@ public final class SwtBotCode {
             select(aTarget, aStep);
         } else if (TOOL_CHECK.equals(aTool)) {
             check(aTarget, aStep);
+        } else if (TOOL_RESIZE.equals(aTool)) {
+            resize(aTarget, aStep);
         } else if (TOOL_MENU.equals(aTool)) {
             statement(aTarget.code + ".contextMenu().menu(" + literals(ItemPath.parse(string(aStep, "path"))) + ").click();"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             menus = true;
@@ -205,6 +210,27 @@ public final class SwtBotCode {
         } else {
             comment("a step with target", aStep); //$NON-NLS-1$
         }
+    }
+
+    /**
+     * Adds the weights of ui_resize: the helper setWeights() with the scope and
+     * the index of the sash, because SWTBot has no sash.
+     */
+    private void resize(Target aTarget, JsonObject aStep) {
+        int[] weights = LocatorBuilder.SASH.equals(aTarget.family) ? SashWeights.parse(aStep) : null;
+        if (weights == null) {
+            comment("no weights for " + aTarget.locator, aStep); //$NON-NLS-1$
+            return;
+        }
+        statement(Helper.SET_WEIGHTS, "setWeights(" + aTarget.code + ", " + numbers(weights) + ");"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    private static String numbers(int[] aNumbers) {
+        List<String> numbers = new ArrayList<>();
+        for (int number : aNumbers) {
+            numbers.add(String.valueOf(number));
+        }
+        return join(numbers);
     }
 
     private void click(Target aTarget, JsonObject aStep) {
@@ -415,6 +441,14 @@ public final class SwtBotCode {
      */
     private void expect(Target aTarget, JsonObject aStep) {
 
+        if (LocatorBuilder.SASH.equals(aTarget.family)) {
+            expectWeights(aTarget, aStep);
+            return;
+        }
+        if (aStep.has(SashWeights.ARGUMENT_WEIGHTS)) {
+            comment("no weights of " + aTarget.locator, aStep); //$NON-NLS-1$
+        }
+
         boolean contains = bool(aStep, "contains", false); //$NON-NLS-1$
         String text = string(aStep, "text"); //$NON-NLS-1$
         if (text != null) {
@@ -449,6 +483,21 @@ public final class SwtBotCode {
             String call = inverted ? condition.substring(1) : condition;
             assertion(negated == inverted ? "assertTrue" : "assertFalse", call); //$NON-NLS-1$ //$NON-NLS-2$
         }
+    }
+
+    /**
+     * Adds the check of ui_expect for a sash: its weights with the helper
+     * weights(); a sash has no text, value or state in SWTBot.
+     */
+    private void expectWeights(Target aTarget, JsonObject aStep) {
+
+        int[] weights = SashWeights.parse(aStep);
+        if (weights == null || aStep.has("text") || aStep.has("value") || aStep.has("state")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            comment("only the weights of a sash", aStep); //$NON-NLS-1$
+            return;
+        }
+        helpers.add(Helper.WEIGHTS);
+        assertion("assertArrayEquals", "new int[] { " + numbers(weights) + " }, weights(" + aTarget.code + ")"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 
     /**
@@ -543,6 +592,12 @@ public final class SwtBotCode {
         }
         if (LocatorBuilder.GROUP.equals(call.method)) {
             target.problem = "a group, which SWTBot does not find by its text"; //$NON-NLS-1$
+            return target;
+        }
+        if (LocatorBuilder.SASH.equals(call.method)) {
+            // The arguments of the helpers, that find the sash.
+            target.family = LocatorBuilder.SASH;
+            target.code = scope(scope) + ", " + call.index; //$NON-NLS-1$
             return target;
         }
 
@@ -1124,6 +1179,44 @@ public final class SwtBotCode {
             "            return \"Jobs still run.\";", //$NON-NLS-1$
             "        }", //$NON-NLS-1$
             "    }, aTimeout);", //$NON-NLS-1$
+            "}"), //$NON-NLS-1$
+
+        SET_WEIGHTS (
+            "setWeights", //$NON-NLS-1$
+            new String[] { "org.eclipse.swt.custom.SashForm", "org.eclipse.swt.widgets.Sash", "org.eclipse.swtbot.swt.finder.SWTBot", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                "org.eclipse.swtbot.swt.finder.finders.UIThreadRunnable", "org.eclipse.swtbot.swt.finder.results.VoidResult" }, //$NON-NLS-1$ //$NON-NLS-2$
+            new String[] { WIDGET_OF_TYPE }, //
+            "/**", //$NON-NLS-1$
+            " * Sets the weights of the SashForm of a sash like ui_resize: SWTBot has no sash, and a sash moves", //$NON-NLS-1$
+            " * only in its native code. The index counts the sashes of the scope like the locator sash().", //$NON-NLS-1$
+            " */", //$NON-NLS-1$
+            "private static void setWeights(SWTBot aBot, int anIndex, final int... aWeights) {", //$NON-NLS-1$
+            "    final Sash sash = aBot.widget(widgetOfType(Sash.class), anIndex);", //$NON-NLS-1$
+            "    UIThreadRunnable.syncExec(new VoidResult() {", //$NON-NLS-1$
+            "        @Override", //$NON-NLS-1$
+            "        public void run() {", //$NON-NLS-1$
+            "            ((SashForm)sash.getParent()).setWeights(aWeights);", //$NON-NLS-1$
+            "        }", //$NON-NLS-1$
+            "    });", //$NON-NLS-1$
+            "}"), //$NON-NLS-1$
+
+        WEIGHTS (
+            "weights", //$NON-NLS-1$
+            new String[] { "org.eclipse.swt.custom.SashForm", "org.eclipse.swt.widgets.Sash", "org.eclipse.swtbot.swt.finder.SWTBot", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                "org.eclipse.swtbot.swt.finder.finders.UIThreadRunnable", "org.eclipse.swtbot.swt.finder.results.Result" }, //$NON-NLS-1$ //$NON-NLS-2$
+            new String[] { WIDGET_OF_TYPE }, //
+            "/**", //$NON-NLS-1$
+            " * Returns the weights of the SashForm of a sash, as ui_expect checks them. The index counts the", //$NON-NLS-1$
+            " * sashes of the scope like the locator sash().", //$NON-NLS-1$
+            " */", //$NON-NLS-1$
+            "private static int[] weights(SWTBot aBot, int anIndex) {", //$NON-NLS-1$
+            "    final Sash sash = aBot.widget(widgetOfType(Sash.class), anIndex);", //$NON-NLS-1$
+            "    return UIThreadRunnable.syncExec(new Result<int[]>() {", //$NON-NLS-1$
+            "        @Override", //$NON-NLS-1$
+            "        public int[] run() {", //$NON-NLS-1$
+            "            return ((SashForm)sash.getParent()).getWeights();", //$NON-NLS-1$
+            "        }", //$NON-NLS-1$
+            "    });", //$NON-NLS-1$
             "}"), //$NON-NLS-1$
 
         WITHOUT_MNEMONIC (
