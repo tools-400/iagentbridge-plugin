@@ -248,8 +248,8 @@ public class UiScreenshotTool extends AbstractUiTool {
         Prepared prepared;
         try {
             prepared = UiThread.read(display, UI_TIMEOUT_SECONDS, () -> prepare(display, request, recorded ? anArguments : null), aLate -> {
-                // This thread gave up: the title bar and the cues become as
-                // before.
+                // This thread gave up: the title bar, the focus and the cues
+                // become as before.
                 if (aLate.activation != null) {
                     undo(aLate.activation);
                 }
@@ -272,8 +272,8 @@ public class UiScreenshotTool extends AbstractUiTool {
             return failedAfterRecord(getName(), prepared.entry, e);
         } finally {
             if (capture == null && prepared.activation != null && !display.isDisposed()) {
-                // The image was not drawn: the title bar and the cues become
-                // as before, when the UI thread is free.
+                // The image was not drawn: the title bar, the focus and the
+                // cues become as before, when the UI thread is free.
                 display.asyncExec(() -> undo(prepared.activation));
             }
         }
@@ -583,14 +583,17 @@ public class UiScreenshotTool extends AbstractUiTool {
 
         WindowPainter.Activation activation = null;
         try {
+            // An image for the documentation without the focus, so that it is
+            // the same in the foreground and behind; an image for the AI with
+            // it, so that it does not change the state of the test.
             if (titleBar != TitleBar.NONE) {
                 // Active or inactive, as asked, also if the window is the
-                // other; without keyboard cues.
+                // other; without the keyboard cues.
                 activation = WindowPainter.drawTitleBar((Shell)control, titleBar != TitleBar.INACTIVE, titleBar == TitleBar.ACTIVE,
-                    aRequest.getTitleBarColor());
+                    aRequest.getTitleBarColor(), file);
                 WindowPainter.redraw((Shell)control);
             } else {
-                activation = WindowPainter.hideKeyboardCues(control.getShell());
+                activation = WindowPainter.hideKeyboardCues(control.getShell(), file);
             }
         } catch (RuntimeException | LinkageError e) {
             if (entry == null) {
@@ -782,16 +785,17 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
-     * Lets Windows draw the title bar and the keyboard cues as before the
-     * image. A failure goes to the error log: the image is taken, only the
-     * title bar may stay active until the window is activated or deactivated
-     * again, and the cues hidden until the next key.
+     * Lets Windows draw the title bar and the keyboard cues as before the image
+     * and gives the focus back. A failure goes to the error log: the image is
+     * taken, only the title bar may stay active until the window is activated
+     * or deactivated again, the cues hidden until the next key, and the window
+     * without the focus until a click or its next activation.
      */
     private void undo(WindowPainter.Activation anActivation) {
         try {
             anActivation.undo();
         } catch (RuntimeException | LinkageError e) {
-            logError("The title bar or the keyboard cues of a window could not be restored after an image of " + getName() + ".", e); //$NON-NLS-1$ //$NON-NLS-2$
+            logError("The title bar, the focus or the keyboard cues of a window could not be restored after an image of " + getName() + ".", e); //$NON-NLS-1$ //$NON-NLS-2$
         }
     }
 
@@ -835,8 +839,8 @@ public class UiScreenshotTool extends AbstractUiTool {
     /**
      * The shell or control, that is drawn, after the checks; the step in the
      * journal, the title bar, that Windows draws active until the image is
-     * taken, and the hidden keyboard cues; or the exception, with which this
-     * failed after the step was recorded.
+     * taken, the focus, that was taken away, and the hidden keyboard cues; or
+     * the exception, with which this failed after the step was recorded.
      */
     private static final class Prepared {
 

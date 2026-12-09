@@ -28,6 +28,15 @@ control and a shell with <code>titleBar: none</code> draw themselves, without ti
 menu bar. No image shows the underlines of the mnemonics or the focus rectangles that Windows shows
 after a key press.</p>
 
+<p>An image with <code>file</code> shows no keyboard focus: the tool takes it away from the controls
+before the image and gives it back afterwards. A selected text is not blue, a text field has no
+cursor and no blue line, and the selected item of a tree is gray, whether the test instance lies in
+front or behind another window. So the image looks the same at every run, and the foreground does
+not change. The control that loses the focus reacts as if you had left it: a filter field that
+shows its hint <i>type filter text</i> selected shows it gray, also after the image, and a dropped
+down list closes. An image without <code>file</code> leaves the focus where it is, so that it does
+not change the test.</p>
+
 <p>If Windows cannot draw the shell, e.g. because it is minimized or maximized, the image has
 no title bar, and the result tells why; with <code>file</code> this is an error.</p>
 

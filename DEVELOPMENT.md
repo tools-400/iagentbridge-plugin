@@ -445,18 +445,35 @@ reflection through the internal class `org.eclipse.swt.internal.win32.OS`, like 
 on another platform or without a function the image of a window is not available, and
 `ui_screenshot` falls back to `ShellPainter` with a hint, or fails with `file`.
 
-* Before the image, `drawTitleBar()` sends `WM_NCACTIVATE`, so that Windows draws the title bar
-  active or inactive, as asked, without changing the active window, also when the window has the
-  state already; it hides the blinking cursor of a text field (`HideCaret`) and the keyboard cues,
-  the underlines of the mnemonics and the focus rectangles (`WM_UPDATEUISTATE` with `UIS_SET`):
-  Windows shows them, when the last input was a key, also in another window. For an image without
-  title bar `hideKeyboardCues()` hides the cues only. For `titleBar: active` it switches the
-  backdrop effect of Windows 11 off for this window, which tints an active title bar by the
-  wallpaper and the place of the window (`DwmSetWindowAttribute` with `DWMWA_SYSTEMBACKDROP_TYPE` =
-  `DWMSBT_NONE`), or sets `DWMWA_CAPTION_COLOR` for `titleBarColor`; SWT 4630 of RDi 9.6 lacks the
-  function. Without a color only the backdrop effect is off, and Windows draws the title bar
-  untinted, white with its default settings. Without `titleBarColor` the color is, like the
-  defaults of the marks, for a step of a script (`replay`) none, else the one, that the forwarding
+* Before an image for the documentation (`file`), `drawTitleBar()` first takes the keyboard focus
+  of the UI thread away (`SetFocus(NULL)`): the UI thread of the test instance has an active window
+  and a focus of its own also behind the window of another program, and a dialog, that an action
+  opens there, gets both, so that a field with the focus shows its selected text blue (`#0078D7`)
+  with a blue focus line; once Windows took the activation away, e.g. after the test instance lost
+  the foreground, it shows it without. Without the focus every image is the same, in the foreground
+  and behind, and the active window and the foreground do not change. Giving the foreground away
+  instead (`SetForegroundWindow` of the taskbar) would not help behind another window, and the test
+  instance could not take the foreground back. The field, that loses the focus, destroys its
+  blinking cursor and gets `FocusOut`: a `FilteredTree` shows its message *type filter text* gray
+  instead of the selected initial text, also after the image, and a dropped down list of a combo
+  closes. An image for the AI keeps the focus: the AI tests with it, and the image, which is no step
+  of the journal, shall not change the state of the test, e.g. close a popup of content assist or
+  end a cell editor. The focus goes first, because the exception of a listener of `FocusOut` comes
+  out of `SetFocus` in the SWT of RDi 9.6 and in the one of RDi 9.8 without the handler of the
+  workbench: then nothing else has changed. Then `drawTitleBar()` sends `WM_NCACTIVATE`, so that
+  Windows draws the title bar active or inactive, as asked, without changing the active window,
+  also when the window has the state already, and hides the keyboard cues, the underlines of the
+  mnemonics and the focus rectangles (`WM_UPDATEUISTATE` with `UIS_SET`): Windows shows them, when
+  the last input was a key, also in another window. For an image without title bar
+  `hideKeyboardCues()` hides the cues, and for one for the documentation takes the focus away
+  first. For `titleBar: active` it switches the backdrop effect of Windows 11 off for this window,
+  which tints an active title bar by the wallpaper and the place of the window
+  (`DwmSetWindowAttribute` with
+  `DWMWA_SYSTEMBACKDROP_TYPE` = `DWMSBT_NONE`), or sets `DWMWA_CAPTION_COLOR` for
+  `titleBarColor`; SWT 4630 of RDi 9.6 lacks the function. Without a color only the backdrop effect
+  is off, and Windows draws the title bar untinted, white with its default settings. Without
+  `titleBarColor` the color is, like the defaults of the marks, for a step of a script (`replay`)
+  none, else the one, that the forwarding
   RDi passes as `titleBarColorDefault` (`UiArguments.withTitleBarColorDefault()`, `#RRGGBB` or
   empty for none, left out of the journal), else the preference of the test instance
   (`UiPreferences.getTitleBarColor()`, none by default); the journal records the color, that the
@@ -464,10 +481,13 @@ on another platform or without a function the image of a window is not available
   `canFixTitleBar()` is false, e.g. in RDi 9.6, and shows the note *Not available in this RDi.*
   without a version or a reason, because the check names none. `RedrawWindow` lets the window draw
   itself again. The tool waits 300 ms outside of the UI thread, so that Windows can draw, takes the
-  image in the UI thread, and `Activation.undo()` restores the title bar, the cursor, the attribute
-  and the cues, that were shown before (`WM_QUERYUISTATE`), once, also if it is called again after a
-  failure. A minimized or a maximized shell, whose window reaches over the edges of the screen, gets
-  no image with the title bar.
+  image in the UI thread, and `Activation.undo()` restores the title bar, the attribute and the
+  cues, that were shown before (`WM_QUERYUISTATE`), and last gives the focus back, if no window got
+  it since then and the active window of the UI thread is still the same (`givesFocusBack()`):
+  otherwise `SetFocus` would activate the window of the focus again, and the SWT of RDi 9.6 to 9.9
+  has no `IsWindow`. It does so once, also if it is called again after a failure. A minimized or a
+  maximized shell, whose window reaches over the edges of the screen, gets no image with the title
+  bar.
 * `WindowImage` works on the pixels without SWT types: `cropBorders()` cuts off the invisible
   borders for resizing (`SM_CXSIZEFRAME` + `SM_CXPADDEDBORDER`), which are black below the title bar
   (the title bar goes over the whole width), and `withBorder()` draws the visible border of one
@@ -978,7 +998,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `UiScreenshotToolTest` | the arguments of `ui_screenshot`, also `titleBar` and `mark`, the color of the title bar from the call, the forwarding RDi or the preferences, the decision about the title bar and its fallback, the rendering in the result, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, the error of such a size for an image for the documentation, and the result, when the copy of an image could not be saved |
 | `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
 | `WindowImageTest` | the image of a window: the cut borders, the border with the round, transparent corners and the part inside it, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
-| `WindowPainterTest` | the color of a title bar as COLORREF of Windows, the values of `WM_UPDATEUISTATE`, that hide the keyboard cues and show them again |
+| `WindowPainterTest` | the color of a title bar as COLORREF of Windows, the values of `WM_UPDATEUISTATE`, that hide the keyboard cues and show them again, and when the focus, that an image took away, goes back |
 | `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image or inside the border of a window, no frame outside of it |
 | `MarkStyleTest` | the style of a mark: the defaults, reading and checking color, line width, radius and padding, the order of mark, preferences and default, what the journal writes, the preferences as `R,G,B` in both directions, and the limited arc |
 | `PixelRectTest` | a rectangle moved into the coordinates of another control, its text |

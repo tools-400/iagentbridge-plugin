@@ -28,6 +28,15 @@ Control und eine Shell mit <code>titleBar: none</code> zeichnen sich selbst, ohn
 Menüleiste. Kein Bild zeigt die Unterstriche der Mnemonics oder die Fokusrechtecke, die Windows nach
 einem Tastendruck zeigt.</p>
 
+<p>Ein Bild mit <code>file</code> zeigt keinen Tastaturfokus: Das Tool nimmt ihn den Controls vor
+dem Bild weg und gibt ihn danach zurück. Ein markierter Text ist nicht blau, ein Textfeld hat keinen
+Cursor und keine blaue Linie, und das gewählte Element eines Baums ist grau, egal ob die Testinstanz
+vorn liegt oder hinter einem anderen Fenster. So sieht das Bild bei jedem Lauf gleich aus, und der
+Vordergrund ändert sich nicht. Das Control, das den Fokus verliert, reagiert, als hätten Sie es
+verlassen: Ein Filterfeld, das seinen Hinweis <i>type filter text</i> markiert zeigt, zeigt ihn
+grau, auch nach dem Bild, und eine aufgeklappte Liste klappt zu. Ein Bild ohne <code>file</code>
+lässt den Fokus, wo er ist, damit es den Test nicht verändert.</p>
+
 <p>Kann Windows die Shell nicht zeichnen, z. B. weil sie minimiert oder maximiert ist, hat das Bild
 keine Titelleiste, und das Ergebnis sagt warum; mit <code>file</code> ist das ein Fehler.</p>
 

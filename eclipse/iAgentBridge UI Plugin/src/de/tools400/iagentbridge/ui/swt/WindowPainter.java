@@ -46,7 +46,13 @@ import de.tools400.iagentbridge.ui.model.WindowImage;
  * The keyboard cues - the underlines of the mnemonics and the focus rectangles
  * - are hidden for every image: Windows shows them, when the last input was a
  * key, also in another window, so that the same image would differ (pilot of
- * phase 6). Used in the UI thread only.
+ * phase 6). An image for the documentation is taken without the keyboard focus:
+ * the UI thread of the test instance has a focus of its own also behind the
+ * window of another program, and a field with the focus shows its selected text
+ * blue; when Windows took the activation away, it shows it without. An image
+ * for the AI keeps the focus, because the AI tests with it, and taking it away
+ * would change the state of the test without a step in the journal (review 1.1
+ * of the images without focus). Used in the UI thread only.
  */
 public final class WindowPainter {
 
@@ -125,9 +131,9 @@ public final class WindowPainter {
      * {@link Activation#undo()}: the window of a test instance in the
      * background is inactive, but it may be active, e.g. after its start (check
      * K1b of phase 6). The message goes also, if the window has the state
-     * already, so that every image is taken on the same way. The blinking
-     * cursor of a text field, that has the focus in an active window, and the
-     * keyboard cues are hidden.
+     * already, so that every image is taken on the same way. The keyboard cues
+     * are hidden, and for an image for the documentation the focus is taken
+     * away like {@link #hideKeyboardCues} does it.
      *
      * @param aShell - the shell
      * @param anActive - <code>true</code>: active, <code>false</code>: inactive
@@ -136,13 +142,19 @@ public final class WindowPainter {
      *        needs {@link #canFixTitleBar()}
      * @param aColor - the color of the title bar as RGB, or <code>null</code>
      *        for the color of the system
+     * @param aTakeFocus - <code>true</code>: take the keyboard focus away, for
+     *        an image for the documentation
      * @return the change, that restores the title bar
      * @throws IllegalStateException if the functions of Windows are missing or
-     *         fail
+     *         fail, also if a listener of the focus throws an exception
      */
-    public static Activation drawTitleBar(Shell aShell, boolean anActive, boolean aFixed, Integer aColor) {
+    public static Activation drawTitleBar(Shell aShell, boolean anActive, boolean aFixed, Integer aColor, boolean aTakeFocus) {
 
         long hwnd = handle(aShell);
+        // First: if a listener of the field, that loses the focus, throws an
+        // exception, nothing else has changed yet (review 1.2 of the images
+        // without focus).
+        TakenFocus focus = aTakeFocus ? TakenFocus.take() : TakenFocus.NONE;
         int attribute = 0;
         if (anActive && aFixed) {
             attribute = aColor == null ? DWMWA_SYSTEMBACKDROP_TYPE : DWMWA_CAPTION_COLOR;
@@ -150,31 +162,59 @@ public final class WindowPainter {
         }
         boolean active = foreground() == hwnd;
         ncActivate(hwnd, anActive);
-        // The caret of the thread, if a field of it has one.
-        boolean caretHidden = Boolean.TRUE.equals(invoke("HideCaret", new Class<?>[] { long.class }, Long.valueOf(0))); //$NON-NLS-1$
         long cues = hideCuesOf(hwnd);
 
-        return new Activation(hwnd, attribute, active, anActive, caretHidden, cues);
+        return new Activation(hwnd, attribute, active, anActive, focus, cues);
     }
 
     /**
      * Hides the keyboard cues of the window of a shell for an image without
-     * title bar, until {@link Activation#undo()}. The controls draw such an
-     * image themselves, also the underlines of the mnemonics.
+     * title bar, until {@link Activation#undo()}, and for an image for the
+     * documentation takes the keyboard focus away first. The controls draw such
+     * an image themselves, also the underlines of the mnemonics and a selected
+     * text, that a field with the focus shows blue. The focus goes, whether the
+     * test instance is in the foreground or not, without changing the active
+     * window: then the image is the same in both cases.
      *
      * @param aShell - the shell of the control of the image
-     * @return the change, that shows the cues again, or <code>null</code>
-     *         without the function of Windows, e.g. on another platform
+     * @param aTakeFocus - <code>true</code>: take the keyboard focus away, for
+     *        an image for the documentation
+     * @return the change, that shows the cues again and gives the focus back,
+     *         or <code>null</code> without the functions of Windows, e.g. on
+     *         another platform
+     * @throws IllegalStateException if a listener of the focus throws an
+     *         exception
      */
-    public static Activation hideKeyboardCues(Shell aShell) {
+    public static Activation hideKeyboardCues(Shell aShell, boolean aTakeFocus) {
         try {
             os().getMethod("SendMessage", long.class, int.class, long.class, long.class); //$NON-NLS-1$
+            os().getMethod("SetFocus", long.class); //$NON-NLS-1$
         } catch (ReflectiveOperationException | LinkageError e) {
             return null;
         }
 
         long hwnd = handle(aShell);
-        return new Activation(hwnd, 0, false, false, false, hideCuesOf(hwnd));
+        TakenFocus focus = aTakeFocus ? TakenFocus.take() : TakenFocus.NONE;
+        return new Activation(hwnd, 0, false, false, focus, hideCuesOf(hwnd));
+    }
+
+    /**
+     * Returns whether the focus, that an image took, goes back: only if no
+     * window has got the focus since then, e.g. by a click of the developer,
+     * and if the active window of the UI thread is still the same. Otherwise
+     * SetFocus would activate the window of the focus again, or the window is
+     * closed.
+     *
+     * @param aTaken - the window, that had the focus before the image, 0 for
+     *        none
+     * @param aFocusNow - the window with the focus now, 0 for none
+     * @param anActiveBefore - the active window of the UI thread before the
+     *        image
+     * @param anActiveNow - the active window of the UI thread now
+     * @return <code>true</code>, if SetFocus gives the focus back
+     */
+    static boolean givesFocusBack(long aTaken, long aFocusNow, long anActiveBefore, long anActiveNow) {
+        return aTaken != 0 && aFocusNow == 0 && anActiveBefore == anActiveNow;
     }
 
     /**
@@ -415,12 +455,69 @@ public final class WindowPainter {
         }
     }
 
+    private static long setFocus(long aHwnd) {
+        return ((Number)invoke("SetFocus", new Class<?>[] { long.class }, Long.valueOf(aHwnd))).longValue(); //$NON-NLS-1$
+    }
+
+    private static long focusWindow() {
+        return ((Number)invoke("GetFocus", new Class<?>[0])).longValue(); //$NON-NLS-1$
+    }
+
+    private static long activeWindow() {
+        return ((Number)invoke("GetActiveWindow", new Class<?>[0])).longValue(); //$NON-NLS-1$
+    }
+
+    /**
+     * The keyboard focus of the UI thread, that an image took away
+     * (SetFocus(NULL)): the window, that had it, and the active window of the
+     * thread then. The window keeps being the active one, the foreground does
+     * not change, and the controls draw themselves without the focus: without
+     * the blue of a selected text, the cursor and the focus line of a field,
+     * the selected item of a tree gray. The control, that loses the focus, gets
+     * FocusOut, e.g. a filter field shows its message instead of the selected
+     * initial text; a dropped down list of a combo closes. An image for the AI
+     * takes none, see the class.
+     */
+    private static final class TakenFocus {
+
+        private static final TakenFocus NONE = new TakenFocus(0, 0);
+
+        private final long window;
+        private final long active;
+
+        private TakenFocus(long aWindow, long anActive) {
+            window = aWindow;
+            active = anActive;
+        }
+
+        /**
+         * Takes the focus of the UI thread away.
+         *
+         * @return the taken focus, NONE, if no window had it
+         */
+        static TakenFocus take() {
+            long activeBefore = activeWindow();
+            long taken = setFocus(0);
+            return taken == 0 ? NONE : new TakenFocus(taken, activeBefore);
+        }
+
+        /**
+         * Gives the focus back to the window, that had it, see
+         * {@link WindowPainter#givesFocusBack}.
+         */
+        void giveBack() {
+            if (window != 0 && givesFocusBack(window, focusWindow(), active, activeWindow())) {
+                setFocus(window);
+            }
+        }
+    }
+
     /**
      * What {@link WindowPainter#drawTitleBar} changed for an image: the title
      * bar, that Windows draws active or inactive, the effect or the color of an
-     * active one, the hidden cursor of a text field and the hidden keyboard
-     * cues; {@link WindowPainter#hideKeyboardCues} the cues only.
-     * {@link #undo()} restores them.
+     * active one, the hidden keyboard cues and the focus, that it took away for
+     * an image for the documentation; {@link WindowPainter#hideKeyboardCues}
+     * the cues and the focus only. {@link #undo()} restores them.
      */
     public static final class Activation {
 
@@ -428,7 +525,7 @@ public final class WindowPainter {
         private final int attribute;
         private final boolean wasActive;
         private final boolean drawnActive;
-        private final boolean caretHidden;
+        private final TakenFocus focus;
         /** wParam of WM_UPDATEUISTATE, that shows the cues again, or 0 */
         private final long cues;
         /**
@@ -436,19 +533,23 @@ public final class WindowPainter {
          */
         private final AtomicBoolean undone = new AtomicBoolean();
 
-        private Activation(long aHwnd, int anAttribute, boolean aWasActive, boolean aDrawnActive, boolean aCaretHidden, long aCues) {
+        private Activation(long aHwnd, int anAttribute, boolean aWasActive, boolean aDrawnActive, TakenFocus aFocus, long aCues) {
             hwnd = aHwnd;
             attribute = anAttribute;
             wasActive = aWasActive;
             drawnActive = aDrawnActive;
-            caretHidden = aCaretHidden;
+            focus = aFocus;
             cues = aCues;
         }
 
         /**
          * Lets Windows draw the title bar as before: as active or inactive, as
-         * the window is, and with the effect and the color of the system; and
-         * shows the keyboard cues again, that were shown.
+         * the window is, and with the effect and the color of the system; shows
+         * the keyboard cues again, that were shown, and gives the focus back,
+         * last, because a listener of the focus may throw an exception (review
+         * 1.2 of the images without focus). A filter field, that showed its
+         * selected initial text, shows its message also afterwards: its
+         * FocusOut changed the text.
          */
         public void undo() {
             if (!undone.compareAndSet(false, true)) {
@@ -456,9 +557,6 @@ public final class WindowPainter {
             }
             if (cues != 0) {
                 sendMessage(hwnd, WM_UPDATEUISTATE, cues);
-            }
-            if (caretHidden) {
-                invoke("ShowCaret", new Class<?>[] { long.class }, Long.valueOf(0)); //$NON-NLS-1$
             }
             if (wasActive != drawnActive) {
                 ncActivate(hwnd, wasActive);
@@ -468,6 +566,7 @@ public final class WindowPainter {
             } else if (attribute == DWMWA_CAPTION_COLOR) {
                 setAttribute(hwnd, attribute, DWMWA_COLOR_DEFAULT);
             }
+            focus.giveBack();
         }
     }
 
