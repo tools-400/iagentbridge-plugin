@@ -26,6 +26,12 @@ public final class ClientCommands {
      */
     public static final int TIMEOUT_MILLIS = 900000;
 
+    /** Home directory of the shell in PowerShell on Windows */
+    private static final String WINDOWS_HOME = "$env:USERPROFILE\\"; //$NON-NLS-1$
+
+    /** Home directory of the shell in PowerShell on Linux and macOS */
+    private static final String UNIX_HOME = "$HOME/"; //$NON-NLS-1$
+
     private ClientCommands() {
     }
 
@@ -53,8 +59,12 @@ public final class ClientCommands {
      * builds the JSON of the server and passes it on stdin to 'claude mcp
      * add-json', so that no quotes of the JSON get lost on the command line of
      * Windows PowerShell 5.1. The command reads the token from the token file,
-     * so that the token itself is not shown. Claude Code refuses stdin inside a
-     * Claude Code session: the command runs in a PowerShell of its own.
+     * so that the token itself is not shown. It names the token file by the
+     * home directory of the shell, e.g. "$env:USERPROFILE\.iagentbridge\token"
+     * on Windows and "$HOME/.iagentbridge/token" on Linux and macOS, so that it
+     * does not contain the name of the user, and by its full path only, if it
+     * is not in that directory. Claude Code refuses stdin inside a Claude Code
+     * session: the command runs in a PowerShell of its own.
      *
      * @param aServerName - name of the server in Claude Code
      * @param aUrl - URL of the server
@@ -62,17 +72,31 @@ public final class ClientCommands {
      *        token is set by a system property
      * @return command
      */
-    public static String createClaudeCodeCommand(String aServerName, String aUrl, String aTokenFile) {
+    public static String createClaudeCodeCommand(String aServerName, String aUrl, TokenFilePath aTokenFile) {
 
         String authorization;
         if (aTokenFile == null) {
             authorization = "'Bearer <token>'"; //$NON-NLS-1$
         } else {
-            authorization = "'Bearer ' + (Get-Content " + quote(aTokenFile) + ")"; //$NON-NLS-1$ //$NON-NLS-2$
+            authorization = "'Bearer ' + (Get-Content " + toPowerShell(aTokenFile) + ")"; //$NON-NLS-1$ //$NON-NLS-2$
         }
 
         return "@{type='http'; url=" + quote(aUrl) + "; headers=@{Authorization=" + authorization + "}; timeout=" + TIMEOUT_MILLIS //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + "} | ConvertTo-Json -Compress | claude mcp add-json --scope user " + aServerName + " -"; //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Returns the path of the token file as a string of PowerShell: in double
+     * quotes with the variable of the home directory, which PowerShell
+     * replaces, or else the full path in single quotes.
+     */
+    private static String toPowerShell(TokenFilePath aTokenFile) {
+
+        if (!aTokenFile.isInHome()) {
+            return quote(aTokenFile.getPath());
+        }
+
+        return "\"" + (aTokenFile.isWindows() ? WINDOWS_HOME : UNIX_HOME) + aTokenFile.getPathInHome() + "\""; //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**

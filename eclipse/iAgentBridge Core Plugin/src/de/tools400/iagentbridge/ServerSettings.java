@@ -15,6 +15,7 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
+import java.util.Map;
 import java.util.Properties;
 import java.util.regex.Pattern;
 
@@ -77,6 +78,15 @@ public class ServerSettings {
     private static final String TOKEN_DIRECTORY = ".iagentbridge"; //$NON-NLS-1$
     private static final String TOKEN_FILE = "token"; //$NON-NLS-1$
     private static final int TOKEN_BYTES = 32;
+
+    /** Environment variable with the home directory of the shell on Windows */
+    private static final String WINDOWS_HOME_VARIABLE = "USERPROFILE"; //$NON-NLS-1$
+
+    /**
+     * Environment variable with the home directory of the shell on Linux and
+     * macOS
+     */
+    private static final String UNIX_HOME_VARIABLE = "HOME"; //$NON-NLS-1$
 
     private final Properties properties;
     private final int preferencePort;
@@ -296,6 +306,30 @@ public class ServerSettings {
      */
     public File getTokenFile() {
         return new File(new File(properties.getProperty("user.home"), TOKEN_DIRECTORY), TOKEN_FILE); //$NON-NLS-1$
+    }
+
+    /**
+     * Returns the path of the token file, as the preference page shows it and
+     * the command for Claude Code reads it: relative to the home directory of
+     * the shell, if it is the one of Java, so that neither shows the name of
+     * the user.
+     *
+     * @param anEnvironment - environment variables, with USERPROFILE on Windows
+     *        and HOME on Linux and macOS
+     * @return path of the token file
+     */
+    public TokenFilePath getTokenFilePath(Map<String, String> anEnvironment) {
+
+        boolean windows = properties.getProperty("os.name", "").startsWith("Windows"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        String shellHome = anEnvironment.get(windows ? WINDOWS_HOME_VARIABLE : UNIX_HOME_VARIABLE);
+        String javaHome = properties.getProperty("user.home"); //$NON-NLS-1$
+
+        String pathInHome = null;
+        if (!isEmpty(shellHome) && !isEmpty(javaHome) && new File(shellHome).equals(new File(javaHome))) {
+            pathInHome = TOKEN_DIRECTORY + (windows ? '\\' : '/') + TOKEN_FILE;
+        }
+
+        return new TokenFilePath(getTokenFile().getPath(), pathInHome, windows);
     }
 
     private static void checkPort(int aPort, String aValue) {

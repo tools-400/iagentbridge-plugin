@@ -93,13 +93,13 @@ Packages of `iAgentBridge Core Plugin`:
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge` | `IAgentBridgePlugin` (activator, starts, stops and restarts the server), `IAgentBridgeStartup` (`org.eclipse.ui.startup`), `ServerSettings` (port and token), `ClientCommands` (command for Claude Code), `ToolCollection` (the tools and the instructions of the server), `ContributedTools` (the tools and the instructions of other plug-ins), `Messages` |
+| `de.tools400.iagentbridge` | `IAgentBridgePlugin` (activator, starts, stops and restarts the server), `IAgentBridgeStartup` (`org.eclipse.ui.startup`), `ServerSettings` (port and token), `TokenFilePath` (the path of the token file, as the preference page and the command for Claude Code name it), `ClientCommands` (command for Claude Code), `ToolCollection` (the tools and the instructions of the server), `ContributedTools` (the tools and the instructions of other plug-ins), `Messages` |
 | `de.tools400.iagentbridge.mcp` | the protocol: `McpHttpServer`, `McpDispatcher`, `McpResponse`, `IMcpErrorLog`, `IMcpTool`, `McpToolResult`, `ToolArguments`, and `ToolJobs` (runs a job and waits for it); exported for the tools of other plug-ins |
 | `de.tools400.iagentbridge.tools` | the tools: `CleanProjectsTool`, `CleanUpTool`, `CloseProjectsTool`, `FormatJavaTool`, `GetProblemsTool`, `ImportProjectsTool`, `OpenProjectsTool`, `RunTestsTool`, `WorkspaceInfoTool` and their helpers, e.g. `WorkspaceFiles` (file of the workspace for a path of the client, unsaved changes), `WorkspaceProjects` (projects and the projects, that they reference), `WorkspaceJobs` (runs an operation on the resources in a job and waits for it), `CleanUpRun` (the run of `clean_up` and `format_java`), `CleanUpProfiles` (which clean-up profile applies to a project), `CleanUpProfileNames` (the text, that names that profile), `FormatterProfiles` and `FormatterProfileNames` (the same for the formatter profile), `ProfileNames` (the rule of both), `ProjectProblems` (refresh, clean, build and markers of `get_problems` and `clean_projects`), `ProjectStates` (the projects and the job result of `open_projects` and `close_projects`), `ProjectReport` (result per project of `import_projects`, `open_projects` and `close_projects`), `ProjectStateReport` (the result of `open_projects` and `close_projects`), `ProjectEditors` (closes the editors of projects), `JsonTexts` (the JSON texts of the tools), `StatusMessages`, `ProblemReport` (result of `get_problems`), `ProjectDirectories` (search of `import_projects`), `ImportReport` (result of `import_projects`), `TestRun` (launch and listeners of `run_tests`), `TestRunReport` (result of `run_tests`) and `RunTestsArguments` (arguments and input schema of `run_tests`) |
 | `de.tools400.iagentbridge.preferences` | `Preferences` and their defaults |
 | `de.tools400.iagentbridge.preferencepages` | `IAgentBridgePreferencePage` |
 
-`ServerSettings`, `ClientCommands`, `ToolCollection`, `CleanUpProfileNames`,
+`ServerSettings`, `TokenFilePath`, `ClientCommands`, `ToolCollection`, `CleanUpProfileNames`,
 `FormatterProfileNames`, `ProfileNames`, `JsonTexts`, `ProblemReport`, `ProjectDirectories`,
 `ImportReport`, `ProjectReport`, `ProjectStateReport`, `TestRunReport`, `RunTestsArguments` and the
 package `mcp` except `ToolJobs` have no Eclipse dependencies, so that the tests run outside of
@@ -170,6 +170,13 @@ UI thread as an `Executor`. The package `tools` uses `swt` and `launches`, not t
   rule as the server name `rdi096` of `ClientCommands`. Without a known version it is 39096.
 * `ServerSettings` takes the port of the system property `iagentbridge.port`, if it is set, else
   the one of the preferences, and the token of `iagentbridge.token` or else of the token file.
+* The preference page and the command for Claude Code name the token file by the home directory
+  of the shell (`ServerSettings.getTokenFilePath()`, `TokenFilePath`), so that they and the images
+  of the help show no user name: on Windows `%USERPROFILE%\.iagentbridge\token` and
+  `"$env:USERPROFILE\.iagentbridge\token"`, on Linux and macOS `~/.iagentbridge/token` and
+  `"$HOME/.iagentbridge/token"`. Only if `user.home` is not the directory of the environment
+  variable `USERPROFILE` (Windows) or `HOME` (Linux and macOS), e.g. with `-Duser.home`, they show
+  the full path, in the command in single quotes.
 * `serverEnabled` is read only by `IAgentBridgeStartup` (`startServer()`), through
   `ServerSettings.isServerEnabled()`: the system property `iagentbridge.serverEnabled` (`true` or
   `false`) overrides it, any other value is an error of the start. *Apply* on the

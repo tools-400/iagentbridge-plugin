@@ -40,12 +40,14 @@ Other... &gt; General &gt; Error Log</i>). It shows the message:</p>
 <p><img src="assets/connect_command.png" alt="Page iAgentBridge with frames around the status, the
 command for Claude Code and the button Copy" /></p>
 
-<p>The command looks like this, with the path of your user directory:</p>
+<p>The command looks like this:</p>
 
-<pre><code>@{type='http'; url='http://127.0.0.1:39098/mcp'; headers=@{Authorization='Bearer ' + (Get-Content 'C:\Users\&lt;user&gt;\.iagentbridge\token')}; timeout=900000} | ConvertTo-Json -Compress | claude mcp add-json --scope user rdi098 -</code></pre>
+<pre><code>@{type='http'; url='http://127.0.0.1:39098/mcp'; headers=@{Authorization='Bearer ' + (Get-Content "$env:USERPROFILE\.iagentbridge\token")}; timeout=900000} | ConvertTo-Json -Compress | claude mcp add-json --scope user rdi098 -</code></pre>
 
 <p>It registers the server under the name <code>rdi098</code> for all your projects in Claude
-Code. It reads the token from the token file, so the token is not in the command.
+Code. It reads the token from the token file in your user directory, so neither the token nor
+your user name is in the command; on Linux and macOS it names the file
+<code>"$HOME/.iagentbridge/token"</code>.
 <code>timeout</code> lets Claude Code wait up to 15 minutes for a tool. Without this value Claude
 Code cancels every call after 60 seconds, and long tools like <a href="../reference/run_tests.html"><code>run_tests</code></a> are cancelled.</p>
 

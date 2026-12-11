@@ -49,9 +49,11 @@ installiert ist.)</p>
    <tr><td><i>Starten</i></td><td>Sichert die Einstellungen und startet den Server sofort, z. B.
       nachdem der Port frei geworden ist oder Sie ihn geändert haben. Nur aktiv, solange der Server
       nicht läuft. Bei einem ungültigen Wert tut es nichts.</td></tr>
-   <tr><td><i>Token:</i></td><td>Die Token-Datei <code>%USERPROFILE%\.iagentbridge\token</code>.
+   <tr><td><i>Token:</i></td><td>Die Token-Datei <code>%USERPROFILE%\.iagentbridge\token</code>,
+      unter Linux und macOS <code>~/.iagentbridge/token</code>.
       iAgentBridge legt sie beim ersten Start mit einem zufälligen Token an; alle RDi Ihres
-      Benutzers teilen sie.</td></tr>
+      Benutzers teilen sie. Den vollen Pfad zeigt das Feld nur, wenn RDi ein anderes
+      Home-Verzeichnis verwendet als die Shell, z. B. mit <code>-Duser.home</code>.</td></tr>
    <tr><td><i>Neues Token</i></td><td>Ersetzt nach einer Rückfrage das Token durch ein neues und
       startet den Server dieses RDi neu, wenn er läuft. Legen Sie danach die Einträge in Claude Code
       neu an. Ein anderes RDi, das gerade läuft, behält das alte Token bis zum nächsten Start seines

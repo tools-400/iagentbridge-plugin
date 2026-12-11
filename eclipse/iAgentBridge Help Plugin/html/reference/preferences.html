@@ -49,9 +49,11 @@ installed.)</p>
    <tr><td><i>Start</i></td><td>Saves the settings and starts the server now, e.g.
       after the port has become free or you have changed it. Only enabled as long as the server
       does not run. With an invalid value it does nothing.</td></tr>
-   <tr><td><i>Token:</i></td><td>The token file <code>%USERPROFILE%\.iagentbridge\token</code>.
+   <tr><td><i>Token:</i></td><td>The token file <code>%USERPROFILE%\.iagentbridge\token</code>, on
+      Linux and macOS <code>~/.iagentbridge/token</code>.
       iAgentBridge creates it at the first start with a random token; all RDi of your
-      user share it.</td></tr>
+      user share it. The field shows the full path only if RDi uses another home directory than
+      the shell, e.g. with <code>-Duser.home</code>.</td></tr>
    <tr><td><i>New Token</i></td><td>Replaces the token with a new one after a question and
       restarts the server of this RDi if it runs. Then register the entries in Claude Code
       again. Another RDi that is running keeps the old token until the next start of its

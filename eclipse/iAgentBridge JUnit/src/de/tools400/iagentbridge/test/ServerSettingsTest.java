@@ -11,6 +11,7 @@ package de.tools400.iagentbridge.test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -18,6 +19,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 
 import org.junit.After;
@@ -25,6 +29,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import de.tools400.iagentbridge.ServerSettings;
+import de.tools400.iagentbridge.TokenFilePath;
 
 public class ServerSettingsTest {
 
@@ -246,6 +251,94 @@ public class ServerSettingsTest {
     public void testRenewToken_property() throws IOException {
         properties.setProperty(ServerSettings.PROPERTY_TOKEN, "abc");
         new ServerSettings(properties, PREFERENCE_PORT).renewToken();
+    }
+
+    /**
+     * The preference page names the token file by the home directory of the
+     * shell, so that it does not show the name of the user, e.g. in the images
+     * of the help.
+     */
+    @Test
+    public void testGetTokenFilePath_windows() {
+
+        properties.setProperty("os.name", "Windows 11");
+        ServerSettings settings = new ServerSettings(properties, PREFERENCE_PORT);
+        TokenFilePath path = settings.getTokenFilePath(environment("USERPROFILE", home.getPath()));
+
+        assertTrue(path.isInHome());
+        assertTrue(path.isWindows());
+        assertEquals(".iagentbridge\\token", path.getPathInHome());
+        assertEquals("%USERPROFILE%\\.iagentbridge\\token", path.getDisplayText());
+        assertEquals(settings.getTokenFile().getPath(), path.getPath());
+    }
+
+    @Test
+    public void testGetTokenFilePath_linux() {
+
+        properties.setProperty("os.name", "Linux");
+        TokenFilePath path = new ServerSettings(properties, PREFERENCE_PORT).getTokenFilePath(environment("HOME", home.getPath()));
+
+        assertTrue(path.isInHome());
+        assertFalse(path.isWindows());
+        assertEquals(".iagentbridge/token", path.getPathInHome());
+        assertEquals("~/.iagentbridge/token", path.getDisplayText());
+    }
+
+    @Test
+    public void testGetTokenFilePath_macOS() {
+
+        properties.setProperty("os.name", "Mac OS X");
+        TokenFilePath path = new ServerSettings(properties, PREFERENCE_PORT).getTokenFilePath(environment("HOME", home.getPath()));
+
+        assertEquals("~/.iagentbridge/token", path.getDisplayText());
+    }
+
+    /**
+     * If '-Duser.home' changes the home directory of Java, the shell would not
+     * find the token file by its home directory: the full path is shown.
+     */
+    @Test
+    public void testGetTokenFilePath_otherHome() {
+
+        properties.setProperty("os.name", "Windows 11");
+        ServerSettings settings = new ServerSettings(properties, PREFERENCE_PORT);
+        TokenFilePath path = settings.getTokenFilePath(environment("USERPROFILE", new File(home, "other").getPath()));
+
+        assertFalse(path.isInHome());
+        assertNull(path.getPathInHome());
+        assertEquals(settings.getTokenFile().getPath(), path.getDisplayText());
+    }
+
+    @Test
+    public void testGetTokenFilePath_noVariable() {
+
+        properties.setProperty("os.name", "Windows 11");
+        ServerSettings settings = new ServerSettings(properties, PREFERENCE_PORT);
+        TokenFilePath path = settings.getTokenFilePath(Collections.<String, String> emptyMap());
+
+        assertFalse(path.isInHome());
+        assertEquals(settings.getTokenFile().getPath(), path.getDisplayText());
+    }
+
+    /**
+     * Linux and macOS take the home directory of the shell from HOME, not from
+     * USERPROFILE.
+     */
+    @Test
+    public void testGetTokenFilePath_linuxWithoutHome() {
+
+        properties.setProperty("os.name", "Linux");
+        TokenFilePath path = new ServerSettings(properties, PREFERENCE_PORT).getTokenFilePath(environment("USERPROFILE", home.getPath()));
+
+        assertFalse(path.isInHome());
+    }
+
+    private static Map<String, String> environment(String aName, String aValue) {
+
+        Map<String, String> environment = new HashMap<>();
+        environment.put(aName, aValue);
+
+        return environment;
     }
 
     private static void delete(File aFile) {

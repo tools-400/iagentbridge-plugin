@@ -40,12 +40,14 @@ neben <i>Befehl für Claude Code</i> auf <i>Kopieren</i>.</p>
 <p><img src="assets/connect_command.png" alt="Seite iAgentBridge mit Rahmen um den Status, den Befehl
 für Claude Code und die Schaltfläche Kopieren" /></p>
 
-<p>Der Befehl sieht so aus, mit dem Pfad Ihres Benutzerverzeichnisses:</p>
+<p>Der Befehl sieht so aus:</p>
 
-<pre><code>@{type='http'; url='http://127.0.0.1:39098/mcp'; headers=@{Authorization='Bearer ' + (Get-Content 'C:\Users\&lt;Benutzer&gt;\.iagentbridge\token')}; timeout=900000} | ConvertTo-Json -Compress | claude mcp add-json --scope user rdi098 -</code></pre>
+<pre><code>@{type='http'; url='http://127.0.0.1:39098/mcp'; headers=@{Authorization='Bearer ' + (Get-Content "$env:USERPROFILE\.iagentbridge\token")}; timeout=900000} | ConvertTo-Json -Compress | claude mcp add-json --scope user rdi098 -</code></pre>
 
 <p>Er trägt den Server unter dem Namen <code>rdi098</code> für alle Ihre Projekte in Claude Code
-ein. Das Token liest er aus der Token-Datei, es steht also nicht im Befehl. <code>timeout</code>
+ein. Das Token liest er aus der Token-Datei in Ihrem Benutzerverzeichnis, es steht also weder das
+Token noch Ihr Benutzername im Befehl; unter Linux und macOS nennt er die Datei
+<code>"$HOME/.iagentbridge/token"</code>. <code>timeout</code>
 lässt Claude Code bis zu 15 Minuten auf ein Tool warten. Ohne diesen Wert bricht Claude Code jeden
 Aufruf nach 60 Sekunden ab, und lange Tools wie <a href="../reference/run_tests.html"><code>run_tests</code></a> brechen ab.</p>
 

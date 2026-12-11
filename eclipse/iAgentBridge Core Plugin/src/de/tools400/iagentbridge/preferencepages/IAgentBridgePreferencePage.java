@@ -33,6 +33,7 @@ import de.tools400.iagentbridge.ClientCommands;
 import de.tools400.iagentbridge.IAgentBridgePlugin;
 import de.tools400.iagentbridge.Messages;
 import de.tools400.iagentbridge.ServerSettings;
+import de.tools400.iagentbridge.TokenFilePath;
 import de.tools400.iagentbridge.mcp.McpHttpServer;
 import de.tools400.iagentbridge.preferences.Preferences;
 
@@ -238,13 +239,13 @@ public class IAgentBridgePreferencePage extends FieldEditorPreferencePage implem
             setStatus(SWT.COLOR_DARK_GRAY, SWT.COLOR_WIDGET_FOREGROUND, Messages.Status_Stopped);
         }
 
-        String tokenFile = null;
+        TokenFilePath tokenFile = null;
         if (settings.isTokenSetBySystemProperty()) {
             tokenText.setText(NLS.bind(Messages.Label_Token_set_by_system_property_A, ServerSettings.PROPERTY_TOKEN));
             newTokenButton.setEnabled(false);
         } else {
-            tokenFile = settings.getTokenFile().getPath();
-            tokenText.setText(tokenFile);
+            tokenFile = settings.getTokenFilePath(System.getenv());
+            tokenText.setText(tokenFile.getDisplayText());
             newTokenButton.setEnabled(true);
         }
 
