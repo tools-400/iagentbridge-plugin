@@ -85,6 +85,9 @@ public class UiScreenshotToolTest {
         String[][] cases = { { "{\"file\":\"a.png\"}", "Argument 'file' must be an absolute path." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"file\":" + quote(new File(folder.getRoot(), "a.jpg").getPath()) + "}", "Argument 'file' must name a PNG file (*.png)." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             { "{\"file\":" + png + ",\"width\":800}", "Give 'width' and 'height' together." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + png + "}", "Give 'width' and 'height' with 'file': the size of the shell, so that the image is the same at every run." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"ref\":\"w1\",\"file\":" + png + "}", //$NON-NLS-1$ //$NON-NLS-2$
+                "Give 'width' and 'height' with 'file': the size of the shell, so that the image is the same at every run." }, //$NON-NLS-1$
             { "{\"height\":600}", "Give 'width' and 'height' together." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"width\":99,\"height\":600}", "Argument 'width' must be at least 100." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"width\":800,\"height\":10001}", "Argument 'height' must be at most 10000." }, //$NON-NLS-1$ //$NON-NLS-2$
@@ -127,7 +130,7 @@ public class UiScreenshotToolTest {
         File image = new File(scripts, "images/p.png"); //$NON-NLS-1$
         String path = image.getPath();
         String gitBash = "/" + Character.toLowerCase(path.charAt(0)) + path.substring(2).replace('\\', '/'); //$NON-NLS-1$
-        JsonObject arguments = arguments("{\"file\":" + quote(gitBash) + ",\"maxWidth\":800,\"returnImage\":false}"); //$NON-NLS-1$ //$NON-NLS-2$
+        JsonObject arguments = arguments("{\"file\":" + quote(gitBash) + ",\"width\":800,\"height\":600,\"maxWidth\":800,\"returnImage\":false}"); //$NON-NLS-1$ //$NON-NLS-2$
         UiScreenshotTool.Request request = UiScreenshotTool.Request.parse(arguments);
         assertEquals("the image is written to", image, request.getFile()); //$NON-NLS-1$
 
@@ -162,12 +165,12 @@ public class UiScreenshotToolTest {
         assertEquals("{\"file\":" + file + ",\"width\":900,\"height\":700,\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
             UiScreenshotTool.journalArguments(window, UiScreenshotTool.Request.parse(window), true, null));
 
-        JsonObject dialog = arguments("{\"shell\":\"Benutzervorgaben\",\"file\":" + file + ",\"returnImage\":false}"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("{\"shell\":\"Benutzervorgaben\",\"file\":" + file + ",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+        JsonObject dialog = arguments("{\"shell\":\"Benutzervorgaben\",\"file\":" + file + ",\"width\":800,\"height\":600,\"returnImage\":false}"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"shell\":\"Benutzervorgaben\",\"file\":" + file + ",\"width\":800,\"height\":600,\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
             UiScreenshotTool.journalArguments(dialog, UiScreenshotTool.Request.parse(dialog), false, null));
 
-        JsonObject reference = arguments("{\"shell\":\"w5\",\"file\":" + file + "}"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("{\"file\":" + file + ",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+        JsonObject reference = arguments("{\"shell\":\"w5\",\"file\":" + file + ",\"width\":800,\"height\":600}"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"file\":" + file + ",\"width\":800,\"height\":600,\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
             UiScreenshotTool.journalArguments(reference, UiScreenshotTool.Request.parse(reference), false, null));
     }
 
@@ -185,17 +188,17 @@ public class UiScreenshotToolTest {
                 + "{\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"textWithLabel(\\\"Library:\\\")\",\"area\":\"control\"}]") //$NON-NLS-1$
             .getAsJsonArray();
 
-        JsonObject dialog = arguments(
-            "{\"shell\":\"P\",\"file\":" + file + ",\"titleBar\":\"inactive\",\"mark\":[{\"ref\":\"w3\"},{\"ref\":\"w4\",\"area\":\"control\"}]}"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"titleBar\":\"inactive\",\"mark\":" + marks + "}", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        JsonObject dialog = arguments("{\"shell\":\"P\",\"file\":" + file //$NON-NLS-1$
+            + ",\"width\":800,\"height\":600,\"titleBar\":\"inactive\",\"mark\":[{\"ref\":\"w3\"},{\"ref\":\"w4\",\"area\":\"control\"}]}"); //$NON-NLS-1$
+        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"width\":800,\"height\":600,\"titleBar\":\"inactive\",\"mark\":" + marks + "}", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             UiScreenshotTool.journalArguments(dialog, UiScreenshotTool.Request.parse(dialog), false, marks));
 
-        JsonObject color = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColor\":\"#ffffff\"}"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColor\":\"#FFFFFF\",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+        JsonObject color = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"width\":800,\"height\":600,\"titleBarColor\":\"#ffffff\"}"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"width\":800,\"height\":600,\"titleBarColor\":\"#FFFFFF\",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
             UiScreenshotTool.journalArguments(color, UiScreenshotTool.Request.parse(color), false, null));
 
-        JsonObject control = arguments("{\"ref\":\"w7\",\"file\":" + file + "}"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("{\"ref\":\"w7\",\"file\":" + file + "}", //$NON-NLS-1$ //$NON-NLS-2$
+        JsonObject control = arguments("{\"ref\":\"w7\",\"file\":" + file + ",\"width\":800,\"height\":600}"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"ref\":\"w7\",\"file\":" + file + ",\"width\":800,\"height\":600}", //$NON-NLS-1$ //$NON-NLS-2$
             UiScreenshotTool.journalArguments(control, UiScreenshotTool.Request.parse(control), false, null));
     }
 
@@ -332,8 +335,8 @@ public class UiScreenshotToolTest {
         }
 
         String file = quote(new File(folder.getRoot(), "p.png").getPath()); //$NON-NLS-1$
-        JsonObject image = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColorDefault\":\"#FFFFFF\"}"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"titleBarColor\":\"#FFFFFF\",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+        JsonObject image = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"width\":800,\"height\":600,\"titleBarColorDefault\":\"#FFFFFF\"}"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"width\":800,\"height\":600,\"titleBarColor\":\"#FFFFFF\",\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
             UiScreenshotTool.journalArguments(image, UiScreenshotTool.Request.parse(image, MarkStyle.DEFAULT, white, TabGap.DEFAULT), false, null));
     }
 
@@ -512,21 +515,23 @@ public class UiScreenshotToolTest {
     public void testTabGap() {
         String file = quote(new File(folder.getRoot(), "p.png").getPath()); //$NON-NLS-1$
         assertEquals(TabGap.DEFAULT, UiScreenshotTool.Request.parse(arguments("{}")).getTabGap()); //$NON-NLS-1$
-        assertEquals(50, UiScreenshotTool.Request.parse(arguments("{\"file\":" + file + "}"), MarkStyle.DEFAULT, null, 50).getTabGap()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(50, UiScreenshotTool.Request
+            .parse(arguments("{\"file\":" + file + ",\"width\":800,\"height\":600}"), MarkStyle.DEFAULT, null, 50).getTabGap()); //$NON-NLS-1$ //$NON-NLS-2$
 
-        JsonObject image = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"tabGap\":120,\"tabGapDefault\":50}"); //$NON-NLS-1$ //$NON-NLS-2$
+        JsonObject image = arguments("{\"shell\":\"P\",\"file\":" + file + ",\"width\":800,\"height\":600,\"tabGap\":120,\"tabGapDefault\":50}"); //$NON-NLS-1$ //$NON-NLS-2$
         UiScreenshotTool.Request request = UiScreenshotTool.Request.parse(image, MarkStyle.DEFAULT, null, 50);
         assertEquals(120, request.getTabGap());
-        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"tabGap\":120,\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("{\"shell\":\"P\",\"file\":" + file + ",\"width\":800,\"height\":600,\"tabGap\":120,\"titleBar\":\"active\"}", //$NON-NLS-1$ //$NON-NLS-2$
             UiScreenshotTool.journalArguments(image, request, false, null));
 
-        assertEquals(1, UiScreenshotTool.Request.parse(arguments("{\"file\":" + file + ",\"tabGap\":1}")).getTabGap()); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals(300, UiScreenshotTool.Request.parse(arguments("{\"file\":" + file + ",\"tabGap\":300}")).getTabGap()); //$NON-NLS-1$ //$NON-NLS-2$
-        String[][] cases = { { "{\"file\":" + file + ",\"tabGap\":0}", "Argument 'tabGap' must be at least 1." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            { "{\"file\":" + file + ",\"tabGap\":301}", "Argument 'tabGap' must be at most 300." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            { "{\"file\":" + file + ",\"tabGap\":8.5}", "Argument 'tabGap' must be an integer." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals(1, UiScreenshotTool.Request.parse(arguments("{\"file\":" + file + ",\"width\":800,\"height\":600,\"tabGap\":1}")).getTabGap()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(300,
+            UiScreenshotTool.Request.parse(arguments("{\"file\":" + file + ",\"width\":800,\"height\":600,\"tabGap\":300}")).getTabGap()); //$NON-NLS-1$ //$NON-NLS-2$
+        String[][] cases = { { "{\"file\":" + file + ",\"width\":800,\"height\":600,\"tabGap\":0}", "Argument 'tabGap' must be at least 1." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + file + ",\"width\":800,\"height\":600,\"tabGap\":301}", "Argument 'tabGap' must be at most 300." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + file + ",\"width\":800,\"height\":600,\"tabGap\":8.5}", "Argument 'tabGap' must be an integer." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             { "{\"tabGap\":80}", "Argument 'tabGap' is for the image of a shell for the documentation, with 'file' and without 'ref'." }, //$NON-NLS-1$ //$NON-NLS-2$
-            { "{\"ref\":\"w7\",\"file\":" + file + ",\"tabGap\":80}", //$NON-NLS-1$ //$NON-NLS-2$
+            { "{\"ref\":\"w7\",\"file\":" + file + ",\"width\":800,\"height\":600,\"tabGap\":80}", //$NON-NLS-1$ //$NON-NLS-2$
                 "Argument 'tabGap' is for the image of a shell for the documentation, with 'file' and without 'ref'." } }; //$NON-NLS-1$
         for (String[] invalid : cases) {
             try {

@@ -63,6 +63,21 @@ public class UiReplayToolTest {
     }
 
     /**
+     * The isolation is on, as soon as images are written or checked, and only
+     * the argument switches it off.
+     */
+    @Test
+    public void testIsolation() {
+        String file = "{\"file\":" + quote(folder.getRoot().getPath()); //$NON-NLS-1$
+        assertEquals("without images", false, UiReplayTool.Request.parse(arguments(file + "}")).isIsolation()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(true, UiReplayTool.Request.parse(arguments(file + ",\"screenshots\":true}")).isIsolation()); //$NON-NLS-1$
+        assertEquals(true, UiReplayTool.Request.parse(arguments(file + ",\"screenshots\":\"check\"}")).isIsolation()); //$NON-NLS-1$
+        assertEquals("the way out", false, UiReplayTool.Request.parse(arguments(file + ",\"screenshots\":true,\"isolation\":false}")).isIsolation()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(true, UiReplayTool.Request.parse(arguments(file + ",\"isolation\":true}")).isIsolation()); //$NON-NLS-1$
+        assertEquals("\"isolation\": false", UiReplayTool.ISOLATION_OFF); //$NON-NLS-1$
+    }
+
+    /**
      * A look for a target, the snapshot and the closing of the dialogs wait for
      * the UI thread in whole seconds, rounded up, at least 1 s, at most 10 s.
      */
@@ -103,7 +118,8 @@ public class UiReplayToolTest {
             { "{\"file\":" + path + ",\"waitSeconds\":0}", "Argument 'waitSeconds' must be at least 1." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             { "{\"file\":" + path + ",\"timeoutSeconds\":601}", "Argument 'timeoutSeconds' must be at most 600." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             { "{\"file\":" + path + ",\"screenshots\":\"write\"}", "Argument 'screenshots' must be true, false or \"check\"." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            { "{\"file\":" + path + ",\"screenshots\":1}", "Argument 'screenshots' must be true, false or \"check\"." } }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + path + ",\"screenshots\":1}", "Argument 'screenshots' must be true, false or \"check\"." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + path + ",\"isolation\":\"no\"}", "Argument 'isolation' must be true or false." } }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         for (String[] invalid : cases) {
             try {
                 UiReplayTool.Request.parse(arguments(invalid[0]));

@@ -37,6 +37,13 @@ verlassen: Ein Filterfeld, das seinen Hinweis <i>type filter text</i> markiert z
 grau, auch nach dem Bild, und eine aufgeklappte Liste klappt zu. Ein Bild ohne <code>file</code>
 lässt den Fokus, wo er ist, damit es den Test nicht verändert.</p>
 
+<p>Ein Bild mit <code>file</code> entsteht, wenn die Oberfläche zur Ruhe gekommen ist: Das Tool
+wartet bis zu einer Sekunde, bis die Jobs der Workbench ruhen, und nimmt dann auf, bis zwei
+Aufnahmen hintereinander gleich sind. So zeigt das Bild keinen halben Zustand, z. B. eine Seite,
+die ein Job noch füllt. Ändert sich das Bild nach zwei Sekunden noch, nimmt das Tool die letzte
+Aufnahme und gibt den Hinweis <code>The image still changed after 2 s (...): the last picture is
+taken; look at it.</code></p>
+
 <p>Kann Windows die Shell nicht zeichnen, z. B. weil sie minimiert oder maximiert ist, hat das Bild
 keine Titelleiste, und das Ergebnis sagt warum; mit <code>file</code> ist das ein Fehler.</p>
 
@@ -58,9 +65,9 @@ keine Titelleiste, und das Ergebnis sagt warum; mit <code>file</code> ist das ei
       eine vorhandene Datei wird ersetzt. Ein Bild unter einem Ordner <code>nl/&lt;Sprache&gt;</code>,
       z. B. <code>nl/de/</code>, schreibt das Tool nur in einer Testinstanz dieser Sprache, nach der
       Regel der Eclipse-Hilfe.</td></tr>
-   <tr><td><code>width</code>, <code>height</code></td><td>–</td><td>Größe der Shell mit Rahmen
-      und Titelleiste, gesetzt vor dem Bild, damit jedes Bild gleich groß ist; beide zusammen, 100
-      bis 10000. Die Shell behält die Größe danach. Wählen Sie die kleinste Größe, bei der kein
+   <tr><td><code>width</code>, <code>height</code></td><td>Pflicht mit <code>file</code>, sonst
+      –</td><td>Größe der Shell mit Rahmen und Titelleiste, gesetzt vor dem Bild, damit jedes Bild
+      gleich groß ist; beide zusammen, 100 bis 10000. Die Shell behält die Größe danach. Wählen Sie die kleinste Größe, bei der kein
       Hinweis sagt, dass etwas gescrollt werden muss oder abgeschnitten ist; bei Reitern die Breite,
       die der Hinweis nennt, siehe <a href="#size">Hinweise zur Größe</a>.</td></tr>
    <tr><td><code>tabGap</code></td><td>Benutzervorgaben (<code>80</code>)</td><td>Pixel zwischen
@@ -192,6 +199,9 @@ das Tool bei Dialogen ohne Reiter nicht; das beurteilen Sie am Bild.</p>
    <tr><td><code>The image ... belongs to the language 'de' (folder nl/de), the test instance runs
       in 'en'. ...</code></td><td>nehmen Sie das Bild in einer Testinstanz mit <code>-nl de</code>
       auf</td></tr>
+   <tr><td><code>Give 'width' and 'height' with 'file': ...</code></td><td>geben Sie die Größe der
+      Shell an, damit das Bild bei jedem Lauf gleich groß ist, siehe <a href="#size">Hinweise zur
+      Größe</a></td></tr>
    <tr><td><code>The shell is ... instead of ...: the screen limits its size. The image is not
       written: ...</code> oder <code>...: it cannot be smaller. The image is not written:
       ...</code></td><td>geben Sie eine Größe an, die auf den Bildschirm passt und nicht unter der

@@ -22,8 +22,10 @@ import java.util.Locale;
  * dialogs, that the script opened, so that the next script begins in a clean
  * state. A script, whose steps passed, fails, if the error log has new errors.
  * A late failure of an action, that ends after its script, is named under the
- * script. The test instance is behind an environment, so that tests run the
- * flow without it.
+ * script. With the isolation it resets the state, that the test instance
+ * remembers across dialogs, before each script, that plays, and names the
+ * objects, that the script left behind. The test instance is behind an
+ * environment, so that tests run the flow without it.
  */
 public final class ReplayRunner {
 
@@ -52,10 +54,51 @@ public final class ReplayRunner {
         CHECK
     }
 
+    /**
+     * Whether the runner isolates the scripts from each other, and how its
+     * caller switches it off.
+     */
+    public static final class Isolation {
+
+        private static final Isolation OFF = new Isolation(null);
+
+        /** How the caller switches the isolation off, or null, if it is off */
+        private final String switchOff;
+
+        private Isolation(String aSwitchOff) {
+            switchOff = aSwitchOff;
+        }
+
+        /**
+         * Returns the isolation, that is off.
+         *
+         * @return isolation
+         */
+        public static Isolation off() {
+            return OFF;
+        }
+
+        /**
+         * Returns the isolation, that is on.
+         *
+         * @param aSwitchOff - how the caller switches it off, e.g.
+         *        '"isolation": false', for the text of a reset, that fails
+         * @return isolation
+         */
+        public static Isolation on(String aSwitchOff) {
+            return new Isolation(aSwitchOff);
+        }
+
+        public boolean isOn() {
+            return switchOff != null;
+        }
+    }
+
     private final Environment environment;
     private final int budgetSeconds;
     private final int waitSeconds;
     private final Images images;
+    private final Isolation isolation;
     /**
      * Whether scripts, that require more than the test instance, are skipped:
      * the JUnit runner of the scripts gives nothing more, e.g. no connection to
@@ -83,14 +126,29 @@ public final class ReplayRunner {
      * @param anImages - what the steps of ui_screenshot do with their images
      */
     public ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, Images anImages) {
-        this(anEnvironment, aBudgetSeconds, aWaitSeconds, anImages, false);
+        this(anEnvironment, aBudgetSeconds, aWaitSeconds, anImages, Isolation.off());
     }
 
-    private ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, Images anImages, boolean aSkipRequiring) {
+    /**
+     * Creates the runner.
+     *
+     * @param anEnvironment - the test instance
+     * @param aBudgetSeconds - time for all scripts
+     * @param aWaitSeconds - time, that a step waits for its target
+     * @param anImages - what the steps of ui_screenshot do with their images
+     * @param anIsolation - whether the scripts are isolated from each other
+     */
+    public ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, Images anImages, Isolation anIsolation) {
+        this(anEnvironment, aBudgetSeconds, aWaitSeconds, anImages, anIsolation, false);
+    }
+
+    private ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, Images anImages, Isolation anIsolation,
+        boolean aSkipRequiring) {
         environment = anEnvironment;
         budgetSeconds = aBudgetSeconds;
         waitSeconds = aWaitSeconds;
         images = anImages;
+        isolation = anIsolation;
         skipRequiring = aSkipRequiring;
     }
 
@@ -108,10 +166,12 @@ public final class ReplayRunner {
      * @param aWaitSeconds - time, that a step waits for its target
      * @param aScreenshots - <code>true</code>: the steps of ui_screenshot write
      *        their images; else they are left out
+     * @param anIsolation - whether the scripts are isolated from each other
      * @return the runner
      */
-    public static ReplayRunner forTestRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, boolean aScreenshots) {
-        return new ReplayRunner(anEnvironment, aBudgetSeconds, aWaitSeconds, imagesOf(aScreenshots), true);
+    public static ReplayRunner forTestRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, boolean aScreenshots,
+        Isolation anIsolation) {
+        return new ReplayRunner(anEnvironment, aBudgetSeconds, aWaitSeconds, imagesOf(aScreenshots), anIsolation, true);
     }
 
     /**
@@ -243,14 +303,91 @@ public final class ReplayRunner {
             }
         }
 
+        ScriptResult result = isolation.isOn() ? playIsolated(name, steps, aDeadline) : playSteps(name, steps, aDeadline);
+        rememberLastScript(result);
+        return result;
+    }
+
+    /**
+     * Plays the steps of a script with the isolation: resets the remembered
+     * state before it and names the objects, that it left behind. A reset, that
+     * fails, fails the script before its first step; objects, that cannot be
+     * read, are named instead of those, that it left behind.
+     */
+    private ScriptResult playIsolated(String aName, List<ReplayStep> aSteps, long aDeadline) {
+
+        List<String> resets = null;
+        WorkspaceObjects before = null;
+        RuntimeException unreadable = null;
+        try {
+            resets = environment.resetRememberedState();
+            before = environment.listObjects();
+        } catch (RuntimeException e) {
+            if (Thread.currentThread().isInterrupted()) {
+                return interrupted(aName, "before the script").beforeThePlay(); //$NON-NLS-1$
+            }
+            if (resets == null) {
+                return new ScriptResult(aName, ScriptResult.Kind.FAILED, "failed " + aName + ": the isolation could not reset the test instance: " + e //$NON-NLS-1$ //$NON-NLS-2$
+                    + ". Play the script with " + isolation.switchOff + ", if the isolation does not work in this RDi.\n").beforeThePlay(); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+            // The objects only name, what the script leaves behind: without
+            // them it plays all the same.
+            unreadable = e;
+        }
+
+        // Read before the script plays: it left the state, that was reset.
+        String leftBy = environment.getLastScript();
+        ScriptResult result = playSteps(aName, aSteps, aDeadline);
+        result.addResets(resets, leftBy == null ? "an earlier call" : leftBy); //$NON-NLS-1$
+        if (result.interrupted) {
+            return result;
+        }
+        if (unreadable != null) {
+            result.addUnreadObjects("before", unreadable); //$NON-NLS-1$
+        } else {
+            addLeftBehind(result, before);
+        }
+
+        return result;
+    }
+
+    /**
+     * Remembers the name of a script, that began to play its steps: the next
+     * script names it as the one, that left the state, that the isolation
+     * reset.
+     */
+    private void rememberLastScript(ScriptResult aResult) {
+        if (aResult.played) {
+            environment.setLastScript(new File(aResult.name).getName());
+        }
+    }
+
+    /**
+     * Names the objects, that a script left behind: those, that are new or
+     * missing after it. An error, while they are read, is named instead.
+     */
+    private void addLeftBehind(ScriptResult aResult, WorkspaceObjects aBefore) {
+        try {
+            aResult.addLeftBehind(aBefore.differences(environment.listObjects()));
+        } catch (RuntimeException e) {
+            aResult.addUnreadObjects("after", e); //$NON-NLS-1$
+        }
+    }
+
+    /**
+     * Plays the steps of a script, that was read and checked, until the first
+     * failing step, and checks the error log after the last step.
+     */
+    private ScriptResult playSteps(String aName, List<ReplayStep> aSteps, long aDeadline) {
+
         try {
             environment.beginScript();
         } catch (RuntimeException e) {
             if (Thread.currentThread().isInterrupted()) {
-                return interrupted(name, "before the script").beforeThePlay(); //$NON-NLS-1$
+                return interrupted(aName, "before the script").beforeThePlay(); //$NON-NLS-1$
             }
-            return new ScriptResult(name, ScriptResult.Kind.FAILED,
-                "failed " + name + ": the test instance did not answer before the script: " + e + "\n") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            return new ScriptResult(aName, ScriptResult.Kind.FAILED,
+                "failed " + aName + ": the test instance did not answer before the script: " + e + "\n") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                     .beforeThePlay();
         }
         long start = environment.currentMillis();
@@ -261,23 +398,23 @@ public final class ReplayRunner {
         StringBuilder hints = new StringBuilder();
         List<String> checks = new ArrayList<>();
         StringBuilder checkLines = new StringBuilder();
-        for (int i = 0; i < steps.size(); i++) {
-            String position = "step " + (i + 1) + " of " + steps.size(); //$NON-NLS-1$ //$NON-NLS-2$
-            if (steps.get(i).isScreenshot() && images == Images.SKIP) {
+        for (int i = 0; i < aSteps.size(); i++) {
+            String position = "step " + (i + 1) + " of " + aSteps.size(); //$NON-NLS-1$ //$NON-NLS-2$
+            if (aSteps.get(i).isScreenshot() && images == Images.SKIP) {
                 imagesLeftOut++;
                 continue;
             }
             if (Thread.currentThread().isInterrupted()) {
-                return interrupted(name, "before " + position); //$NON-NLS-1$
+                return interrupted(aName, "before " + position); //$NON-NLS-1$
             }
             long remaining = aDeadline - environment.currentMillis();
             if (remaining <= 0) {
-                return stopped(name, "before " + position + ".", aDeadline); //$NON-NLS-1$ //$NON-NLS-2$
+                return stopped(aName, "before " + position + ".", aDeadline); //$NON-NLS-1$ //$NON-NLS-2$
             }
 
             // A step of ui_wait waits with a timeout of its own, the others
             // for their target: both at most the time, that is left.
-            ReplayStep step = steps.get(i);
+            ReplayStep step = aSteps.get(i);
             long wait = Math.min(waitSeconds * 1000L, remaining);
             ReplayStep limited = step.limitTimeout(secondsUp(remaining));
             boolean cut = step.isWait() ? limited != step : wait < waitSeconds * 1000L;
@@ -288,21 +425,21 @@ public final class ReplayRunner {
                 waitFailure = failure != null && environment.isWaitFailure();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return interrupted(name, "during " + position); //$NON-NLS-1$
+                return interrupted(aName, "during " + position); //$NON-NLS-1$
             } catch (Exception | LinkageError e) {
                 failure = e.toString();
             }
             if (Thread.currentThread().isInterrupted()) {
-                return interrupted(name, "during " + position); //$NON-NLS-1$
+                return interrupted(aName, "during " + position); //$NON-NLS-1$
             }
             if (failure != null) {
                 if (cut && waitFailure && environment.currentMillis() >= aDeadline) {
                     // Not the script is wrong: the time was up, before the
                     // step found, what it waited for. A failure of the action
                     // after it found its target is one of the script.
-                    return stopped(name, "during " + position + ": " + failure, aDeadline); //$NON-NLS-1$ //$NON-NLS-2$
+                    return stopped(aName, "during " + position + ": " + failure, aDeadline); //$NON-NLS-1$ //$NON-NLS-2$
                 }
-                return failed(name, position, step.describe() + ": " + failure, aDeadline); //$NON-NLS-1$
+                return failed(aName, position, step.describe() + ": " + failure, aDeadline); //$NON-NLS-1$
             }
             if (step.isImage() && images == Images.CHECK) {
                 String check = environment.takeImageCheck();
@@ -313,25 +450,25 @@ public final class ReplayRunner {
             }
             String hint = environment.takeHint();
             if (hint != null) {
-                hints.append(" Step ").append(i + 1).append(" of ").append(steps.size()).append(": ").append(hint); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                hints.append(" Step ").append(i + 1).append(" of ").append(aSteps.size()).append(": ").append(hint); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             }
         }
 
         List<String> errors = newErrors();
         if (!errors.isEmpty()) {
-            StringBuilder text = new StringBuilder("failed " + name + ": no step failed, but the error log has new errors:\n"); //$NON-NLS-1$ //$NON-NLS-2$
+            StringBuilder text = new StringBuilder("failed " + aName + ": no step failed, but the error log has new errors:\n"); //$NON-NLS-1$ //$NON-NLS-2$
             for (String error : errors) {
                 text.append("  - ").append(error).append('\n'); //$NON-NLS-1$
             }
-            return new ScriptResult(name, ScriptResult.Kind.FAILED, text.toString());
+            return new ScriptResult(aName, ScriptResult.Kind.FAILED, text.toString());
         }
 
         String seconds = String.format(Locale.ROOT, "%.1f", Double.valueOf((environment.currentMillis() - start) / 1000.0)); //$NON-NLS-1$
         String counts = (imagesLeftOut == 0 ? "" : "; " + images(imagesLeftOut) + " not written (screenshots: false)") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + (imagesWritten == 0 ? "" : "; " + images(imagesWritten) + " written") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + (checks.isEmpty() ? "" : "; " + images(checks.size()) + " checked"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        return new ScriptResult(name, ScriptResult.Kind.PASSED,
-            "passed " + name + ": " + steps.size() + (steps.size() == 1 ? " step" : " steps") + " in " + seconds //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        return new ScriptResult(aName, ScriptResult.Kind.PASSED,
+            "passed " + aName + ": " + aSteps.size() + (aSteps.size() == 1 ? " step" : " steps") + " in " + seconds //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
                 + " s" + counts + "." + hints + "\n" + checkLines).withImageChecks(checks); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
@@ -660,6 +797,16 @@ public final class ReplayRunner {
         /** The late failures of its actions, that the text names */
         private final List<String> lateFailures = new ArrayList<>();
         /**
+         * The objects, that the script left behind, that the text names
+         * (isolation)
+         */
+        private final List<String> leftBehind = new ArrayList<>();
+        /**
+         * When and with which error the objects could not be read, that the
+         * text names (isolation), or <code>null</code>
+         */
+        private String unreadObjects;
+        /**
          * The results of the comparisons of its images with their files, that
          * the text names
          */
@@ -690,6 +837,51 @@ public final class ReplayRunner {
          */
         private static ScriptResult interrupted(String aName, String aText) {
             return new ScriptResult(aName, Kind.STOPPED, aText, true, true);
+        }
+
+        /**
+         * Names the states, that the isolation reset before the script, under
+         * its first line.
+         *
+         * @param aResets - e.g. 'start page of Preferences (was "General")'
+         * @param aLeftBy - the script, that left them
+         */
+        private void addResets(List<String> aResets, String aLeftBy) {
+
+            StringBuilder lines = new StringBuilder();
+            for (String reset : aResets) {
+                lines.append("  reset: ").append(reset).append(" left by ").append(aLeftBy).append('\n'); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+            int firstLine = text.indexOf("\n"); //$NON-NLS-1$
+            text.insert(firstLine < 0 ? text.length() : firstLine + 1, lines);
+        }
+
+        /**
+         * Names the objects, that the script left behind, in a line of its own.
+         *
+         * @param anObjects - e.g. 'new project "P"'
+         */
+        private void addLeftBehind(List<String> anObjects) {
+
+            if (anObjects.isEmpty()) {
+                return;
+            }
+            leftBehind.addAll(anObjects);
+            text.append("  left behind: ").append(String.join(", ", anObjects)).append('\n'); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        /**
+         * Names in a line of its own, that the objects could not be read before
+         * or after the script: those, that it left behind, are not named.
+         *
+         * @param aWhen - 'before' or 'after'
+         * @param anError - the error of the reading
+         */
+        private void addUnreadObjects(String aWhen, RuntimeException anError) {
+
+            unreadObjects = aWhen + " the script: " + anError; //$NON-NLS-1$
+            text.append("  The objects ").append(aWhen).append(" the script could not be read, so those, that it left behind, are not named: ") //$NON-NLS-1$ //$NON-NLS-2$
+                .append(anError).append('\n');
         }
 
         /**
@@ -748,9 +940,33 @@ public final class ReplayRunner {
         }
 
         /**
-         * Returns the results of the comparisons of its images with their
-         * files ('screenshots': 'check'), that its text names: only a passed
-         * script has them.
+         * Returns the objects, that the script left behind and that its text
+         * names: new and missing projects, launch configurations and
+         * connections, found by the isolation.
+         *
+         * @return e.g. 'new project "P"'; empty without isolation
+         */
+        public List<String> getLeftBehind() {
+            return Collections.unmodifiableList(leftBehind);
+        }
+
+        /**
+         * Returns when and with which error the objects could not be read, that
+         * the isolation compares, as its text names it: then the objects, that
+         * the script left behind, are not known.
+         *
+         * @return e.g. 'before the script: java.lang.IllegalStateException:
+         *         ...'; <code>null</code>, if they were read or without
+         *         isolation
+         */
+        public String getUnreadObjects() {
+            return unreadObjects;
+        }
+
+        /**
+         * Returns the results of the comparisons of its images with their files
+         * ('screenshots': 'check'), that its text names: only a passed script
+         * has them.
          *
          * @return one entry per image, {@link ImageComparison#SAME} or a text,
          *         that begins with {@link ImageComparison#DIFFERS}; an entry is
@@ -809,6 +1025,42 @@ public final class ReplayRunner {
          * earlier actions to the runner and to the steps.
          */
         void beginScript();
+
+        /**
+         * Resets the state, that the test instance remembers across dialogs,
+         * e.g. the page, with which the Preferences open (isolation).
+         *
+         * @return what was reset, e.g. 'start page of Preferences (was
+         *         "General")'; empty, if nothing was set
+         * @throws RuntimeException if it cannot be reset, e.g. because a field
+         *         is missing in this RDi
+         */
+        List<String> resetRememberedState();
+
+        /**
+         * Returns the objects, that a script may leave behind: projects, launch
+         * configurations, connections (isolation).
+         *
+         * @return the objects
+         * @throws RuntimeException if they cannot be read
+         */
+        WorkspaceObjects listObjects();
+
+        /**
+         * Returns the name of the script, that played last with this
+         * environment: in the same call of ui_replay or, in the JUnit runner of
+         * the scripts, in the same run.
+         *
+         * @return file name of the script or <code>null</code>
+         */
+        String getLastScript();
+
+        /**
+         * Notes the name of the script, that played last.
+         *
+         * @param aName - file name of the script
+         */
+        void setLastScript(String aName);
 
         /**
          * Runs a step: waits for its target and calls its tool.

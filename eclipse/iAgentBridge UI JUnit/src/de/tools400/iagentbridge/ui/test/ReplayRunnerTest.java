@@ -29,6 +29,7 @@ import de.tools400.iagentbridge.ui.model.ClosedDialogs;
 import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
+import de.tools400.iagentbridge.ui.model.WorkspaceObjects;
 
 /**
  * ui_replay plays scripts one after the other, each until its first failing
@@ -541,7 +542,8 @@ public class ReplayRunnerTest {
     public void testScreenshots() {
         String name = new File("scripts", "a.json").getPath(); //$NON-NLS-1$ //$NON-NLS-2$
         TestEnvironment skipping = new TestEnvironment();
-        String report = new ReplayRunner(skipping, 50, 10, ReplayRunner.Images.SKIP).run(Arrays.asList(script(name, "de", COMMAND, SCREENSHOT, SCREENSHOT))); //$NON-NLS-1$
+        String report = new ReplayRunner(skipping, 50, 10, ReplayRunner.Images.SKIP)
+            .run(Arrays.asList(script(name, "de", COMMAND, SCREENSHOT, SCREENSHOT))); //$NON-NLS-1$
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed " + name + ": 3 steps in 0.1 s; 2 images not written (screenshots: false).\n", report); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(1, skipping.steps.size());
@@ -561,7 +563,8 @@ public class ReplayRunnerTest {
     @Test
     public void testScreenshots_languageAndRendering() {
         TestEnvironment environment = new TestEnvironment();
-        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript("a.json", null, COMMAND, SCREENSHOT))); //$NON-NLS-1$
+        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE)
+            .run(Arrays.asList(imageScript("a.json", null, COMMAND, SCREENSHOT))); //$NON-NLS-1$
         assertEquals("failed a.json: a script with images needs the field 'language', so that an image belongs to one language.\n", //$NON-NLS-1$
             scriptLines(report));
 
@@ -570,7 +573,8 @@ public class ReplayRunnerTest {
             + ": add it to the script, if its images shall look like that.\n", scriptLines(report)); //$NON-NLS-1$
 
         environment.rendering = Rendering.of(4630, "Windows 11 10.0", 120, "default", "t", "Segoe UI 9"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript("c.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE)
+            .run(Arrays.asList(imageScript("c.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(
             "failed c.json: its images are not written, the rendering differs from the script: swt 4630 instead of 4950, dpi 120 " //$NON-NLS-1$
                 + "instead of 96. Record the script again or change its field 'rendering', if the images shall look like that.\n", //$NON-NLS-1$
@@ -580,14 +584,16 @@ public class ReplayRunnerTest {
         report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.SKIP).run(Arrays.asList(script("d.json", null, COMMAND, SCREENSHOT))); //$NON-NLS-1$
         assertEquals("passed d.json: 2 steps in 0.1 s; 1 image not written (screenshots: false).\n", scriptLines(report)); //$NON-NLS-1$
         assertEquals("a script without images needs no rendering", ReplayRunner.ScriptResult.Kind.PASSED, //$NON-NLS-1$
-            new ReplayRunner(new TestEnvironment(), 50, 10, ReplayRunner.Images.WRITE).play(Arrays.asList(script("e.json", "de", COMMAND))).getScripts().get(0).getKind()); //$NON-NLS-1$ //$NON-NLS-2$
+            new ReplayRunner(new TestEnvironment(), 50, 10, ReplayRunner.Images.WRITE).play(Arrays.asList(script("e.json", "de", COMMAND))) //$NON-NLS-1$ //$NON-NLS-2$
+                .getScripts().get(0).getKind());
     }
 
     @Test
     public void testScreenshots_renderingCannotBeRead() {
         TestEnvironment environment = new TestEnvironment();
         environment.renderingException = new IllegalStateException("UI thread busy for 10 s"); //$NON-NLS-1$
-        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE)
+            .run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("failed a.json: the rendering of the test instance could not be read: java.lang.IllegalStateException: UI thread busy " //$NON-NLS-1$
             + "for 10 s\n", scriptLines(report)); //$NON-NLS-1$
     }
@@ -624,7 +630,8 @@ public class ReplayRunnerTest {
     public void testHintOfAStep() {
         TestEnvironment environment = new TestEnvironment();
         environment.hints.put(Integer.valueOf(2), "The shell is 900 x 1460 instead of 900 x 3000: the screen limits its size."); //$NON-NLS-1$
-        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT, COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE)
+            .run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT, COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
 
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed a.json: 3 steps in 0.3 s; 1 image written. Step 2 of 3: The shell is 900 x 1460 instead of 900 x 3000: the screen limits " //$NON-NLS-1$
@@ -730,7 +737,8 @@ public class ReplayRunnerTest {
             + "passed two.json: 1 step in 0.1 s.\n", report); //$NON-NLS-1$
 
         environment = new TestEnvironment();
-        report = ReplayRunner.forTestRunner(environment, 50, 10, false).run(Arrays.asList(host, two, script("a.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+        report = ReplayRunner.forTestRunner(environment, 50, 10, false, ReplayRunner.Isolation.off())
+            .run(Arrays.asList(host, two, script("a.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 2 skipped, 0 not run.\n" //$NON-NLS-1$
             + "skipped host.json: it requires 'host', which the JUnit runner of the scripts does not give. Play it with ui_replay in a test " //$NON-NLS-1$
             + "instance.\n" //$NON-NLS-1$
@@ -747,12 +755,14 @@ public class ReplayRunnerTest {
     @Test
     public void testScreenshotsOfTheTestRunner() {
         TestEnvironment environment = new TestEnvironment();
-        String report = ReplayRunner.forTestRunner(environment, 50, 10, false).run(Arrays.asList(script("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        String report = ReplayRunner.forTestRunner(environment, 50, 10, false, ReplayRunner.Isolation.off())
+            .run(Arrays.asList(script("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed a.json: 2 steps in 0.1 s; 1 image not written (screenshots: false).\n", report); //$NON-NLS-1$
 
         environment = new TestEnvironment();
-        report = ReplayRunner.forTestRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        report = ReplayRunner.forTestRunner(environment, 50, 10, true, ReplayRunner.Isolation.off())
+            .run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed a.json: 2 steps in 0.2 s; 1 image written.\n", report); //$NON-NLS-1$
     }
@@ -813,6 +823,119 @@ public class ReplayRunnerTest {
             + "Images: 0 same, 0 differ (of the passed scripts).\n" //$NON-NLS-1$
             + "passed a.json: 2 steps in 0.2 s.\n", report); //$NON-NLS-1$
         assertEquals("the step plays without checking", null, environment.steps.get(1).toArguments(null).get("checkImage")); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * The isolation resets the remembered state before each script, that plays,
+     * and names the script, that left it - of this call, else an earlier one -,
+     * under the first line of the script; after the script it names the
+     * objects, that are new or missing. A script, that does not play, is not
+     * isolated.
+     */
+    @Test
+    public void testIsolation() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.resets = Arrays.asList("start page of Preferences (was \"Run/Debug > Launching\")"); //$NON-NLS-1$
+        environment.objects.add(new WorkspaceObjects().add(WorkspaceObjects.PROJECT, Arrays.asList("P"))); //$NON-NLS-1$
+        environment.objects.add(new WorkspaceObjects().add(WorkspaceObjects.PROJECT, Arrays.asList("P", "Q")) //$NON-NLS-1$ //$NON-NLS-2$
+            .add(WorkspaceObjects.LAUNCH_CONFIGURATION, Arrays.asList("L"))); //$NON-NLS-1$
+        environment.objects.add(new WorkspaceObjects().add(WorkspaceObjects.PROJECT, Arrays.asList("P", "Q"))); //$NON-NLS-1$ //$NON-NLS-2$
+        environment.objects.add(new WorkspaceObjects().add(WorkspaceObjects.PROJECT, Arrays.asList("P"))); //$NON-NLS-1$
+        String name = new File("scripts", "a.json").getPath(); //$NON-NLS-1$ //$NON-NLS-2$
+        ReplayRunner.Report report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.SKIP,
+            ReplayRunner.Isolation.on("\"isolation\": false")) //$NON-NLS-1$
+                .play(Arrays.asList(script(name, "de", COMMAND), script("en.json", "en", COMMAND), script("b.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+
+        assertEquals("Scripts: 2 passed, 0 failed, 0 stopped, 1 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "passed " + name + ": 1 step in 0.1 s.\n" //$NON-NLS-1$ //$NON-NLS-2$
+            + "  reset: start page of Preferences (was \"Run/Debug > Launching\") left by an earlier call\n" //$NON-NLS-1$
+            + "  left behind: new project \"Q\"\n" //$NON-NLS-1$
+            + "skipped en.json: written in the language 'en', the test instance runs in 'de'. Replay it in a test instance with -nl en.\n" //$NON-NLS-1$
+            + "passed b.json: 1 step in 0.1 s.\n" //$NON-NLS-1$
+            + "  reset: start page of Preferences (was \"Run/Debug > Launching\") left by a.json\n" //$NON-NLS-1$
+            + "  left behind: missing project \"Q\"\n", report.toText()); //$NON-NLS-1$
+        assertEquals(Arrays.asList("new project \"Q\""), report.getScripts().get(0).getLeftBehind()); //$NON-NLS-1$
+        assertEquals("the objects were read", null, report.getScripts().get(0).getUnreadObjects()); //$NON-NLS-1$
+        assertEquals("the skipped script is not isolated", 2, environment.resetCalls); //$NON-NLS-1$
+        assertEquals("b.json", environment.lastScript); //$NON-NLS-1$
+    }
+
+    /**
+     * A reset, that fails, e.g. because a field is missing in an RDi, fails the
+     * script before its first step and names the way out of the caller.
+     */
+    @Test
+    public void testIsolation_resetFails() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.resetException = new IllegalStateException(
+            "The field org.eclipse.jface.preference.PreferenceDialog.lastPreferenceId cannot be reset"); //$NON-NLS-1$
+        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.SKIP, ReplayRunner.Isolation.on("\"isolation\": false")) //$NON-NLS-1$
+            .run(Arrays.asList(script("a.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertEquals("failed a.json: the isolation could not reset the test instance: java.lang.IllegalStateException: The field " //$NON-NLS-1$
+            + "org.eclipse.jface.preference.PreferenceDialog.lastPreferenceId cannot be reset. Play the script with \"isolation\": false, if the " //$NON-NLS-1$
+            + "isolation does not work in this RDi.\n", scriptLines(report)); //$NON-NLS-1$
+        assertEquals("no step played", 0, environment.steps.size()); //$NON-NLS-1$
+    }
+
+    /**
+     * Objects, that cannot be read after the script, are named instead of
+     * those, that it left behind.
+     */
+    @Test
+    public void testIsolation_objectsCannotBeRead() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.objectsException = new IllegalStateException("workspace closed"); //$NON-NLS-1$
+        environment.objectsExceptionFromCall = 2;
+        ReplayRunner.Report report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.SKIP,
+            ReplayRunner.Isolation.on("\"isolation\": false")) //$NON-NLS-1$
+                .play(Arrays.asList(script("a.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertEquals(
+            "passed a.json: 1 step in 0.1 s.\n" //$NON-NLS-1$
+                + "  The objects after the script could not be read, so those, that it left behind, are not named: " //$NON-NLS-1$
+                + "java.lang.IllegalStateException: workspace closed\n", //$NON-NLS-1$
+            report.getScripts().get(0).getText());
+        assertEquals(ReplayRunner.ScriptResult.Kind.PASSED, report.getScripts().get(0).getKind());
+        assertEquals("after the script: java.lang.IllegalStateException: workspace closed", report.getScripts().get(0).getUnreadObjects()); //$NON-NLS-1$
+    }
+
+    /**
+     * Objects, that cannot be read before the script, are no failure of the
+     * reset: the script plays, the reset is named, and instead of the objects,
+     * that it left behind, that they could not be read.
+     */
+    @Test
+    public void testIsolation_objectsCannotBeReadBefore() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.resets = Arrays.asList("start page of Preferences (was \"General\")"); //$NON-NLS-1$
+        environment.objectsException = new IllegalStateException("launch configurations cannot be read"); //$NON-NLS-1$
+        environment.objectsExceptionFromCall = 1;
+        ReplayRunner.Report report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.SKIP,
+            ReplayRunner.Isolation.on("\"isolation\": false")) //$NON-NLS-1$
+                .play(Arrays.asList(script("a.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertScript(report.getScripts().get(0), "a.json", ReplayRunner.ScriptResult.Kind.PASSED, //$NON-NLS-1$
+            "passed a.json: 1 step in 0.1 s.\n" //$NON-NLS-1$
+                + "  reset: start page of Preferences (was \"General\") left by an earlier call\n" //$NON-NLS-1$
+                + "  The objects before the script could not be read, so those, that it left behind, are not named: " //$NON-NLS-1$
+                + "java.lang.IllegalStateException: launch configurations cannot be read\n"); //$NON-NLS-1$
+        assertEquals("not read again after the script", 1, environment.objectsCalls); //$NON-NLS-1$
+        assertEquals("before the script: java.lang.IllegalStateException: launch configurations cannot be read", //$NON-NLS-1$
+            report.getScripts().get(0).getUnreadObjects());
+    }
+
+    /**
+     * Without the isolation nothing is reset or compared; the last script is
+     * noted all the same.
+     */
+    @Test
+    public void testIsolation_off() {
+        TestEnvironment environment = new TestEnvironment();
+        new ReplayRunner(environment, 50, 10, ReplayRunner.Images.SKIP).run(Arrays.asList(script("c.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertEquals(0, environment.resetCalls);
+        assertEquals("c.json", environment.lastScript); //$NON-NLS-1$
     }
 
     private static void assertScript(ReplayRunner.ScriptResult aResult, String aName, ReplayRunner.ScriptResult.Kind aKind, String aText) {
@@ -884,6 +1007,16 @@ public class ReplayRunnerTest {
         final Map<Integer, String> hints = new HashMap<>();
         /** The results of the comparisons of the images of the steps */
         final Map<Integer, String> imageChecks = new HashMap<>();
+        /** The objects, that the next calls of listObjects() return */
+        final List<WorkspaceObjects> objects = new ArrayList<>();
+        List<String> resets = Collections.emptyList();
+        RuntimeException resetException;
+        RuntimeException objectsException;
+        /** The first call of listObjects(), that throws objectsException */
+        int objectsExceptionFromCall = 1;
+        int objectsCalls;
+        int resetCalls;
+        String lastScript;
         /** Steps, whose failure is one of the action, not of the wait */
         final Set<Integer> actionFailures = new HashSet<>();
         /** Late failures, that the next closings add, one per closing */
@@ -995,6 +1128,34 @@ public class ReplayRunnerTest {
         @Override
         public String takeImageCheck() {
             return imageChecks.remove(Integer.valueOf(step));
+        }
+
+        @Override
+        public List<String> resetRememberedState() {
+            if (resetException != null) {
+                throw resetException;
+            }
+            resetCalls++;
+            return resets;
+        }
+
+        @Override
+        public WorkspaceObjects listObjects() {
+            objectsCalls++;
+            if (objectsException != null && objectsCalls >= objectsExceptionFromCall) {
+                throw objectsException;
+            }
+            return objects.isEmpty() ? new WorkspaceObjects() : objects.remove(0);
+        }
+
+        @Override
+        public String getLastScript() {
+            return lastScript;
+        }
+
+        @Override
+        public void setLastScript(String aName) {
+            lastScript = aName;
         }
 
         @Override

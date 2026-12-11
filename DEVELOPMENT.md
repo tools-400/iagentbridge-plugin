@@ -77,7 +77,11 @@ use, see the [help](https://tools-400.github.io/iagentbridge/help/), for its ins
   * `iAgentBridge Images 9.6 (en)` and `(de)` (`9.8`, `9.9`) for images for the documentation:
     copies of `iAgentBridge (en)` and `(de)`, see [Creating Images for the
     Documentation](https://tools-400.github.io/iagentbridge/help/html/tutorials/doc_images.html). The
-    scripts of the images of the help lie in `image-scripts/` of `iAgentBridge Help Plugin`.
+    scripts of the images of the help lie in `image-scripts/` of `iAgentBridge Help Plugin`. Only
+    `org.eclipse.ltk.ui.refactoring` has *Auto-Start* `true`, because its lazy activation changed an
+    image; all other bundles stay on `default`, without *Default Auto-Start*. With the auto-start of
+    all bundles RDi 9.8 hangs at the start: an activator of the start level calls
+    `Display.syncExec()`, while the main thread, which is the UI thread, waits for the start level.
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
   iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: no manual, no
   Eclipse Marketplace). Update site and home page go to `docs/` of the repository
@@ -106,12 +110,12 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
+| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*) and `RenderingReader` (what the look of an image depends on); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the names of the tools (`UiToolNames`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the names of the tools (`UiToolNames`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
 `UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
@@ -507,6 +511,18 @@ on another platform or without a function the image of a window is not available
 * `ImagePixels` converts `ImageData` to RGB or ARGB `int[]` and back, with an alpha channel only,
   if a pixel is transparent.
 
+**Stable image.** An image for the documentation (`file`) is taken, when the user interface has
+become quiet. After the 300 ms `StableImage` (without SWT types, so that a test runs it with a clock
+of its own) waits up to 1 s, until `Job.getJobManager().isIdle()`, then takes pictures, until two
+pictures one after the other have the same pixels (`ImagePixels.toArgb()`), with pauses of 100 ms;
+after 2 s from the start it keeps the last picture, and the result has a hint. It waits outside of
+the UI thread: a `UIJob` runs in it, and a loop there would hold up the jobs. The 1 s for the jobs
+leaves time for the comparison, which alone decides, if the jobs do not become idle; it compares at
+least once. All pictures together wait at most `UI_TIMEOUT_SECONDS` for a busy UI thread, like the
+one picture of an image without `file`, and `paint()` restores the title bar, the cues and the focus
+only after the last picture. `Request.parse()` requires `width` and `height` with `file`: the size,
+with which a dialog opens, can depend on an earlier dialog.
+
 **Marks.** `MarkTarget` finds the widget of a mark and checks, that its parents show all of it:
 `MarkArea.visiblePart()` cuts its bounds on the screen with the client areas of its parents up to
 the shell, because a tree item, that is scrolled out of its tree, still lies within the shell, and
@@ -650,6 +666,23 @@ interface `Environment`, so that a test runs it with a clock of its own.
   front last. The result names the number, the rectangle and at most five widgets, those with the
   most pixels first. `Environment.takeImageCheck()` passes it to the runner, which writes a line
   per image under a passed script and counts `same` and `differs` in the line `Images`.
+* `ReplayRunner.Isolation` (`on()` with the way out of the caller, or `off()`): with it, before each
+  script `Environment.resetRememberedState()` resets what outlives a script, and `listObjects()`
+  returns the projects, launch configurations and connections before and after it
+  (`WorkspaceObjects`). The result of the script names a reset with the script, that played before
+  (`Environment.getLastScript()`, else `an earlier call`), and the new and the missing objects
+  (`left behind: ...`). A reset, that fails, fails the script before its first step and names the
+  way out. Objects, that cannot be read before or after the script, do not stop it: the result
+  says so instead of naming those, that it left behind (`ScriptResult.getUnreadObjects()`).
+  `ui_replay` switches it on with `screenshots` (`UiReplayTool.Request.isIsolation()`),
+  the JUnit runner with `-Diagentbridge.uiScripts.screenshots=true`
+  (`UiScriptPlayer.isIsolation()`); `"isolation": false` and
+  `-Diagentbridge.uiScripts.isolation=false` switch it off. `RememberedDialogState` sets the private
+  static fields `PreferenceDialog.lastPreferenceId` and `PropertyDialog.lastPropertyId` (internal)
+  to `null` by reflection; both exist in RDi 9.6, 9.8 and 9.9. `RseConnections` reads the
+  connections through `RSECorePlugin`, an optional dependency of the plug-in: without RSE or before
+  its registry is active, the connections are not compared. The isolation deletes nothing, and it
+  does not reset dialog settings, until the check of the images shows a case.
 
 `ReplayEnvironment` is the test instance:
 
@@ -679,8 +712,10 @@ interface `Environment`, so that a test runs it with a clock of its own.
   belong to the script, that played last (`ScriptResult.isPlayed()`), whose test has ended:
   `UiScriptPlayer` collects them with its name, also those, that `ReplayRunner` took at the end of
   a passed script (`ScriptResult.getLateFailures()`; a failed script has them in its message),
-  `takeLateFailures()` adds those after the last script, and `UiScriptRunner.classBlock()` throws
-  them after the children as one failure of the test class, the way of `@AfterClass`.
+  `takeFailuresAfterTheScripts()` adds those after the last script, the objects, that scripts
+  left behind, and the scripts, before or after which the objects could not be read (isolation),
+  and `UiScriptRunner.classBlock()` throws them after the children as one failure of the test
+  class, the way of `@AfterClass`. The resets of the isolation are expected and not reported.
 * `UiScriptPlayer.Result` turns *passed* into a passed test, *skipped* into an assumption, that
   failed (`AssumptionViolatedException`; JDT shows it as ignored and keeps the reason as its trace,
   which `run_tests` returns under `ignored`), and *failed*, *stopped* and *not run* into an
@@ -1007,11 +1042,13 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect`, also of the weights of a sash |
 | `SashWeightsTest`, `UiResizeToolTest` | the weights of `ui_resize`: a movement in pixels as weights with two and three areas, the limit of 20 px, the argument `weights`, exactly one of `weights`, `position` and `by`, and the weights in place of pixels in the journal |
-| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step, the check of the language and the rendering of a script with images and the result of `screenshots: "check"` per image and in the line `Images` |
+| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step, the check of the language and the rendering of a script with images, the result of `screenshots: "check"` per image and in the line `Images`, and the isolation: the resets with the script, that left the state, the objects left behind, a reset, that fails, objects, that cannot be read, and a run without isolation |
 | `ImageComparisonTest` | the comparison of an image with its file: the same pixels, transparent pixels, another size, the pixels, that differ, by widget - the last area, that contains them -, at most five widgets, areas outside of the image and the pixels outside of all areas |
-| `UiScriptPlayerTest` | the scripts of a folder and the result of a script for the JUnit runner: passed, failed, stopped, skipped, the late failures with the names of their scripts, images |
-| `UiReplayToolTest` | the arguments and files of `ui_replay`, also `screenshots` with `true`, `false` and `"check"` and the internal argument `checkImage`, the time, that a look, the snapshot and the closing wait for the UI thread, that the test instance has a tool for every step of a script, and that writing to the error log outside of a platform does not fail |
-| `UiScreenshotToolTest` | the arguments of `ui_screenshot`, also `titleBar` and `mark`, the color of the title bar from the call, the forwarding RDi or the preferences, the decision about the title bar and its fallback, the rendering in the result, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, the error of such a size for an image for the documentation, the result, when the copy of an image could not be saved, and the comparison of an image with a PNG file, a missing file and a file, that is no image |
+| `StableImageTest` | the stable image with a clock of the test: the wait for the jobs, at most 1 s, two pictures, that are the same, a picture, that changes once, the last picture after 2 s with its hint and a failed picture |
+| `WorkspaceObjectsTest` | the objects of the isolation: no difference, the new and the missing objects in their order and a kind, that one side does not have |
+| `UiScriptPlayerTest` | the scripts of a folder and the result of a script for the JUnit runner: passed, failed, stopped, skipped, the late failures with the names of their scripts, images, the objects, that scripts left behind or that could not be read, and the default of the isolation |
+| `UiReplayToolTest` | the arguments and files of `ui_replay`, also `screenshots` with `true`, `false` and `"check"`, `isolation` and its default and the internal argument `checkImage`, the time, that a look, the snapshot and the closing wait for the UI thread, that the test instance has a tool for every step of a script, and that writing to the error log outside of a platform does not fail |
+| `UiScreenshotToolTest` | the arguments of `ui_screenshot`, also `titleBar` and `mark`, the color of the title bar from the call, the forwarding RDi or the preferences, the decision about the title bar and its fallback, the rendering in the result, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, the error of such a size for an image for the documentation, the result, when the copy of an image could not be saved, the comparison of an image with a PNG file, a missing file and a file, that is no image, and `width` and `height`, that `file` requires |
 | `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
 | `WindowImageTest` | the image of a window: the cut borders, the border with the round, transparent corners and the part inside it, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
 | `WindowPainterTest` | the color of a title bar as COLORREF of Windows, the values of `WM_UPDATEUISTATE`, that hide the keyboard cues and show them again, and when the focus, that an image took away, goes back |

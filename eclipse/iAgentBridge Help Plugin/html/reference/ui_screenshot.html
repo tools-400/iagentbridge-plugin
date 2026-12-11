@@ -37,6 +37,13 @@ shows its hint <i>type filter text</i> selected shows it gray, also after the im
 down list closes. An image without <code>file</code> leaves the focus where it is, so that it does
 not change the test.</p>
 
+<p>An image with <code>file</code> is taken when the user interface has become quiet: The tool waits
+up to one second until the jobs of the workbench are idle, then takes pictures until two pictures
+one after the other are the same. So the image does not show a state halfway, e.g. a page that a
+job is still filling. If the image still changes after two seconds, the tool takes the last picture
+and adds the hint <code>The image still changed after 2 s (...): the last picture is taken; look at
+it.</code></p>
+
 <p>If Windows cannot draw the shell, e.g. because it is minimized or maximized, the image has
 no title bar, and the result tells why; with <code>file</code> this is an error.</p>
 
@@ -58,9 +65,9 @@ no title bar, and the result tells why; with <code>file</code> this is an error.
       an existing file is replaced. The tool writes an image under a folder
       <code>nl/&lt;language&gt;</code>, e.g. <code>nl/de/</code>, only in a test instance of this
       language, by the rule of the Eclipse help.</td></tr>
-   <tr><td><code>width</code>, <code>height</code></td><td>–</td><td>size of the shell with border
-      and title bar, set before the image, so that every image has the same size; both together, 100
-      to 10000. The shell keeps the size afterwards. Choose the smallest size at which no hint says
+   <tr><td><code>width</code>, <code>height</code></td><td>required with <code>file</code>,
+      else –</td><td>size of the shell with border and title bar, set before the image, so that
+      every image has the same size; both together, 100 to 10000. The shell keeps the size afterwards. Choose the smallest size at which no hint says
       that something must be scrolled or is cut off; with tabs, the width that the hint names, see
       <a href="#size">Size Hints</a>.</td></tr>
    <tr><td><code>tabGap</code></td><td>preferences (<code>80</code>)</td><td>pixels between the
@@ -191,6 +198,9 @@ tool does not check for dialogs without tabs; judge that from the image.</p>
    <tr><th>Message</th><th>Cause and remedy</th></tr>
    <tr><td><code>The image ... belongs to the language 'de' (folder nl/de), the test instance runs
       in 'en'. ...</code></td><td>record the image in a test instance with <code>-nl de</code></td></tr>
+   <tr><td><code>Give 'width' and 'height' with 'file': ...</code></td><td>give the size of the
+      shell, so that the image has the same size at every run, see <a href="#size">Size
+      Hints</a></td></tr>
    <tr><td><code>The shell is ... instead of ...: the screen limits its size. The image is not
       written: ...</code> or <code>...: it cannot be smaller. The image is not written:
       ...</code></td><td>give a size that fits on the screen and is not below the

@@ -27,9 +27,9 @@ dialog.</p>
 
 <h2>1. Creating a Launch Configuration for Images</h2>
 
-<p>Images are made in a test instance of their own, whose workspace is cleared at every start.
-So every image begins in the same state, e.g. a dialog of the preferences without the page that
-it showed last.</p>
+<p>Images are made in a test instance of their own, whose workspace is cleared at every start, so
+that no run takes over the state of an earlier one (see <a href="#same">The Same Image at Every
+Run</a>).</p>
 
 <ol>
    <li>Select <i>Run &gt; Run Configurations...</i>, select the configuration
@@ -67,7 +67,7 @@ same way.</p>
 <ul>
    <li><code>file</code> writes the image in full size to the file.</li>
    <li><code>width</code> and <code>height</code> set the size of the window before the image, so
-      that every image has the same size.</li>
+      that every image has the same size. With <code>file</code> they are required.</li>
    <li><code>mark</code> draws a frame around the text of the field, with <code>area:
       control</code> around the whole field: red, 2 pixels wide, with the radius 10 and 3 pixels
       space. You set these values in the RDi you work in, under
@@ -146,11 +146,39 @@ image and names the reason.</p>
 <pre><code>In the test instance "My Plug-in Images 9.8 (en)", renew the images of the image scripts of
 "My Plug-in Help".</code></pre>
 
-<p>The agent plays the image scripts with
+<p>The agent starts the test instance afresh, plays the image scripts with
 <a href="../reference/ui_replay.html"><code>ui_replay</code></a> and <code>screenshots: true</code>,
 and every script writes its images again. An image is the same byte by byte with
 every run, even if the test instance lies behind other windows.
 That is why <code>git status</code> shows only the images that have really changed.</p>
+
+<h2 id="same">6. The Same Image at Every Run</h2>
+
+<p>An image shall be the same, whether its script runs alone, in the folder or after any other
+script. <code>ui_replay</code> helps with it: With <code>screenshots</code> its isolation resets
+remembered states before every script and names the objects that a script left behind (see
+<a href="../reference/ui_replay.html#isolation">Isolation</a>), and <code>screenshots:
+"check"</code> compares every image with its file, without writing it (see
+<a href="../reference/ui_replay.html#check">Checking the Images</a>). The rest are rules for you and
+the agent:</p>
+
+<ol>
+   <li>Start the test instance <i>Images</i> afresh before every run.</li>
+   <li>The script chooses every page, tab, node and selection that the image shows.</li>
+   <li>Leave nothing behind outside of the test instance, e.g. on the IBM i or in files outside of
+      the workspace.</li>
+   <li>Do not cover anything that the user interface really shows.</li>
+   <li><code>"isolation": false</code> (in the JUnit runner
+      <code>-Diagentbridge.uiScripts.isolation=false</code>) only as a way out and for a
+      diagnosis.</li>
+   <li>In the launch configuration <i>Images</i> only a bundle whose lazy activation changes an
+      image gets <i>Auto-Start</i> = <code>true</code> on the tab <i>Plug-ins</i>, e.g.
+      <code>org.eclipse.ltk.ui.refactoring</code> in the launch configurations of iAgentBridge.
+      All others stay on <i>default</i>, and <i>Default Auto-Start</i> stays <code>false</code>:
+      with it RDi 9.8 hangs at the start. The check finds such a bundle: an image that looks
+      different after another script than after a fresh start. This holds for every launch
+      configuration that writes images, also for the one of the JUnit runner.</li>
+</ol>
 
 <h2>Pitfalls</h2>
 

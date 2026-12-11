@@ -120,11 +120,19 @@ nimmt den Fokus.</p>
 Sekunden: Bei vielen oder langen Skripten nennen Sie dem Agenten einen höheren Wert. Fehler einer
 Aktion, die erst nach dem Ende ihres Skripts auftreten, meldet ein eigener Fehlschlag der
 Testklasse nach dem letzten Skript. Enden sie, bevor ein fehlgeschlagenes Skript seine Dialoge
-geschlossen hat, stehen sie im Fehlschlag seines Tests.</p>
+geschlossen hat, stehen sie im Fehlschlag seines Tests. Projekte, Startkonfigurationen und
+Verbindungen, die ein Skript hinterlassen hat (siehe die Isolation unten), stehen im selben
+Fehlschlag, ebenso die Skripte, vor oder nach denen sie nicht gelesen werden konnten.</p>
 
 <div class="tip"><b>Tipp:</b> Mit <code>-Diagentbridge.uiScripts.screenshots=true</code> in den
 VM-Argumenten schreiben die Schritte von <code>ui_screenshot</code> ihre Bilder. Ohne die Angabe
-überspringt der Runner sie.</div>
+überspringt der Runner sie. Mit ihr ist die Isolation von
+<a href="../reference/ui_replay.html#isolation"><code>ui_replay</code></a> an: Vor jedem Skript
+setzt der Runner gemerkte Zustände zurück, nach ihm nennt er die Objekte, die das Skript
+hinterlassen hat. <code>-Diagentbridge.uiScripts.isolation=false</code> schaltet sie ab, nur als
+Notausgang und zur Diagnose. In der Startkonfiguration des Runners bekommt nur ein Bundle, dessen
+lazy Aktivierung ein Bild ändert, <i>Auto-Start</i> = <code>true</code>, wie in der Testinstanz
+<i>Images</i> (siehe <a href="doc_images.html#same">Gleiches Bild bei jedem Lauf</a>).</div>
 
 <h2>Stolpersteine</h2>
 

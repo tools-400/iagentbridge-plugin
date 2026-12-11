@@ -22,7 +22,12 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.RejectedExecutionException;
 
+import org.eclipse.core.resources.IProject;
+import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IStatus;
+import org.eclipse.debug.core.DebugPlugin;
+import org.eclipse.debug.core.ILaunchConfiguration;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
@@ -45,8 +50,10 @@ import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.model.UiToolNames;
+import de.tools400.iagentbridge.ui.model.WorkspaceObjects;
 import de.tools400.iagentbridge.ui.swt.AbstractScopeFinder;
 import de.tools400.iagentbridge.ui.swt.OpenDialogs;
+import de.tools400.iagentbridge.ui.swt.RememberedDialogState;
 import de.tools400.iagentbridge.ui.swt.RenderingReader;
 import de.tools400.iagentbridge.ui.swt.ScopeScanner;
 import de.tools400.iagentbridge.ui.swt.ShellPicker;
@@ -83,6 +90,8 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
     private String hint;
     private String imageCheck;
     private boolean waitFailure;
+    /** The script, that played last with this environment */
+    private String lastScript;
 
     /**
      * Creates the environment.
@@ -137,6 +146,49 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         // The late failures stay: the runner names those, that ended after the
         // script before, under that script, and a step of this script those,
         // that end, while it runs.
+    }
+
+    @Override
+    public List<String> resetRememberedState() {
+        return ui(AbstractUiTool.UI_TIMEOUT_SECONDS, RememberedDialogState::reset);
+    }
+
+    @Override
+    public WorkspaceObjects listObjects() {
+
+        WorkspaceObjects objects = new WorkspaceObjects();
+        List<String> projects = new ArrayList<>();
+        for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
+            projects.add(project.getName());
+        }
+        objects.add(WorkspaceObjects.PROJECT, projects);
+
+        List<String> configurations = new ArrayList<>();
+        try {
+            for (ILaunchConfiguration configuration : DebugPlugin.getDefault().getLaunchManager().getLaunchConfigurations()) {
+                configurations.add(configuration.getName());
+            }
+        } catch (CoreException e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        }
+        objects.add(WorkspaceObjects.LAUNCH_CONFIGURATION, configurations);
+
+        List<String> connections = RseConnections.names();
+        if (connections != null) {
+            objects.add(WorkspaceObjects.CONNECTION, connections);
+        }
+
+        return objects;
+    }
+
+    @Override
+    public String getLastScript() {
+        return lastScript;
+    }
+
+    @Override
+    public void setLastScript(String aName) {
+        lastScript = aName;
     }
 
     @Override

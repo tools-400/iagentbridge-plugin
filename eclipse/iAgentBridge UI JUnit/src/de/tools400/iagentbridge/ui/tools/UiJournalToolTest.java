@@ -36,6 +36,7 @@ import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
+import de.tools400.iagentbridge.ui.model.WorkspaceObjects;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 
 /**
@@ -366,6 +367,26 @@ public class UiJournalToolTest {
         @Override
         public String takeImageCheck() {
             return null;
+        }
+
+        @Override
+        public List<String> resetRememberedState() {
+            return Collections.emptyList();
+        }
+
+        @Override
+        public WorkspaceObjects listObjects() {
+            return new WorkspaceObjects();
+        }
+
+        @Override
+        public String getLastScript() {
+            return null;
+        }
+
+        @Override
+        public void setLastScript(String aName) {
+            // Not needed by these tests.
         }
 
         @Override

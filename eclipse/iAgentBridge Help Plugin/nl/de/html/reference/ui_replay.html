@@ -40,6 +40,8 @@ Dialoge, die offen bleiben, nennt das Ergebnis.</p>
       <code>screenshots</code> braucht ein solches Skript die Felder <code>language</code> und
       <code>rendering</code> und scheitert vor dem ersten Schritt, wenn die Testinstanz anders
       rendert, z. B. <code>dpi 120 instead of 96</code>.</li>
+   <li>Mit <code>screenshots</code> ist die Isolation an: Jedes Skript beginnt im selben Zustand,
+      was auch vor ihm lief (siehe <a href="#isolation">Isolation</a>).</li>
 </ul>
 
 <h2>Argumente</h2>
@@ -56,6 +58,10 @@ Dialoge, die offen bleiben, nennt das Ergebnis.</p>
       Schritte von <a href="ui_screenshot.html"><code>ui_screenshot</code></a> aus und schreibt ihre Bilder;
       <code>"check"</code> führt sie aus und vergleicht jedes Bild mit seiner Datei, ohne es zu
       schreiben</td></tr>
+   <tr><td><code>isolation</code></td><td><code>true</code> mit <code>screenshots</code>, sonst
+      <code>false</code></td><td>setzt vor jedem Skript gemerkte Zustände zurück und nennt die
+      Objekte, die ein Skript hinterlassen hat (siehe <a href="#isolation">Isolation</a>);
+      <code>false</code> nur als Notausgang und zur Diagnose</td></tr>
 </table>
 
 <p>Nach dem Ende kann das Tool bis zu 30 Sekunden länger brauchen, wenn die Oberfläche der
@@ -122,6 +128,34 @@ passed C:\...\image-scripts\preferences_iagentbridge.json: 8 steps in 2.7 s; 1 i
       scheitert, nennt keine Bilder.</li>
 </ul>
 
+<h2 id="isolation">Isolation</h2>
+
+<p>Ein Bild soll gleich sein, ob sein Skript allein, in einem Ordner oder nach beliebigen anderen
+Skripten läuft. Manche Zustände der Testinstanz überdauern ein Skript, deshalb ist die Isolation an,
+sobald <code>screenshots</code> <code>true</code> oder <code>"check"</code> ist, um jedes Skript des
+Aufrufs, auch um die ohne Bilder:</p>
+
+<ul>
+   <li>Vor jedem Skript vergisst die Testinstanz die Seiten, mit denen die Dialoge
+      <i>Benutzervorgaben</i> und <i>Eigenschaften</i> öffnen; sonst öffnen sie mit der Seite, die
+      ein früheres Skript zuletzt gewählt hat. Das Ergebnis nennt eine Rücksetzung mit dem Skript,
+      das den Zustand hinterlassen hat, oder <code>an earlier call</code>.</li>
+   <li>Nach jedem Skript vergleicht sie die Projekte, die Startkonfigurationen und die Verbindungen
+      mit dem Stand vor dem Skript und nennt die neuen und die fehlenden. Sie löscht nichts und
+      sieht keine geänderten Inhalte; ein Skript entfernt selbst, was es anlegt.</li>
+</ul>
+
+<pre><code>passed C:\...\image-scripts\preferences_ui_tools.json: 9 steps in 1.6 s; 1 image written.
+  reset: start page of Preferences (was "iAgentBridge &gt; IFS Projects") left by preferences_ifsprojects.json
+passed C:\...\image-scripts\properties_demo.json: 30 steps in 9.0 s; 1 image written.
+  left behind: new project "demo", new connection "DEMO400"</code></pre>
+
+<p>Zustände außerhalb der Testinstanz, z. B. auf der IBM i oder in Dateien außerhalb des
+Arbeitsbereichs, sieht die Isolation nicht. <code>"isolation": false</code> schaltet sie ab: nur als
+Notausgang, wenn eine Rücksetzung in einem RDi nicht greift, und zur Diagnose. Der JUnit-Runner der
+Skripte hat dafür die Systemeigenschaft <code>-Diagentbridge.uiScripts.isolation</code> (siehe
+<a href="../tutorials/script_junit.html">Skripte als JUnit-Test ohne Agenten ausführen</a>).</p>
+
 <h2>Fehlermeldungen</h2>
 
 <table>
@@ -130,6 +164,13 @@ passed C:\...\image-scripts\preferences_iagentbridge.json: 8 steps in 2.7 s; 1 i
       (*.json).</code></td><td><code>file</code> nennt kein Skript</td></tr>
    <tr><td><code>Argument 'screenshots' must be true, false or "check".</code></td><td>geben Sie
       einen dieser Werte an</td></tr>
+   <tr><td><code>Argument 'isolation' must be true or false.</code></td><td>geben Sie einen dieser
+      Werte an, ohne Anführungszeichen</td></tr>
+   <tr><td><code>failed ...: the isolation could not reset the test instance: ... Play the script
+      with "isolation": false, if the isolation does not work in this RDi.</code></td><td>eine
+      Rücksetzung greift in dieser Version von RDi nicht, z. B. weil ein Feld von Eclipse fehlt;
+      spielen Sie die Skripte mit <code>"isolation": false</code> ab und melden Sie den
+      Fehler den Entwicklern von iAgentBridge</td></tr>
    <tr><td><code>... a script with images needs the field 'language' ...</code>, <code>... a script
       with images needs the field 'rendering'. ...</code></td><td>ergänzen Sie das Feld:
       <code>language</code> mit der Sprache der Bilder, <code>rendering</code> mit den Werten, die

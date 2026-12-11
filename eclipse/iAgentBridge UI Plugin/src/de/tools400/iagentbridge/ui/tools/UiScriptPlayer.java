@@ -47,6 +47,16 @@ public final class UiScriptPlayer {
     public static final String PROPERTY_SCREENSHOTS = "iagentbridge.uiScripts.screenshots"; //$NON-NLS-1$
 
     /**
+     * System property, that switches the isolation of the scripts off, only as
+     * a way out and for a diagnosis: -Diagentbridge.uiScripts.isolation=false.
+     * By default the scripts are isolated, if their images are written.
+     */
+    public static final String PROPERTY_ISOLATION = "iagentbridge.uiScripts.isolation"; //$NON-NLS-1$
+
+    /** How a run of the JUnit runner switches the isolation off */
+    static final String ISOLATION_OFF = "-D" + PROPERTY_ISOLATION + "=false"; //$NON-NLS-1$ //$NON-NLS-2$
+
+    /**
      * Time of a script: the runner has no limit of Claude Code, but a script,
      * that hangs, ends
      */
@@ -59,8 +69,13 @@ public final class UiScriptPlayer {
 
     private final ReplayRunner.Environment environment;
     private final boolean screenshots;
+    private final boolean isolation;
     /** The late failures, one line per failure with the name of its script */
     private final StringBuilder lateFailures = new StringBuilder();
+    /** The objects, that scripts left behind, one line per script */
+    private final StringBuilder leftBehind = new StringBuilder();
+    /** The objects, that could not be read, one line per script */
+    private final StringBuilder unreadObjects = new StringBuilder();
     /** The name of the script, that played last, or <code>null</code> */
     private String lastPlayed;
 
@@ -70,10 +85,13 @@ public final class UiScriptPlayer {
      * @param anEnvironment - the test instance
      * @param aScreenshots - <code>true</code>: the steps of ui_screenshot write
      *        their images
+     * @param anIsolation - <code>true</code>: the scripts are isolated from
+     *        each other
      */
-    UiScriptPlayer(ReplayRunner.Environment anEnvironment, boolean aScreenshots) {
+    UiScriptPlayer(ReplayRunner.Environment anEnvironment, boolean aScreenshots, boolean anIsolation) {
         environment = anEnvironment;
         screenshots = aScreenshots;
+        isolation = anIsolation;
     }
 
     /**
@@ -97,7 +115,25 @@ public final class UiScriptPlayer {
         }
 
         ReplayEnvironment instance = new ReplayEnvironment(AbstractUiTool.getDisplay(), Platform.getLogFileLocation().toFile(), Platform.getNL());
-        return new UiScriptPlayer(instance, isScreenshots(System.getProperty(PROPERTY_SCREENSHOTS)));
+        boolean screenshots = isScreenshots(System.getProperty(PROPERTY_SCREENSHOTS));
+        return new UiScriptPlayer(instance, screenshots, isIsolation(System.getProperty(PROPERTY_ISOLATION), screenshots));
+    }
+
+    /**
+     * Returns whether a value of the system property
+     * {@link #PROPERTY_ISOLATION} isolates the scripts.
+     *
+     * @param aValue - value of the property or <code>null</code>
+     * @param aScreenshots - whether the images of the scripts are written
+     * @return <code>false</code> for 'false', <code>true</code> for 'true', in
+     *         any case; else whether the images are written
+     */
+    static boolean isIsolation(String aValue, boolean aScreenshots) {
+        String value = aValue == null ? "" : aValue.trim(); //$NON-NLS-1$
+        if (Boolean.FALSE.toString().equalsIgnoreCase(value)) {
+            return false;
+        }
+        return Boolean.TRUE.toString().equalsIgnoreCase(value) || aScreenshots;
     }
 
     /**
@@ -175,7 +211,8 @@ public final class UiScriptPlayer {
      */
     public Result play(File aScript) {
 
-        ReplayRunner runner = ReplayRunner.forTestRunner(environment, TIMEOUT_SECONDS, WAIT_SECONDS, screenshots);
+        ReplayRunner runner = ReplayRunner.forTestRunner(environment, TIMEOUT_SECONDS, WAIT_SECONDS, screenshots,
+            isolation ? ReplayRunner.Isolation.on(ISOLATION_OFF) : ReplayRunner.Isolation.off());
         ReplayRunner.Report report = runner.play(Collections.singletonList(UiReplayTool.read(aScript)));
         // They ended before this script began, after the script, that played
         // last.
@@ -189,30 +226,50 @@ public final class UiScriptPlayer {
         if (script.getKind() == ReplayRunner.ScriptResult.Kind.PASSED) {
             addLateFailures(String.join("\n", script.getLateFailures())); //$NON-NLS-1$
         }
+        // Reported after the last script, also those of a failed one: they
+        // may change the scripts after it.
+        if (!script.getLeftBehind().isEmpty()) {
+            leftBehind.append("  ").append(aScript.getName()).append(": ").append(String.join(", ", script.getLeftBehind())).append('\n'); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
+        // Else JUnit would not show, that the script was not compared: it
+        // passed.
+        if (script.getUnreadObjects() != null) {
+            unreadObjects.append("  ").append(aScript.getName()).append(": ").append(script.getUnreadObjects()).append('\n'); //$NON-NLS-1$ //$NON-NLS-2$
+        }
 
         return Result.of(script);
     }
 
     /**
-     * Returns the late failures of actions, that ended after the end of their
-     * script, and forgets them: those, that came before a later script, and
-     * those, that came after the last one. Call it after the last script; JUnit
-     * has reported the results of the scripts already.
+     * Returns what JUnit reports after the last script as a failure of the test
+     * class, and forgets it: the late failures of actions, that ended after the
+     * end of their script - those, that came before a later script, and those,
+     * that came after the last one -, the objects, that scripts left behind
+     * (isolation), and the scripts, before or after which the objects could not
+     * be read. The resets of the isolation are expected and not reported. Call
+     * it after the last script; JUnit has reported the results of the scripts
+     * already.
      *
-     * @return one line per failure with the name of the script, that played
-     *         before it, or an empty text
+     * @return a heading and one line per failure or script, or an empty text
      */
-    public String takeLateFailures() {
+    public String takeFailuresAfterTheScripts() {
 
         addLateFailures(environment.takePendingFailures());
-        if (lateFailures.length() == 0) {
-            return ""; //$NON-NLS-1$
+        StringBuilder text = new StringBuilder();
+        if (lateFailures.length() > 0) {
+            text.append("Late failures of actions, that ended after their script:\n").append(lateFailures); //$NON-NLS-1$
         }
-
-        String text = "Late failures of actions, that ended after their script:\n" + lateFailures.substring(0, lateFailures.length() - 1); //$NON-NLS-1$
+        if (leftBehind.length() > 0) {
+            text.append("Objects, that scripts left behind:\n").append(leftBehind); //$NON-NLS-1$
+        }
+        if (unreadObjects.length() > 0) {
+            text.append("Objects, that could not be read:\n").append(unreadObjects); //$NON-NLS-1$
+        }
         lateFailures.setLength(0);
+        leftBehind.setLength(0);
+        unreadObjects.setLength(0);
 
-        return text;
+        return text.length() == 0 ? "" : text.substring(0, text.length() - 1); //$NON-NLS-1$
     }
 
     /**

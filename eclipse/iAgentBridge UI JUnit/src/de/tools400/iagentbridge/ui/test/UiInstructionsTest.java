@@ -129,8 +129,9 @@ public class UiInstructionsTest {
     /**
      * Images for the documentation and the help: in the test instance with an
      * emptied workspace of the version of this RDi, in English unless told
-     * otherwise, with a script in image-scripts, that ui_replay renews; no real
-     * names in images. A step after the others: old clients need not read it.
+     * otherwise, with a script in image-scripts, that ui_replay renews after a
+     * fresh start; no real names in images. A step after the others: old
+     * clients need not read it.
      */
     @Test
     public void testImages() throws IOException {
@@ -138,7 +139,7 @@ public class UiInstructionsTest {
         String text = words();
         for (String rule : new String[] { "8. Images (other RDi asked: say so): instance \"Images <this version> (<lang>)\", default en", //$NON-NLS-1$
             "ui_screenshot file, width, height, mark", "ui_journal to image-scripts of the file's project (none: ask)", //$NON-NLS-1$ //$NON-NLS-2$
-            "Renew: ui_replay screenshots:true", "No real host, system or user names in scripts or images - ask" }) { //$NON-NLS-1$ //$NON-NLS-2$
+            "Renew: restart it, then ui_replay screenshots:true", "No real host, system or user names in scripts or images - ask" }) { //$NON-NLS-1$ //$NON-NLS-2$
             assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
         }
         assertTrue("The images are the last step.", text.indexOf("8. Images") > text.indexOf("7. Revert")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$

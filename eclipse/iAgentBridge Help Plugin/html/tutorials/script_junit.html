@@ -121,11 +121,19 @@ But <code>run_tests</code> ends the whole run after <code>timeoutSeconds</code>,
 seconds: With many or long scripts tell the agent a higher value. Errors of an
 action that occur only after the end of its script are reported by a failure of its own of the
 test class after the last script. If they end before a failed script has closed its dialogs,
-they are in the failure of its test.</p>
+they are in the failure of its test. Projects, launch configurations and connections that a script
+left behind (see the isolation below) are reported in the same failure, as are the scripts before
+or after which they could not be read.</p>
 
 <div class="tip"><b>Tip:</b> With <code>-Diagentbridge.uiScripts.screenshots=true</code> in the
 VM arguments the steps of <code>ui_screenshot</code> write their images. Without it the runner
-skips them.</div>
+skips them. With it the isolation of
+<a href="../reference/ui_replay.html#isolation"><code>ui_replay</code></a> is on: before each script
+the runner resets remembered states, after it it names the objects that the script left behind.
+<code>-Diagentbridge.uiScripts.isolation=false</code> switches it off, only as a way out and for a
+diagnosis. In the launch configuration of the runner only a bundle whose lazy activation changes an
+image gets <i>Auto-Start</i> = <code>true</code>, as in the test instance <i>Images</i> (see
+<a href="doc_images.html#same">The Same Image at Every Run</a>).</div>
 
 <h2>Pitfalls</h2>
 

@@ -40,6 +40,8 @@ The result names dialogs that stay open.</p>
       <code>screenshots</code> such a script needs the fields <code>language</code> and
       <code>rendering</code> and fails before the first step if the test instance renders
       differently, e.g. <code>dpi 120 instead of 96</code>.</li>
+   <li>With <code>screenshots</code> the isolation is on: each script begins in the same state,
+      whatever ran before it (see <a href="#isolation">Isolation</a>).</li>
 </ul>
 
 <h2>Arguments</h2>
@@ -56,6 +58,10 @@ The result names dialogs that stay open.</p>
       steps of <a href="ui_screenshot.html"><code>ui_screenshot</code></a> and writes their images;
       <code>"check"</code> runs them and compares each image with its file, without writing
       it</td></tr>
+   <tr><td><code>isolation</code></td><td><code>true</code> with <code>screenshots</code>, else
+      <code>false</code></td><td>resets remembered states before each script and names the objects
+      that a script left behind (see <a href="#isolation">Isolation</a>); <code>false</code> only as
+      a way out and for a diagnosis</td></tr>
 </table>
 
 <p>After the end the tool can need up to 30 seconds longer if the user interface of the
@@ -120,6 +126,34 @@ passed C:\...\image-scripts\preferences_iagentbridge.json: 8 steps in 2.7 s; 1 i
       names no images.</li>
 </ul>
 
+<h2 id="isolation">Isolation</h2>
+
+<p>An image shall be the same, whether its script runs alone, in a folder or after any other
+script. Some states of the test instance outlive a script, therefore the isolation is on, as soon as
+<code>screenshots</code> is <code>true</code> or <code>"check"</code>, around every script of the
+call, also around those without images:</p>
+
+<ul>
+   <li>Before each script the test instance forgets the pages, with which the dialogs
+      <i>Preferences</i> and <i>Properties</i> open; otherwise they open with the page that an
+      earlier script chose last. The result names a reset with the script that left the state
+      behind, or <code>an earlier call</code>.</li>
+   <li>After each script it compares the projects, the launch configurations and the connections
+      with the state before the script and names the new and the missing ones. It deletes nothing
+      and does not see changed contents; a script removes what it creates itself.</li>
+</ul>
+
+<pre><code>passed C:\...\image-scripts\preferences_ui_tools.json: 9 steps in 1.6 s; 1 image written.
+  reset: start page of Preferences (was "iAgentBridge &gt; IFS Projects") left by preferences_ifsprojects.json
+passed C:\...\image-scripts\properties_demo.json: 30 steps in 9.0 s; 1 image written.
+  left behind: new project "demo", new connection "DEMO400"</code></pre>
+
+<p>States outside of the test instance, e.g. on the IBM i or in files outside of the workspace,
+the isolation does not see. <code>"isolation": false</code> switches it off: only as a way out, if a
+reset does not work in an RDi, and for a diagnosis. The JUnit runner of the scripts has the system
+property <code>-Diagentbridge.uiScripts.isolation</code> for it (see
+<a href="../tutorials/script_junit.html">Running Scripts as JUnit Tests without an Agent</a>).</p>
+
 <h2>Error Messages</h2>
 
 <table>
@@ -128,6 +162,13 @@ passed C:\...\image-scripts\preferences_iagentbridge.json: 8 steps in 2.7 s; 1 i
       (*.json).</code></td><td><code>file</code> names no script</td></tr>
    <tr><td><code>Argument 'screenshots' must be true, false or "check".</code></td><td>give one
       of these values</td></tr>
+   <tr><td><code>Argument 'isolation' must be true or false.</code></td><td>give one of these
+      values, without quotes</td></tr>
+   <tr><td><code>failed ...: the isolation could not reset the test instance: ... Play the script
+      with "isolation": false, if the isolation does not work in this RDi.</code></td><td>a reset
+      does not work in this version of RDi, e.g. because a field of Eclipse is missing; play the
+      scripts with <code>"isolation": false</code> and report the error to the developers of
+      iAgentBridge</td></tr>
    <tr><td><code>... a script with images needs the field 'language' ...</code>, <code>... a script
       with images needs the field 'rendering'. ...</code></td><td>add the field:
       <code>language</code> with the language of the images, <code>rendering</code> with the values

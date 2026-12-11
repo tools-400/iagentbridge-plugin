@@ -11,7 +11,7 @@ After a UI change of such a plug-in ask, in the developer's language (not when t
 test? "Yes, this time" / "Yes, this session" / "No, not this time" / "No, not this session";
 screenshots? "Per checked dialog" / "None" / "After every step" (first is default, same scope);
 save as script? "Yes" / "No" (same scope; told to test: only if told).
-Nobody can answer (no human, no question tool): do not test, say so.
+No one to ask (no human, no question tool): do not test, say so.
 1. get_problems; report errors of projects you did not change, do not fix them.
 2. list_launches. A test instance you did not start: ask in one question to restart it (same mode)
    and replay scripts, use it as is (started before the change - may lack it) with or without
@@ -22,10 +22,10 @@ Nobody can answer (no human, no question tool): do not test, say so.
 4. Check texts and states in the snapshot and ui_error_log (severity error) - no error only means
    it ran. Script: first ui_expect the state it starts from, then what must stay true; leave the
    state as found; close dialogs with ui_key ENTER (default button) or ESC, not by the text of a
-   button (it differs between versions).
+   button (differs by version).
 5. ui_replay the folder ui-scripts of the changed plug-in's UI test project, if it has scripts of
    the instance's language. A failing script: report it; change it only when the developer agrees.
-6. Script: before stop_launch, ui_journal with since (number of the first step of the flow) and
+6. Script: before stop_launch, ui_journal with since (number of the flow's first step) and
    file into ui-scripts (no UI test project: ask), then ui_replay it once. No real host, system
    or user names in scripts or images - ask.
 7. Revert only editors you changed; ask about other unsaved changes. stop_launch what you started.
@@ -33,4 +33,4 @@ Nobody can answer (no human, no question tool): do not test, say so.
    results, saved scripts, what you could not check, and an instance started before the change.
 8. Images (other RDi asked: say so): instance "Images <this version> (<lang>)", default
    en; ui_screenshot file, width, height, mark; ui_journal to image-scripts of the file's
-   project (none: ask). Renew: ui_replay screenshots:true.
+   project (none: ask). Renew: restart it, then ui_replay screenshots:true.

@@ -14,13 +14,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import org.eclipse.core.runtime.Platform;
+import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTException;
 import org.eclipse.swt.graphics.ImageData;
@@ -50,6 +53,7 @@ import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.model.SnapshotWriter;
+import de.tools400.iagentbridge.ui.model.StableImage;
 import de.tools400.iagentbridge.ui.model.TabGap;
 import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.preferences.UiPreferences;
@@ -109,7 +113,7 @@ public class UiScreenshotTool extends AbstractUiTool {
         + "the path, e.g. for screenshots for the developer, that you need not see; the folder keeps the newest " + ScreenshotFiles.KEEP //$NON-NLS-1$
         + " images. Default: true.\"}," //$NON-NLS-1$
         + "\"file\":{\"type\":\"string\",\"description\":\"Absolute path of a PNG file, to which the image is written in full size, " //$NON-NLS-1$
-        + "without 'maxWidth'; an existing file is replaced, missing folders are created.\"}," //$NON-NLS-1$
+        + "without 'maxWidth'; an existing file is replaced, missing folders are created. Needs 'width' and 'height'.\"}," //$NON-NLS-1$
         + "\"width\":{\"type\":\"integer\",\"minimum\":" + MIN_SIZE + ",\"maximum\":" + MAX_SIZE //$NON-NLS-1$ //$NON-NLS-2$
         + ",\"description\":\"Width of the shell, set before the image, with 'height'. The shell keeps the size. Choose the smallest " //$NON-NLS-1$
         + "size, at which no hint says that something must be scrolled or is cut off; with tabs take the width that the hint names.\"}," //$NON-NLS-1$
@@ -288,7 +292,11 @@ public class UiScreenshotTool extends AbstractUiTool {
                 // Outside of the UI thread: Windows draws the window again.
                 Thread.sleep(PAINT_MILLIS);
             }
-            capture = UiThread.read(display, UI_TIMEOUT_SECONDS, () -> paint(display, request, prepared, check));
+            if (request.getFile() == null) {
+                capture = UiThread.read(display, UI_TIMEOUT_SECONDS, () -> paint(display, request, prepared, check, true));
+            } else {
+                capture = stable(display, request, prepared, check);
+            }
         } catch (UiThreadBusyException e) {
             if (prepared.entry == null) {
                 return busy(e);
@@ -341,7 +349,8 @@ public class UiScreenshotTool extends AbstractUiTool {
             return copyNotSaved(getName(), capture.entry, request.getFile(), e);
         }
 
-        String text = journal + takePendingFailures() + hints(capture.hints, aHints) + "Screenshot of " + capture.description + ", " + data.width + "x" + data.height //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        String text = journal + takePendingFailures() + hints(capture.hints, aHints) + "Screenshot of " + capture.description + ", " + data.width //$NON-NLS-1$ //$NON-NLS-2$
+            + "x" + data.height //$NON-NLS-1$
             + " pixels" //$NON-NLS-1$
             + (capture.data.width > maxWidth ? " (scaled down from " + capture.data.width + "x" + capture.data.height + ")" : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             + ", saved in " + file.getPath() + written; //$NON-NLS-1$
@@ -798,13 +807,79 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
-     * Draws the shell or the control and the marks, and lets Windows draw the
-     * title bar as before. Runs in the UI thread. An exception of the drawing
-     * after the step was recorded is returned with the entry, so that the
-     * result names its number. For the check of an image it also finds the
-     * areas of the widgets in it.
+     * Takes the image for the documentation, when the user interface has become
+     * quiet ({@link StableImage}): after the jobs of the workbench are idle,
+     * until two pictures one after the other are the same, at most
+     * {@link StableImage#LIMIT_MILLIS}; else the last picture with a hint.
+     * Waits outside of the UI thread: a UIJob runs in it, and a loop there
+     * would hold up the jobs. All pictures wait for a busy UI thread together
+     * at most {@link #UI_TIMEOUT_SECONDS}, like the one picture without file; a
+     * picture after that time waits one second more. The title bar, the focus
+     * and the cues become as before after the last picture.
      */
-    private Capture paint(Display aDisplay, Request aRequest, Prepared aPrepared, boolean aCheck) {
+    private Capture stable(Display aDisplay, Request aRequest, Prepared aPrepared, boolean aCheck) throws Exception {
+
+        long uiDeadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(UI_TIMEOUT_SECONDS);
+        StableImage.Camera<Capture> camera = new StableImage.Camera<Capture>() {
+
+            @Override
+            public Capture take() throws Exception {
+                int seconds = ReplayEnvironment.uiSeconds(uiDeadline - System.currentTimeMillis());
+                return UiThread.read(aDisplay, seconds, () -> paint(aDisplay, aRequest, aPrepared, aCheck, false));
+            }
+
+            @Override
+            public boolean isSame(Capture aFirst, Capture aSecond) {
+                return aFirst.data.width == aSecond.data.width && aFirst.data.height == aSecond.data.height
+                    && Arrays.equals(ImagePixels.toArgb(aFirst.data), ImagePixels.toArgb(aSecond.data));
+            }
+
+            @Override
+            public boolean isFinal(Capture aPicture) {
+                return aPicture.failure != null;
+            }
+        };
+
+        try {
+            StableImage.Result<Capture> result = StableImage.take(camera, new StableImage.Environment() {
+
+                @Override
+                public long currentMillis() {
+                    return System.currentTimeMillis();
+                }
+
+                @Override
+                public void sleep(long aMillis) throws InterruptedException {
+                    Thread.sleep(aMillis);
+                }
+
+                @Override
+                public boolean isIdle() {
+                    return Job.getJobManager().isIdle();
+                }
+            });
+            Capture capture = result.getPicture();
+            if (result.getHint() != null && capture.failure == null) {
+                capture.hints.add(result.getHint());
+            }
+            return capture;
+        } finally {
+            if (aPrepared.activation != null && !aDisplay.isDisposed()) {
+                // After the last picture, when the UI thread is free; undo()
+                // restores only once.
+                aDisplay.asyncExec(() -> undo(aPrepared.activation));
+            }
+        }
+    }
+
+    /**
+     * Draws the shell or the control and the marks, and lets Windows draw the
+     * title bar as before, unless more pictures follow. Runs in the UI thread.
+     * An exception of the drawing after the step was recorded is returned with
+     * the entry, so that the result names its number. For the check of an image
+     * it also finds the areas of the widgets in it.
+     */
+    private Capture paint(Display aDisplay, Request aRequest, Prepared aPrepared, boolean aCheck, boolean aUndo) {
 
         if (aPrepared.failure != null) {
             return Capture.failed(aPrepared.entry, aPrepared.failure);
@@ -854,7 +929,7 @@ public class UiScreenshotTool extends AbstractUiTool {
             }
             return Capture.failed(aPrepared.entry, e);
         } finally {
-            if (aPrepared.activation != null) {
+            if (aUndo && aPrepared.activation != null) {
                 undo(aPrepared.activation);
             }
         }
@@ -974,9 +1049,9 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
-     * The image of a shell or a control with its description and hints, for
-     * the check of an image also the areas of its widgets, or the exception,
-     * with which drawing it failed; and its entry of the journal.
+     * The image of a shell or a control with its description and hints, for the
+     * check of an image also the areas of its widgets, or the exception, with
+     * which drawing it failed; and its entry of the journal.
      */
     private static final class Capture {
 
@@ -997,8 +1072,7 @@ public class UiScreenshotTool extends AbstractUiTool {
             failure = aFailure;
         }
 
-        static Capture painted(ImageData aData, String aDescription, List<String> aHints, List<ImageComparison.Area> aWidgets,
-            JournalEntry anEntry) {
+        static Capture painted(ImageData aData, String aDescription, List<String> aHints, List<ImageComparison.Area> aWidgets, JournalEntry anEntry) {
             return new Capture(aData, aDescription, aHints, aWidgets, anEntry, null);
         }
 
@@ -1232,6 +1306,12 @@ public class UiScreenshotTool extends AbstractUiTool {
             boolean hasWidth = isGiven(anArguments, ARGUMENT_WIDTH);
             if (hasWidth != isGiven(anArguments, ARGUMENT_HEIGHT)) {
                 throw new IllegalArgumentException("Give 'width' and 'height' together."); //$NON-NLS-1$
+            }
+            if (file != null && !hasWidth) {
+                // The size, with which a dialog opens, may depend on an
+                // earlier one.
+                throw new IllegalArgumentException(
+                    "Give 'width' and 'height' with 'file': the size of the shell, so that the image is the same at every run."); //$NON-NLS-1$
             }
             int width = hasWidth ? size(anArguments, ARGUMENT_WIDTH) : 0;
             int height = hasWidth ? size(anArguments, ARGUMENT_HEIGHT) : 0;

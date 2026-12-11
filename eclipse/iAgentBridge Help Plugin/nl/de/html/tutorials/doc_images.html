@@ -27,9 +27,9 @@ erneuern.</p>
 
 <h2>1. Eine Startkonfiguration für Bilder anlegen</h2>
 
-<p>Bilder entstehen in einer eigenen Testinstanz, deren Arbeitsbereich bei jedem Start geleert wird.
-So beginnt jedes Bild im selben Zustand, z. B. ein Dialog der Benutzervorgaben ohne die Seite, die
-er zuletzt gezeigt hat.</p>
+<p>Bilder entstehen in einer eigenen Testinstanz, deren Arbeitsbereich bei jedem Start geleert wird,
+damit kein Lauf den Zustand eines früheren übernimmt (siehe <a href="#same">Gleiches Bild bei jedem
+Lauf</a>).</p>
 
 <ol>
    <li>Wählen Sie <i>Ausführen &gt; Ausführungskonfigurationen...</i>, markieren Sie unter
@@ -67,7 +67,7 @@ an.</p>
 <ul>
    <li><code>file</code> schreibt das Bild in voller Größe in die Datei.</li>
    <li><code>width</code> und <code>height</code> setzen die Größe des Fensters vor dem Bild, damit
-      jedes Bild gleich groß ist.</li>
+      jedes Bild gleich groß ist. Mit <code>file</code> sind sie Pflicht.</li>
    <li><code>mark</code> zeichnet einen Rahmen um den Text des Feldes, mit <code>area:
       control</code> um das ganze Feld: rot, 2 Pixel breit, mit dem Radius 10 und 3 Pixeln
       Abstand. Diese Werte stellen Sie im RDi, in dem Sie arbeiten, unter
@@ -148,11 +148,41 @@ Bild und nennt den Grund.</p>
 <pre><code>Erneuere in der Testinstanz "Mein Plug-in Images 9.8 (en)" die Bilder der Bildskripte von
 "Mein Plug-in Help".</code></pre>
 
-<p>Der Agent spielt die Bildskripte mit
+<p>Der Agent startet die Testinstanz frisch, spielt die Bildskripte mit
 <a href="../reference/ui_replay.html"><code>ui_replay</code></a> und <code>screenshots: true</code>
 ab, und jedes Skript schreibt seine Bilder neu. Ein Bild ist bei
 jedem Lauf Byte für Byte gleich, auch wenn die Testinstanz hinter anderen Fenstern liegt.
 <code>git status</code> zeigt deshalb nur die Bilder, die sich wirklich geändert haben.</p>
+
+<h2 id="same">6. Gleiches Bild bei jedem Lauf</h2>
+
+<p>Ein Bild soll gleich sein, ob sein Skript allein, im Ordner oder nach beliebigen anderen
+Skripten läuft. <code>ui_replay</code> hilft dabei: Mit <code>screenshots</code> setzt seine
+Isolation vor jedem Skript gemerkte Zustände zurück und nennt die Objekte, die ein Skript
+hinterlassen hat (siehe <a href="../reference/ui_replay.html#isolation">Isolation</a>), und
+<code>screenshots: "check"</code> vergleicht jedes Bild mit seiner Datei, ohne es zu schreiben
+(siehe <a href="../reference/ui_replay.html#check">Bilder prüfen</a>). Der Rest sind Regeln für Sie
+und den Agenten:</p>
+
+<ol>
+   <li>Starten Sie die Testinstanz <i>Images</i> vor jedem Lauf frisch.</li>
+   <li>Das Skript wählt jede Seite, jeden Reiter, jeden Knoten und jede Auswahl, die das Bild
+      zeigt.</li>
+   <li>Hinterlassen Sie nichts außerhalb der Testinstanz, z. B. auf der IBM i oder in Dateien
+      außerhalb des Arbeitsbereichs.</li>
+   <li>Decken Sie nichts ab, was die Oberfläche wirklich zeigt.</li>
+   <li><code>"isolation": false</code> (im JUnit-Runner
+      <code>-Diagentbridge.uiScripts.isolation=false</code>) nur als Notausgang und zur
+      Diagnose.</li>
+   <li>In der Startkonfiguration <i>Images</i> bekommt nur ein Bundle, dessen lazy Aktivierung ein
+      Bild ändert, auf der Registerkarte <i>Plug-ins</i> <i>Auto-Start</i> = <code>true</code>, z. B.
+      <code>org.eclipse.ltk.ui.refactoring</code> in den Startkonfigurationen von iAgentBridge.
+      Alle anderen bleiben auf <i>default</i>, und <i>Standard-Auto-Start</i> bleibt
+      <code>false</code>: Mit ihm hängt RDi 9.8 beim Start. Ein solches Bundle findet die
+      Prüfung: ein Bild, das nach einem anderen Skript anders aussieht als nach einem frischen
+      Start. Das gilt für jede Startkonfiguration, die Bilder schreibt, auch für die des
+      JUnit-Runners.</li>
+</ol>
 
 <h2>Stolpersteine</h2>
 

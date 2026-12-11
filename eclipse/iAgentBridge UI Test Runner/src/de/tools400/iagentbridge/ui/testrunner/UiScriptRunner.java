@@ -39,9 +39,11 @@ import de.tools400.iagentbridge.ui.tools.UiScriptPlayer;
  * errors of the error log and the snapshot of the active shell. A script of
  * another language or one, that requires a connection to the IBM i, is skipped
  * as an assumption, that failed. Late failures of actions, that ended after
- * their script, are one failure of the test class after the last script. The
- * steps of ui_screenshot write their images only with
- * -Diagentbridge.uiScripts.screenshots=true.
+ * their script, and the objects, that scripts left behind (isolation), are one
+ * failure of the test class after the last script. The steps of ui_screenshot
+ * write their images only with -Diagentbridge.uiScripts.screenshots=true; then
+ * the scripts are isolated from each other, unless
+ * -Diagentbridge.uiScripts.isolation=false.
  */
 public final class UiScriptRunner extends ParentRunner<File> {
 
@@ -87,8 +89,9 @@ public final class UiScriptRunner extends ParentRunner<File> {
 
     /**
      * Runs the scripts, then reports the late failures of their actions, that
-     * ended after their script, as one failure of the test class, like a method
-     * with AfterClass: the tests of their scripts have ended already.
+     * ended after their script, and the objects, that scripts left behind, as
+     * one failure of the test class, like a method with AfterClass: the tests
+     * of their scripts have ended already.
      */
     @Override
     protected Statement classBlock(RunNotifier aNotifier) {
@@ -99,9 +102,9 @@ public final class UiScriptRunner extends ParentRunner<File> {
             @Override
             public void evaluate() throws Throwable {
                 children.evaluate();
-                String lateFailures = player == null ? "" : player.takeLateFailures(); //$NON-NLS-1$
-                if (!lateFailures.isEmpty()) {
-                    throw withoutTrace(new AssertionError(lateFailures));
+                String failures = player == null ? "" : player.takeFailuresAfterTheScripts(); //$NON-NLS-1$
+                if (!failures.isEmpty()) {
+                    throw withoutTrace(new AssertionError(failures));
                 }
             }
         };

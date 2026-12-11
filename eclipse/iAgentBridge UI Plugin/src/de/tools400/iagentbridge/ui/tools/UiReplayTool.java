@@ -40,8 +40,16 @@ public class UiReplayTool extends AbstractUiTool {
     private static final String ARGUMENT_TIMEOUT_SECONDS = "timeoutSeconds"; //$NON-NLS-1$
     private static final String ARGUMENT_SCREENSHOTS = "screenshots"; //$NON-NLS-1$
 
-    /** Value of 'screenshots', with which the images are compared with their files */
+    /**
+     * Value of 'screenshots', with which the images are compared with their
+     * files
+     */
     private static final String SCREENSHOTS_CHECK = "check"; //$NON-NLS-1$
+
+    private static final String ARGUMENT_ISOLATION = "isolation"; //$NON-NLS-1$
+
+    /** How a caller of ui_replay switches the isolation off */
+    static final String ISOLATION_OFF = "\"" + ARGUMENT_ISOLATION + "\": false"; //$NON-NLS-1$ //$NON-NLS-2$
 
     private static final int DEFAULT_WAIT_SECONDS = 10;
     private static final int MAX_WAIT_SECONDS = 60;
@@ -83,7 +91,11 @@ public class UiReplayTool extends AbstractUiTool {
         + "script with images needs 'language' and 'rendering' (ui_journal writes both) and fails without playing, if the test instance " //$NON-NLS-1$
         + "renders otherwise (SWT, Windows, DPI, theme, font), so that an image looks the same at every run. With 'screenshots': \"check\" " //$NON-NLS-1$
         + "they write nothing, but compare each image with its file pixel by pixel: the script names per image 'same', or 'differs' with " //$NON-NLS-1$
-        + "the number and the rectangle of the pixels, that differ, and the widgets, to which they belong." //$NON-NLS-1$
+        + "the number and the rectangle of the pixels, that differ, and the widgets, to which they belong. With 'screenshots' the " //$NON-NLS-1$
+        + "isolation is on: before each script, that plays, the test instance forgets the page, with which the Preferences and the " //$NON-NLS-1$
+        + "Properties open ('reset: ... left by <script>'), and after it the result names the projects, launch configurations and " //$NON-NLS-1$
+        + "connections, that it left behind, new or missing ('left behind: ...'); nothing is deleted. 'isolation': false switches it " //$NON-NLS-1$
+        + "off, only as a way out, if a reset fails in an RDi, and for a diagnosis." //$NON-NLS-1$
         + DESCRIPTION_SUFFIX;
 
     private static final String SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
@@ -95,7 +107,10 @@ public class UiReplayTool extends AbstractUiTool {
         + "Code at most 28, with it up to 600.\"}," //$NON-NLS-1$
         + "\"screenshots\":{\"type\":[\"boolean\",\"string\"],\"enum\":[true,false,\"check\"],\"description\":\"true: run the steps of " //$NON-NLS-1$
         + "ui_screenshot and write their images; \\\"check\\\": run them and compare each image with its file, without writing it. " //$NON-NLS-1$
-        + "Default: false.\"}}," //$NON-NLS-1$
+        + "Default: false.\"}," //$NON-NLS-1$
+        + "\"isolation\":{\"type\":\"boolean\",\"description\":\"Reset the remembered pages of the Preferences and the Properties " //$NON-NLS-1$
+        + "before each script and name the objects, that a script left behind. Default: true with 'screenshots', else false. false only " //$NON-NLS-1$
+        + "as a way out and for a diagnosis.\"}}," //$NON-NLS-1$
         + "\"required\":[\"file\"]}"; //$NON-NLS-1$
 
     @Override
@@ -131,7 +146,9 @@ public class UiReplayTool extends AbstractUiTool {
         }
 
         ReplayEnvironment environment = new ReplayEnvironment(getDisplay(), Platform.getLogFileLocation().toFile(), Platform.getNL());
-        String report = new ReplayRunner(environment, request.getTimeoutSeconds(), request.getWaitSeconds(), request.getImages()).run(sources);
+        ReplayRunner.Isolation isolation = request.isIsolation() ? ReplayRunner.Isolation.on(ISOLATION_OFF) : ReplayRunner.Isolation.off();
+        String report = new ReplayRunner(environment, request.getTimeoutSeconds(), request.getWaitSeconds(), request.getImages(), isolation)
+            .run(sources);
 
         // A failed script is a result, not an error of the tool.
         return McpToolResult.success(report);
@@ -185,12 +202,14 @@ public class UiReplayTool extends AbstractUiTool {
         private final int waitSeconds;
         private final int timeoutSeconds;
         private final ReplayRunner.Images images;
+        private final boolean isolation;
 
-        private Request(File aFile, int aWaitSeconds, int aTimeoutSeconds, ReplayRunner.Images anImages) {
+        private Request(File aFile, int aWaitSeconds, int aTimeoutSeconds, ReplayRunner.Images anImages, boolean anIsolation) {
             file = aFile;
             waitSeconds = aWaitSeconds;
             timeoutSeconds = aTimeoutSeconds;
             images = anImages;
+            isolation = anIsolation;
         }
 
         /**
@@ -220,7 +239,11 @@ public class UiReplayTool extends AbstractUiTool {
                 throw new IllegalArgumentException("Argument '" + ARGUMENT_TIMEOUT_SECONDS + "' must be at most " + MAX_TIMEOUT_SECONDS + "."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             }
 
-            return new Request(file, wait, timeout, images(anArguments.get(ARGUMENT_SCREENSHOTS)));
+            ReplayRunner.Images images = images(anArguments.get(ARGUMENT_SCREENSHOTS));
+            // On, as soon as images are written or checked.
+            boolean isolation = UiArguments.getBoolean(anArguments, ARGUMENT_ISOLATION, images != ReplayRunner.Images.SKIP);
+
+            return new Request(file, wait, timeout, images, isolation);
         }
 
         /**
@@ -269,6 +292,16 @@ public class UiReplayTool extends AbstractUiTool {
          */
         ReplayRunner.Images getImages() {
             return images;
+        }
+
+        /**
+         * Returns whether the scripts are isolated from each other.
+         *
+         * @return the argument 'isolation', by default <code>true</code> with
+         *         'screenshots' <code>true</code> or 'check'
+         */
+        boolean isIsolation() {
+            return isolation;
         }
     }
 }
