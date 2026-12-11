@@ -1,6 +1,6 @@
 {
   "format": "iagentbridge-ui-script/1",
-  "description": "Image html/reference/assets/preferences_ifsprojects.png: the preference page iAgentBridge > IFS Projects of the optional feature IFS Projects iAgentBridge with a frame around the check box 'Allow AI agents to compile on the IBM i', which is off by default. Selects the page UI tools first, so that the button Back of the dialog is enabled at every run, also when the dialog opens on IFS Projects.",
+  "description": "Image html/reference/assets/preferences_ifsprojects.png: the preference page iAgentBridge > IFS Projects of the optional feature IFS Projects iAgentBridge with a frame around the check box 'Allow AI agents to compile on the IBM i', which is off by default. Selects the page UI tools first, so that the button Back of the dialog is enabled at every run, also when the dialog opens on IFS Projects. The shell is 722 x 671 pixels, the size with which the dialog opens: the page iAgentBridge needs this width, the page UI tools this height, and all images of the dialog have the same size.",
   "language": "en",
   "rendering": {"swt":4950,"os":"Windows 11 10.0","dpi":96,"autoScale":"default","theme":"default","font":"Segoe UI 9"},
   "steps": [
@@ -11,7 +11,7 @@
     {"tool":"ui_select","scope":"shell(\"Preferences\").bot()","locator":"tree()","values":["iAgentBridge > IFS Projects"]},
     {"tool":"ui_expect","scope":"shell(\"Preferences\").bot()","locator":"checkBox(\"Allow AI agents to compile on the IBM i\")","state":["not selected"]},
     {"tool":"ui_expect","scope":"shell(\"Preferences\").bot()","locator":"clabel(\"IFS Projects\")","text":"IFS Projects"},
-    {"tool":"ui_screenshot","scope":"shell(\"Preferences\").bot()","width":1000,"height":600,"mark":[{"scope":"shell(\"Preferences\").bot()","locator":"checkBox(\"Allow AI agents to compile on the IBM i\")","color":"#FF0000","lineWidth":2,"radius":10,"padding":3}],"file":"../html/reference/assets/preferences_ifsprojects.png","titleBar":"active","titleBarColor":"#EEF4F9"},
+    {"tool":"ui_screenshot","scope":"shell(\"Preferences\").bot()","width":722,"height":671,"mark":[{"scope":"shell(\"Preferences\").bot()","locator":"checkBox(\"Allow AI agents to compile on the IBM i\")","color":"#FF0000","lineWidth":2,"radius":10,"padding":3}],"file":"../html/reference/assets/preferences_ifsprojects.png","titleBar":"active","titleBarColor":"#EEF4F9"},
     {"tool":"ui_key","scope":"shell(\"Preferences\").bot()","keys":"ESC"},
     {"tool":"ui_expect","gone":"Preferences"}
   ]

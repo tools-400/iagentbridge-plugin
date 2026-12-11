@@ -1,6 +1,6 @@
 {
   "format": "iagentbridge-ui-script/1",
-  "description": "Image html/reference/assets/preferences_ui_tools.png: the preference page iAgentBridge > UI tools with a frame around the group 'Marks of images', which holds the button 'Preview'. The shell is 1000 x 630 pixels: at 620 the page must be scrolled, since it has the group 'Images'. Selects the page iAgentBridge first, so that the button Back of the dialog is enabled at every run, also when the dialog opens on UI tools.",
+  "description": "Image html/reference/assets/preferences_ui_tools.png: the preference page iAgentBridge > UI tools with a frame around the group 'Marks of images', which holds the button 'Preview'. The shell is 722 x 671 pixels, the size with which the dialog opens: the page iAgentBridge needs this width, the page UI tools this height, and all images of the dialog have the same size. Selects the page iAgentBridge first, so that the button Back of the dialog is enabled at every run, also when the dialog opens on UI tools.",
   "language": "en",
   "rendering": {"swt":4950,"os":"Windows 11 10.0","dpi":96,"autoScale":"default","theme":"default","font":"Segoe UI 9"},
   "steps": [
@@ -10,7 +10,7 @@
     {"tool":"ui_select","scope":"shell(\"Preferences\").bot()","locator":"tree()","values":["iAgentBridge"]},
     {"tool":"ui_select","scope":"shell(\"Preferences\").bot()","locator":"tree()","values":["iAgentBridge > UI tools"]},
     {"tool":"ui_expect","scope":"shell(\"Preferences\").bot()","locator":"clabel(\"UI tools\")","text":"UI tools"},
-    {"tool":"ui_screenshot","scope":"shell(\"Preferences\").bot()","shell":"Preferences","width":1000,"height":630,"mark":[{"scope":"shell(\"Preferences\").bot()","locator":"group(\"Marks of images\")","area":"control","color":"#FF0000","lineWidth":2,"radius":10,"padding":1}],"file":"../html/reference/assets/preferences_ui_tools.png","titleBarColor":"#EEF4F9","titleBar":"active"},
+    {"tool":"ui_screenshot","scope":"shell(\"Preferences\").bot()","shell":"Preferences","width":722,"height":671,"mark":[{"scope":"shell(\"Preferences\").bot()","locator":"group(\"Marks of images\")","area":"control","color":"#FF0000","lineWidth":2,"radius":10,"padding":1}],"file":"../html/reference/assets/preferences_ui_tools.png","titleBarColor":"#EEF4F9","titleBar":"active"},
     {"tool":"ui_key","scope":"shell(\"Preferences\").bot()","keys":"ESC"},
     {"tool":"ui_expect","gone":"Preferences"}
   ]
