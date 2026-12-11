@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <site>
-   <feature url="features/de.tools400.iagentbridge.core.feature_1.2.0.b001.jar" id="de.tools400.iagentbridge.core.feature" version="1.2.0.b001">
+   <feature url="features/de.tools400.iagentbridge.core.feature_1.2.0.r.jar" id="de.tools400.iagentbridge.core.feature" version="1.2.0.r">
       <category name="de.tools400.iagentbridge"/>
    </feature>
-   <feature url="features/de.tools400.iagentbridge.help.feature_1.2.0.b001.jar" id="de.tools400.iagentbridge.help.feature" version="1.2.0.b001">
+   <feature url="features/de.tools400.iagentbridge.help.feature_1.2.0.r.jar" id="de.tools400.iagentbridge.help.feature" version="1.2.0.r">
       <category name="de.tools400.iagentbridge"/>
    </feature>
-   <feature url="features/de.tools400.iagentbridge.ui.feature_1.2.0.b001.jar" id="de.tools400.iagentbridge.ui.feature" version="1.2.0.b001">
+   <feature url="features/de.tools400.iagentbridge.ui.feature_1.2.0.r.jar" id="de.tools400.iagentbridge.ui.feature" version="1.2.0.r">
       <category name="de.tools400.iagentbridge.ui"/>
    </feature>
    <category-def name="de.tools400.iagentbridge" label="iAgentBridge">
