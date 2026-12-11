@@ -2,6 +2,6 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: %Bundle-Name
 Bundle-SymbolicName: de.tools400.iagentbridge.help;singleton:=true
-Bundle-Version: 1.1.0.r
+Bundle-Version: 1.2.0.b001
 Bundle-Vendor: Tools/400
 Bundle-Localization: plugin
