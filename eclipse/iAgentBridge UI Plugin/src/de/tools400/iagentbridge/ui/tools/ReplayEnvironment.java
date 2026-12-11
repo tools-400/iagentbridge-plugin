@@ -81,6 +81,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
     private Set<Shell> shellsBefore = Collections.emptySet();
     private long scriptStart;
     private String hint;
+    private String imageCheck;
     private boolean waitFailure;
 
     /**
@@ -141,6 +142,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
     @Override
     public String runStep(ReplayStep aStep, long aWaitMillis) throws Exception {
         hint = null;
+        imageCheck = null;
         waitFailure = false;
         try {
             return play(aStep, aWaitMillis);
@@ -204,8 +206,9 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         McpToolResult result;
         if (aStep.isScreenshot()) {
             // E.g. that the screen limits the size of the shell: no failure,
-            // but the report names it.
-            result = screenshotTool.execute(arguments, aHint -> hint = aHint);
+            // but the report names it, like the result of the comparison of
+            // an image with its file ('screenshots': 'check').
+            result = screenshotTool.execute(arguments, aHint -> hint = aHint, aCheck -> imageCheck = aCheck);
         } else {
             result = tools.get(aStep.getTool()).executeInTestInstance(arguments);
         }
@@ -230,6 +233,13 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
     public String takeHint() {
         String taken = hint;
         hint = null;
+        return taken;
+    }
+
+    @Override
+    public String takeImageCheck() {
+        String taken = imageCheck;
+        imageCheck = null;
         return taken;
     }
 

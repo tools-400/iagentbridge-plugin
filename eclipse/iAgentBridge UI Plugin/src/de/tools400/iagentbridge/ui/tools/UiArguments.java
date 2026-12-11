@@ -197,6 +197,18 @@ public final class UiArguments {
     }
 
     /**
+     * Returns whether ui_replay calls ui_screenshot to compare its image with
+     * its file instead of writing it ('screenshots': 'check').
+     *
+     * @param anArguments - the arguments
+     * @return <code>true</code>, if the arguments 'replay' and 'checkImage' are
+     *         true
+     */
+    public static boolean isImageCheck(JsonObject anArguments) {
+        return isReplay(anArguments) && getBoolean(anArguments, ReplayStep.ARGUMENT_CHECK_IMAGE, false);
+    }
+
+    /**
      * Returns the arguments for the test instance: a copy with the preference
      * of the forwarding RDi, whether the dialogs of actions are put behind the
      * other windows, unless the arguments have it already.

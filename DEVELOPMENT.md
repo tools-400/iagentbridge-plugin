@@ -637,6 +637,19 @@ interface `Environment`, so that a test runs it with a clock of its own.
 * `play()` returns the result per script (`Report` with a `ScriptResult` per script: name, kind and
   text with the late failures); `run()` writes it as the text of `ui_replay`.
   `ReplayRunner.forTestRunner()` also skips the scripts with `requires`.
+* `ReplayRunner.Images` says what the steps of `ui_screenshot` do: `SKIP`, `WRITE`
+  (`screenshots: true`) or `CHECK` (`screenshots: "check"`). For `CHECK`
+  `ReplayStep.checkingImage()` adds the internal argument `checkImage`; `ui_screenshot` then takes
+  the image as for writing, but compares it outside of the UI thread with its file
+  (`ImageLoader`, `ImagePixels.toArgb()`) instead of writing it, and saves it in full size in the
+  folder of the screenshots. `ImageComparison` (without SWT types) compares the pixels - two
+  transparent pixels are the same - and attributes each pixel, that differs, to the last area of
+  `ImageWidgets`, that contains it: the frame of a shell (title bar, menu bar and border, outside of
+  its client area), the visible controls, rows of trees and tables and tabs, cut by the client
+  areas of their parents like the marks, a parent before its children, the child in
+  front last. The result names the number, the rectangle and at most five widgets, those with the
+  most pixels first. `Environment.takeImageCheck()` passes it to the runner, which writes a line
+  per image under a passed script and counts `same` and `differs` in the line `Images`.
 
 `ReplayEnvironment` is the test instance:
 
@@ -994,15 +1007,17 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect`, also of the weights of a sash |
 | `SashWeightsTest`, `UiResizeToolTest` | the weights of `ui_resize`: a movement in pixels as weights with two and three areas, the limit of 20 px, the argument `weights`, exactly one of `weights`, `position` and `by`, and the weights in place of pixels in the journal |
-| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step and the check of the language and the rendering of a script with images |
+| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step, the check of the language and the rendering of a script with images and the result of `screenshots: "check"` per image and in the line `Images` |
+| `ImageComparisonTest` | the comparison of an image with its file: the same pixels, transparent pixels, another size, the pixels, that differ, by widget - the last area, that contains them -, at most five widgets, areas outside of the image and the pixels outside of all areas |
 | `UiScriptPlayerTest` | the scripts of a folder and the result of a script for the JUnit runner: passed, failed, stopped, skipped, the late failures with the names of their scripts, images |
-| `UiReplayToolTest` | the arguments and files of `ui_replay`, the time, that a look, the snapshot and the closing wait for the UI thread, that the test instance has a tool for every step of a script, and that writing to the error log outside of a platform does not fail |
-| `UiScreenshotToolTest` | the arguments of `ui_screenshot`, also `titleBar` and `mark`, the color of the title bar from the call, the forwarding RDi or the preferences, the decision about the title bar and its fallback, the rendering in the result, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, the error of such a size for an image for the documentation, and the result, when the copy of an image could not be saved |
+| `UiReplayToolTest` | the arguments and files of `ui_replay`, also `screenshots` with `true`, `false` and `"check"` and the internal argument `checkImage`, the time, that a look, the snapshot and the closing wait for the UI thread, that the test instance has a tool for every step of a script, and that writing to the error log outside of a platform does not fail |
+| `UiScreenshotToolTest` | the arguments of `ui_screenshot`, also `titleBar` and `mark`, the color of the title bar from the call, the forwarding RDi or the preferences, the decision about the title bar and its fallback, the rendering in the result, what the journal records of them, a path of Git Bash from the journal to the replay, the text of a size, that Windows limited, the error of such a size for an image for the documentation, the result, when the copy of an image could not be saved, and the comparison of an image with a PNG file, a missing file and a file, that is no image |
 | `UiArgumentsTest`, `ScreenshotFilesTest`, `ImageScalerTest` | the arguments, the files and the scaling of the screenshots |
 | `WindowImageTest` | the image of a window: the cut borders, the border with the round, transparent corners and the part inside it, the comparison with the image of the controls and its limits, and the pixels of the labels taken from it |
 | `WindowPainterTest` | the color of a title bar as COLORREF of Windows, the values of `WM_UPDATEUISTATE`, that hide the keyboard cues and show them again, and when the focus, that an image took away, goes back |
 | `MarkAreaTest` | the area of a mark by the kind of the widget, the visible text on pixels, an empty field, the part, that the parents show, also below the header of a table or a tree, the frame with `padding` and line within the image or inside the border of a window, no frame outside of it |
 | `MarkStyleTest` | the style of a mark: the defaults, reading and checking color, line width, radius and padding, the order of mark, preferences and default, what the journal writes, the preferences as `R,G,B` in both directions, and the limited arc |
+| `ImageWidgetsTest` | the areas of the widgets of an image with real widgets in a shell outside of the screen: the frame of the shell, the control in front of another, the rows of a scrolled tree below its header, the tabs, and their order |
 | `PixelRectTest` | a rectangle moved into the coordinates of another control, its text |
 | `WholeNumberTest` | the text of a spinner of the page *UI tools*: a whole number within the range, without trimming it |
 | `ImageLanguageTest`, `RenderingTest` | the language of the path of an image and the values, on which the look of an image depends |

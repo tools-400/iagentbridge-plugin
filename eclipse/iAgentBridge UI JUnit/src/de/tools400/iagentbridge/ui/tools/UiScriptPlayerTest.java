@@ -331,6 +331,11 @@ public class UiScriptPlayerTest {
         }
 
         @Override
+        public String takeImageCheck() {
+            return null;
+        }
+
+        @Override
         public boolean isWaitFailure() {
             return true;
         }

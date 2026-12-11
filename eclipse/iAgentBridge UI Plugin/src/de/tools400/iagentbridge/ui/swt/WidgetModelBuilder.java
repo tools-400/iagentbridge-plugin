@@ -531,7 +531,14 @@ public final class WidgetModelBuilder {
         return swtClass == aControl.getClass() ? name : name + "(" + aControl.getClass().getSimpleName() + ")"; //$NON-NLS-1$ //$NON-NLS-2$
     }
 
-    private static String text(Control aControl) {
+    /**
+     * Returns the text of a control, that names it, e.g. of a button or a
+     * label, without the mnemonics; not the value of a field.
+     *
+     * @param aControl - the control
+     * @return text or <code>null</code>
+     */
+    static String text(Control aControl) {
         if (aControl instanceof Button) {
             return Mnemonics.remove(((Button)aControl).getText());
         } else if (aControl instanceof Label) {

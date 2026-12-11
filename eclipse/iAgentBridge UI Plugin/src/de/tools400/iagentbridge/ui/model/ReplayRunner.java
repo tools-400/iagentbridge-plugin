@@ -40,10 +40,22 @@ public final class ReplayRunner {
      */
     public static final int MIN_CLOSING_SECONDS = 2;
 
+    /**
+     * What the steps of ui_screenshot do with their images.
+     */
+    public enum Images {
+        /** They are left out */
+        SKIP,
+        /** They write their images */
+        WRITE,
+        /** They compare their images with their files and write nothing */
+        CHECK
+    }
+
     private final Environment environment;
     private final int budgetSeconds;
     private final int waitSeconds;
-    private final boolean screenshots;
+    private final Images images;
     /**
      * Whether scripts, that require more than the test instance, are skipped:
      * the JUnit runner of the scripts gives nothing more, e.g. no connection to
@@ -59,7 +71,7 @@ public final class ReplayRunner {
      * @param aWaitSeconds - time, that a step waits for its target
      */
     public ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds) {
-        this(anEnvironment, aBudgetSeconds, aWaitSeconds, false);
+        this(anEnvironment, aBudgetSeconds, aWaitSeconds, Images.SKIP);
     }
 
     /**
@@ -68,19 +80,22 @@ public final class ReplayRunner {
      * @param anEnvironment - the test instance
      * @param aBudgetSeconds - time for all scripts
      * @param aWaitSeconds - time, that a step waits for its target
-     * @param aScreenshots - <code>true</code>: the steps of ui_screenshot write
-     *        their images; else they are left out
+     * @param anImages - what the steps of ui_screenshot do with their images
      */
-    public ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, boolean aScreenshots) {
-        this(anEnvironment, aBudgetSeconds, aWaitSeconds, aScreenshots, false);
+    public ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, Images anImages) {
+        this(anEnvironment, aBudgetSeconds, aWaitSeconds, anImages, false);
     }
 
-    private ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, boolean aScreenshots, boolean aSkipRequiring) {
+    private ReplayRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, Images anImages, boolean aSkipRequiring) {
         environment = anEnvironment;
         budgetSeconds = aBudgetSeconds;
         waitSeconds = aWaitSeconds;
-        screenshots = aScreenshots;
+        images = anImages;
         skipRequiring = aSkipRequiring;
+    }
+
+    private static Images imagesOf(boolean aScreenshots) {
+        return aScreenshots ? Images.WRITE : Images.SKIP;
     }
 
     /**
@@ -96,7 +111,7 @@ public final class ReplayRunner {
      * @return the runner
      */
     public static ReplayRunner forTestRunner(Environment anEnvironment, int aBudgetSeconds, int aWaitSeconds, boolean aScreenshots) {
-        return new ReplayRunner(anEnvironment, aBudgetSeconds, aWaitSeconds, aScreenshots, true);
+        return new ReplayRunner(anEnvironment, aBudgetSeconds, aWaitSeconds, imagesOf(aScreenshots), true);
     }
 
     /**
@@ -155,7 +170,7 @@ public final class ReplayRunner {
         }
         addLateFailures(lastPlayed);
 
-        return new Report(pendingFailures, results, budgetSeconds, timeUp);
+        return new Report(pendingFailures, results, budgetSeconds, timeUp, images == Images.CHECK);
     }
 
     /**
@@ -207,7 +222,7 @@ public final class ReplayRunner {
             return new ScriptResult(name, ScriptResult.Kind.SKIPPED, "skipped " + name + ": it requires " + quoted(script.getRequires()) //$NON-NLS-1$ //$NON-NLS-2$
                 + ", which the JUnit runner of the scripts does not give. Play it with ui_replay in a test instance.\n").beforeThePlay(); //$NON-NLS-1$
         }
-        String imageFailure = screenshots && script.hasImages() ? checkImages(script) : null;
+        String imageFailure = images != Images.SKIP && script.hasImages() ? checkImages(script) : null;
         if (imageFailure != null && Thread.currentThread().isInterrupted()) {
             // The rendering could not be read, because the run was stopped.
             return interrupted(name, "before the script").beforeThePlay(); //$NON-NLS-1$
@@ -220,7 +235,8 @@ public final class ReplayRunner {
         File folder = new File(name).getParentFile();
         for (int i = 0; i < script.getSteps().size(); i++) {
             try {
-                steps.add(ReplayStep.of(script.getSteps().get(i)).resolveFile(folder));
+                ReplayStep step = ReplayStep.of(script.getSteps().get(i)).resolveFile(folder);
+                steps.add(images == Images.CHECK ? step.checkingImage() : step);
             } catch (IllegalArgumentException e) {
                 return new ScriptResult(name, ScriptResult.Kind.FAILED, "failed " + name + ": step " + (i + 1) + ": " + e.getMessage() + "\n") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
                     .beforeThePlay();
@@ -243,9 +259,11 @@ public final class ReplayRunner {
         // E.g. that the screen limited the size of the shell of an image: the
         // step passed, the line of the script names it.
         StringBuilder hints = new StringBuilder();
+        List<String> checks = new ArrayList<>();
+        StringBuilder checkLines = new StringBuilder();
         for (int i = 0; i < steps.size(); i++) {
             String position = "step " + (i + 1) + " of " + steps.size(); //$NON-NLS-1$ //$NON-NLS-2$
-            if (steps.get(i).isScreenshot() && !screenshots) {
+            if (steps.get(i).isScreenshot() && images == Images.SKIP) {
                 imagesLeftOut++;
                 continue;
             }
@@ -286,7 +304,11 @@ public final class ReplayRunner {
                 }
                 return failed(name, position, step.describe() + ": " + failure, aDeadline); //$NON-NLS-1$
             }
-            if (step.isScreenshot()) {
+            if (step.isImage() && images == Images.CHECK) {
+                String check = environment.takeImageCheck();
+                checks.add(check);
+                checkLines.append("  Image ").append(step.getImageFile()).append(": ").append(check == null ? "not checked" : check).append('\n'); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            } else if (step.isScreenshot() && images == Images.WRITE) {
                 imagesWritten++;
             }
             String hint = environment.takeHint();
@@ -305,11 +327,12 @@ public final class ReplayRunner {
         }
 
         String seconds = String.format(Locale.ROOT, "%.1f", Double.valueOf((environment.currentMillis() - start) / 1000.0)); //$NON-NLS-1$
-        String images = (imagesLeftOut == 0 ? "" : "; " + images(imagesLeftOut) + " not written (screenshots: false)") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            + (imagesWritten == 0 ? "" : "; " + images(imagesWritten) + " written"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        String counts = (imagesLeftOut == 0 ? "" : "; " + images(imagesLeftOut) + " not written (screenshots: false)") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + (imagesWritten == 0 ? "" : "; " + images(imagesWritten) + " written") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + (checks.isEmpty() ? "" : "; " + images(checks.size()) + " checked"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         return new ScriptResult(name, ScriptResult.Kind.PASSED,
             "passed " + name + ": " + steps.size() + (steps.size() == 1 ? " step" : " steps") + " in " + seconds //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-                + " s" + images + "." + hints + "\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                + " s" + counts + "." + hints + "\n" + checkLines).withImageChecks(checks); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     /**
@@ -536,12 +559,15 @@ public final class ReplayRunner {
         private final List<ScriptResult> scripts;
         private final int budgetSeconds;
         private final boolean timeUp;
+        /** Whether the steps of ui_screenshot compared their images */
+        private final boolean checked;
 
-        private Report(String aPendingFailures, List<ScriptResult> aScripts, int aBudgetSeconds, boolean aTimeUp) {
+        private Report(String aPendingFailures, List<ScriptResult> aScripts, int aBudgetSeconds, boolean aTimeUp, boolean aChecked) {
             pendingFailures = aPendingFailures;
             scripts = Collections.unmodifiableList(aScripts);
             budgetSeconds = aBudgetSeconds;
             timeUp = aTimeUp;
+            checked = aChecked;
         }
 
         /**
@@ -565,25 +591,40 @@ public final class ReplayRunner {
 
         /**
          * Returns the result as text: the failures of earlier actions, a line
-         * of counts, then a line and details per script, and a line, if the
-         * time of all scripts was up.
+         * of counts, with 'screenshots': 'check' a line of the counts of the
+         * images, then a line and details per script, and a line, if the time
+         * of all scripts was up.
          *
          * @return text
          */
         public String toText() {
 
             int[] counts = new int[ScriptResult.Kind.values().length];
+            int same = 0;
+            int differing = 0;
             StringBuilder lines = new StringBuilder();
             for (ScriptResult script : scripts) {
                 counts[script.kind.ordinal()]++;
                 lines.append(script.text);
+                for (String check : script.imageChecks) {
+                    if (ImageComparison.isSame(check)) {
+                        same++;
+                    } else {
+                        differing++;
+                    }
+                }
             }
 
             StringBuilder report = new StringBuilder(pendingFailures);
             report.append("Scripts: ").append(counts[ScriptResult.Kind.PASSED.ordinal()]).append(" passed, ") //$NON-NLS-1$ //$NON-NLS-2$
                 .append(counts[ScriptResult.Kind.FAILED.ordinal()]).append(" failed, ").append(counts[ScriptResult.Kind.STOPPED.ordinal()]) //$NON-NLS-1$
                 .append(" stopped, ").append(counts[ScriptResult.Kind.SKIPPED.ordinal()]).append(" skipped, ") //$NON-NLS-1$ //$NON-NLS-2$
-                .append(counts[ScriptResult.Kind.NOT_RUN.ordinal()]).append(" not run.\n").append(lines); //$NON-NLS-1$
+                .append(counts[ScriptResult.Kind.NOT_RUN.ordinal()]).append(" not run.\n"); //$NON-NLS-1$
+            if (checked) {
+                report.append("Images: ").append(same).append(" same, ").append(differing).append(differing == 1 ? " differs" : " differ") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                    .append(" (of the passed scripts).\n"); //$NON-NLS-1$
+            }
+            report.append(lines);
             if (timeUp) {
                 report.append("The time of ").append(budgetSeconds) //$NON-NLS-1$
                     .append(" s is up: call ui_replay again for the scripts, that stopped or did not run.\n"); //$NON-NLS-1$
@@ -618,6 +659,11 @@ public final class ReplayRunner {
         private final StringBuilder text;
         /** The late failures of its actions, that the text names */
         private final List<String> lateFailures = new ArrayList<>();
+        /**
+         * The results of the comparisons of its images with their files, that
+         * the text names
+         */
+        private final List<String> imageChecks = new ArrayList<>();
         /** Whether the script began to play its steps */
         private final boolean played;
         /** Whether the script stopped, because the thread was interrupted */
@@ -644,6 +690,14 @@ public final class ReplayRunner {
          */
         private static ScriptResult interrupted(String aName, String aText) {
             return new ScriptResult(aName, Kind.STOPPED, aText, true, true);
+        }
+
+        /**
+         * Adds the results of the comparisons of its images with their files.
+         */
+        private ScriptResult withImageChecks(List<String> aChecks) {
+            imageChecks.addAll(aChecks);
+            return this;
         }
 
         /**
@@ -691,6 +745,19 @@ public final class ReplayRunner {
          */
         public List<String> getLateFailures() {
             return Collections.unmodifiableList(lateFailures);
+        }
+
+        /**
+         * Returns the results of the comparisons of its images with their
+         * files ('screenshots': 'check'), that its text names: only a passed
+         * script has them.
+         *
+         * @return one entry per image, {@link ImageComparison#SAME} or a text,
+         *         that begins with {@link ImageComparison#DIFFERS}; an entry is
+         *         <code>null</code>, if the step gave no result
+         */
+        public List<String> getImageChecks() {
+            return Collections.unmodifiableList(imageChecks);
         }
     }
 
@@ -763,6 +830,16 @@ public final class ReplayRunner {
          * @return hint or <code>null</code>
          */
         String takeHint();
+
+        /**
+         * Returns the result of the comparison of the image of the step, that
+         * ran last without an error, with its file, and forgets it: for a step
+         * of ui_screenshot, that checks its image ('screenshots': 'check').
+         *
+         * @return {@link ImageComparison#SAME}, a text, that begins with
+         *         {@link ImageComparison#DIFFERS}, or <code>null</code>
+         */
+        String takeImageCheck();
 
         /**
          * Returns whether the step, that failed last, failed, because its wait

@@ -36,6 +36,12 @@ public final class ReplayStep {
      */
     public static final String ARGUMENT_REPLAY = "replay"; //$NON-NLS-1$
 
+    /**
+     * Argument, with which ui_replay calls ui_screenshot with 'screenshots':
+     * 'check': the image is compared with its file instead of written
+     */
+    public static final String ARGUMENT_CHECK_IMAGE = "checkImage"; //$NON-NLS-1$
+
     /** The arguments of ui_resize, of which a step gives exactly one */
     private static final List<String> RESIZE_FIELDS = Collections.unmodifiableList(Arrays.asList(SashWeights.ARGUMENT_WEIGHTS, "position", "by")); //$NON-NLS-1$ //$NON-NLS-2$
 
@@ -271,8 +277,9 @@ public final class ReplayStep {
     }
 
     /**
-     * Returns whether the step writes an image for the documentation, which
-     * ui_replay writes only on request.
+     * Returns whether the step is one of ui_screenshot, which ui_replay runs
+     * only on request ('screenshots'); an image for the documentation it
+     * writes only with 'file' ({@link #isImage()}).
      *
      * @return <code>true</code> for ui_screenshot
      */
@@ -298,6 +305,46 @@ public final class ReplayStep {
         resolved.addProperty(FIELD_FILE, new File(aFolder, file.getAsString()).getPath());
 
         return new ReplayStep(step, tool, scope, locator, item, row, marks, resolved);
+    }
+
+    /**
+     * Returns whether the step writes an image for the documentation: a step of
+     * ui_screenshot with 'file', like an image of {@link UiScript#hasImages()}.
+     *
+     * @return <code>true</code> for a step of ui_screenshot with 'file'
+     */
+    public boolean isImage() {
+        return getImageFile() != null;
+    }
+
+    /**
+     * Lets a step, that writes an image for the documentation, compare it with
+     * its file instead of writing it ('screenshots': 'check').
+     *
+     * @return the step, that checks its image, or this step, if it writes no
+     *         image
+     */
+    public ReplayStep checkingImage() {
+
+        if (!isImage()) {
+            return this;
+        }
+
+        JsonObject checking = copy(arguments);
+        checking.addProperty(ARGUMENT_CHECK_IMAGE, Boolean.TRUE);
+
+        return new ReplayStep(step, tool, scope, locator, item, row, marks, checking);
+    }
+
+    /**
+     * Returns the file of the image of a step of ui_screenshot.
+     *
+     * @return the path, as the step names it or as it was resolved, or
+     *         <code>null</code>
+     */
+    public String getImageFile() {
+        JsonElement file = arguments.get(FIELD_FILE);
+        return isScreenshot() && file != null && file.isJsonPrimitive() ? file.getAsString() : null;
     }
 
     /**

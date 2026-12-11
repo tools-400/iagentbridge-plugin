@@ -42,6 +42,8 @@ public class ReplayRunnerTest {
     private static final String COMMAND = "{\"tool\":\"ui_command\",\"scope\":\"workbench()\",\"id\":\"x\"}"; //$NON-NLS-1$
     private static final String RENDERING = "{\"swt\":4950,\"os\":\"Windows 11 10.0\",\"dpi\":96,\"autoScale\":\"default\",\"theme\":\"t\",\"font\":\"Segoe UI 9\"}"; //$NON-NLS-1$
     private static final String SCREENSHOT = "{\"tool\":\"ui_screenshot\",\"scope\":\"shell(\\\"P\\\").bot()\",\"file\":\"images/p.png\"}"; //$NON-NLS-1$
+    /** A screenshot without file: no image for the documentation */
+    private static final String SCREENSHOT_WITHOUT_FILE = "{\"tool\":\"ui_screenshot\",\"scope\":\"shell(\\\"P\\\").bot()\"}"; //$NON-NLS-1$
     private static final String WAIT_30 = "{\"tool\":\"ui_wait\",\"jobsIdle\":true,\"timeoutSeconds\":30}"; //$NON-NLS-1$
     private static final String NOT_FOUND = "button(\"OK\") not found in shell(\"P\").bot() after 0.4 s."; //$NON-NLS-1$
     private static final String TIME_UP = "The time of 1 s is up: call ui_replay again for the scripts, that stopped or did not run.\n"; //$NON-NLS-1$
@@ -539,13 +541,13 @@ public class ReplayRunnerTest {
     public void testScreenshots() {
         String name = new File("scripts", "a.json").getPath(); //$NON-NLS-1$ //$NON-NLS-2$
         TestEnvironment skipping = new TestEnvironment();
-        String report = new ReplayRunner(skipping, 50, 10, false).run(Arrays.asList(script(name, "de", COMMAND, SCREENSHOT, SCREENSHOT))); //$NON-NLS-1$
+        String report = new ReplayRunner(skipping, 50, 10, ReplayRunner.Images.SKIP).run(Arrays.asList(script(name, "de", COMMAND, SCREENSHOT, SCREENSHOT))); //$NON-NLS-1$
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed " + name + ": 3 steps in 0.1 s; 2 images not written (screenshots: false).\n", report); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(1, skipping.steps.size());
 
         TestEnvironment writing = new TestEnvironment();
-        report = new ReplayRunner(writing, 50, 10, true).run(Arrays.asList(imageScript(name, "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$
+        report = new ReplayRunner(writing, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript(name, "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed " + name + ": 2 steps in 0.2 s; 1 image written.\n", report); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(new File("scripts", "images/p.png").getPath(), writing.steps.get(1).toArguments(null).get("file").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
@@ -559,33 +561,33 @@ public class ReplayRunnerTest {
     @Test
     public void testScreenshots_languageAndRendering() {
         TestEnvironment environment = new TestEnvironment();
-        String report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("a.json", null, COMMAND, SCREENSHOT))); //$NON-NLS-1$
+        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript("a.json", null, COMMAND, SCREENSHOT))); //$NON-NLS-1$
         assertEquals("failed a.json: a script with images needs the field 'language', so that an image belongs to one language.\n", //$NON-NLS-1$
             scriptLines(report));
 
-        report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(script("b.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(script("b.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("failed b.json: a script with images needs the field 'rendering'. The test instance renders with " + RENDERING //$NON-NLS-1$
             + ": add it to the script, if its images shall look like that.\n", scriptLines(report)); //$NON-NLS-1$
 
         environment.rendering = Rendering.of(4630, "Windows 11 10.0", 120, "default", "t", "Segoe UI 9"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("c.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript("c.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(
             "failed c.json: its images are not written, the rendering differs from the script: swt 4630 instead of 4950, dpi 120 " //$NON-NLS-1$
                 + "instead of 96. Record the script again or change its field 'rendering', if the images shall look like that.\n", //$NON-NLS-1$
             scriptLines(report));
         assertEquals("no step played", 0, environment.steps.size()); //$NON-NLS-1$
 
-        report = new ReplayRunner(environment, 50, 10, false).run(Arrays.asList(script("d.json", null, COMMAND, SCREENSHOT))); //$NON-NLS-1$
+        report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.SKIP).run(Arrays.asList(script("d.json", null, COMMAND, SCREENSHOT))); //$NON-NLS-1$
         assertEquals("passed d.json: 2 steps in 0.1 s; 1 image not written (screenshots: false).\n", scriptLines(report)); //$NON-NLS-1$
         assertEquals("a script without images needs no rendering", ReplayRunner.ScriptResult.Kind.PASSED, //$NON-NLS-1$
-            new ReplayRunner(new TestEnvironment(), 50, 10, true).play(Arrays.asList(script("e.json", "de", COMMAND))).getScripts().get(0).getKind()); //$NON-NLS-1$ //$NON-NLS-2$
+            new ReplayRunner(new TestEnvironment(), 50, 10, ReplayRunner.Images.WRITE).play(Arrays.asList(script("e.json", "de", COMMAND))).getScripts().get(0).getKind()); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     @Test
     public void testScreenshots_renderingCannotBeRead() {
         TestEnvironment environment = new TestEnvironment();
         environment.renderingException = new IllegalStateException("UI thread busy for 10 s"); //$NON-NLS-1$
-        String report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("failed a.json: the rendering of the test instance could not be read: java.lang.IllegalStateException: UI thread busy " //$NON-NLS-1$
             + "for 10 s\n", scriptLines(report)); //$NON-NLS-1$
     }
@@ -602,7 +604,7 @@ public class ReplayRunnerTest {
         String report;
         boolean interrupted;
         try {
-            report = new ReplayRunner(environment, 50, 10, true)
+            report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE)
                 .run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT), imageScript("b.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
         } finally {
             interrupted = Thread.interrupted();
@@ -622,7 +624,7 @@ public class ReplayRunnerTest {
     public void testHintOfAStep() {
         TestEnvironment environment = new TestEnvironment();
         environment.hints.put(Integer.valueOf(2), "The shell is 900 x 1460 instead of 900 x 3000: the screen limits its size."); //$NON-NLS-1$
-        String report = new ReplayRunner(environment, 50, 10, true).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT, COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript("a.json", "de", COMMAND, SCREENSHOT, COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
 
         assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
             + "passed a.json: 3 steps in 0.3 s; 1 image written. Step 2 of 3: The shell is 900 x 1460 instead of 900 x 3000: the screen limits " //$NON-NLS-1$
@@ -755,6 +757,64 @@ public class ReplayRunnerTest {
             + "passed a.json: 2 steps in 0.2 s; 1 image written.\n", report); //$NON-NLS-1$
     }
 
+    /**
+     * With 'screenshots': 'check' the steps of ui_screenshot compare their
+     * images with their files instead of writing them: the script names the
+     * result per image, the report counts the images, that are the same and
+     * that differ, of the passed scripts. The language and the rendering are
+     * checked as for writing.
+     */
+    @Test
+    public void testScreenshots_check() {
+        String name = new File("scripts", "a.json").getPath(); //$NON-NLS-1$ //$NON-NLS-2$
+        String image = new File("scripts", "images/p.png").getPath(); //$NON-NLS-1$ //$NON-NLS-2$
+        TestEnvironment environment = new TestEnvironment();
+        environment.imageChecks.put(Integer.valueOf(2), "same"); //$NON-NLS-1$
+        environment.imageChecks.put(Integer.valueOf(3), "differs: 12 px in x=3..6, y=10..12 - tree [w7] (12 px)"); //$NON-NLS-1$
+        ReplayRunner.Report report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.CHECK)
+            .play(Arrays.asList(imageScript(name, "de", COMMAND, SCREENSHOT, SCREENSHOT), imageScript("b.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+        assertEquals("Scripts: 2 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "Images: 1 same, 2 differ (of the passed scripts).\n" //$NON-NLS-1$
+            + "passed " + name + ": 3 steps in 0.3 s; 2 images checked.\n" //$NON-NLS-1$ //$NON-NLS-2$
+            + "  Image " + image + ": same\n" //$NON-NLS-1$ //$NON-NLS-2$
+            + "  Image " + image + ": differs: 12 px in x=3..6, y=10..12 - tree [w7] (12 px)\n" //$NON-NLS-1$ //$NON-NLS-2$
+            + "passed b.json: 2 steps in 0.2 s; 1 image checked.\n" //$NON-NLS-1$
+            + "  Image images/p.png: not checked\n", report.toText()); //$NON-NLS-1$
+        assertEquals(Arrays.asList("same", "differs: 12 px in x=3..6, y=10..12 - tree [w7] (12 px)"), //$NON-NLS-1$ //$NON-NLS-2$
+            report.getScripts().get(0).getImageChecks());
+        assertEquals("the step checks its image", "true", environment.steps.get(1).toArguments(null).get("checkImage").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals("a step, that is no image, is unchanged", null, environment.steps.get(0).toArguments(null).get("checkImage")); //$NON-NLS-1$ //$NON-NLS-2$
+
+        TestEnvironment writing = new TestEnvironment();
+        new ReplayRunner(writing, 50, 10, ReplayRunner.Images.WRITE).run(Arrays.asList(imageScript("c.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("writing does not check", null, writing.steps.get(1).toArguments(null).get("checkImage")); //$NON-NLS-1$ //$NON-NLS-2$
+
+        String failed = new ReplayRunner(new TestEnvironment(), 50, 10, ReplayRunner.Images.CHECK)
+            .run(Arrays.asList(script("d.json", "de", COMMAND, SCREENSHOT))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("Scripts: 0 passed, 1 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "Images: 0 same, 0 differ (of the passed scripts).\n" //$NON-NLS-1$
+            + "failed d.json: a script with images needs the field 'rendering'. The test instance renders with " + RENDERING //$NON-NLS-1$
+            + ": add it to the script, if its images shall look like that.\n", failed); //$NON-NLS-1$
+    }
+
+    /**
+     * Review 1.2: a step of ui_screenshot without 'file' writes no image for
+     * the documentation and has none to check: it plays, but the script names
+     * and counts no image.
+     */
+    @Test
+    public void testScreenshots_checkWithoutFile() {
+        TestEnvironment environment = new TestEnvironment();
+        String report = new ReplayRunner(environment, 50, 10, ReplayRunner.Images.CHECK)
+            .run(Arrays.asList(script("a.json", "de", COMMAND, SCREENSHOT_WITHOUT_FILE))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertEquals("Scripts: 1 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "Images: 0 same, 0 differ (of the passed scripts).\n" //$NON-NLS-1$
+            + "passed a.json: 2 steps in 0.2 s.\n", report); //$NON-NLS-1$
+        assertEquals("the step plays without checking", null, environment.steps.get(1).toArguments(null).get("checkImage")); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
     private static void assertScript(ReplayRunner.ScriptResult aResult, String aName, ReplayRunner.ScriptResult.Kind aKind, String aText) {
         assertEquals(aName, aResult.getName());
         assertEquals(aKind, aResult.getKind());
@@ -822,6 +882,8 @@ public class ReplayRunnerTest {
         final Map<Integer, String> failures = new HashMap<>();
         final Map<Integer, Long> stepDurations = new HashMap<>();
         final Map<Integer, String> hints = new HashMap<>();
+        /** The results of the comparisons of the images of the steps */
+        final Map<Integer, String> imageChecks = new HashMap<>();
         /** Steps, whose failure is one of the action, not of the wait */
         final Set<Integer> actionFailures = new HashSet<>();
         /** Late failures, that the next closings add, one per closing */
@@ -928,6 +990,11 @@ public class ReplayRunnerTest {
         @Override
         public String takeHint() {
             return hints.remove(Integer.valueOf(step));
+        }
+
+        @Override
+        public String takeImageCheck() {
+            return imageChecks.remove(Integer.valueOf(step));
         }
 
         @Override

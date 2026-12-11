@@ -43,9 +43,13 @@ public class UiReplayToolTest {
         assertEquals(folder.getRoot(), request.getFile());
         assertEquals(10, request.getWaitSeconds());
         assertEquals(50, request.getTimeoutSeconds());
-        assertEquals("images only on request", false, request.isScreenshots()); //$NON-NLS-1$
-        assertEquals(true, UiReplayTool.Request.parse(arguments("{\"file\":" + quote(folder.getRoot().getPath()) + ",\"screenshots\":true}")) //$NON-NLS-1$ //$NON-NLS-2$
-            .isScreenshots());
+        assertEquals("images only on request", ReplayRunner.Images.SKIP, request.getImages()); //$NON-NLS-1$
+        assertEquals(ReplayRunner.Images.WRITE, UiReplayTool.Request.parse(arguments("{\"file\":" + quote(folder.getRoot().getPath()) //$NON-NLS-1$
+            + ",\"screenshots\":true}")).getImages()); //$NON-NLS-1$
+        assertEquals(ReplayRunner.Images.SKIP, UiReplayTool.Request.parse(arguments("{\"file\":" + quote(folder.getRoot().getPath()) //$NON-NLS-1$
+            + ",\"screenshots\":false}")).getImages()); //$NON-NLS-1$
+        assertEquals("compare the images with their files", ReplayRunner.Images.CHECK, UiReplayTool.Request.parse(arguments("{\"file\":" //$NON-NLS-1$ //$NON-NLS-2$
+            + quote(folder.getRoot().getPath()) + ",\"screenshots\":\"check\"}")).getImages()); //$NON-NLS-1$
 
         request = UiReplayTool.Request
             .parse(arguments("{\"file\":" + quote(folder.getRoot().getPath()) + ",\"waitSeconds\":60,\"timeoutSeconds\":600}")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -97,7 +101,9 @@ public class UiReplayToolTest {
             { "{\"file\":\"ui-scripts\"}", "Argument 'file' must be an absolute path." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"file\":" + path + ",\"waitSeconds\":61}", "Argument 'waitSeconds' must be at most 60." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             { "{\"file\":" + path + ",\"waitSeconds\":0}", "Argument 'waitSeconds' must be at least 1." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            { "{\"file\":" + path + ",\"timeoutSeconds\":601}", "Argument 'timeoutSeconds' must be at most 600." } }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + path + ",\"timeoutSeconds\":601}", "Argument 'timeoutSeconds' must be at most 600." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + path + ",\"screenshots\":\"write\"}", "Argument 'screenshots' must be true, false or \"check\"." }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            { "{\"file\":" + path + ",\"screenshots\":1}", "Argument 'screenshots' must be true, false or \"check\"." } }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         for (String[] invalid : cases) {
             try {
                 UiReplayTool.Request.parse(arguments(invalid[0]));
@@ -106,6 +112,17 @@ public class UiReplayToolTest {
                 assertEquals(invalid[0], invalid[1], e.getMessage());
             }
         }
+    }
+
+    /**
+     * Only a step of ui_replay with 'screenshots': 'check' compares its image
+     * with its file: 'checkImage' in another call does nothing.
+     */
+    @Test
+    public void testImageCheck() {
+        assertEquals(true, UiArguments.isImageCheck(arguments("{\"replay\":true,\"checkImage\":true}"))); //$NON-NLS-1$
+        assertEquals(false, UiArguments.isImageCheck(arguments("{\"checkImage\":true}"))); //$NON-NLS-1$
+        assertEquals(false, UiArguments.isImageCheck(arguments("{\"replay\":true}"))); //$NON-NLS-1$
     }
 
     @Test

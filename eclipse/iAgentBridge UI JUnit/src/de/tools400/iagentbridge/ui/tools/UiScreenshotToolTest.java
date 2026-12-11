@@ -21,6 +21,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.ImageData;
+import org.eclipse.swt.graphics.ImageLoader;
+import org.eclipse.swt.graphics.PaletteData;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -30,12 +34,14 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
+import de.tools400.iagentbridge.ui.model.ImageComparison;
 import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalExport;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.MarkArea;
 import de.tools400.iagentbridge.ui.model.MarkStyle;
+import de.tools400.iagentbridge.ui.model.PixelRect;
 import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
 import de.tools400.iagentbridge.ui.model.TabGap;
@@ -453,6 +459,47 @@ public class UiScreenshotToolTest {
             + ", but its copy for this result could not be saved; do not repeat the step: java.io.IOException: There is not enough space on the disk", //$NON-NLS-1$
             result.getText());
         assertEquals(JournalEntry.OK, entry.getResult());
+    }
+
+    /**
+     * The check of ui_replay ('screenshots': 'check') compares the pixels of an
+     * image with those of its file, which ImageLoader reads; a file, that is
+     * missing or no image, differs, too.
+     */
+    @Test
+    public void testCompare() throws Exception {
+        ImageData image = image(0xFFFFFF);
+        File file = new File(folder.getRoot(), "p.png"); //$NON-NLS-1$
+        save(image, file);
+        List<ImageComparison.Area> widgets = Collections.singletonList(new ImageComparison.Area(new PixelRect(0, 0, 4, 2), "label [w1]")); //$NON-NLS-1$
+        assertEquals("same", UiScreenshotTool.compare(image, widgets, file)); //$NON-NLS-1$
+
+        ImageData other = image(0xFFFFFF);
+        other.setPixel(1, 0, 0x0000FF);
+        other.setPixel(3, 2, 0x0000FF);
+        assertEquals("differs: 2 px in x=1..3, y=0..2 - label [w1] (1 px), outside of the widgets (1 px)", //$NON-NLS-1$
+            UiScreenshotTool.compare(other, widgets, file));
+
+        assertEquals("differs: there is no file", UiScreenshotTool.compare(image, widgets, new File(folder.getRoot(), "missing.png"))); //$NON-NLS-1$ //$NON-NLS-2$
+        File broken = folder.newFile("broken.png"); //$NON-NLS-1$
+        Files.write(broken.toPath(), "no image".getBytes(StandardCharsets.UTF_8)); //$NON-NLS-1$
+        assertTrue(UiScreenshotTool.compare(image, widgets, broken).startsWith("differs: the file cannot be read: ")); //$NON-NLS-1$
+    }
+
+    private static ImageData image(int aColor) {
+        ImageData data = new ImageData(4, 3, 24, new PaletteData(0xFF0000, 0xFF00, 0xFF));
+        for (int y = 0; y < data.height; y++) {
+            for (int x = 0; x < data.width; x++) {
+                data.setPixel(x, y, aColor);
+            }
+        }
+        return data;
+    }
+
+    private static void save(ImageData anImage, File aFile) {
+        ImageLoader loader = new ImageLoader();
+        loader.data = new ImageData[] { anImage };
+        loader.save(aFile.getPath(), SWT.IMAGE_PNG);
     }
 
     /**

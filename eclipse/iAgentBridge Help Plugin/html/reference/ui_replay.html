@@ -35,10 +35,11 @@ The result names dialogs that stay open.</p>
       test instance. The language counts, not the country: <code>de</code> matches
       <code>de_DE</code>.</li>
    <li>Steps of <a href="ui_screenshot.html"><code>ui_screenshot</code></a> write their images only with <code>screenshots:
-      true</code>; without it they are skipped. Only with <code>screenshots: true</code> such a
-      script needs the fields <code>language</code> and <code>rendering</code> and fails before
-      the first step if the test instance renders differently, e.g. <code>dpi 120 instead of
-      96</code>.</li>
+      true</code>, with <code>screenshots: "check"</code> they compare them with their files (see
+      <a href="#check">Checking the Images</a>); without it they are skipped. Only with
+      <code>screenshots</code> such a script needs the fields <code>language</code> and
+      <code>rendering</code> and fails before the first step if the test instance renders
+      differently, e.g. <code>dpi 120 instead of 96</code>.</li>
 </ul>
 
 <h2>Arguments</h2>
@@ -52,7 +53,9 @@ The result names dialogs that stay open.</p>
    <tr><td><code>timeoutSeconds</code></td><td><code>50</code></td><td>time for all scripts,
       at most 600; see below</td></tr>
    <tr><td><code>screenshots</code></td><td><code>false</code></td><td><code>true</code> runs the
-      steps of <a href="ui_screenshot.html"><code>ui_screenshot</code></a> and writes their images</td></tr>
+      steps of <a href="ui_screenshot.html"><code>ui_screenshot</code></a> and writes their images;
+      <code>"check"</code> runs them and compares each image with its file, without writing
+      it</td></tr>
 </table>
 
 <p>After the end the tool can need up to 30 seconds longer if the user interface of the
@@ -89,12 +92,42 @@ skipped C:\...\ui-scripts\c-german.json: written in the language 'de', the test 
       scripts once more</td></tr>
 </table>
 
+<h2 id="check">Checking the Images</h2>
+
+<p>With <code>screenshots: "check"</code> the steps of <code>ui_screenshot</code> write no image,
+but compare each image with its file, pixel by pixel. So you see, whether a script still makes the
+same image, e.g. after another script or after a change of the plug-in, without changing a file:</p>
+
+<pre><code>Scripts: 2 passed, 0 failed, 0 stopped, 0 skipped, 0 not run.
+Images: 1 same, 1 differs (of the passed scripts).
+passed C:\...\image-scripts\preferences_ui_tools.json: 9 steps in 3.1 s; 1 image checked.
+  Image C:\...\images\preferences_ui_tools.png: same
+passed C:\...\image-scripts\preferences_iagentbridge.json: 8 steps in 2.7 s; 1 image checked.
+  Image C:\...\images\preferences_iagentbridge.png: differs: 1290 px in x=8..215, y=61..300 - tree [w14] (1101 px), item "Run/Debug" [w20] (189 px); the image of this run: C:\...\screenshots\ui-20261211-101500-123.png</code></pre>
+
+<ul>
+   <li><code>same</code>: the image has the pixels of its file.</li>
+   <li><code>differs</code>: the number of pixels that differ, the rectangle around them
+      (<code>x</code> and <code>y</code> from the left upper corner of the image) and the widgets
+      to which they belong, those with the most pixels first, at most five. A pixel belongs to
+      the innermost visible widget: a control, a row of a tree or a table, or a tab; the title bar,
+      the menu bar and the border of a window belong to <code>frame of shell "..."</code>. Pixels
+      outside of all widgets are named as <code>outside of the widgets</code>. The image of this run lies in the folder of the screenshots (see
+      <a href="ui_screenshot.html"><code>ui_screenshot</code></a>), so that you can compare it
+      with the file. An image of another size, a missing file or a file that is no image differ,
+      too.</li>
+   <li>The line <code>Images</code> counts the images of the passed scripts; a script that fails
+      names no images.</li>
+</ul>
+
 <h2>Error Messages</h2>
 
 <table>
    <tr><th>Message</th><th>Cause and remedy</th></tr>
    <tr><td><code>There is no file or folder ...</code>, <code>The folder ... has no scripts
       (*.json).</code></td><td><code>file</code> names no script</td></tr>
+   <tr><td><code>Argument 'screenshots' must be true, false or "check".</code></td><td>give one
+      of these values</td></tr>
    <tr><td><code>... a script with images needs the field 'language' ...</code>, <code>... a script
       with images needs the field 'rendering'. ...</code></td><td>add the field:
       <code>language</code> with the language of the images, <code>rendering</code> with the values

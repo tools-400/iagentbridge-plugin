@@ -364,6 +364,11 @@ public class UiJournalToolTest {
         }
 
         @Override
+        public String takeImageCheck() {
+            return null;
+        }
+
+        @Override
         public boolean isWaitFailure() {
             return false;
         }

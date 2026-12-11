@@ -22,6 +22,7 @@ import java.util.function.Consumer;
 
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.graphics.ImageLoader;
 import org.eclipse.swt.graphics.Point;
@@ -38,6 +39,7 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.mcp.ToolArguments;
+import de.tools400.iagentbridge.ui.model.ImageComparison;
 import de.tools400.iagentbridge.ui.model.ImageLanguage;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
@@ -53,6 +55,7 @@ import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.preferences.UiPreferences;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.ImagePixels;
+import de.tools400.iagentbridge.ui.swt.ImageWidgets;
 import de.tools400.iagentbridge.ui.swt.MarkPainter;
 import de.tools400.iagentbridge.ui.swt.MarkTarget;
 import de.tools400.iagentbridge.ui.swt.RenderingReader;
@@ -231,6 +234,26 @@ public class UiScreenshotTool extends AbstractUiTool {
      *         error with the number of its entry
      */
     McpToolResult execute(JsonObject anArguments, Consumer<String> aHints) throws Exception {
+        return execute(anArguments, aHints, aCheck -> {
+            // Only a step of ui_replay checks its image.
+        });
+    }
+
+    /**
+     * Takes the screenshot like {@link #execute(JsonObject, Consumer)}. A step
+     * of ui_replay with 'screenshots': 'check' compares the image with its file
+     * instead of writing it; the result of the comparison goes to the consumer
+     * of the checks.
+     *
+     * @param anArguments - arguments of the tool
+     * @param aHints - gets the hint
+     * @param aChecks - gets the result of the comparison:
+     *        {@link ImageComparison#SAME} or a text, that begins with
+     *        {@link ImageComparison#DIFFERS}
+     * @return result of the tool
+     * @throws Exception like {@link #execute(JsonObject, Consumer)}
+     */
+    McpToolResult execute(JsonObject anArguments, Consumer<String> aHints, Consumer<String> aChecks) throws Exception {
 
         Request request = Request.parse(anArguments, markDefaults(anArguments, UiPreferences.getMarkStyle()),
             titleBarColorDefault(anArguments, UiPreferences.getTitleBarColor()), tabGapDefault(anArguments, UiPreferences.getTabGap()));
@@ -243,6 +266,7 @@ public class UiScreenshotTool extends AbstractUiTool {
         // An image for the documentation is a step of the journal; the steps
         // of ui_replay are not recorded.
         boolean recorded = request.getFile() != null && !UiArguments.isReplay(anArguments);
+        boolean check = request.getFile() != null && UiArguments.isImageCheck(anArguments);
 
         Display display = getDisplay();
         Prepared prepared;
@@ -264,7 +288,7 @@ public class UiScreenshotTool extends AbstractUiTool {
                 // Outside of the UI thread: Windows draws the window again.
                 Thread.sleep(PAINT_MILLIS);
             }
-            capture = UiThread.read(display, UI_TIMEOUT_SECONDS, () -> paint(display, request, prepared));
+            capture = UiThread.read(display, UI_TIMEOUT_SECONDS, () -> paint(display, request, prepared, check));
         } catch (UiThreadBusyException e) {
             if (prepared.entry == null) {
                 return busy(e);
@@ -279,6 +303,9 @@ public class UiScreenshotTool extends AbstractUiTool {
         }
         if (capture.failure != null) {
             return failed(capture);
+        }
+        if (check) {
+            return check(request.getFile(), capture, aHints, aChecks);
         }
 
         String journal = journalLine(capture.entry);
@@ -314,18 +341,75 @@ public class UiScreenshotTool extends AbstractUiTool {
             return copyNotSaved(getName(), capture.entry, request.getFile(), e);
         }
 
-        String hints = ""; //$NON-NLS-1$
-        if (!capture.hints.isEmpty()) {
-            String hint = join(capture.hints);
-            aHints.accept(hint);
-            hints = hint + "\n"; //$NON-NLS-1$
-        }
-        String text = journal + takePendingFailures() + hints + "Screenshot of " + capture.description + ", " + data.width + "x" + data.height //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        String text = journal + takePendingFailures() + hints(capture.hints, aHints) + "Screenshot of " + capture.description + ", " + data.width + "x" + data.height //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + " pixels" //$NON-NLS-1$
             + (capture.data.width > maxWidth ? " (scaled down from " + capture.data.width + "x" + capture.data.height + ")" : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             + ", saved in " + file.getPath() + written; //$NON-NLS-1$
 
         return result(text, bytes, request.isReturnImage());
+    }
+
+    /**
+     * Compares the image with its file instead of writing it ('screenshots':
+     * 'check' of ui_replay) and saves it in full size in the folder of the
+     * screenshots, so that an image, that differs, can be looked at.
+     */
+    private McpToolResult check(File aFile, Capture aCapture, Consumer<String> aHints, Consumer<String> aChecks) throws IOException {
+
+        // Outside of the UI thread: ImageLoader needs no display.
+        String result = compare(aCapture.data, aCapture.widgets, aFile);
+        File copy = ScreenshotFiles.save(ScreenshotFiles.getDirectory(), png(aCapture.data), new Date());
+        if (!ImageComparison.isSame(result)) {
+            result += "; the image of this run: " + copy.getPath(); //$NON-NLS-1$
+        }
+        aChecks.accept(result);
+
+        return McpToolResult.success(takePendingFailures() + hints(aCapture.hints, aHints) + "Screenshot of " + aCapture.description + ", " //$NON-NLS-1$ //$NON-NLS-2$
+            + aCapture.data.width + "x" + aCapture.data.height + " pixels, saved in " + copy.getPath() + ", compared with " + aFile.getPath() //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + ": " + result); //$NON-NLS-1$
+    }
+
+    /**
+     * Compares an image pixel by pixel with the image of its file.
+     *
+     * @param aData - the image
+     * @param aWidgets - the areas of the widgets in the image
+     * @param aFile - the file
+     * @return {@link ImageComparison#SAME} or a text, that begins with
+     *         {@link ImageComparison#DIFFERS}, also if there is no file or it
+     *         cannot be read
+     */
+    static String compare(ImageData aData, List<ImageComparison.Area> aWidgets, File aFile) {
+
+        if (!aFile.isFile()) {
+            return ImageComparison.DIFFERS + ": there is no file"; //$NON-NLS-1$
+        }
+        ImageData file;
+        try {
+            file = new ImageLoader().load(aFile.getPath())[0];
+        } catch (SWTException e) {
+            return ImageComparison.DIFFERS + ": the file cannot be read: " + e.getMessage(); //$NON-NLS-1$
+        }
+
+        return ImageComparison.compare(ImagePixels.toArgb(aData), aData.width, aData.height, ImagePixels.toArgb(file), file.width, file.height,
+            aWidgets);
+    }
+
+    /**
+     * Passes the hints of an image to the consumer and returns them as a line
+     * of the result.
+     *
+     * @return the line or an empty text without hints
+     */
+    private static String hints(List<String> aHints, Consumer<String> aConsumer) {
+
+        if (aHints.isEmpty()) {
+            return ""; //$NON-NLS-1$
+        }
+        String hint = join(aHints);
+        aConsumer.accept(hint);
+
+        return hint + "\n"; //$NON-NLS-1$
     }
 
     private static String join(List<String> aTexts) {
@@ -717,9 +801,10 @@ public class UiScreenshotTool extends AbstractUiTool {
      * Draws the shell or the control and the marks, and lets Windows draw the
      * title bar as before. Runs in the UI thread. An exception of the drawing
      * after the step was recorded is returned with the entry, so that the
-     * result names its number.
+     * result names its number. For the check of an image it also finds the
+     * areas of the widgets in it.
      */
-    private Capture paint(Display aDisplay, Request aRequest, Prepared aPrepared) {
+    private Capture paint(Display aDisplay, Request aRequest, Prepared aPrepared, boolean aCheck) {
 
         if (aPrepared.failure != null) {
             return Capture.failed(aPrepared.entry, aPrepared.failure);
@@ -760,8 +845,9 @@ public class UiScreenshotTool extends AbstractUiTool {
                 styles.add(mark.getStyle());
             }
             data = MarkPainter.draw(aDisplay, data, frames, styles);
+            List<ImageComparison.Area> widgets = aCheck ? ImageWidgets.of(control, origin) : Collections.<ImageComparison.Area> emptyList();
 
-            return Capture.painted(data, aPrepared.description, hints, aPrepared.entry);
+            return Capture.painted(data, aPrepared.description, hints, widgets, aPrepared.entry);
         } catch (RuntimeException | LinkageError e) {
             if (aPrepared.entry == null) {
                 throw e;
@@ -888,31 +974,36 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     /**
-     * The image of a shell or a control with its description and hints, or the
-     * exception, with which drawing it failed; and its entry of the journal.
+     * The image of a shell or a control with its description and hints, for
+     * the check of an image also the areas of its widgets, or the exception,
+     * with which drawing it failed; and its entry of the journal.
      */
     private static final class Capture {
 
         private final ImageData data;
         private final String description;
         private final List<String> hints;
+        private final List<ImageComparison.Area> widgets;
         private final JournalEntry entry;
         private final Throwable failure;
 
-        private Capture(ImageData aData, String aDescription, List<String> aHints, JournalEntry anEntry, Throwable aFailure) {
+        private Capture(ImageData aData, String aDescription, List<String> aHints, List<ImageComparison.Area> aWidgets, JournalEntry anEntry,
+            Throwable aFailure) {
             data = aData;
             description = aDescription;
             hints = aHints;
+            widgets = aWidgets;
             entry = anEntry;
             failure = aFailure;
         }
 
-        static Capture painted(ImageData aData, String aDescription, List<String> aHints, JournalEntry anEntry) {
-            return new Capture(aData, aDescription, aHints, anEntry, null);
+        static Capture painted(ImageData aData, String aDescription, List<String> aHints, List<ImageComparison.Area> aWidgets,
+            JournalEntry anEntry) {
+            return new Capture(aData, aDescription, aHints, aWidgets, anEntry, null);
         }
 
         static Capture failed(JournalEntry anEntry, Throwable aFailure) {
-            return new Capture(null, null, Collections.<String> emptyList(), anEntry, aFailure);
+            return new Capture(null, null, Collections.<String> emptyList(), Collections.<ImageComparison.Area> emptyList(), anEntry, aFailure);
         }
     }
 

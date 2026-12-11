@@ -18,8 +18,10 @@ import java.util.List;
 
 import org.eclipse.core.runtime.Platform;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.mcp.ToolArguments;
@@ -37,6 +39,9 @@ public class UiReplayTool extends AbstractUiTool {
     private static final String ARGUMENT_WAIT_SECONDS = "waitSeconds"; //$NON-NLS-1$
     private static final String ARGUMENT_TIMEOUT_SECONDS = "timeoutSeconds"; //$NON-NLS-1$
     private static final String ARGUMENT_SCREENSHOTS = "screenshots"; //$NON-NLS-1$
+
+    /** Value of 'screenshots', with which the images are compared with their files */
+    private static final String SCREENSHOTS_CHECK = "check"; //$NON-NLS-1$
 
     private static final int DEFAULT_WAIT_SECONDS = 10;
     private static final int MAX_WAIT_SECONDS = 60;
@@ -76,7 +81,9 @@ public class UiReplayTool extends AbstractUiTool {
         + "28, because the call may take up to 30 s longer than the scripts; with it up to 600. While the scripts run, the server answers " //$NON-NLS-1$
         + "no other call. Steps of ui_screenshot, which write images for the documentation, run only with 'screenshots': true; then a " //$NON-NLS-1$
         + "script with images needs 'language' and 'rendering' (ui_journal writes both) and fails without playing, if the test instance " //$NON-NLS-1$
-        + "renders otherwise (SWT, Windows, DPI, theme, font), so that an image looks the same at every run." //$NON-NLS-1$
+        + "renders otherwise (SWT, Windows, DPI, theme, font), so that an image looks the same at every run. With 'screenshots': \"check\" " //$NON-NLS-1$
+        + "they write nothing, but compare each image with its file pixel by pixel: the script names per image 'same', or 'differs' with " //$NON-NLS-1$
+        + "the number and the rectangle of the pixels, that differ, and the widgets, to which they belong." //$NON-NLS-1$
         + DESCRIPTION_SUFFIX;
 
     private static final String SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
@@ -86,8 +93,9 @@ public class UiReplayTool extends AbstractUiTool {
         + "\"timeoutSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":600,\"description\":\"Time for all scripts; the result " //$NON-NLS-1$
         + "names the scripts, that stopped or did not run. Default: 50. Without a \\\"timeout\\\" in the entry of the server in Claude " //$NON-NLS-1$
         + "Code at most 28, with it up to 600.\"}," //$NON-NLS-1$
-        + "\"screenshots\":{\"type\":\"boolean\",\"description\":\"Run the steps of ui_screenshot and write their images. Default: " //$NON-NLS-1$
-        + "false.\"}}," //$NON-NLS-1$
+        + "\"screenshots\":{\"type\":[\"boolean\",\"string\"],\"enum\":[true,false,\"check\"],\"description\":\"true: run the steps of " //$NON-NLS-1$
+        + "ui_screenshot and write their images; \\\"check\\\": run them and compare each image with its file, without writing it. " //$NON-NLS-1$
+        + "Default: false.\"}}," //$NON-NLS-1$
         + "\"required\":[\"file\"]}"; //$NON-NLS-1$
 
     @Override
@@ -123,7 +131,7 @@ public class UiReplayTool extends AbstractUiTool {
         }
 
         ReplayEnvironment environment = new ReplayEnvironment(getDisplay(), Platform.getLogFileLocation().toFile(), Platform.getNL());
-        String report = new ReplayRunner(environment, request.getTimeoutSeconds(), request.getWaitSeconds(), request.isScreenshots()).run(sources);
+        String report = new ReplayRunner(environment, request.getTimeoutSeconds(), request.getWaitSeconds(), request.getImages()).run(sources);
 
         // A failed script is a result, not an error of the tool.
         return McpToolResult.success(report);
@@ -176,13 +184,13 @@ public class UiReplayTool extends AbstractUiTool {
         private final File file;
         private final int waitSeconds;
         private final int timeoutSeconds;
-        private final boolean screenshots;
+        private final ReplayRunner.Images images;
 
-        private Request(File aFile, int aWaitSeconds, int aTimeoutSeconds, boolean aScreenshots) {
+        private Request(File aFile, int aWaitSeconds, int aTimeoutSeconds, ReplayRunner.Images anImages) {
             file = aFile;
             waitSeconds = aWaitSeconds;
             timeoutSeconds = aTimeoutSeconds;
-            screenshots = aScreenshots;
+            images = anImages;
         }
 
         /**
@@ -212,7 +220,32 @@ public class UiReplayTool extends AbstractUiTool {
                 throw new IllegalArgumentException("Argument '" + ARGUMENT_TIMEOUT_SECONDS + "' must be at most " + MAX_TIMEOUT_SECONDS + "."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             }
 
-            return new Request(file, wait, timeout, UiArguments.getBoolean(anArguments, ARGUMENT_SCREENSHOTS, false));
+            return new Request(file, wait, timeout, images(anArguments.get(ARGUMENT_SCREENSHOTS)));
+        }
+
+        /**
+         * Reads the argument 'screenshots'.
+         *
+         * @param aScreenshots - the argument or <code>null</code>
+         * @return what the steps of ui_screenshot do with their images
+         * @throws IllegalArgumentException if it is not true, false or 'check'
+         */
+        private static ReplayRunner.Images images(JsonElement aScreenshots) {
+
+            if (aScreenshots == null || aScreenshots.isJsonNull()) {
+                return ReplayRunner.Images.SKIP;
+            }
+            if (aScreenshots.isJsonPrimitive()) {
+                JsonPrimitive value = aScreenshots.getAsJsonPrimitive();
+                if (value.isBoolean()) {
+                    return value.getAsBoolean() ? ReplayRunner.Images.WRITE : ReplayRunner.Images.SKIP;
+                }
+                if (value.isString() && SCREENSHOTS_CHECK.equals(value.getAsString())) {
+                    return ReplayRunner.Images.CHECK;
+                }
+            }
+
+            throw new IllegalArgumentException("Argument '" + ARGUMENT_SCREENSHOTS + "' must be true, false or \"" + SCREENSHOTS_CHECK + "\"."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         }
 
         File getFile() {
@@ -228,12 +261,14 @@ public class UiReplayTool extends AbstractUiTool {
         }
 
         /**
-         * Returns whether the steps of ui_screenshot write their images.
+         * Returns what the steps of ui_screenshot do with their images.
          *
-         * @return <code>true</code>, if the argument 'screenshots' is true
+         * @return {@link ReplayRunner.Images#WRITE} for 'screenshots': true,
+         *         {@link ReplayRunner.Images#CHECK} for 'check', else
+         *         {@link ReplayRunner.Images#SKIP}
          */
-        boolean isScreenshots() {
-            return screenshots;
+        ReplayRunner.Images getImages() {
+            return images;
         }
     }
 }
