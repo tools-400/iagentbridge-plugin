@@ -989,7 +989,7 @@ public final class SwtBotCode {
             "                window = workbench.getWorkbenchWindows()[0];", //$NON-NLS-1$
             "            }", //$NON-NLS-1$
             "            Command command = window.getService(ICommandService.class).getCommand(anId);", //$NON-NLS-1$
-            "            Map<String, String> parameters = new HashMap<String, String>();", //$NON-NLS-1$
+            "            Map<String, String> parameters = new HashMap<>();", //$NON-NLS-1$
             "            for (int i = 0; i + 1 < aParameters.length; i += 2) {", //$NON-NLS-1$
             "                parameters.put(aParameters[i], aParameters[i + 1]);", //$NON-NLS-1$
             "            }", //$NON-NLS-1$
