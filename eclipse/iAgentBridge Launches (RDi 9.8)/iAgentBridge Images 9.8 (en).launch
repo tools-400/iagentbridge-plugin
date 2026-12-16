@@ -743,7 +743,11 @@
         <setEntry value="org.eclipse.tips.ide@default:default"/>
         <setEntry value="org.eclipse.tips.json@default:default"/>
         <setEntry value="org.eclipse.tips.ui@default:default"/>
+        <setEntry value="org.eclipse.tm.terminal.connector.ssh@default:default"/>
+        <setEntry value="org.eclipse.tm.terminal.control@default:default"/>
         <setEntry value="org.eclipse.tm.terminal.nl1@default:false"/>
+        <setEntry value="org.eclipse.tm.terminal.view.core@default:default"/>
+        <setEntry value="org.eclipse.tm.terminal.view.ui@default:default"/>
         <setEntry value="org.eclipse.tm.terminal@default:default"/>
         <setEntry value="org.eclipse.tools.layout.spy@default:default"/>
         <setEntry value="org.eclipse.ui.browser.nl1@default:false"/>
