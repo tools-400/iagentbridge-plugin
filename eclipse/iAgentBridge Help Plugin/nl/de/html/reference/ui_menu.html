@@ -10,8 +10,8 @@
 
 <h1>ui_menu<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz,</span></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
 
-<p class="shortdesc">Wählt in der Testinstanz einen Eintrag der Menüleiste der aktiven Shell oder
-des Kontextmenüs eines Widgets.</p>
+<p class="shortdesc">Wählt in der Testinstanz einen Eintrag der Menüleiste der aktiven Shell, des
+Kontextmenüs eines Widgets oder des Ansichtsmenüs einer Ansicht.</p>
 
 <p><code>ui_menu</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
 <a href="actions.html">Aktionen</a>.</p>
@@ -24,7 +24,9 @@ des Kontextmenüs eines Widgets.</p>
       <code>&gt;</code>, z. B. <code>Fenster &gt; Benutzervorgaben</code>. <code>\&gt;</code>
       steht für ein <code>&gt;</code> im Text.</td></tr>
    <tr><td><code>ref</code></td><td>die Menüleiste der aktiven Shell</td><td>Referenz eines
-      Widgets, einer Zeile oder eines Baumelements, dessen Kontextmenü gemeint ist</td></tr>
+      Widgets, einer Zeile oder eines Baumelements, dessen Kontextmenü gemeint ist, oder des
+      Werkzeugleistenelements <code>viewMenu()</code> einer Ansicht (Tooltip <i>Menü anzeigen</i>),
+      deren Ansichtsmenü gemeint ist</td></tr>
    <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
       danach keinen Snapshot</td></tr>
 </table>
@@ -35,16 +37,24 @@ des Kontextmenüs eines Widgets.</p>
 spielt keine Rolle. Mit <code>ref</code> wählt es eine Zeile oder ein Baumelement zuerst aus, wie es
 ein Rechtsklick tut.</p>
 
+<p>Mit dem Werkzeugleistenelement <code>viewMenu()</code> baut das Tool das Ansichtsmenü der Ansicht
+so auf, wie Eclipse es vor dem Anzeigen tut, und wählt darin den Eintrag, ohne das Menü zu öffnen:
+Ein natives Menü bliebe offen und blockierte die UI-Tools. Deshalb lehnt
+<a href="ui_click.html"><code>ui_click</code></a> dieses Werkzeugleistenelement ab.</p>
+
 <p>Die Texte der Menüs hängen von der Sprache der Testinstanz ab. Unabhängig von der Sprache ist
 <a href="ui_command.html"><code>ui_command</code></a>.</p>
 
 <h2>Skript und SWTBot</h2>
 
-<pre><code>{"tool":"ui_menu","scope":"workbench()","path":"Fenster &gt; Benutzervorgaben"}</code></pre>
+<pre><code>{"tool":"ui_menu","scope":"workbench()","path":"Fenster &gt; Benutzervorgaben"}
+{"tool":"ui_menu","scope":"viewById(\"org.eclipse.ui.views.ProblemView\")","locator":"viewMenu()","path":"Gruppieren nach &gt; Wertigkeit"}</code></pre>
 
 <p>Ein SWTBot-Test macht daraus
 <code>workbench().menu().menu("Fenster", "Benutzervorgaben").click()</code>, mit
-<code>ref</code> <code>contextMenu().menu(...).click()</code> des Widgets. Die Hilfsmethode
+<code>ref</code> <code>contextMenu().menu(...).click()</code> des Widgets und beim Ansichtsmenü
+<code>viewById("...").viewMenu().menu(...).click()</code>. SWTBot öffnet das Ansichtsmenü dabei kurz
+und schließt es wieder, bevor es den Eintrag wählt. Die Hilfsmethode
 <code>workbench()</code> liefert das Fenster der Workbench, dessen Titel sich mit Arbeitsbereich und
 Perspektive ändert.</p>
 
@@ -71,8 +81,12 @@ erzeugten Code.</div>
       Kontextmenü abgelehnt; die Meldung nennt, was Sie stattdessen nehmen</td></tr>
    <tr><td><code>The active shell "..." has no menu bar. Give 'ref' for a context menu, or use
       ui_command.</code></td><td>z. B. ein Dialog ohne Menüleiste ist aktiv</td></tr>
-   <tr><td><code>... has no context menu of its own. Give the reference of its
-      control.</code></td><td><code>ref</code> nennt z. B. ein Werkzeugleistenelement</td></tr>
+   <tr><td><code>... has no context menu of its own. Give the reference of its control, or for the
+      view menu of a view that of its tool item viewMenu().</code></td><td><code>ref</code> nennt
+      z. B. ein Werkzeugleistenelement</td></tr>
+   <tr><td><code>... shows no view menu now. Take a new snapshot.</code></td><td>die Ansicht des
+      Werkzeugleistenelements <code>viewMenu()</code> hat gerade kein Ansichtsmenü, z. B. weil jetzt
+      eine andere Ansicht ihres Stapels ausgewählt ist</td></tr>
 </table>
 
 <p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>

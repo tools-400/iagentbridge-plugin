@@ -212,6 +212,28 @@ public class SwtBotCodeTest {
             + "which ui_menu ignores: check the texts of the menus."), code.getNotes());
     }
 
+    /**
+     * The view menu of a view: viewMenu() of SWTBot's view is the menu, so a
+     * step of ui_menu calls menu() on it; any other step on the tool item
+     * becomes a comment.
+     */
+    @Test
+    public void testViewMenu() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        JournalTarget viewMenu = JournalTarget.of("toolitem", "View Menu").inShell("RDi").inScope("viewById(\"" + VIEW_ID + "\")")
+            .withLocator("viewMenu()").withPath(Arrays.asList("View Menu"));
+        ok(journal, "ui_menu", "{\"ref\":\"w8\",\"path\":\"Filter > Profile\"}", viewMenu);
+        ok(journal, "ui_expect", "{\"ref\":\"w8\",\"state\":\"not disabled\"}", viewMenu);
+
+        SwtBotCode.Code code = SwtBotCode.of(journal.getEntries(), null);
+        List<String> statements = statements(code);
+        assertEquals("bot.viewById(\"" + VIEW_ID + "\").viewMenu().menu(\"Filter\", \"Profile\").click();", statements.get(0));
+        assertTrue(statements.get(1),
+            statements.get(1).startsWith("// not in SWTBot: the tool item of a view menu - SWTBot's viewMenu() returns the menu: "));
+        assertEquals(2, statements.size());
+        assertTrue(code.getNotes().toString(), code.getNotes().contains("#2 ui_expect: not in SWTBot - the code has a comment instead."));
+    }
+
     @Test
     public void testKey() {
         Journal journal = new Journal(Journal.DEFAULT_CAPACITY);

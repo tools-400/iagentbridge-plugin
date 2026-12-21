@@ -175,8 +175,11 @@ public final class SwtBotCode {
      */
     private void addWithTarget(String aTool, Target aTarget, JsonObject aStep) {
 
+        boolean viewMenu = LocatorBuilder.VIEW_MENU.equals(aTarget.family);
         if (aTarget.problem != null) {
             comment(aTarget.problem, aStep);
+        } else if (viewMenu && !UiToolNames.MENU.equals(aTool)) {
+            comment("the tool item of a view menu - SWTBot's viewMenu() returns the menu", aStep); //$NON-NLS-1$
         } else if (UiToolNames.CLICK.equals(aTool)) {
             click(aTarget, aStep);
         } else if (UiToolNames.TYPE.equals(aTool)) {
@@ -188,7 +191,8 @@ public final class SwtBotCode {
         } else if (UiToolNames.RESIZE.equals(aTool)) {
             resize(aTarget, aStep);
         } else if (UiToolNames.MENU.equals(aTool)) {
-            statement(aTarget.code + ".contextMenu().menu(" + literals(ItemPath.parse(string(aStep, "path"))) + ").click();"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            // viewMenu() of the view is the menu itself.
+            statement(aTarget.code + (viewMenu ? "" : ".contextMenu()") + ".menu(" + literals(ItemPath.parse(string(aStep, "path"))) + ").click();"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
             menus = true;
         } else if (UiToolNames.KEY.equals(aTool)) {
             comment("keys to a widget - the code sends no keys", aStep); //$NON-NLS-1$

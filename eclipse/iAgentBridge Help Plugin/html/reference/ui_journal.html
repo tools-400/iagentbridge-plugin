@@ -91,7 +91,8 @@ helper methods.</p>
    <tr><th>Scope</th><th>Widgets</th></tr>
    <tr><td><code>shell("...").bot()</code></td><td>of a dialog</td></tr>
    <tr><td><code>viewById("...").bot()</code></td><td>of a view</td></tr>
-   <tr><td><code>viewById("...")</code></td><td>the items of the tool bar of a view</td></tr>
+   <tr><td><code>viewById("...")</code></td><td>the items of the tool bar of a view, also the tool
+      item <code>viewMenu()</code> of its view menu</td></tr>
    <tr><td><code>editorByTitle("...").bot()</code></td><td>of an editor</td></tr>
    <tr><td><code>workbench()</code></td><td>of the rest of the window of the workbench</td></tr>
 </table>
@@ -107,7 +108,8 @@ when a widget is added in front: Give important widgets of your plug-in an ID wi
 The widgets of the later one get the scope <code>workbench()</code>, in which their locator
 separates them, e.g. by an index; the items of the tool bar of such a view get no locator. A view
 that was dragged out of the window lies in a shell without a title: Its scope is
-<code>shell("").bot()</code>, which fits every dialog without a title.</p>
+<code>shell("").bot()</code>, which fits every dialog without a title; only the tool item
+<code>viewMenu()</code> of its view menu keeps the scope <code>viewById("...")</code>.</p>
 
 <h2 id="swtbot">SWTBot Code</h2>
 
@@ -138,7 +140,9 @@ The code uses no keyboard and never activates a shell:</p>
    <tr><td><code>ui_resize</code></td><td><code>setWeights(bot, index, weights ...)</code></td></tr>
    <tr><td><code>ui_menu</code></td><td><code>menu().menu("Window", "Preferences...").click()</code>
       of the shell, with <code>ref</code> <code>contextMenu().menu(...).click()</code> of the
-      widget</td></tr>
+      widget, with the tool item <code>viewMenu()</code> <code>viewMenu().menu(...).click()</code> of
+      the view. Other steps on this tool item become a comment: SWTBot's <code>viewMenu()</code>
+      returns the menu, not the tool item.</td></tr>
    <tr><td><code>ui_key</code></td><td>ESC <code>close()</code> of the shell, ENTER
       <code>defaultButton(...).click()</code>; keys to a widget become a comment</td></tr>
    <tr><td><code>ui_command</code></td><td><code>command(id, parameters ...)</code></td></tr>

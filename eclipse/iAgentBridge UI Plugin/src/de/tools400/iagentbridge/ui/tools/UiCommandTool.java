@@ -17,6 +17,7 @@ import org.eclipse.core.commands.NotHandledException;
 import org.eclipse.core.commands.ParameterizedCommand;
 import org.eclipse.core.commands.common.NotDefinedException;
 import org.eclipse.ui.IWorkbench;
+import org.eclipse.ui.IWorkbenchCommandConstants;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.commands.ICommandService;
@@ -31,6 +32,7 @@ import de.tools400.iagentbridge.ui.model.Hints;
 import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
+import de.tools400.iagentbridge.ui.swt.ViewMenus;
 
 /**
  * Tool 'ui_command': executes an Eclipse command with the handler service of
@@ -41,7 +43,8 @@ public class UiCommandTool extends AbstractActionTool {
     private static final String DESCRIPTION = "Executes an Eclipse command in the test instance of RDi, like a menu item or a shortcut " //$NON-NLS-1$
         + "of the workbench does it, e.g. 'org.eclipse.ui.window.preferences' (Preferences), 'org.eclipse.ui.file.save' (Save), " //$NON-NLS-1$
         + "'org.eclipse.ui.views.showView' with the parameter 'org.eclipse.ui.views.showView.viewId'. It does not depend on the language " //$NON-NLS-1$
-        + "of the menus. Fails, if the command is unknown, or has no enabled handler in the current state of the workbench." //$NON-NLS-1$
+        + "of the menus. Fails, if the command is unknown, or has no enabled handler in the current state of the workbench. For the view " //$NON-NLS-1$
+        + "menu of a view use ui_menu, not 'org.eclipse.ui.window.showViewMenu', which opens a native menu and is refused." //$NON-NLS-1$
         + ACTION_SUFFIX;
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
@@ -68,6 +71,9 @@ public class UiCommandTool extends AbstractActionTool {
     protected Action prepare(JsonObject anArguments) {
 
         String id = ToolArguments.getString(anArguments, "id"); //$NON-NLS-1$
+        if (IWorkbenchCommandConstants.WINDOW_SHOW_VIEW_MENU.equals(id)) {
+            throw new IllegalArgumentException(ViewMenus.noCommand(id));
+        }
         Map<String, String> parameters = parameters(anArguments);
 
         return aContext -> {

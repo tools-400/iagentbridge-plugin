@@ -24,6 +24,7 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
+import de.tools400.iagentbridge.ui.swt.ViewMenus;
 import de.tools400.iagentbridge.ui.swt.WidgetEvents;
 
 /**
@@ -34,8 +35,9 @@ public class UiClickTool extends AbstractActionTool {
 
     private static final String DESCRIPTION = "Clicks a widget of the test instance of RDi like the left mouse button: a push button, " //$NON-NLS-1$
         + "a checkbox, radio or toggle button (like a real click: it changes or selects it), a link (its first hyperlink), a tab, a tool " //$NON-NLS-1$
-        + "item, a row of a table or an item of a tree (selects it; with 'double' it opens it like a double click). For context menus use " //$NON-NLS-1$
-        + "ui_menu with 'ref', for keys ui_key, for text fields ui_type, for combos and lists ui_select." //$NON-NLS-1$
+        + "item (a drop-down tool item runs its action, not its arrow), a row of a table or an item of a tree (selects it; with 'double' " //$NON-NLS-1$
+        + "it opens it like a double click). For context menus and the view menu of a view (tool item viewMenu(), which ui_click refuses) " //$NON-NLS-1$
+        + "use ui_menu with 'ref', for keys ui_key, for text fields ui_type, for combos and lists ui_select." //$NON-NLS-1$
         + ACTION_SUFFIX;
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
@@ -76,6 +78,9 @@ public class UiClickTool extends AbstractActionTool {
             }
             if (doubleClick && !item) {
                 throw new IllegalArgumentException("'double' works on rows of tables and items of trees only, not on " + target.describe() + "."); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+            if (ViewMenus.isViewMenuItem(widget)) {
+                throw new IllegalArgumentException(ViewMenus.noClick(target.describe()));
             }
             target.check(false);
             aContext.record(target);

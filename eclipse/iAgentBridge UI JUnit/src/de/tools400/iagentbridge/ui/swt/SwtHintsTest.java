@@ -44,6 +44,14 @@ public class SwtHintsTest {
     }
 
     @Test
+    public void testViewMenus() {
+        assertEquals("toolitem \"View Menu\" [w42] shows no view menu now. Take a new snapshot.", //$NON-NLS-1$
+            ViewMenus.noViewMenu("toolitem \"View Menu\" [w42]")); //$NON-NLS-1$
+        assertEquals("toolitem \"View Menu\" [w42] would open the view menu as a native menu, which stays open and blocks the UI tools. " //$NON-NLS-1$
+            + "Select its item with ui_menu and this 'ref'.", ViewMenus.noClick("toolitem \"View Menu\" [w42]")); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @Test
     public void testWidgetEvents() {
         assertEquals("The link has no hyperlink <a>...</a>. Nothing was clicked; use another widget of the snapshot.", //$NON-NLS-1$
             WidgetEvents.noHyperlink());

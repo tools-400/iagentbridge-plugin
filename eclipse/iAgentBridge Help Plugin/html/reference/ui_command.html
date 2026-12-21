@@ -45,6 +45,10 @@ the test instance is in the background. Activate the part first, e.g. with
 <a href="ui_click.html"><code>ui_click</code></a> into it; in the LPEX editor you save with
 <a href="ui_key.html"><code>ui_key</code></a> and <code>Ctrl+S</code>.</p>
 
+<p>You select the entries of the view menu of a view with
+<a href="ui_menu.html"><code>ui_menu</code></a>: The command
+<code>org.eclipse.ui.window.showViewMenu</code> would open it as a native menu and is refused.</p>
+
 <h2>Script and SWTBot</h2>
 
 <pre><code>{"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"}</code></pre>
@@ -61,6 +65,10 @@ the command asynchronously, because it can open a modal dialog.</p>
       know these parameters</td></tr>
    <tr><td><code>The value of the parameter '...' must be a string.</code></td><td>a value is
       no string</td></tr>
+   <tr><td><code>The command 'org.eclipse.ui.window.showViewMenu' would open the view menu as a native
+      menu, which stays open and blocks the UI tools. ...</code></td><td>use
+      <a href="ui_menu.html"><code>ui_menu</code></a> with the reference of the tool item
+      <code>viewMenu()</code> of the view</td></tr>
    <tr><td><code>The command '...' is not enabled in the current state of the workbench.
       ...</code></td><td>the command has no enabled handler at the moment, see above</td></tr>
    <tr><td><code>The command '...' has no active handler in the current state of the workbench.

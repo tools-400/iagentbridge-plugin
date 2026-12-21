@@ -45,6 +45,7 @@ import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.ClosedDialogs;
 import de.tools400.iagentbridge.ui.model.ErrorLogEntry;
 import de.tools400.iagentbridge.ui.model.ErrorLogParser;
+import de.tools400.iagentbridge.ui.model.LocatorBuilder;
 import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
@@ -396,9 +397,9 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
      */
     private static Look locate(Scope aScope, String aLocator, List<String> anItem, String aRow, boolean anActing) {
 
-        Control root = new WorkbenchScopeFinder().findRoot(aScope);
+        Control root = new WorkbenchScopeFinder().findRoot(aScope, aLocator);
         if (root == null || !root.isVisible()) {
-            return Look.notYet(aScope.getText() + " is not open"); //$NON-NLS-1$
+            return Look.notYet(notOpen(aScope, aLocator));
         }
 
         Widget widget;
@@ -435,6 +436,23 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         }
 
         return Look.found(WidgetRefs.of(target));
+    }
+
+    /**
+     * Returns why the root of a locator is not there: its scope is not open, or
+     * no tool item shows the view menu of the view - E4 shows it only for the
+     * selected view of a part stack, whose view menu has visible items.
+     *
+     * @param aScope - the scope
+     * @param aLocator - the locator
+     * @return text without a period
+     */
+    static String notOpen(Scope aScope, String aLocator) {
+        if (aScope.getKind() == Scope.Kind.VIEW_TOOLBAR && LocatorBuilder.isViewMenu(aLocator)) {
+            return "the tool item " + aLocator.trim() + " of " + aScope.getText() //$NON-NLS-1$ //$NON-NLS-2$
+                + " is not shown - its view is not open or not the selected view of its stack, or it has no view menu now"; //$NON-NLS-1$
+        }
+        return aScope.getText() + " is not open"; //$NON-NLS-1$
     }
 
     /**

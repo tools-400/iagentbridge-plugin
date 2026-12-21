@@ -37,12 +37,15 @@ ein Werkzeugleistenelement, eine Zeile einer Tabelle oder ein Element eines Baum
       ändert seinen Zustand bzw. wird ausgewählt. Einen bestimmten Zustand setzt
       <a href="ui_check.html"><code>ui_check</code></a>.</td></tr>
    <tr><td>Link</td><td>klickt seinen ersten Hyperlink</td></tr>
-   <tr><td>Registerkarte, Werkzeugleistenelement</td><td>klickt darauf</td></tr>
+   <tr><td>Registerkarte, Werkzeugleistenelement</td><td>klickt darauf; ein
+      Werkzeugleistenelement mit Pfeil führt seine Aktion aus, nicht das Menü seines Pfeils</td></tr>
+   <tr><td>Werkzeugleistenelement <code>viewMenu()</code> einer Ansicht</td><td>lehnt ab: Das
+      Ansichtsmenü ginge als natives Menü auf, das offen bleibt und die UI-Tools blockiert</td></tr>
    <tr><td>Zeile einer Tabelle, Element eines Baums</td><td>wählt sie aus; mit
       <code>double</code> öffnet es sie wie ein Doppelklick</td></tr>
 </table>
 
-<p>Für Kontextmenüs nehmen Sie <a href="ui_menu.html"><code>ui_menu</code></a> mit <code>ref</code>, für Textfelder
+<p>Für Kontextmenüs und das Ansichtsmenü einer Ansicht nehmen Sie <a href="ui_menu.html"><code>ui_menu</code></a> mit <code>ref</code>, für Textfelder
 <a href="ui_type.html"><code>ui_type</code></a>, für Kombinationsfelder und Listen <a href="ui_select.html"><code>ui_select</code></a>, für Tasten
 <a href="ui_key.html"><code>ui_key</code></a>.</p>
 
@@ -63,6 +66,10 @@ oder <code>doubleClick()</code> bei einer Zeile oder einem Baumelement.</p>
       Liste</td></tr>
    <tr><td><code>'double' works on rows of tables and items of trees only, ...</code></td><td>
       <code>double</code> bei einem anderen Widget</td></tr>
+   <tr><td><code>... would open the view menu as a native menu, which stays open and blocks the UI
+      tools. Select its item with ui_menu and this 'ref'.</code></td><td><code>ref</code> nennt das
+      Werkzeugleistenelement <code>viewMenu()</code> einer Ansicht; geben Sie es
+      <a href="ui_menu.html"><code>ui_menu</code></a> mit dem Pfad des Eintrags</td></tr>
 </table>
 
 <p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>

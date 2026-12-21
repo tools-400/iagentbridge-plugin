@@ -156,6 +156,10 @@ public class ReplayStepTest {
                 "'button(\"OK\")' is no locator of the UI tools." }, //$NON-NLS-1$
             { "{\"tool\":\"ui_click\",\"scope\":\"viewById(\\\"v\\\").bot()\",\"locator\":\"toolbarPushButton(\\\"Refresh\\\")\"}", //$NON-NLS-1$
                 "'toolbarPushButton(\"Refresh\")' is no locator of the UI tools." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_menu\",\"scope\":\"viewById(\\\"v\\\").bot()\",\"locator\":\"viewMenu()\",\"path\":\"A\"}", //$NON-NLS-1$
+                "'viewMenu()' is no locator of the UI tools." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_menu\",\"scope\":\"viewById(\\\"v\\\")\",\"locator\":\"viewMenu(\\\"View Menu\\\")\",\"path\":\"A\"}", //$NON-NLS-1$
+                "'viewMenu(\"View Menu\")' is no locator of the UI tools." }, //$NON-NLS-1$
             { "{\"tool\":\"ui_wait\",\"gone\":\"w12\"}", "'gone' names the reference w12, which a script cannot use: name the shell by its title." }, //$NON-NLS-1$ //$NON-NLS-2$
             { "{\"tool\":\"ui_wait\",\"scope\":\"shell(\\\"P\\\").bot()\",\"shell\":\"P\",\"timeoutSeconds\":2}", WAIT_WITH_TARGET }, //$NON-NLS-1$
             { "{\"tool\":\"ui_wait\",\"scope\":\"shell(\\\"P\\\").bot()\",\"locator\":\"button(\\\"OK\\\")\",\"jobsIdle\":true}", //$NON-NLS-1$
@@ -191,6 +195,11 @@ public class ReplayStepTest {
         ReplayStep toolBar = ReplayStep
             .of(json("{\"tool\":\"ui_click\",\"scope\":\"viewById(\\\"v\\\")\",\"locator\":\"toolbarPushButton(\\\"Refresh\\\")\"}")); //$NON-NLS-1$
         assertEquals(Scope.viewToolBar("v"), toolBar.getScope()); //$NON-NLS-1$
+        ReplayStep viewMenu = ReplayStep
+            .of(json("{\"tool\":\"ui_menu\",\"scope\":\"viewById(\\\"v\\\")\",\"locator\":\"viewMenu()\",\"path\":\"Show > All\"}")); //$NON-NLS-1$
+        assertEquals(Scope.viewToolBar("v"), viewMenu.getScope()); //$NON-NLS-1$
+        assertEquals("viewMenu()", viewMenu.getLocator()); //$NON-NLS-1$
+        assertEquals("Show > All", viewMenu.toArguments(null).get("path").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("tree(1)", ReplayStep.of(json("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree(1)\"}")).getLocator()); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("w12x", ReplayStep.of(json("{\"tool\":\"ui_wait\",\"shell\":\"w12x\"}")).toArguments(null).get("shell").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertEquals("w5", ReplayStep.of(json("{\"tool\":\"ui_type\",\"scope\":\"workbench()\",\"locator\":\"text()\",\"text\":\"w5\"}")) //$NON-NLS-1$ //$NON-NLS-2$

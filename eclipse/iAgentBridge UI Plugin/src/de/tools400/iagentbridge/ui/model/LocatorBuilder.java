@@ -61,6 +61,13 @@ public final class LocatorBuilder {
     public static final String LPEX = "lpex"; //$NON-NLS-1$
 
     /**
+     * The tool item, that shows the view menu of a view, in the scope of the
+     * tool bar of the view: <code>viewMenu()</code> of SWTBot's view, which
+     * returns the menu, not the tool item
+     */
+    public static final String VIEW_MENU = "viewMenu"; //$NON-NLS-1$
+
+    /**
      * A sash by its index: a form of the UI tools, that SWTBot 3.1.0 does not
      * know, for ui_resize
      */
@@ -248,7 +255,7 @@ public final class LocatorBuilder {
      * (SWTBotWorkbenchPart, read): by the tooltip as it is, the first item with
      * that tooltip, whose style must fit the method; without index and id. An
      * item without tooltip, or with the tooltip of an item before it, has no
-     * locator.
+     * locator. The tool item of the view menu has <code>viewMenu()</code>.
      *
      * @param anEntries - the tool bar and its items in the order of the tool
      *        bar
@@ -257,6 +264,12 @@ public final class LocatorBuilder {
 
         for (int i = 0; i < anEntries.size(); i++) {
             ScopeEntry entry = anEntries.get(i);
+            if (isTarget(entry, VIEW_MENU)) {
+                if (firstOfFamily(anEntries, VIEW_MENU) == i) {
+                    entry.setLocator(call(VIEW_MENU, 0));
+                }
+                continue;
+            }
             String method = PART_TOOLBAR_METHODS.get(entry.getFamily());
             if (entry.getKind() == ScopeEntry.Kind.TARGET && method != null && !isEmpty(entry.getTooltip())
                 && firstWithTooltip(anEntries, entry.getTooltip()) == i) {
@@ -272,7 +285,8 @@ public final class LocatorBuilder {
      * @param anEntries - the tool bar and its items in the order of the tool
      *        bar
      * @param aLocator - the locator, e.g.
-     *        <code>toolbarPushButton("Refresh")</code>
+     *        <code>toolbarPushButton("Refresh")</code> or
+     *        <code>viewMenu()</code>
      * @return index of the entry or -1, if there is none
      * @throws IllegalArgumentException if the locator is no locator of an item
      *         of the tool bar of a view
@@ -280,6 +294,13 @@ public final class LocatorBuilder {
     public static int resolvePartToolBar(List<ScopeEntry> anEntries, String aLocator) {
 
         Call call = Call.parse(aLocator);
+        if (VIEW_MENU.equals(call.method)) {
+            if (call.text != null || call.index != 0) {
+                throw Call.invalid(aLocator);
+            }
+            return firstOfFamily(anEntries, VIEW_MENU);
+        }
+
         String family = null;
         for (Map.Entry<String, String> method : PART_TOOLBAR_METHODS.entrySet()) {
             if (method.getValue().equals(call.method)) {
@@ -292,6 +313,39 @@ public final class LocatorBuilder {
 
         int first = firstWithTooltip(anEntries, call.text);
         return first >= 0 && isTarget(anEntries.get(first), family) ? first : -1;
+    }
+
+    /**
+     * Returns whether a locator means the tool item of the view menu of a view,
+     * in the scope of the tool bar of the view.
+     *
+     * @param aLocator - a locator or <code>null</code>
+     * @return <code>true</code> for <code>viewMenu()</code>, <code>false</code>
+     *         also for a text, that is no locator
+     */
+    public static boolean isViewMenu(String aLocator) {
+
+        if (aLocator == null) {
+            return false;
+        }
+        try {
+            Call call = Call.parse(aLocator.trim());
+            return VIEW_MENU.equals(call.method) && call.text == null && call.index == 0;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Returns the index of the first target of a family, or -1.
+     */
+    private static int firstOfFamily(List<ScopeEntry> anEntries, String aFamily) {
+        for (int i = 0; i < anEntries.size(); i++) {
+            if (isTarget(anEntries.get(i), aFamily)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /**

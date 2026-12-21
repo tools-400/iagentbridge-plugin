@@ -45,6 +45,11 @@ die Testinstanz im Hintergrund liegt. Aktivieren Sie den Teil vorher, z. B. mit
 <a href="ui_click.html"><code>ui_click</code></a> hinein; im LPEX-Editor speichern Sie mit
 <a href="ui_key.html"><code>ui_key</code></a> und <code>Ctrl+S</code>.</p>
 
+<p>Die Einträge des Ansichtsmenüs einer Ansicht wählen Sie mit
+<a href="ui_menu.html"><code>ui_menu</code></a>: Der Befehl
+<code>org.eclipse.ui.window.showViewMenu</code> würde es als natives Menü öffnen und wird
+abgelehnt.</p>
+
 <h2>Skript und SWTBot</h2>
 
 <pre><code>{"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"}</code></pre>
@@ -61,6 +66,10 @@ den Befehl asynchron aus, weil er einen modalen Dialog öffnen kann.</p>
       diese Parameter nicht</td></tr>
    <tr><td><code>The value of the parameter '...' must be a string.</code></td><td>ein Wert ist
       keine Zeichenkette</td></tr>
+   <tr><td><code>The command 'org.eclipse.ui.window.showViewMenu' would open the view menu as a native
+      menu, which stays open and blocks the UI tools. ...</code></td><td>nehmen Sie
+      <a href="ui_menu.html"><code>ui_menu</code></a> mit der Referenz des Werkzeugleistenelements
+      <code>viewMenu()</code> der Ansicht</td></tr>
    <tr><td><code>The command '...' is not enabled in the current state of the workbench.
       ...</code></td><td>der Befehl hat gerade keinen aktivierten Handler, siehe oben</td></tr>
    <tr><td><code>The command '...' has no active handler in the current state of the workbench.

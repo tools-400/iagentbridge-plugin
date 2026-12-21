@@ -10,8 +10,8 @@
 
 <h1>ui_menu<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
 
-<p class="shortdesc">Selects an entry of the menu bar of the active shell or of the context menu of
-a widget in the test instance.</p>
+<p class="shortdesc">Selects an entry of the menu bar of the active shell, of the context menu of a
+widget or of the view menu of a view in the test instance.</p>
 
 <p><code>ui_menu</code> is an action of the UI tools. What applies to all actions is described
 under <a href="actions.html">Actions</a>.</p>
@@ -24,7 +24,8 @@ under <a href="actions.html">Actions</a>.</p>
       <code>&gt;</code>, e.g. <code>Window &gt; Preferences</code>. <code>\&gt;</code>
       stands for a <code>&gt;</code> in the text.</td></tr>
    <tr><td><code>ref</code></td><td>the menu bar of the active shell</td><td>reference of a
-      widget, a row or a tree item whose context menu is meant</td></tr>
+      widget, a row or a tree item whose context menu is meant, or of the tool item
+      <code>viewMenu()</code> of a view (tooltip <i>View Menu</i>), whose view menu is meant</td></tr>
    <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> returns
       no snapshot afterwards</td></tr>
 </table>
@@ -35,16 +36,24 @@ under <a href="actions.html">Actions</a>.</p>
 does not matter. With <code>ref</code> it first selects a row or a tree item, as a right-click
 does.</p>
 
+<p>With the tool item <code>viewMenu()</code> the tool builds the view menu of the view as Eclipse
+does before it shows it, and selects the entry in it without opening the menu: A native menu would
+stay open and block the UI tools. That is why <a href="ui_click.html"><code>ui_click</code></a>
+refuses this tool item.</p>
+
 <p>The texts of the menus depend on the language of the test instance.
 <a href="ui_command.html"><code>ui_command</code></a> is independent of the language.</p>
 
 <h2>Script and SWTBot</h2>
 
-<pre><code>{"tool":"ui_menu","scope":"workbench()","path":"Window &gt; Preferences"}</code></pre>
+<pre><code>{"tool":"ui_menu","scope":"workbench()","path":"Window &gt; Preferences"}
+{"tool":"ui_menu","scope":"viewById(\"org.eclipse.ui.views.ProblemView\")","locator":"viewMenu()","path":"Group By &gt; Severity"}</code></pre>
 
 <p>An SWTBot test turns it into
 <code>workbench().menu().menu("Window", "Preferences").click()</code>, with
-<code>ref</code> into <code>contextMenu().menu(...).click()</code> of the widget. The helper method
+<code>ref</code> into <code>contextMenu().menu(...).click()</code> of the widget and for the view
+menu into <code>viewById("...").viewMenu().menu(...).click()</code>. SWTBot opens the view menu for a
+moment and closes it again before it selects the entry. The helper method
 <code>workbench()</code> returns the window of the workbench, whose title changes with the workspace
 and the perspective.</p>
 
@@ -71,8 +80,12 @@ generated code.</div>
       context menu; the message names what you use instead</td></tr>
    <tr><td><code>The active shell "..." has no menu bar. Give 'ref' for a context menu, or use
       ui_command.</code></td><td>e.g. a dialog without a menu bar is active</td></tr>
-   <tr><td><code>... has no context menu of its own. Give the reference of its
-      control.</code></td><td><code>ref</code> names, e.g., a tool item</td></tr>
+   <tr><td><code>... has no context menu of its own. Give the reference of its control, or for the
+      view menu of a view that of its tool item viewMenu().</code></td><td><code>ref</code> names,
+      e.g., a tool item</td></tr>
+   <tr><td><code>... shows no view menu now. Take a new snapshot.</code></td><td>the view of the tool
+      item <code>viewMenu()</code> has no view menu at the moment, e.g. because another view of its
+      stack is selected now</td></tr>
 </table>
 
 <p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>

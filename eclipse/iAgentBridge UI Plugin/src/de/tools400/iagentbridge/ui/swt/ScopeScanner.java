@@ -58,7 +58,8 @@ import de.tools400.iagentbridge.ui.model.ScopeEntry;
  * item its control, a composite - but a DateTime - its children. The root of
  * the scope counts as visible, so that the locators of a shell, that is not
  * open, can be checked. The tool bar of a view has the locators of the methods
- * of the view (LocatorBuilder.buildPartToolBar). Used in the UI thread only.
+ * of the view (LocatorBuilder.buildPartToolBar), the tool item of its view menu
+ * <code>viewMenu()</code>. Used in the UI thread only.
  */
 public final class ScopeScanner {
 
@@ -138,7 +139,7 @@ public final class ScopeScanner {
             return;
         }
 
-        ScopeEntry entry = entry(aWidget);
+        ScopeEntry entry = entry(aWidget, isPartToolBar());
         entries.add(entry);
         widgets.add(aWidget);
         byWidget.put(aWidget, entry);
@@ -183,9 +184,12 @@ public final class ScopeScanner {
     }
 
     /**
-     * Returns the entry of a widget: its kind and family for the locators.
+     * Returns the entry of a widget: its kind and family for the locators. In
+     * the scope of the tool bar of a view the tool item of its view menu has
+     * the family of viewMenu(); in every other scope it is a tool item like the
+     * others, as SWTBot counts it there.
      */
-    private static ScopeEntry entry(Widget aWidget) {
+    private static ScopeEntry entry(Widget aWidget, boolean aPartToolBar) {
 
         Object data = aWidget.getData(WidgetModelBuilder.SWTBOT_KEY);
         String id = data == null ? null : data.toString();
@@ -208,7 +212,7 @@ public final class ScopeScanner {
             return ScopeEntry.target(LocatorBuilder.TAB_ITEM, ((TabItem)aWidget).getText(), null, id);
         } else if (aWidget instanceof ToolItem) {
             ToolItem item = (ToolItem)aWidget;
-            String family = toolItemFamily(item.getStyle());
+            String family = aPartToolBar && ViewMenus.isViewMenuItem(item) ? LocatorBuilder.VIEW_MENU : toolItemFamily(item.getStyle());
             return family == null ? ScopeEntry.other(id) : ScopeEntry.target(family, item.getText(), item.getToolTipText(), id);
         }
 

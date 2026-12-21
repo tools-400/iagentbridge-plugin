@@ -91,7 +91,8 @@ sein Code findet ihn in Hilfsmethoden.</p>
    <tr><th>Scope</th><th>Widgets</th></tr>
    <tr><td><code>shell("...").bot()</code></td><td>eines Dialogs</td></tr>
    <tr><td><code>viewById("...").bot()</code></td><td>einer Ansicht</td></tr>
-   <tr><td><code>viewById("...")</code></td><td>die Elemente der Werkzeugleiste einer Ansicht</td></tr>
+   <tr><td><code>viewById("...")</code></td><td>die Elemente der Werkzeugleiste einer Ansicht, auch
+      das Werkzeugleistenelement <code>viewMenu()</code> ihres Ansichtsmenüs</td></tr>
    <tr><td><code>editorByTitle("...").bot()</code></td><td>eines Editors</td></tr>
    <tr><td><code>workbench()</code></td><td>des übrigen Fensters der Workbench</td></tr>
 </table>
@@ -107,7 +108,9 @@ ID mit <code>setData("org.eclipse.swtbot.widget.key", "...")</code>, dann ist de
 ersten: Die Widgets des späteren bekommen den Scope <code>workbench()</code>, in dem ihr Locator sie
 unterscheidet, z. B. über einen Index; die Elemente der Werkzeugleiste einer solchen Ansicht bekommen
 keinen Locator. Eine Ansicht, die aus dem Fenster gezogen wurde, liegt in einer Shell ohne Titel: Ihr
-Scope ist <code>shell("").bot()</code>, der zu jedem Dialog ohne Titel passt.</p>
+Scope ist <code>shell("").bot()</code>, der zu jedem Dialog ohne Titel passt; nur das
+Werkzeugleistenelement <code>viewMenu()</code> ihres Ansichtsmenüs behält den Scope
+<code>viewById("...")</code>.</p>
 
 <h2 id="swtbot">SWTBot-Code</h2>
 
@@ -139,7 +142,10 @@ Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
    <tr><td><code>ui_resize</code></td><td><code>setWeights(bot, index, gewichte ...)</code></td></tr>
    <tr><td><code>ui_menu</code></td><td><code>menu().menu("Window", "Preferences...").click()</code>
       der Shell, mit <code>ref</code> <code>contextMenu().menu(...).click()</code> des
-      Widgets</td></tr>
+      Widgets, mit dem Werkzeugleistenelement <code>viewMenu()</code>
+      <code>viewMenu().menu(...).click()</code> der Ansicht. Andere Schritte mit diesem
+      Werkzeugleistenelement werden ein Kommentar: <code>viewMenu()</code> von SWTBot liefert das
+      Menü, nicht das Werkzeugleistenelement.</td></tr>
    <tr><td><code>ui_key</code></td><td>ESC <code>close()</code> der Shell, ENTER
       <code>defaultButton(...).click()</code>; Tasten an ein Widget werden ein Kommentar</td></tr>
    <tr><td><code>ui_command</code></td><td><code>command(id, parameters ...)</code></td></tr>

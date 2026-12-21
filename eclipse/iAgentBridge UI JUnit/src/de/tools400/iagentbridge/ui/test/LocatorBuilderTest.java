@@ -9,7 +9,9 @@
 package de.tools400.iagentbridge.ui.test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
@@ -302,6 +304,44 @@ public class LocatorBuilderTest {
             } catch (IllegalArgumentException e) {
                 assertEquals("'" + locator + "' is no locator of the UI tools.", e.getMessage());
             }
+        }
+    }
+
+    /**
+     * The tool item of the view menu of a view lies in a tool bar of its own;
+     * in the scope of the tool bar of the view it is viewMenu(), the method of
+     * SWTBot's view, without text, index and tooltip.
+     */
+    @Test
+    public void testViewMenu() {
+        List<ScopeEntry> bar = partToolBar(box(), tool(LocatorBuilder.VIEW_MENU, "", "View Menu"), tool(LocatorBuilder.VIEW_MENU, "", "View Menu"));
+        assertLocators(bar, null, "viewMenu()", null);
+        assertEquals(1, LocatorBuilder.resolvePartToolBar(bar, "viewMenu()"));
+        assertEquals(-1, LocatorBuilder.resolvePartToolBar(partToolBar(box(), tool(LocatorBuilder.TOOLBAR_BUTTON, "", "View Menu")), "viewMenu()"));
+        assertEquals("the tooltip is no view menu", -1, LocatorBuilder.resolvePartToolBar(bar, "toolbarPushButton(\"View Menu\")"));
+        for (String locator : new String[] { "viewMenu(\"View Menu\")", "viewMenu(1)" }) {
+            try {
+                LocatorBuilder.resolvePartToolBar(bar, locator);
+                fail("accepted: " + locator);
+            } catch (IllegalArgumentException e) {
+                assertEquals("'" + locator + "' is no locator of the UI tools.", e.getMessage());
+            }
+        }
+
+        assertTrue(LocatorBuilder.isViewMenu("viewMenu()"));
+        assertTrue(LocatorBuilder.isViewMenu(" viewMenu() "));
+        for (String locator : new String[] { null, "", "viewMenu(1)", "viewMenu(\"x\")", "toolbarPushButton(\"View Menu\")", "viewMenu(" }) {
+            assertFalse(locator, LocatorBuilder.isViewMenu(locator));
+        }
+
+        List<ScopeEntry> elsewhere = Arrays.asList(box(), tool(LocatorBuilder.VIEW_MENU, "", "View Menu"));
+        LocatorBuilder.build(elsewhere);
+        assertNull("only the tool bar of a view has viewMenu()", elsewhere.get(1).getLocator());
+        try {
+            LocatorBuilder.resolve(elsewhere, "viewMenu()");
+            fail("accepted viewMenu() outside of the tool bar of a view");
+        } catch (IllegalArgumentException e) {
+            assertEquals("'viewMenu()' is no locator of the UI tools.", e.getMessage());
         }
     }
 

@@ -79,6 +79,38 @@ public class UiToolsTest {
         assertTrue(description, description.contains("Default: true")); //$NON-NLS-1$
     }
 
+    /**
+     * ui_menu names the view menu, which it reaches with the tool item
+     * viewMenu(), and ui_click refuses that tool item.
+     */
+    @Test
+    public void testViewMenu() {
+        assertEquals("toolitem \"Refresh\" [w40] has no context menu of its own. Give the reference of its control, or for the view menu of " //$NON-NLS-1$
+            + "a view that of its tool item viewMenu().", UiMenuTool.noContextMenuOfItsOwn("toolitem \"Refresh\" [w40]")); //$NON-NLS-1$ //$NON-NLS-2$
+        String menu = new UiMenuTool().getInputSchema().getAsJsonObject("properties").getAsJsonObject("ref").get("description").getAsString(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertTrue(menu, menu.contains("tool item viewMenu() of a view, whose view menu is used")); //$NON-NLS-1$
+        assertTrue(new UiMenuTool().getDescription().contains("viewMenu()")); //$NON-NLS-1$
+        assertTrue(new UiClickTool().getDescription().contains("viewMenu(), which ui_click refuses")); //$NON-NLS-1$
+        assertTrue(new UiCommandTool().getDescription().contains("not 'org.eclipse.ui.window.showViewMenu'")); //$NON-NLS-1$
+    }
+
+    /**
+     * The command opens the same native menu as a click on the tool item of the
+     * view menu.
+     */
+    @Test
+    public void testCommandOfTheViewMenu() {
+        try {
+            new UiCommandTool().prepare(arguments("{\"id\":\"org.eclipse.ui.window.showViewMenu\"}")); //$NON-NLS-1$
+            fail("accepted the command, that opens a native menu"); //$NON-NLS-1$
+        } catch (IllegalArgumentException e) {
+            assertEquals("The command 'org.eclipse.ui.window.showViewMenu' would open the view menu as a native menu, which stays open and " //$NON-NLS-1$
+                + "blocks the UI tools. Select its item with ui_menu and the 'ref' of the tool item viewMenu() of the view, which " //$NON-NLS-1$
+                + "ui_snapshot shows with 'toolItems'.", e.getMessage()); //$NON-NLS-1$
+        }
+        assertNotNull(new UiCommandTool().prepare(arguments("{\"id\":\"org.eclipse.ui.window.preferences\"}"))); //$NON-NLS-1$
+    }
+
     @Test
     public void testSelectEntryWithGreaterThan() {
         // '<none>' is the text of an entry of a combo, no path of a tree.

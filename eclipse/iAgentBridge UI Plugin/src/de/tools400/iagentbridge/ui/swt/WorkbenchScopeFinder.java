@@ -33,23 +33,25 @@ import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
 
+import de.tools400.iagentbridge.ui.model.LocatorBuilder;
 import de.tools400.iagentbridge.ui.model.Scope;
 
 /**
  * Finds the scope of a widget like SWTBot 3.1.0: a dialog is
  * <code>shell("…").bot()</code>; in a window of the workbench the content of a
  * view <code>viewById("…").bot()</code>, the items of the tool bar of a view
- * <code>viewById("…")</code>, an editor <code>editorByTitle("…").bot()</code>
- * and the rest <code>workbench()</code>.
+ * and the tool item of its view menu <code>viewById("…")</code>, an editor
+ * <code>editorByTitle("…").bot()</code> and the rest <code>workbench()</code>.
  * <p>
  * The root of a view or an editor, from which SWTBot searches
  * (<code>getPane().getControl()</code>), is the composite, whose data
  * "modelElement" is the MPart of the part; for every control of a window the
  * nearest such composite is the root of the part, in which it lies. The tool
  * bar of a view lies outside of that root; SWTBot reaches it through the
- * ToolBarManager of the view. The ID of a view and the name of an editor come
- * from its reference, as SWTBot compares them (tried in a test instance of RDi
- * 9.6). Used in the UI thread only.
+ * ToolBarManager of the view, and the tool item of its view menu, which lies in
+ * a tool bar of the part stack (ViewMenus), through its MPart. The ID of a view
+ * and the name of an editor come from its reference, as SWTBot compares them
+ * (tried in a test instance of RDi 9.6). Used in the UI thread only.
  * <p>
  * SWTBot's <code>viewById</code> and <code>editorByTitle</code> take the first
  * reference of the pages with that ID or name. So only the first part of a
@@ -160,13 +162,39 @@ public final class WorkbenchScopeFinder extends AbstractScopeFinder {
     }
 
     /**
+     * Returns the control, from which a locator is resolved in a scope: for
+     * <code>viewMenu()</code> in the scope of the tool bar of a view the tool
+     * bar, whose tool item shows the view menu of the view now, else the root
+     * of the scope.
+     *
+     * @param aScope - the scope
+     * @param aLocator - the locator
+     * @return control or <code>null</code>, if the scope is not open or no tool
+     *         item shows the view menu of the view
+     */
+    public Control findRoot(Scope aScope, String aLocator) {
+
+        if (aScope.getKind() != Scope.Kind.VIEW_TOOLBAR || !LocatorBuilder.isViewMenu(aLocator)) {
+            return findRoot(aScope);
+        }
+
+        MPart part = parts.ownerOf(Scope.view(aScope.getArgument()));
+        ToolItem item = part == null ? null : ViewMenus.itemOf(part);
+        return item == null ? null : item.getParent();
+    }
+
+    /**
      * Returns the scope of a widget and the control, from which SWTBot searches
      * it. An item of the tool bar of a view, that comes after the first view
-     * with the same ID, gets no scope and so no locator.
+     * with the same ID, gets no scope and so no locator. The tool item of the
+     * view menu of a view has the scope of the tool bar of the view, like the
+     * method viewMenu() of SWTBot's view, with its own tool bar as the control,
+     * also in the shell of a detached view; that of a later view or of an
+     * editor has no scope.
      *
      * @param aWidget - a control or an item
      * @return root or <code>null</code>, if the widget is disposed or an item
-     *         of the tool bar of such a later view
+     *         of the tool bar or the view menu of such a later view
      */
     @Override
     protected Root rootOf(Widget aWidget) {
@@ -174,6 +202,13 @@ public final class WorkbenchScopeFinder extends AbstractScopeFinder {
         Control control = controlOf(aWidget);
         if (control == null) {
             return null;
+        }
+
+        // Before the shell: SWTBot finds the view menu of a detached view, too.
+        MPart viewMenuPart = ViewMenus.partOf(aWidget);
+        if (viewMenuPart != null) {
+            Scope view = parts.scopeOf(viewMenuPart);
+            return view == null || view.getKind() != Scope.Kind.VIEW ? null : new Root(Scope.viewToolBar(view.getArgument()), control);
         }
 
         Shell shell = control.getShell();

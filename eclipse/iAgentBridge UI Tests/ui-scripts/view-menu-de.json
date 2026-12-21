@@ -1,0 +1,14 @@
+{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Ansichtsmenü der Ansicht Fehler: Dialog Spalten konfigurieren öffnen und schließen, Eintrag eines Untermenüs wählen",
+  "language": "de",
+  "steps": [
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.views.showView","parameters":{"org.eclipse.ui.views.showView.viewId":"org.eclipse.ui.views.ProblemView"}},
+    {"tool":"ui_expect","scope":"workbench()","locator":"cTabItem(\"Fehler\")","state":["selected"]},
+    {"tool":"ui_menu","scope":"viewById(\"org.eclipse.ui.views.ProblemView\")","locator":"viewMenu()","path":"Spalten konfigurieren..."},
+    {"tool":"ui_expect","shell":"Spalten konfigurieren"},
+    {"tool":"ui_key","scope":"shell(\"Spalten konfigurieren\").bot()","keys":"ESC"},
+    {"tool":"ui_expect","gone":"Spalten konfigurieren"},
+    {"tool":"ui_menu","scope":"viewById(\"org.eclipse.ui.views.ProblemView\")","locator":"viewMenu()","path":"Gruppieren nach > Wertigkeit"}
+  ]
+}

@@ -26,6 +26,7 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
+import de.tools400.iagentbridge.ui.model.Scope;
 
 /**
  * The arguments of ui_replay and the scripts, that it reads: one file, or all
@@ -87,6 +88,20 @@ public class UiReplayToolTest {
         for (long[] millis : cases) {
             assertEquals(String.valueOf(millis[0]), millis[1], ReplayEnvironment.uiSeconds(millis[0]));
         }
+    }
+
+    /**
+     * Why a look found no root: the scope is not open, or no tool item shows
+     * the view menu of the view of viewMenu().
+     */
+    @Test
+    public void testNotOpen() {
+        assertEquals("shell(\"Preferences\").bot() is not open", ReplayEnvironment.notOpen(Scope.shell("Preferences"), "button(\"OK\")")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals("viewById(\"v\") is not open", ReplayEnvironment.notOpen(Scope.viewToolBar("v"), "toolbarPushButton(\"Refresh\")")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals(
+            "the tool item viewMenu() of viewById(\"v\") is not shown - its view is not open or not the selected view of its stack, or it has no view menu now", //$NON-NLS-1$
+            ReplayEnvironment.notOpen(Scope.viewToolBar("v"), " viewMenu() ")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("viewById(\"v\").bot() is not open", ReplayEnvironment.notOpen(Scope.view("v"), "viewMenu()")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     /**

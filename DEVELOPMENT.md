@@ -114,7 +114,7 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ViewMenus` (the view menu of a view without its native menu), `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
 | `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the names of the tools (`UiToolNames`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
@@ -414,7 +414,9 @@ scope, so that a script of `ui_replay` and a SWTBot test use the same text.
   `widget(widgetOfType(Sash.class), index)` in its helpers.
 * The items of the tool bar of a view have the methods of the view in SWTBot
   (`SWTBotWorkbenchPart`): by the tooltip only, the first item with it, without index and ID
-  (`buildPartToolBar`, `resolvePartToolBar`).
+  (`buildPartToolBar`, `resolvePartToolBar`). The tool item of the view menu has `viewMenu()` like
+  `SWTBotView.viewMenu()`, only in this scope; elsewhere it is a tool item like the others, as
+  SWTBot counts it there.
 * `WorkbenchScopeFinder` finds the scope of a widget. A shell, that is no window of the workbench,
   is `shell("...").bot()`. In a window the nearest composite (the control itself included), whose
   data `modelElement` is an `MPart`, is the root of a view or an editor: the control of `getPane()`,
@@ -422,7 +424,11 @@ scope, so that a script of `ui_replay` and a SWTBot test use the same text.
   pages names it: `viewById(getId()).bot()` or `editorByTitle(getPartName()).bot()`; the names come
   from the references, because the `MPart` of a view has its ID, but the one of an editor a common
   ID. The `ToolBar` of the `ToolBarManager` of a view is `viewById(getId())`, because it lies
-  outside the root. The rest is `workbench()`.
+  outside the root. So is the tool item of the view menu of the selected view of a part stack: the
+  `StackRenderer` of E4 puts it into a `ToolBar` of the stack with the data `ViewMenu` and keeps the
+  `MPart` under the key `thePart` (`ViewMenus`, read in RDi 9.6, 9.8 and 9.9); for the locator
+  `viewMenu()` `findRoot(scope, locator)` returns that tool bar, as `WaitForViewMenu` of SWTBot
+  finds it, also in the shell of a detached view, whose other widgets are `shell("").bot()`. The rest is `workbench()`.
 * Of several views or editors with the same scope only the first one in the order of SWTBot gets it
   (the references of the pages, also those of parts, that are not created yet), because SWTBot takes
   the first match; the widgets of a later one are `workbench()`, the items of its tool bar have no
@@ -624,7 +630,9 @@ number and tool, then `bot.`, the scope, the locator and the call of SWTBot for 
 `workbench()` is a helper method; `withId("...")` becomes the method of the type of the entry, e.g.
 `textWithId("...")` - a tab or a tool item, whose type does not tell the method, becomes a comment.
 `ui_resize` and `ui_expect` with `weights` on a sash become the helpers `setWeights()` and
-`weights()`, which find the sash by the scope and the index of `sash()`.
+`weights()`, which find the sash by the scope and the index of `sash()`. `viewMenu()` of SWTBot is
+the menu, not the tool item: `ui_menu` becomes `viewMenu().menu(...).click()`, any other step on the
+tool item a comment.
 The helper methods (`Helper`) carry their imports; the code has only the helpers, that it calls,
 and the imports, that they and the body need. It never writes keys, `typeText()` or `activate()`;
 what SWTBot cannot do becomes a comment with the step. The calls and their signatures are read in
@@ -739,6 +747,12 @@ default button with these events, not with `Shell.traverse(SWT.TRAVERSE_RETURN)`
 `BM_CLICK` to Windows; ESC is `Shell.traverse(SWT.TRAVERSE_ESCAPE)`, which closes the shell without
 input of the operating system. `MenuWalker` lets a menu fill itself with `Show` before it reads the
 items; it selects an item like `SWTBotMenu.click()`: `Hide` to the menus above it, then `Selection`.
+`ViewMenus.show()` renders the view menu of a view with the presentation engine like
+`StackRenderer.showMenu()`, but never shows it: the native popup menu has an event loop of its
+own, which blocks the UI thread until the menu closes, so `ui_click` refuses its tool item and
+`ui_command` the command `org.eclipse.ui.window.showViewMenu`, and `ui_menu` selects the item in the
+menu, that is not shown, and then disposes it like the `StackRenderer`, unless a `MenuManager` keeps
+it.
 A radio item of a menu or a tool bar is selected like SWTBot does it: the radio item of its group,
 that was selected before, gets `Deactivate`, is deselected and gets `Selection`; a menu with
 `SWT.NO_RADIO_GROUP` has no group. A context menu starts with `MenuDetect`. `KeyEvents` sends
@@ -1040,12 +1054,12 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | Test | Checks |
 |---|---|
 | `SnapshotWriterTest`, `MnemonicsTest` | the text of a snapshot from a model |
-| `LocatorBuilderTest` | the text of a snapshot, the locators by the rules of SWTBot, also of labels and groups, and their resolution |
+| `LocatorBuilderTest` | the text of a snapshot, the locators by the rules of SWTBot, also of labels and groups and of the tool item `viewMenu()`, and their resolution |
 | `ScopeTest` | the scopes |
 | `WorkbenchScopeFinderTest` | the rule, that only the first of several parts with the same scope gets it |
 | `JournalTest` | the journal and `PendingFailures` |
 | `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, and the files of `ui_journal` |
-| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the helper methods and imports, the comments for what SWTBot cannot do |
+| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the view menu, the helper methods and imports, the comments for what SWTBot cannot do |
 | `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect`, also of the weights of a sash |
 | `SashWeightsTest`, `UiResizeToolTest` | the weights of `ui_resize`: a movement in pixels as weights with two and three areas, the limit of 20 px, the argument `weights`, exactly one of `weights`, `position` and `by`, and the weights in place of pixels in the journal |
