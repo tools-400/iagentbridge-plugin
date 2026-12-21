@@ -49,10 +49,10 @@ public final class ViewMenus {
 
     /**
      * What a click on the tool item of a view menu and the command, that shows
-     * the view menu, would do
+     * the view menu, would do: ui_menu selects the item without the native
+     * menu, and SWTBot code comes of it
      */
-    private static final String OPENS_NATIVE_MENU = " would open the view menu as a native menu, which stays open and blocks the UI tools. " //$NON-NLS-1$
-        + "Select its item with ui_menu and "; //$NON-NLS-1$
+    private static final String OPENS_NATIVE_MENU = " would open the view menu as a native menu. Select its item without it with ui_menu and "; //$NON-NLS-1$
 
     private ViewMenus() {
     }

@@ -27,7 +27,8 @@ import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 public class UiSnapshotTool extends AbstractUiTool {
 
     private static final String DESCRIPTION = "Returns the user interface of the test instance of RDi as indented text: first the " //$NON-NLS-1$
-        + "workbench (active shell, focus, perspective, views, editors with 'dirty', shells, an open native dialog), then the widget tree " //$NON-NLS-1$
+        + "workbench (active shell, focus, perspective, views, editors with 'dirty', shells, an open native dialog, an open native menu " //$NON-NLS-1$
+        + "with its items), then the widget tree " //$NON-NLS-1$
         + "of the active shell, one line per widget: type, text, reference like [w17], label, value, state (disabled, selected, focus, " //$NON-NLS-1$
         + "default, ...), a locator in the style of SWTBot and the tooltip. Tables show their columns and the first 50 rows, trees their " //$NON-NLS-1$
         + "expanded items, the LPEX editor its name, number of lines and cursor. A reference stays valid, as long as the widget lives." //$NON-NLS-1$

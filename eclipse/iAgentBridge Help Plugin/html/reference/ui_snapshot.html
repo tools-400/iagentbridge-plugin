@@ -18,8 +18,8 @@ reads and sends no events.</p>
 
 <h2>Content</h2>
 
-<p><b>Workbench:</b> active shell, focus, perspective, views, editors (with <i>dirty</i>), shells
-and an open native dialog.</p>
+<p><b>Workbench:</b> active shell, focus, perspective, views, editors (with <i>dirty</i>), shells,
+an open native dialog and an open native menu with its entries.</p>
 
 <p><b>Widget tree:</b> per widget type, text, reference like <code>[w17]</code>, label, value,
 state (<code>disabled</code>, <code>selected</code>, <code>focus</code>, <code>default</code>, ...),
@@ -78,7 +78,11 @@ shell "Preferences" [w59] modal active
 <h2>Limits</h2>
 
 <p>Native dialogs of Windows, e.g. <i>Open File</i>, are no widgets: The snapshot reports
-only <code>native dialog open</code>. If RDi is not in the foreground, the operating system shows no
+only <code>native dialog open</code>. A native menu, that an action opened, e.g. the menu of a tab,
+is no widget either: The snapshot names it with its entries (<code>native menu open: ...</code>),
+and <a href="ui_menu.html"><code>ui_menu</code></a> and <a href="ui_key.html"><code>ui_key</code></a>
+operate it with <code>nativeMenu</code>; one that opened before the first UI tool of the test
+instance is not recognized. If RDi is not in the foreground, the operating system shows no
 active shell; then the deepest visible shell that no modal dialog blocks counts as active,
 modal shells first. Of two modal dialogs side by side the one opened last is active.</p>
 

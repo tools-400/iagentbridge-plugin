@@ -24,9 +24,10 @@ there and visible, for an action also enabled. A step without a widget, e.g. ESC
 waits until the shell of its scope is active.</p>
 
 <p>A script ends at its first failed step. Then
-<code>ui_replay</code> closes the dialogs that the script has opened, as with <i>Cancel</i>, so that
-the next script begins cleanly; a question that a dialog asks meanwhile is closed as with ESC.
-The result names dialogs that stay open.</p>
+<code>ui_replay</code> first closes a native menu that is open, as with ESC, because the next
+script could not act otherwise, and then the dialogs that the script has opened, as with
+<i>Cancel</i>, so that the next script begins cleanly; a question that a dialog asks meanwhile is
+closed as with ESC. The result names the native menu and dialogs that stay open.</p>
 
 <ul>
    <li>A script whose steps passed fails nevertheless if the error log has new

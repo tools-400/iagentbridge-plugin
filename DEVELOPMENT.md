@@ -114,7 +114,7 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tool
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ViewMenus` (the view menu of a view without its native menu), `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ViewMenus` (the view menu of a view without its native menu), `NativeMenus` (the native popup menu, that is open on the screen), `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
 | `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the names of the tools (`UiToolNames`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
@@ -748,17 +748,33 @@ default button with these events, not with `Shell.traverse(SWT.TRAVERSE_RETURN)`
 input of the operating system. `MenuWalker` lets a menu fill itself with `Show` before it reads the
 items; it selects an item like `SWTBotMenu.click()`: `Hide` to the menus above it, then `Selection`.
 `ViewMenus.show()` renders the view menu of a view with the presentation engine like
-`StackRenderer.showMenu()`, but never shows it: the native popup menu has an event loop of its
-own, which blocks the UI thread until the menu closes, so `ui_click` refuses its tool item and
-`ui_command` the command `org.eclipse.ui.window.showViewMenu`, and `ui_menu` selects the item in the
-menu, that is not shown, and then disposes it like the `StackRenderer`, unless a `MenuManager` keeps
-it.
+`StackRenderer.showMenu()`, but never shows it: shown, it is a native popup menu with an event
+loop of its own, which the events of the UI tools do not reach. So `ui_click` refuses its tool item
+and `ui_command` the command `org.eclipse.ui.window.showViewMenu`, and `ui_menu` selects the item in
+the menu, that is not shown, and then disposes it like the `StackRenderer`, unless a `MenuManager`
+keeps it; this step also becomes SWTBot code.
+Other actions can open a native popup menu, e.g. `ui_command` with
+`org.eclipse.ui.window.showSystemMenu` or `org.eclipse.ui.window.showContextMenu`, `ui_key` with
+`Ctrl+F10` or `Alt+-`. `NativeMenus` finds it: SWT has no API, that lists the open menus, so a
+filter of the display on `Show`, added at the first query, keeps the popup menus, that were shown,
+and `isVisible()` tells the one, that is open on the screen - a menu, that `MenuWalker` only fills,
+is not visible. `AbstractActionTool.execute()` gets this query like the guard for the foreground;
+while a menu is open, the runnables of an action and of a step refuse everything but `ui_menu` and
+`ui_key` with `nativeMenu` (`Action.isForNativeMenu()`), and the read after the action, the one of
+the snapshot, names an open menu in the result and marks the entry of the action
+(`JournalEntry.markOpenedNativeMenu()`, not part of a script). `ui_menu` with `nativeMenu` selects
+with `MenuWalker.select(item, menu)`, which sends no `Hide` to the open menu: `setVisible(false)`
+closes it, and Windows sends `Hide` itself, before the `Selection`. `ui_key` `ESC` with
+`nativeMenu` closes it with `setVisible(false)`. Both record the target `nativeMenu` without a
+locator on the shell of the menu; `SwtBotCode` writes a comment for them and for the marked action,
+and `ui_replay` closes an open native menu before the dialogs of a failed script.
 A radio item of a menu or a tool bar is selected like SWTBot does it: the radio item of its group,
 that was selected before, gets `Deactivate`, is deselected and gets `Selection`; a menu with
 `SWT.NO_RADIO_GROUP` has no group. A context menu starts with `MenuDetect`. `KeyEvents` sends
 KeyDown and KeyUp; an `LpexWindow` has no key listener of its own, so its keys go to `textWindow()`.
-Shortcuts of the workbench do not react to these events, and DELETE is no key of LPEX in RDi, so
-`ui_command` does these. `LpexEdits` inserts the text of `ui_lpex` with `insertText` and closes it
+These events can trigger shortcuts of the workbench, e.g. `Ctrl+F10` opens the view menu, but
+DELETE is no key of LPEX in RDi; a command of the workbench goes with `ui_command`, independently of
+the key binding. `LpexEdits` inserts the text of `ui_lpex` with `insertText` and closes it
 with `undo check`, like the change of a key, so that LPEX counts it and an undo takes it back on its
 own, and then with `parse`, so that the RPG parser of RDi colors it at once; a read-only document is
 rejected. After `setText` a field gets KeyUp and FocusOut: JFace field editors check their value on
@@ -1053,17 +1069,17 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 
 | Test | Checks |
 |---|---|
-| `SnapshotWriterTest`, `MnemonicsTest` | the text of a snapshot from a model |
+| `SnapshotWriterTest`, `MnemonicsTest` | the text of a snapshot from a model, an open native menu included |
 | `LocatorBuilderTest` | the text of a snapshot, the locators by the rules of SWTBot, also of labels and groups and of the tool item `viewMenu()`, and their resolution |
 | `ScopeTest` | the scopes |
 | `WorkbenchScopeFinderTest` | the rule, that only the first of several parts with the same scope gets it |
 | `JournalTest` | the journal and `PendingFailures` |
-| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, and the files of `ui_journal` |
-| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the view menu, the helper methods and imports, the comments for what SWTBot cannot do |
+| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the steps on a native menu without a locator, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, and the files of `ui_journal` |
+| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the view menu, the helper methods and imports, the comments for what SWTBot cannot do, native menus included |
 | `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect`, also of the weights of a sash |
 | `SashWeightsTest`, `UiResizeToolTest` | the weights of `ui_resize`: a movement in pixels as weights with two and three areas, the limit of 20 px, the argument `weights`, exactly one of `weights`, `position` and `by`, and the weights in place of pixels in the journal |
-| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step, the check of the language and the rendering of a script with images, the result of `screenshots: "check"` per image and in the line `Images`, and the isolation: the resets with the script, that left the state, the objects left behind, a reset, that fails, objects, that cannot be read, and a run without isolation |
+| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step, the check of the language and the rendering of a script with images, the result of `screenshots: "check"` per image and in the line `Images`, and the isolation: the resets with the script, that left the state, the objects left behind, a reset, that fails, objects, that cannot be read, and a run without isolation; the native menu, that a failed script left open |
 | `ImageComparisonTest` | the comparison of an image with its file: the same pixels, transparent pixels, another size, the pixels, that differ, by widget - the last area, that contains them -, at most five widgets, areas outside of the image and the pixels outside of all areas |
 | `StableImageTest` | the stable image with a clock of the test: the wait for the jobs, at most 1 s, two pictures, that are the same, a picture, that changes once, the last picture after 2 s with its hint and a failed picture |
 | `WorkspaceObjectsTest` | the objects of the isolation: no difference, the new and the missing objects in their order and a kind, that one side does not have |
@@ -1084,8 +1100,8 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `ForwardingClientTest` | the forwarding against a real `McpHttpServer`: image, wrong token, closed port, timeout, a call to itself, a POST sent only once and the kinds of outcome |
 | `UiThreadTest` | `UiThread.act()` and `read()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs; code, that is skipped after the deadline or ends after it and gives its result to the consumer |
 | `KeyParserTest`, `ItemPathTest`, `WaitConditionTest`, `LpexLinesTest` | the keys, paths, conditions and the lines of `ui_lpex` |
-| `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, the number of the journal in the first line, calls of `ui_replay`, that are not recorded; also `ui_wait` with a check and a snapshot of the test in place of the display |
-| `UiToolsTest` | single tools without a widget, among them the arguments of the launch tools, their rejection in a test instance, the error log of a file and the result of `ui_screenshot` without the image |
+| `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, the number of the journal in the first line, calls of `ui_replay`, that are not recorded, the refusal while a native menu is open and the result after an action, that opened one; also `ui_wait` with a check and a snapshot of the test in place of the display |
+| `UiToolsTest` | single tools without a widget, among them the arguments of the launch tools, their rejection in a test instance, `nativeMenu` of `ui_menu` and `ui_key`, the error log of a file and the result of `ui_screenshot` without the image |
 | `UiMessagesTest` | that both languages have the keys of `Messages` |
 | `ErrorLogTest` | the parser and the report of the error log: sessions, child entries, empty lines, continuation lines, severities, filters, cuts, a long stack trace |
 | `LaunchRulesTest` | the checks before a start, the lock of a workspace, the decisions of `stop_launch` and the result of `ui_close` |

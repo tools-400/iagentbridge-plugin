@@ -255,6 +255,34 @@ public class SwtBotCodeTest {
             code.getNotes());
     }
 
+    /**
+     * SWTBot cannot operate a native menu: the step, that opened it, and the
+     * steps with 'nativeMenu' become comments. ESC on a native menu in a dialog
+     * does not become close() of the dialog.
+     */
+    @Test
+    public void testNativeMenu() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        JournalEntry opening = journal.add("ui_command", "{\"id\":\"org.eclipse.ui.window.showSystemMenu\"}",
+            inWindow("command", "org.eclipse.ui.window.showSystemMenu"));
+        opening.setResult(JournalEntry.OK);
+        opening.markOpenedNativeMenu();
+        ok(journal, "ui_menu", "{\"path\":\"Maximize\",\"nativeMenu\":true}", inWindow(JournalTarget.TYPE_NATIVE_MENU, "Maximize"));
+        ok(journal, "ui_key", "{\"keys\":\"ESC\",\"nativeMenu\":true}",
+            JournalTarget.of(JournalTarget.TYPE_NATIVE_MENU, "ESC").inShell("Benutzervorgaben").inScope(DIALOG));
+
+        SwtBotCode.Code code = SwtBotCode.of(journal.getEntries(), null);
+        assertEquals(Arrays.asList( //
+            "// not in SWTBot: a step, that opens a native menu - SWTBot cannot operate it: "
+                + "{\"tool\":\"ui_command\",\"scope\":\"workbench()\",\"id\":\"org.eclipse.ui.window.showSystemMenu\"}", //
+            "// not in SWTBot: a native menu - SWTBot cannot operate it: {\"tool\":\"ui_menu\",\"scope\":\"workbench()\",\"path\":\"Maximize\","
+                + "\"nativeMenu\":true}", //
+            "// not in SWTBot: a native menu - SWTBot cannot operate it: {\"tool\":\"ui_key\",\"scope\":\"shell(\\\"Benutzervorgaben\\\").bot()\","
+                + "\"keys\":\"ESC\",\"nativeMenu\":true}"),
+            statements(code));
+        assertEquals(3, code.getNotes().size());
+    }
+
     @Test
     public void testCommand() {
         Journal journal = new Journal(Journal.DEFAULT_CAPACITY);

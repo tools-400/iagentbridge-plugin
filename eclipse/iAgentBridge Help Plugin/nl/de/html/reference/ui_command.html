@@ -50,6 +50,13 @@ die Testinstanz im Hintergrund liegt. Aktivieren Sie den Teil vorher, z. B. mit
 <code>org.eclipse.ui.window.showViewMenu</code> würde es als natives Menü öffnen und wird
 abgelehnt.</p>
 
+<p>Andere Befehle öffnen ein natives Menü, z. B. <code>org.eclipse.ui.window.showSystemMenu</code>
+das Menü der Registerkarte des aktiven Teils und <code>org.eclipse.ui.window.showContextMenu</code>
+ein Kontextmenü. Ergebnis und Snapshot nennen das offene Menü mit seinen Einträgen; einen Eintrag
+wählen Sie mit <a href="ui_menu.html"><code>ui_menu</code></a> und <code>nativeMenu</code>, das Menü
+schließen Sie mit <a href="ui_key.html"><code>ui_key</code></a> <code>ESC</code> und
+<code>nativeMenu</code>.</p>
+
 <h2>Skript und SWTBot</h2>
 
 <pre><code>{"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"}</code></pre>
@@ -67,7 +74,7 @@ den Befehl asynchron aus, weil er einen modalen Dialog öffnen kann.</p>
    <tr><td><code>The value of the parameter '...' must be a string.</code></td><td>ein Wert ist
       keine Zeichenkette</td></tr>
    <tr><td><code>The command 'org.eclipse.ui.window.showViewMenu' would open the view menu as a native
-      menu, which stays open and blocks the UI tools. ...</code></td><td>nehmen Sie
+      menu. ...</code></td><td>nehmen Sie
       <a href="ui_menu.html"><code>ui_menu</code></a> mit der Referenz des Werkzeugleistenelements
       <code>viewMenu()</code> der Ansicht</td></tr>
    <tr><td><code>The command '...' is not enabled in the current state of the workbench.

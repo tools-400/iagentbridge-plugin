@@ -18,8 +18,8 @@ nur und schickt keine Ereignisse.</p>
 
 <h2>Inhalt</h2>
 
-<p><b>Workbench:</b> aktive Shell, Fokus, Perspektive, Ansichten, Editoren (mit <i>dirty</i>), Shells
-und ein offener nativer Dialog.</p>
+<p><b>Workbench:</b> aktive Shell, Fokus, Perspektive, Ansichten, Editoren (mit <i>dirty</i>), Shells,
+ein offener nativer Dialog und ein offenes natives Menü mit seinen Einträgen.</p>
 
 <p><b>Widget-Baum:</b> je Widget Typ, Text, Referenz wie <code>[w17]</code>, Beschriftung, Wert,
 Zustand (<code>disabled</code>, <code>selected</code>, <code>focus</code>, <code>default</code>, ...),
@@ -78,7 +78,11 @@ shell "Benutzervorgaben" [w59] modal active
 <h2>Grenzen</h2>
 
 <p>Native Dialoge von Windows, z. B. <i>Datei öffnen</i>, sind keine Widgets: Der Snapshot meldet
-nur <code>native dialog open</code>. Liegt RDi nicht im Vordergrund, zeigt das Betriebssystem keine
+nur <code>native dialog open</code>. Auch ein natives Menü, das eine Aktion geöffnet hat, z. B. das
+Menü einer Registerkarte, ist kein Widget: Der Snapshot nennt es mit seinen Einträgen
+(<code>native menu open: ...</code>), und <a href="ui_menu.html"><code>ui_menu</code></a> und
+<a href="ui_key.html"><code>ui_key</code></a> bedienen es mit <code>nativeMenu</code>; eines, das
+vor dem ersten UI-Tool der Testinstanz aufging, wird nicht erkannt. Liegt RDi nicht im Vordergrund, zeigt das Betriebssystem keine
 aktive Shell; dann gilt die tiefste sichtbare Shell als aktiv, die kein modaler Dialog blockiert,
 modale Shells zuerst. Von zwei modalen Dialogen nebeneinander ist der zuletzt geöffnete aktiv.</p>
 

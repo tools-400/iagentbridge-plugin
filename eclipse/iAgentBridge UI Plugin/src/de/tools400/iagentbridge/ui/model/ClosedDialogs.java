@@ -25,6 +25,8 @@ public final class ClosedDialogs {
     private final List<String> closed;
     private final List<String> stillOpen;
     private final List<Failure> failures;
+    private final String nativeMenu;
+    private final boolean nativeMenuClosed;
 
     /**
      * Creates the result of a closing without failures.
@@ -45,9 +47,15 @@ public final class ClosedDialogs {
      * @param aFailures - the dialogs, whose closing threw an exception
      */
     public ClosedDialogs(List<String> aClosed, List<String> aStillOpen, List<Failure> aFailures) {
+        this(aClosed, aStillOpen, aFailures, null, false);
+    }
+
+    private ClosedDialogs(List<String> aClosed, List<String> aStillOpen, List<Failure> aFailures, String aNativeMenu, boolean aNativeMenuClosed) {
         closed = Collections.unmodifiableList(new ArrayList<>(aClosed));
         stillOpen = Collections.unmodifiableList(new ArrayList<>(aStillOpen));
         failures = Collections.unmodifiableList(new ArrayList<>(aFailures));
+        nativeMenu = aNativeMenu;
+        nativeMenuClosed = aNativeMenuClosed;
     }
 
     /**
@@ -78,6 +86,39 @@ public final class ClosedDialogs {
      */
     public List<Failure> getFailures() {
         return failures;
+    }
+
+    /**
+     * Returns a copy with the native menu, that was open before the dialogs:
+     * ui_replay closes it first, because every action is refused, while it is
+     * open.
+     *
+     * @param anItems - the texts of the items of the menu, or
+     *        <code>null</code>, if no native menu was open
+     * @param aClosed - <code>true</code>, if the menu is closed now
+     * @return the copy
+     */
+    public ClosedDialogs withNativeMenu(String anItems, boolean aClosed) {
+        return new ClosedDialogs(closed, stillOpen, failures, anItems, aClosed);
+    }
+
+    /**
+     * Returns the items of the native menu, that was open before the dialogs.
+     *
+     * @return the texts of its items or <code>null</code>, if no native menu
+     *         was open
+     */
+    public String getNativeMenu() {
+        return nativeMenu;
+    }
+
+    /**
+     * Returns whether the native menu, that was open, is closed now.
+     *
+     * @return <code>true</code>, if it is closed
+     */
+    public boolean isNativeMenuClosed() {
+        return nativeMenuClosed;
     }
 
     /**

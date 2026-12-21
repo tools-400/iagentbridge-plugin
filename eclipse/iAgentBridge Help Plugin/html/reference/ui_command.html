@@ -49,6 +49,12 @@ the test instance is in the background. Activate the part first, e.g. with
 <a href="ui_menu.html"><code>ui_menu</code></a>: The command
 <code>org.eclipse.ui.window.showViewMenu</code> would open it as a native menu and is refused.</p>
 
+<p>Other commands open a native menu, e.g. <code>org.eclipse.ui.window.showSystemMenu</code> the
+menu of the tab of the active part and <code>org.eclipse.ui.window.showContextMenu</code> a context
+menu. The result and the snapshot name the open menu with its entries; you select an entry with
+<a href="ui_menu.html"><code>ui_menu</code></a> and <code>nativeMenu</code>, or close the menu with
+<a href="ui_key.html"><code>ui_key</code></a> <code>ESC</code> and <code>nativeMenu</code>.</p>
+
 <h2>Script and SWTBot</h2>
 
 <pre><code>{"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.preferences"}</code></pre>
@@ -66,7 +72,7 @@ the command asynchronously, because it can open a modal dialog.</p>
    <tr><td><code>The value of the parameter '...' must be a string.</code></td><td>a value is
       no string</td></tr>
    <tr><td><code>The command 'org.eclipse.ui.window.showViewMenu' would open the view menu as a native
-      menu, which stays open and blocks the UI tools. ...</code></td><td>use
+      menu. ...</code></td><td>use
       <a href="ui_menu.html"><code>ui_menu</code></a> with the reference of the tool item
       <code>viewMenu()</code> of the view</td></tr>
    <tr><td><code>The command '...' is not enabled in the current state of the workbench.

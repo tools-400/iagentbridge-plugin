@@ -171,10 +171,26 @@ public final class MenuWalker {
      * @param anItem - the menu item
      */
     public static void select(MenuItem anItem) {
+        select(anItem, null);
+    }
+
+    /**
+     * Selects a menu item like {@link #select(MenuItem)}, but sends no Hide to
+     * a native menu, that is open on the screen: setVisible(false) closes it,
+     * and the operating system sends Hide itself, before the selection
+     * (measured with the SWT of RDi 9.6, 9.8 and 9.9).
+     *
+     * @param anItem - the menu item
+     * @param anOpenRoot - the native menu, that is open on the screen and holds
+     *        the item, or <code>null</code>
+     */
+    public static void select(MenuItem anItem, Menu anOpenRoot) {
 
         for (Menu menu = anItem.getParent(); menu != null && (menu.getStyle() & SWT.BAR) == 0; menu = menu.getParentMenu()) {
             menu.setVisible(false);
-            WidgetEvents.notify(menu, SWT.Hide, WidgetEvents.event(menu));
+            if (menu != anOpenRoot) {
+                WidgetEvents.notify(menu, SWT.Hide, WidgetEvents.event(menu));
+            }
         }
 
         if ((anItem.getStyle() & SWT.CHECK) != 0) {
@@ -196,9 +212,13 @@ public final class MenuWalker {
     }
 
     /**
-     * Returns the texts of the items of a menu, for messages.
+     * Returns the texts of the items of a menu, for messages and the snapshot,
+     * without sending Show.
+     *
+     * @param aMenu - the menu
+     * @return e.g. "'Close', 'Close Others' (disabled), 'Size &gt;'"
      */
-    private static String items(Menu aMenu) {
+    static String items(Menu aMenu) {
 
         StringBuilder text = new StringBuilder();
         for (MenuItem item : aMenu.getItems()) {

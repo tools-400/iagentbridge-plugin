@@ -11,7 +11,8 @@
 <h1>ui_menu<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz,</span></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
 
 <p class="shortdesc">Wählt in der Testinstanz einen Eintrag der Menüleiste der aktiven Shell, des
-Kontextmenüs eines Widgets oder des Ansichtsmenüs einer Ansicht.</p>
+Kontextmenüs eines Widgets, des Ansichtsmenüs einer Ansicht oder eines nativen Menüs, das eine
+Aktion geöffnet hat.</p>
 
 <p><code>ui_menu</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
 <a href="actions.html">Aktionen</a>.</p>
@@ -27,6 +28,9 @@ Kontextmenüs eines Widgets oder des Ansichtsmenüs einer Ansicht.</p>
       Widgets, einer Zeile oder eines Baumelements, dessen Kontextmenü gemeint ist, oder des
       Werkzeugleistenelements <code>viewMenu()</code> einer Ansicht (Tooltip <i>Menü anzeigen</i>),
       deren Ansichtsmenü gemeint ist</td></tr>
+   <tr><td><code>nativeMenu</code></td><td><code>false</code></td><td><code>true</code> wählt den
+      Eintrag im nativen Menü, das eine Aktion geöffnet hat und das auf dem Bildschirm offen ist;
+      nicht zusammen mit <code>ref</code></td></tr>
    <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
       danach keinen Snapshot</td></tr>
 </table>
@@ -38,9 +42,19 @@ spielt keine Rolle. Mit <code>ref</code> wählt es eine Zeile oder ein Baumeleme
 ein Rechtsklick tut.</p>
 
 <p>Mit dem Werkzeugleistenelement <code>viewMenu()</code> baut das Tool das Ansichtsmenü der Ansicht
-so auf, wie Eclipse es vor dem Anzeigen tut, und wählt darin den Eintrag, ohne das Menü zu öffnen:
-Ein natives Menü bliebe offen und blockierte die UI-Tools. Deshalb lehnt
-<a href="ui_click.html"><code>ui_click</code></a> dieses Werkzeugleistenelement ab.</p>
+so auf, wie Eclipse es vor dem Anzeigen tut, und wählt darin den Eintrag, ohne das Menü zu öffnen.
+Aus diesem Schritt wird auch SWTBot-Code. Deshalb lehnt
+<a href="ui_click.html"><code>ui_click</code></a> dieses Werkzeugleistenelement ab, das das
+Ansichtsmenü als natives Menü öffnen würde.</p>
+
+<p>Manche Aktionen öffnen ein natives Menü, z. B. <a href="ui_command.html"><code>ui_command</code></a>
+mit <code>org.eclipse.ui.window.showSystemMenu</code> das Menü der Registerkarte des aktiven Teils
+oder <a href="ui_key.html"><code>ui_key</code></a> mit <code>Ctrl+F10</code> das Ansichtsmenü. Das
+Ergebnis der Aktion und der Snapshot nennen es mit seinen Einträgen (<code>native menu open:
+...</code>). Mit <code>nativeMenu</code> wählt das Tool darin einen Eintrag; fehlt der Eintrag,
+bleibt das Menü offen. <a href="ui_key.html"><code>ui_key</code></a> <code>ESC</code> mit
+<code>nativeMenu</code> schließt es. Solange es offen ist, lehnen die anderen Aktionen ab, siehe
+<a href="actions.html">Aktionen</a>.</p>
 
 <p>Die Texte der Menüs hängen von der Sprache der Testinstanz ab. Unabhängig von der Sprache ist
 <a href="ui_command.html"><code>ui_command</code></a>.</p>
@@ -48,7 +62,8 @@ Ein natives Menü bliebe offen und blockierte die UI-Tools. Deshalb lehnt
 <h2>Skript und SWTBot</h2>
 
 <pre><code>{"tool":"ui_menu","scope":"workbench()","path":"Fenster &gt; Benutzervorgaben"}
-{"tool":"ui_menu","scope":"viewById(\"org.eclipse.ui.views.ProblemView\")","locator":"viewMenu()","path":"Gruppieren nach &gt; Wertigkeit"}</code></pre>
+{"tool":"ui_menu","scope":"viewById(\"org.eclipse.ui.views.ProblemView\")","locator":"viewMenu()","path":"Gruppieren nach &gt; Wertigkeit"}
+{"tool":"ui_menu","scope":"workbench()","path":"Maximieren","nativeMenu":true}</code></pre>
 
 <p>Ein SWTBot-Test macht daraus
 <code>workbench().menu().menu("Fenster", "Benutzervorgaben").click()</code>, mit
@@ -56,7 +71,9 @@ Ein natives Menü bliebe offen und blockierte die UI-Tools. Deshalb lehnt
 <code>viewById("...").viewMenu().menu(...).click()</code>. SWTBot öffnet das Ansichtsmenü dabei kurz
 und schließt es wieder, bevor es den Eintrag wählt. Die Hilfsmethode
 <code>workbench()</code> liefert das Fenster der Workbench, dessen Titel sich mit Arbeitsbereich und
-Perspektive ändert.</p>
+Perspektive ändert. Ein natives Menü kann SWTBot nicht bedienen: Für einen Schritt mit
+<code>nativeMenu</code> und für den Schritt, der das Menü geöffnet hat, steht im Code ein
+Kommentar.</p>
 
 <div class="note"><b>Hinweis:</b> SWTBot vergleicht die Texte der Menüeinträge genau, auch
 <code>...</code> am Ende, das <code>ui_menu</code> übergeht. Prüfen Sie die Texte eines Menüpfads im
@@ -87,6 +104,10 @@ erzeugten Code.</div>
    <tr><td><code>... shows no view menu now. Take a new snapshot.</code></td><td>die Ansicht des
       Werkzeugleistenelements <code>viewMenu()</code> hat gerade kein Ansichtsmenü, z. B. weil jetzt
       eine andere Ansicht ihres Stapels ausgewählt ist</td></tr>
+   <tr><td><code>Give 'ref' or 'nativeMenu', not both.</code></td><td><code>nativeMenu</code>
+      zusammen mit <code>ref</code></td></tr>
+   <tr><td><code>No native menu is open. Take a snapshot.</code></td><td><code>nativeMenu</code>,
+      aber kein natives Menü ist offen, z. B. weil es inzwischen zugegangen ist</td></tr>
 </table>
 
 <p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>

@@ -40,7 +40,8 @@ ein Werkzeugleistenelement, eine Zeile einer Tabelle oder ein Element eines Baum
    <tr><td>Registerkarte, Werkzeugleistenelement</td><td>klickt darauf; ein
       Werkzeugleistenelement mit Pfeil führt seine Aktion aus, nicht das Menü seines Pfeils</td></tr>
    <tr><td>Werkzeugleistenelement <code>viewMenu()</code> einer Ansicht</td><td>lehnt ab: Das
-      Ansichtsmenü ginge als natives Menü auf, das offen bleibt und die UI-Tools blockiert</td></tr>
+      Ansichtsmenü ginge als natives Menü auf; <code>ui_menu</code> wählt seinen Eintrag ohne
+      dieses Menü</td></tr>
    <tr><td>Zeile einer Tabelle, Element eines Baums</td><td>wählt sie aus; mit
       <code>double</code> öffnet es sie wie ein Doppelklick</td></tr>
 </table>
@@ -66,8 +67,8 @@ oder <code>doubleClick()</code> bei einer Zeile oder einem Baumelement.</p>
       Liste</td></tr>
    <tr><td><code>'double' works on rows of tables and items of trees only, ...</code></td><td>
       <code>double</code> bei einem anderen Widget</td></tr>
-   <tr><td><code>... would open the view menu as a native menu, which stays open and blocks the UI
-      tools. Select its item with ui_menu and this 'ref'.</code></td><td><code>ref</code> nennt das
+   <tr><td><code>... would open the view menu as a native menu. Select its item without it with
+      ui_menu and this 'ref'.</code></td><td><code>ref</code> nennt das
       Werkzeugleistenelement <code>viewMenu()</code> einer Ansicht; geben Sie es
       <a href="ui_menu.html"><code>ui_menu</code></a> mit dem Pfad des Eintrags</td></tr>
 </table>

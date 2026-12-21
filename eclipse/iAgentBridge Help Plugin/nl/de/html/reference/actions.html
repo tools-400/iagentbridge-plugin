@@ -44,7 +44,9 @@ was für alle Aktionen gilt.</p>
 <ul>
    <li>das Widget sichtbar und aktiviert ist,</li>
    <li>kein modaler Dialog seine Shell blockiert,</li>
-   <li>eine Zeile oder ein Baumelement noch den Text des letzten Snapshots zeigt.</li>
+   <li>eine Zeile oder ein Baumelement noch den Text des letzten Snapshots zeigt,</li>
+   <li>kein natives Menü offen ist; das bedienen nur <a href="ui_menu.html"><code>ui_menu</code></a>
+      und <a href="ui_key.html"><code>ui_key</code></a> mit <code>nativeMenu</code>.</li>
 </ul>
 
 <p>Ein Widget in einer Ansicht oder einem Editor aktiviert das Tool zuerst, wie ein Klick hinein. So
@@ -83,6 +85,22 @@ Das Tool antwortet dann sofort mit</p>
 <p>und dem Snapshot des Dialogs. Scheitert die Aktion später, meldet das nächste UI-Tool den Fehler
 oben in seinem Ergebnis, nach der Nummer im Journal.</p>
 
+<p>Öffnet eine Aktion ein natives Menü, z. B. <a href="ui_command.html"><code>ui_command</code></a>
+mit <code>org.eclipse.ui.window.showSystemMenu</code> das Menü einer Registerkarte, nennt das
+Ergebnis es mit seinen Einträgen:</p>
+
+<pre><code>The action opened a native menu: 'Schließen', 'Andere schließen', ...</code></pre>
+
+<p>Das Ansichtsmenü, das <a href="ui_key.html"><code>ui_key</code></a> mit <code>Ctrl+F10</code>
+öffnet, läuft wie ein modaler Dialog, bis es zugeht; dann sagt das Ergebnis <code>The action has
+not returned yet - a native menu is open: ...</code>, und der Eintrag der Aktion im Journal bleibt
+<i>pending</i>, bis das Menü zu ist und ein Dialog, den sein Eintrag geöffnet hat, auch. Einen
+Eintrag des Menüs wählen Sie mit <a href="ui_menu.html"><code>ui_menu</code></a> und
+<code>nativeMenu</code>, schließen können Sie es mit <a href="ui_key.html"><code>ui_key</code></a>
+<code>ESC</code> und <code>nativeMenu</code>. Ein natives Menü, das erst nach dem Ende des Aufrufs
+aufgeht, nennt der nächste Snapshot; eines, das vor dem ersten UI-Tool der Testinstanz aufging,
+wird nicht erkannt.</p>
+
 <p>Befehle, die vom aktiven Teil abhängen, z. B. <i>Speichern</i>, können deaktiviert sein, solange
 die Testinstanz im Hintergrund liegt. Speichern Sie im LPEX-Editor deshalb mit <a href="ui_key.html"><code>ui_key</code></a>
 und <code>Ctrl+S</code>.</p>
@@ -101,6 +119,10 @@ und <code>Ctrl+S</code>.</p>
    <tr><td><code>The native dialog "..." is open. It blocks the test instance, ...</code></td><td>ein
       nativer Dialog von Windows ist offen, z. B. <i>Datei öffnen</i>. Die UI-Tools können ihn nicht
       bedienen; schließen Sie ihn von Hand.</td></tr>
+   <tr><td><code>A native menu is open: ... Select an item with ui_menu and 'nativeMenu': true, or
+      close it with ui_key ESC and 'nativeMenu': true.</code></td><td>eine Aktion hat ein natives
+      Menü geöffnet, z. B. das Menü einer Registerkarte. Wählen Sie erst einen Eintrag, oder
+      schließen Sie das Menü.</td></tr>
    <tr><td><code>Ref w17 now shows "..." instead of "..." - its viewer was refreshed.
       ...</code></td><td>der Viewer verwendet seine Zeilen oder Elemente nach einer Aktualisierung
       neu. Nehmen Sie einen neuen Snapshot.</td></tr>

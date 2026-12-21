@@ -9,6 +9,7 @@
 package de.tools400.iagentbridge.ui.test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -105,6 +106,31 @@ public class ReplayRunnerTest {
             + "  Snapshot of the active shell:\n" //$NON-NLS-1$
             + "  shell \"P\" [w1]\n" //$NON-NLS-1$
             + "    button \"OK\" [w2] disabled\n", report); //$NON-NLS-1$
+    }
+
+    /**
+     * A native menu, that a failed script left open, is closed before its
+     * dialogs; otherwise every action of the next script would be refused. The
+     * report names it, and one, that stayed open.
+     */
+    @Test
+    public void testNativeMenuClosed() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.failures.put(Integer.valueOf(1), "No menu item 'Maximise'. The menu has: 'Close', 'Maximize'."); //$NON-NLS-1$
+        environment.nativeMenu = "'Close', 'Maximize'"; //$NON-NLS-1$
+        environment.dialogs = Arrays.asList("Message"); //$NON-NLS-1$
+        String report = new ReplayRunner(environment, 50, 10).run(Arrays.asList(script("a.json", "de", CLICK))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertTrue(report, report.contains("\n  Closed the native menu of the script: 'Close', 'Maximize'.\n" //$NON-NLS-1$
+            + "  Closed the dialogs of the script: \"Message\".\n")); //$NON-NLS-1$
+
+        environment = new TestEnvironment();
+        environment.failures.put(Integer.valueOf(1), NOT_FOUND);
+        environment.nativeMenu = "'Close', 'Maximize'"; //$NON-NLS-1$
+        environment.nativeMenuClosed = false;
+        report = new ReplayRunner(environment, 50, 10).run(Arrays.asList(script("a.json", "de", CLICK))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertTrue(report, report.contains("\n  Still open, the next script starts with it: the native menu 'Close', 'Maximize'.\n")); //$NON-NLS-1$
     }
 
     @Test
@@ -1037,6 +1063,8 @@ public class ReplayRunnerTest {
         List<String> dialogs = Collections.emptyList();
         List<String> stillOpen = Collections.emptyList();
         List<ClosedDialogs.Failure> closeFailures = Collections.emptyList();
+        String nativeMenu;
+        boolean nativeMenuClosed = true;
         RuntimeException exception;
         Error error;
         Error snapshotError;
@@ -1181,7 +1209,7 @@ public class ReplayRunnerTest {
                 throw closeError;
             }
             busy(closeMillis, aTimeoutMillis);
-            return new ClosedDialogs(dialogs, stillOpen, closeFailures);
+            return new ClosedDialogs(dialogs, stillOpen, closeFailures).withNativeMenu(nativeMenu, nativeMenuClosed);
         }
 
         @Override

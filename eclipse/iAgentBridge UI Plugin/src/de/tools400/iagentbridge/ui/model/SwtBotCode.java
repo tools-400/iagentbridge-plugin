@@ -132,7 +132,12 @@ public final class SwtBotCode {
         int commentsBefore = comments;
         String tool = anEntry.getTool();
         try {
-            if (UiToolNames.COMMAND.equals(tool)) {
+            // Checked first: ui_command and ui_key branch off below by tool.
+            if (anEntry.hasOpenedNativeMenu()) {
+                comment("a step, that opens a native menu - SWTBot cannot operate it", aStep); //$NON-NLS-1$
+            } else if (JournalTarget.TYPE_NATIVE_MENU.equals(anEntry.getTargetType())) {
+                comment("a native menu - SWTBot cannot operate it", aStep); //$NON-NLS-1$
+            } else if (UiToolNames.COMMAND.equals(tool)) {
                 command(aStep);
             } else if (UiToolNames.WAIT.equals(tool)) {
                 waitFor(aStep);

@@ -27,6 +27,9 @@ under <a href="actions.html">Actions</a>.</p>
       and Alt.</td></tr>
    <tr><td><code>ref</code></td><td>–</td><td>reference of the widget that gets the keys. Without
       <code>ref</code> only ESC or ENTER for the active shell.</td></tr>
+   <tr><td><code>nativeMenu</code></td><td><code>false</code></td><td><code>true</code>: ESC
+      closes the native menu, that an action opened and that is open on the screen. Only with the
+      key ESC and without <code>ref</code>.</td></tr>
    <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> returns
       no snapshot afterwards</td></tr>
 </table>
@@ -38,14 +41,19 @@ under <a href="actions.html">Actions</a>.</p>
    <tr><td>ESC without <code>ref</code></td><td>closes the active dialog like the key</td></tr>
    <tr><td>ENTER without <code>ref</code></td><td>clicks the default button of the active
       dialog</td></tr>
+   <tr><td>ESC with <code>nativeMenu</code></td><td>closes the native menu like the key, e.g. the
+      menu of a tab, that <a href="ui_command.html"><code>ui_command</code></a> with
+      <code>org.eclipse.ui.window.showSystemMenu</code> opened. While a native menu is open, the
+      other actions are refused.</td></tr>
    <tr><td>keys with <code>ref</code></td><td>sends them as key events to the widget.
       They work in widgets that draw themselves, like the LPEX editor and StyledText. Native
       text fields ignore them; use <a href="ui_type.html"><code>ui_type</code></a> there.</td></tr>
 </table>
 
-<p><code>ui_key</code> never triggers shortcuts of the workbench. For that there is
-<a href="ui_command.html"><code>ui_command</code></a>, e.g. <code>org.eclipse.ui.edit.delete</code>
-for DEL in the LPEX editor.</p>
+<p>Keys to a widget can trigger shortcuts of the workbench, e.g. <code>Ctrl+F10</code> opens the
+view menu of the view as a native menu. For a command of the workbench use
+<a href="ui_command.html"><code>ui_command</code></a>, independently of the key binding, e.g.
+<code>org.eclipse.ui.edit.delete</code> for DEL in the LPEX editor.</p>
 
 <p>Close dialogs in a script with ENTER or ESC instead of by the text of a
 button: The texts differ between the versions of RDi, e.g. <i>OK</i> in
@@ -56,7 +64,8 @@ RDi 9.6 and <i>Apply and Close</i> in RDi 9.8 and 9.9.</p>
 <pre><code>{"tool":"ui_key","scope":"shell(\"Preferences\").bot()","keys":"ENTER"}</code></pre>
 
 <p>An SWTBot test turns ESC into <code>close()</code> of the shell and ENTER into
-<code>defaultButton(...).click()</code>. Keys to a widget become a comment.</p>
+<code>defaultButton(...).click()</code>. Keys to a widget and ESC with <code>nativeMenu</code>
+become a comment.</p>
 
 <h2>Error Messages</h2>
 
@@ -69,6 +78,12 @@ RDi 9.6 and <i>Apply and Close</i> in RDi 9.8 and 9.9.</p>
       a default button</td></tr>
    <tr><td><code>... is an item. Give the reference of its tree, table or tool
       bar.</code></td><td><code>ref</code> names an item instead of its widget</td></tr>
+   <tr><td><code>With 'nativeMenu' only the key ESC and no 'ref': ...</code></td><td>
+      <code>nativeMenu</code> with another key or with <code>ref</code></td></tr>
+   <tr><td><code>No native menu is open. Take a snapshot.</code></td><td><code>nativeMenu</code>,
+      but no native menu is open</td></tr>
+   <tr><td><code>ESC did not close the native menu, still open: ...</code></td><td>a native menu
+      is still open after ESC; take a snapshot</td></tr>
 </table>
 
 <p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>

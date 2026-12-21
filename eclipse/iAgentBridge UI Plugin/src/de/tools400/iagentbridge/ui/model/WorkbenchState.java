@@ -29,6 +29,7 @@ public final class WorkbenchState {
     private final List<WidgetNode> shells = new ArrayList<>();
     private String nativeDialog;
     private boolean nativeDialogOpen;
+    private String nativeMenu;
 
     /**
      * Sets the title of the shell, that the operating system shows as active,
@@ -119,6 +120,27 @@ public final class WorkbenchState {
 
     public String getNativeDialog() {
         return nativeDialog;
+    }
+
+    /**
+     * Records an open native menu, e.g. the menu of a tab, that an action
+     * opened.
+     *
+     * @param anItems - the texts of its items, e.g. "'Close', 'Size &gt;'", or
+     *        <code>null</code>, if no native menu is open
+     */
+    public void setNativeMenu(String anItems) {
+        nativeMenu = anItems;
+    }
+
+    /**
+     * Returns the items of the open native menu.
+     *
+     * @return the texts of its items or <code>null</code>, if no native menu is
+     *         open
+     */
+    public String getNativeMenu() {
+        return nativeMenu;
     }
 
     /**

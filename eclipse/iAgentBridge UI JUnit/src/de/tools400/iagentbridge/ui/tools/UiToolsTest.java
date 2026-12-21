@@ -104,11 +104,49 @@ public class UiToolsTest {
             new UiCommandTool().prepare(arguments("{\"id\":\"org.eclipse.ui.window.showViewMenu\"}")); //$NON-NLS-1$
             fail("accepted the command, that opens a native menu"); //$NON-NLS-1$
         } catch (IllegalArgumentException e) {
-            assertEquals("The command 'org.eclipse.ui.window.showViewMenu' would open the view menu as a native menu, which stays open and " //$NON-NLS-1$
-                + "blocks the UI tools. Select its item with ui_menu and the 'ref' of the tool item viewMenu() of the view, which " //$NON-NLS-1$
-                + "ui_snapshot shows with 'toolItems'.", e.getMessage()); //$NON-NLS-1$
+            assertEquals(
+                "The command 'org.eclipse.ui.window.showViewMenu' would open the view menu as a native menu. Select its item " //$NON-NLS-1$
+                    + "without it with ui_menu and the 'ref' of the tool item viewMenu() of the view, which ui_snapshot shows with 'toolItems'.", //$NON-NLS-1$
+                e.getMessage());
         }
         assertNotNull(new UiCommandTool().prepare(arguments("{\"id\":\"org.eclipse.ui.window.preferences\"}"))); //$NON-NLS-1$
+    }
+
+    /**
+     * ui_menu and ui_key with 'nativeMenu' operate the open native menu:
+     * ui_menu without 'ref', ui_key only with ESC and without 'ref'. Their
+     * actions run, while the menu is open, the others are refused then.
+     */
+    @Test
+    public void testNativeMenuArguments() {
+
+        try {
+            new UiMenuTool().prepare(arguments("{\"path\":\"Close\",\"nativeMenu\":true,\"ref\":\"w1\"}")); //$NON-NLS-1$
+            fail("accepted 'ref' with 'nativeMenu'"); //$NON-NLS-1$
+        } catch (IllegalArgumentException e) {
+            assertEquals("Give 'ref' or 'nativeMenu', not both.", e.getMessage()); //$NON-NLS-1$
+        }
+        assertTrue(new UiMenuTool().prepare(arguments("{\"path\":\"Close\",\"nativeMenu\":true}")).isForNativeMenu()); //$NON-NLS-1$
+        assertFalse(new UiMenuTool().prepare(arguments("{\"path\":\"Window > Preferences...\"}")).isForNativeMenu()); //$NON-NLS-1$
+        assertFalse(new UiMenuTool().prepare(arguments("{\"path\":\"Window > Preferences...\",\"nativeMenu\":false}")).isForNativeMenu()); //$NON-NLS-1$
+
+        for (String wrong : new String[] { "{\"keys\":\"ENTER\",\"nativeMenu\":true}", "{\"keys\":\"ESC ESC\",\"nativeMenu\":true}", //$NON-NLS-1$ //$NON-NLS-2$
+            "{\"keys\":\"ESC\",\"nativeMenu\":true,\"ref\":\"w1\"}" }) { //$NON-NLS-1$
+            try {
+                new UiKeyTool().prepare(arguments(wrong));
+                fail("accepted " + wrong); //$NON-NLS-1$
+            } catch (IllegalArgumentException e) {
+                assertEquals("With 'nativeMenu' only the key ESC and no 'ref': ESC closes the open native menu.", e.getMessage()); //$NON-NLS-1$
+            }
+        }
+        assertTrue(new UiKeyTool().prepare(arguments("{\"keys\":\"ESC\",\"nativeMenu\":true}")).isForNativeMenu()); //$NON-NLS-1$
+        assertFalse(new UiKeyTool().prepare(arguments("{\"keys\":\"ESC\"}")).isForNativeMenu()); //$NON-NLS-1$
+
+        assertTrue(new UiMenuTool().getDescription().contains("'nativeMenu'")); //$NON-NLS-1$
+        assertTrue(new UiKeyTool().getDescription().contains("'nativeMenu'")); //$NON-NLS-1$
+        assertTrue(new UiMenuTool().getInputSchema().getAsJsonObject("properties").has("nativeMenu")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue(new UiKeyTool().getInputSchema().getAsJsonObject("properties").has("nativeMenu")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue(new UiSnapshotTool().getDescription().contains("an open native menu")); //$NON-NLS-1$
     }
 
     @Test

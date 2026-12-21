@@ -11,7 +11,8 @@
 <h1>ui_menu<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
 
 <p class="shortdesc">Selects an entry of the menu bar of the active shell, of the context menu of a
-widget or of the view menu of a view in the test instance.</p>
+widget, of the view menu of a view or of a native menu, that an action opened, in the test
+instance.</p>
 
 <p><code>ui_menu</code> is an action of the UI tools. What applies to all actions is described
 under <a href="actions.html">Actions</a>.</p>
@@ -26,6 +27,9 @@ under <a href="actions.html">Actions</a>.</p>
    <tr><td><code>ref</code></td><td>the menu bar of the active shell</td><td>reference of a
       widget, a row or a tree item whose context menu is meant, or of the tool item
       <code>viewMenu()</code> of a view (tooltip <i>View Menu</i>), whose view menu is meant</td></tr>
+   <tr><td><code>nativeMenu</code></td><td><code>false</code></td><td><code>true</code> selects
+      the entry in the native menu, that an action opened and that is open on the screen; not
+      together with <code>ref</code></td></tr>
    <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> returns
       no snapshot afterwards</td></tr>
 </table>
@@ -37,9 +41,18 @@ does not matter. With <code>ref</code> it first selects a row or a tree item, as
 does.</p>
 
 <p>With the tool item <code>viewMenu()</code> the tool builds the view menu of the view as Eclipse
-does before it shows it, and selects the entry in it without opening the menu: A native menu would
-stay open and block the UI tools. That is why <a href="ui_click.html"><code>ui_click</code></a>
-refuses this tool item.</p>
+does before it shows it, and selects the entry in it without opening the menu. This step also
+becomes SWTBot code. That is why <a href="ui_click.html"><code>ui_click</code></a> refuses this tool
+item, which would open the view menu as a native menu.</p>
+
+<p>Some actions open a native menu, e.g. <a href="ui_command.html"><code>ui_command</code></a> with
+<code>org.eclipse.ui.window.showSystemMenu</code> the menu of the tab of the active part or
+<a href="ui_key.html"><code>ui_key</code></a> with <code>Ctrl+F10</code> the view menu. The result of
+the action and the snapshot name it with its entries (<code>native menu open: ...</code>). With
+<code>nativeMenu</code> the tool selects an entry in it; if the entry is missing, the menu stays
+open. <a href="ui_key.html"><code>ui_key</code></a> <code>ESC</code> with <code>nativeMenu</code>
+closes it. While it is open, the other actions are refused, see
+<a href="actions.html">Actions</a>.</p>
 
 <p>The texts of the menus depend on the language of the test instance.
 <a href="ui_command.html"><code>ui_command</code></a> is independent of the language.</p>
@@ -47,7 +60,8 @@ refuses this tool item.</p>
 <h2>Script and SWTBot</h2>
 
 <pre><code>{"tool":"ui_menu","scope":"workbench()","path":"Window &gt; Preferences"}
-{"tool":"ui_menu","scope":"viewById(\"org.eclipse.ui.views.ProblemView\")","locator":"viewMenu()","path":"Group By &gt; Severity"}</code></pre>
+{"tool":"ui_menu","scope":"viewById(\"org.eclipse.ui.views.ProblemView\")","locator":"viewMenu()","path":"Group By &gt; Severity"}
+{"tool":"ui_menu","scope":"workbench()","path":"Maximize","nativeMenu":true}</code></pre>
 
 <p>An SWTBot test turns it into
 <code>workbench().menu().menu("Window", "Preferences").click()</code>, with
@@ -55,7 +69,8 @@ refuses this tool item.</p>
 menu into <code>viewById("...").viewMenu().menu(...).click()</code>. SWTBot opens the view menu for a
 moment and closes it again before it selects the entry. The helper method
 <code>workbench()</code> returns the window of the workbench, whose title changes with the workspace
-and the perspective.</p>
+and the perspective. SWTBot cannot operate a native menu: For a step with <code>nativeMenu</code> and
+for the step that opened the menu the code has a comment.</p>
 
 <div class="note"><b>Note:</b> SWTBot compares the texts of the menu entries exactly, also
 <code>...</code> at the end, which <code>ui_menu</code> ignores. Check the texts of a menu path in the
@@ -86,6 +101,10 @@ generated code.</div>
    <tr><td><code>... shows no view menu now. Take a new snapshot.</code></td><td>the view of the tool
       item <code>viewMenu()</code> has no view menu at the moment, e.g. because another view of its
       stack is selected now</td></tr>
+   <tr><td><code>Give 'ref' or 'nativeMenu', not both.</code></td><td><code>nativeMenu</code>
+      together with <code>ref</code></td></tr>
+   <tr><td><code>No native menu is open. Take a snapshot.</code></td><td><code>nativeMenu</code>,
+      but no native menu is open, e.g. because it has closed meanwhile</td></tr>
 </table>
 
 <p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>

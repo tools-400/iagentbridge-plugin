@@ -24,9 +24,11 @@ da und sichtbar, bei einer Aktion auch aktiviert. Ein Schritt ohne Widget, z. B.
 wartet, bis die Shell seines Scopes aktiv ist.</p>
 
 <p>Ein Skript endet bei seinem ersten fehlgeschlagenen Schritt. Dann schließt
-<code>ui_replay</code> die Dialoge, die das Skript geöffnet hat, wie mit <i>Abbrechen</i>, damit das
-nächste Skript sauber beginnt; eine Frage, die ein Dialog dabei stellt, wird wie mit ESC geschlossen.
-Dialoge, die offen bleiben, nennt das Ergebnis.</p>
+<code>ui_replay</code> zuerst ein natives Menü, das offen ist, wie mit ESC, weil das nächste Skript
+sonst keine Aktion ausführen könnte, und dann die Dialoge, die das Skript geöffnet hat, wie mit
+<i>Abbrechen</i>, damit das nächste Skript sauber beginnt; eine Frage, die ein Dialog dabei stellt,
+wird wie mit ESC geschlossen. Das native Menü und Dialoge, die offen bleiben, nennt das
+Ergebnis.</p>
 
 <ul>
    <li>Ein Skript, dessen Schritte bestanden, scheitert trotzdem, wenn das Fehlerprotokoll neue

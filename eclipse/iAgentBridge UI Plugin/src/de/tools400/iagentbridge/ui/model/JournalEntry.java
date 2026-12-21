@@ -28,6 +28,7 @@ public final class JournalEntry {
     private final String arguments;
     private final JournalTarget target;
     private String result;
+    private boolean openedNativeMenu;
 
     JournalEntry(int aNumber, long aTime, String aTool, String anArguments, JournalTarget aTarget) {
         number = aNumber;
@@ -132,5 +133,24 @@ public final class JournalEntry {
      */
     public synchronized void setResult(String aResult) {
         result = aResult;
+    }
+
+    /**
+     * Marks the action as one, after which a native menu was open, e.g. a
+     * command, that shows the menu of a tab. The mark is not part of a script;
+     * the SWTBot code has a comment for the action, because SWTBot cannot
+     * operate the menu.
+     */
+    public synchronized void markOpenedNativeMenu() {
+        openedNativeMenu = true;
+    }
+
+    /**
+     * Returns whether a native menu was open after the action.
+     *
+     * @return <code>true</code>, if the action is marked
+     */
+    public synchronized boolean hasOpenedNativeMenu() {
+        return openedNativeMenu;
     }
 }

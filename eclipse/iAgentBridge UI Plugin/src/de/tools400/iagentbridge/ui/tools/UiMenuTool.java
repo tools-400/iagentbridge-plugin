@@ -25,26 +25,31 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.ToolArguments;
 import de.tools400.iagentbridge.ui.model.ItemPath;
+import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.MenuWalker;
+import de.tools400.iagentbridge.ui.swt.NativeMenus;
 import de.tools400.iagentbridge.ui.swt.ShellPicker;
 import de.tools400.iagentbridge.ui.swt.ViewMenus;
 import de.tools400.iagentbridge.ui.swt.WidgetEvents;
 
 /**
  * Tool 'ui_menu': selects an item of the menu bar of the active shell, of the
- * context menu of a widget or of the view menu of a view.
+ * context menu of a widget, of the view menu of a view or of the native menu,
+ * that is open on the screen.
  */
 public class UiMenuTool extends AbstractActionTool {
 
     private static final String DESCRIPTION = "Selects a menu item in the test instance of RDi: without 'ref' in the menu bar of the " //$NON-NLS-1$
         + "active shell, e.g. 'Window > Preferences...', with 'ref' in the context menu of that widget; a row or a tree item is selected " //$NON-NLS-1$
         + "first, like a right click does it. With 'ref' of the tool item with the locator viewMenu() (tooltip 'View Menu') in the view " //$NON-NLS-1$
-        + "menu of its view, without opening a native menu. The texts are compared without mnemonic and shortcut; '...' at the end does " //$NON-NLS-1$
-        + "not matter. Menu texts depend on the language of the test instance; ui_command does not. If a part of the path is missing, " //$NON-NLS-1$
-        + "the error names the items of that menu." //$NON-NLS-1$
+        + "menu of its view, without opening a native menu. With 'nativeMenu': true in the native menu, that an action opened and that is " //$NON-NLS-1$
+        + "open on the screen, e.g. the menu of a tab after ui_command 'org.eclipse.ui.window.showSystemMenu': the snapshot shows it as " //$NON-NLS-1$
+        + "'native menu open', and while it is open, the other actions are refused. The texts are compared without mnemonic and " //$NON-NLS-1$
+        + "shortcut; '...' at the end does not matter. Menu texts depend on the language of the test instance; ui_command does not. If " //$NON-NLS-1$
+        + "a part of the path is missing, the error names the items of that menu." //$NON-NLS-1$
         + ACTION_SUFFIX;
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
@@ -52,6 +57,8 @@ public class UiMenuTool extends AbstractActionTool {
         + "'\\\\>' is a '>' in a text.\"}," //$NON-NLS-1$
         + "\"ref\":{\"type\":\"string\",\"description\":\"Reference of a widget, row or tree item, whose context menu is used, or of the " //$NON-NLS-1$
         + "tool item viewMenu() of a view, whose view menu is used. Default: the menu bar of the active shell.\"}," //$NON-NLS-1$
+        + "\"nativeMenu\":{\"type\":\"boolean\",\"description\":\"true: the path selects an item of the native menu, that is open on the " //$NON-NLS-1$
+        + "screen; the snapshot shows it as 'native menu open'. Not with 'ref'. Default: false.\"}," //$NON-NLS-1$
         + SNAPSHOT_PROPERTY + "},\"required\":[\"path\"]}"; //$NON-NLS-1$
 
     @Override
@@ -75,6 +82,13 @@ public class UiMenuTool extends AbstractActionTool {
         String path = ToolArguments.getString(anArguments, "path"); //$NON-NLS-1$
         List<String> parts = ItemPath.parse(path);
         String ref = UiArguments.getOptionalString(anArguments, "ref"); //$NON-NLS-1$
+
+        if (UiArguments.getBoolean(anArguments, UiArguments.ARGUMENT_NATIVE_MENU, false)) {
+            if (ref != null) {
+                throw new IllegalArgumentException("Give 'ref' or 'nativeMenu', not both."); //$NON-NLS-1$
+            }
+            return forNativeMenu(aContext -> selectInNativeMenu(aContext, path, parts));
+        }
 
         if (ref == null) {
             return aContext -> {
@@ -167,6 +181,25 @@ public class UiMenuTool extends AbstractActionTool {
         ViewMenus.end(menu);
 
         return "Selected the item '" + aPath + "' of the view menu of the view \"" + view + "\"."; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * Selects an item of the native menu, that an action opened and that is
+     * open on the screen. The action is recorded without a locator, on the
+     * shell of the menu. If the item is missing, the menu stays open and gets
+     * no Hide, so that another item can be selected. Runs in the UI thread.
+     */
+    private static String selectInNativeMenu(ActionContext aContext, String aPath, List<String> aParts) throws ActionRejectedException {
+
+        Menu menu = NativeMenus.open(getDisplay());
+        if (menu == null) {
+            throw new ActionRejectedException(NO_NATIVE_MENU);
+        }
+        aContext.record(menu.getShell(), JournalTarget.TYPE_NATIVE_MENU, aPath);
+
+        MenuWalker.select(MenuWalker.find(menu, aParts), menu);
+
+        return "Selected the item '" + aPath + "' of the native menu."; //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**

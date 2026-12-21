@@ -118,8 +118,8 @@ Werkzeugleistenelement <code>viewMenu()</code> ihres Ansichtsmenüs behält den 
 den Rumpf einer Testmethode, mit einem Kommentar je Schritt. Es ist reines SWTBot ohne iAgentBridge,
 für den Runner von JUnit 4 - nicht <code>SWTBotJunit4ClassRunner</code> oder
 <code>SWTBotTestCase</code>, die bei einem Fehler ein Bild des ganzen Bildschirms aufnehmen. Was
-SWTBot nicht kann, z. B. den LPEX-Editor, Tasten an ein Widget, Bilder und eine Gruppe über ihren
-Text, wird ein Kommentar <code>// not in SWTBot: ...</code>.</p>
+SWTBot nicht kann, z. B. den LPEX-Editor, Tasten an ein Widget, native Menüs, Bilder und eine
+Gruppe über ihren Text, wird ein Kommentar <code>// not in SWTBot: ...</code>.</p>
 
 <p>Ein Schritt ist <code>bot.</code>, sein Scope, sein Locator und der Aufruf von SWTBot, ein Bot je
 Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
@@ -148,6 +148,9 @@ Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
       Menü, nicht das Werkzeugleistenelement.</td></tr>
    <tr><td><code>ui_key</code></td><td>ESC <code>close()</code> der Shell, ENTER
       <code>defaultButton(...).click()</code>; Tasten an ein Widget werden ein Kommentar</td></tr>
+   <tr><td><code>ui_menu</code> und <code>ui_key</code> mit <code>nativeMenu</code>, die Aktion,
+      die das native Menü geöffnet hat</td><td>ein Kommentar: SWTBot kann ein natives Menü nicht
+      bedienen</td></tr>
    <tr><td><code>ui_command</code></td><td><code>command(id, parameters ...)</code></td></tr>
    <tr><td><code>ui_wait</code></td><td><code>waitForShell()</code>, <code>waitForText()</code> oder
       <code>waitForJobs()</code>, mit dem Timeout des Schritts</td></tr>

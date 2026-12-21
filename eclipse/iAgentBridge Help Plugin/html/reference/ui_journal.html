@@ -117,7 +117,7 @@ that was dragged out of the window lies in a shell without a title: Its scope is
 and the body of a test method, with a comment per step. It is pure SWTBot without iAgentBridge,
 for the runner of JUnit 4 - not <code>SWTBotJunit4ClassRunner</code> or <code>SWTBotTestCase</code>,
 which take an image of the whole screen at a failure. What SWTBot cannot do, e.g. the LPEX editor,
-keys to a widget, images and a group by its text, becomes a comment
+keys to a widget, native menus, images and a group by its text, becomes a comment
 <code>// not in SWTBot: ...</code>.</p>
 
 <p>A step is <code>bot.</code>, its scope, its locator and the call of SWTBot, one bot per scope.
@@ -145,6 +145,9 @@ The code uses no keyboard and never activates a shell:</p>
       returns the menu, not the tool item.</td></tr>
    <tr><td><code>ui_key</code></td><td>ESC <code>close()</code> of the shell, ENTER
       <code>defaultButton(...).click()</code>; keys to a widget become a comment</td></tr>
+   <tr><td><code>ui_menu</code> and <code>ui_key</code> with <code>nativeMenu</code>, the action
+      that opened the native menu</td><td>a comment: SWTBot cannot operate a native
+      menu</td></tr>
    <tr><td><code>ui_command</code></td><td><code>command(id, parameters ...)</code></td></tr>
    <tr><td><code>ui_wait</code></td><td><code>waitForShell()</code>, <code>waitForText()</code> or
       <code>waitForJobs()</code>, with the timeout of the step</td></tr>

@@ -9,6 +9,7 @@
 package de.tools400.iagentbridge.ui.test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
@@ -120,6 +121,24 @@ public class SnapshotWriterTest {
 
         assertTrue(text, text.contains("\nnative dialog open: \"Open File\" - not readable\n"));
         assertTrue(unknownText, unknownText.contains("\nnative dialog open - not readable\n"));
+    }
+
+    /**
+     * An open native menu, e.g. the menu of a tab, that an action opened, is
+     * written with its items and the two ways to operate it.
+     */
+    @Test
+    public void testWrite_nativeMenu() {
+
+        WorkbenchState state = new WorkbenchState();
+        state.setNativeMenu("'Close', 'Close Others' (disabled), 'Size >'");
+
+        String text = new SnapshotWriter(400, false).write(state, Collections.<WidgetNode> emptyList());
+        String none = new SnapshotWriter(400, false).write(new WorkbenchState(), Collections.<WidgetNode> emptyList());
+
+        assertTrue(text, text.contains("\nnative menu open: 'Close', 'Close Others' (disabled), 'Size >' - select an item with ui_menu and "
+            + "'nativeMenu': true, close it with ui_key ESC and 'nativeMenu': true\n"));
+        assertFalse(none, none.contains("native menu"));
     }
 
     @Test

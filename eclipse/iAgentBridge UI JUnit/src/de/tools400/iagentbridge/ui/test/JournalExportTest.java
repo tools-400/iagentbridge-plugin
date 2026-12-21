@@ -63,6 +63,28 @@ public class JournalExportTest {
     }
 
     /**
+     * The steps on an open native menu have no locator: the script has their
+     * scope and their arguments with 'nativeMenu'.
+     */
+    @Test
+    public void testScript_nativeMenu() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        ok(journal.add("ui_command", "{\"id\":\"org.eclipse.ui.window.showSystemMenu\"}",
+            inWindow("command", "org.eclipse.ui.window.showSystemMenu", "workbench()")));
+        ok(journal.add("ui_menu", "{\"path\":\"Maximieren\",\"nativeMenu\":true}",
+            inWindow(JournalTarget.TYPE_NATIVE_MENU, "Maximieren", "workbench()")));
+        ok(journal.add("ui_key", "{\"keys\":\"ESC\",\"nativeMenu\":true}", inWindow(JournalTarget.TYPE_NATIVE_MENU, "ESC", "workbench()")));
+
+        JournalExport.Script export = JournalExport.toScript(journal.getEntries(), null, "de");
+
+        assertEquals(Arrays.asList( //
+            "{\"tool\":\"ui_command\",\"scope\":\"workbench()\",\"id\":\"org.eclipse.ui.window.showSystemMenu\"}",
+            "{\"tool\":\"ui_menu\",\"scope\":\"workbench()\",\"path\":\"Maximieren\",\"nativeMenu\":true}",
+            "{\"tool\":\"ui_key\",\"scope\":\"workbench()\",\"keys\":\"ESC\",\"nativeMenu\":true}"), steps(export));
+        assertTrue(export.getNotes().toString(), export.getNotes().isEmpty());
+    }
+
+    /**
      * A step of ui_resize has the weights, that the tool recorded in place of a
      * movement in pixels, as an array, and the locator of its sash.
      */

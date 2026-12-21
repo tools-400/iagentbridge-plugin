@@ -74,6 +74,21 @@ public class ReplayStepTest {
         assertFalse("ESC without a target waits for its shell, not for 'enabled'", key.isActing()); //$NON-NLS-1$
     }
 
+    /**
+     * The steps on an open native menu have no locator: ui_replay waits for the
+     * shell of their scope and passes 'nativeMenu' to the tool.
+     */
+    @Test
+    public void testNativeMenu() {
+        ReplayStep menu = ReplayStep.of(json("{\"tool\":\"ui_menu\",\"scope\":\"workbench()\",\"path\":\"Maximieren\",\"nativeMenu\":true}")); //$NON-NLS-1$
+        assertNull(menu.getLocator());
+        assertEquals(Scope.workbench(), menu.getScope());
+        assertEquals("{\"path\":\"Maximieren\",\"nativeMenu\":true,\"snapshot\":false,\"replay\":true}", menu.toArguments(null).toString()); //$NON-NLS-1$
+
+        ReplayStep key = ReplayStep.of(json("{\"tool\":\"ui_key\",\"scope\":\"workbench()\",\"keys\":\"ESC\",\"nativeMenu\":true}")); //$NON-NLS-1$
+        assertEquals("{\"keys\":\"ESC\",\"nativeMenu\":true,\"snapshot\":false,\"replay\":true}", key.toArguments(null).toString()); //$NON-NLS-1$
+    }
+
     @Test
     public void testChecksDoNotWaitForEnabled() {
         ReplayStep expect = ReplayStep

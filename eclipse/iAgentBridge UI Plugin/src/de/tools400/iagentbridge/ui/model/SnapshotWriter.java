@@ -129,6 +129,11 @@ public final class SnapshotWriter {
             }
             out.append(" - not readable\n"); //$NON-NLS-1$
         }
+
+        if (aState.getNativeMenu() != null) {
+            out.append("native menu open: ").append(aState.getNativeMenu()) //$NON-NLS-1$
+                .append(" - select an item with ui_menu and 'nativeMenu': true, close it with ui_key ESC and 'nativeMenu': true\n"); //$NON-NLS-1$
+        }
     }
 
     private void writeNode(WidgetNode aNode, int anIndent) {

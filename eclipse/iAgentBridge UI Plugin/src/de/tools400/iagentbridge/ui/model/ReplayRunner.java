@@ -640,7 +640,12 @@ public final class ReplayRunner {
             return "  The dialogs of the script could not be closed: " + e + "\n"; //$NON-NLS-1$ //$NON-NLS-2$
         }
 
-        StringBuilder text = new StringBuilder(titles("  Closed the dialogs of the script: ", dialogs.getClosed())) //$NON-NLS-1$
+        StringBuilder text = new StringBuilder();
+        if (dialogs.getNativeMenu() != null) {
+            text.append(dialogs.isNativeMenuClosed() ? "  Closed the native menu of the script: " //$NON-NLS-1$
+                : "  Still open, the next script starts with it: the native menu ").append(dialogs.getNativeMenu()).append(".\n"); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        text.append(titles("  Closed the dialogs of the script: ", dialogs.getClosed())) //$NON-NLS-1$
             .append(titles("  Still open, the next script starts with them: ", dialogs.getStillOpen())); //$NON-NLS-1$
         for (ClosedDialogs.Failure failure : dialogs.getFailures()) {
             text.append("  Closing \"").append(failure.getTitle()).append("\" failed: ").append(failure.describe().replace("\n", "\n  ")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
@@ -1111,15 +1116,16 @@ public final class ReplayRunner {
         List<String> newErrors();
 
         /**
-         * Closes the dialogs, that the script opened, like Cancel, and the
-         * questions, that they ask then, like ESC. A dialog, whose closing
-         * throws an exception, counts as still open; the closing goes on with
-         * the other dialogs.
+         * Closes a native menu, that is open on the screen, like ESC, then the
+         * dialogs, that the script opened, like Cancel, and the questions, that
+         * they ask then, like ESC. A dialog, whose closing throws an exception,
+         * counts as still open; the closing goes on with the other dialogs.
          *
          * @param aTimeoutMillis - time, that the closing waits for the UI
          *        thread
          * @return the titles of the closed dialogs and of those, that stayed
-         *         open, and the dialogs, whose closing threw an exception
+         *         open, the dialogs, whose closing threw an exception, and the
+         *         native menu, that was open
          */
         ClosedDialogs closeDialogs(long aTimeoutMillis);
 

@@ -17,6 +17,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -31,6 +32,7 @@ import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
+import de.tools400.iagentbridge.ui.swt.ListenerFailedException;
 
 /**
  * The flow of an action without RDi: failures of earlier actions, a failing
@@ -48,6 +50,15 @@ public class AbstractActionToolTest {
 
     /** The hint after the end of the workbench or the display */
     private static final String INSTANCE_RUNS = "list_launches shows, whether the test instance runs; start_launch starts it again."; //$NON-NLS-1$
+
+    /**
+     * The items of an open native menu, as the query of the tools returns them
+     */
+    private static final String MENU = "'Close', 'Close Others' (disabled), 'Size >'"; //$NON-NLS-1$
+
+    /** The two ways to operate an open native menu */
+    private static final String MENU_WAYS = "Select an item with ui_menu and 'nativeMenu': true, or close it with ui_key ESC and " //$NON-NLS-1$
+        + "'nativeMenu': true."; //$NON-NLS-1$
 
     @Before
     public void setUp() {
@@ -459,6 +470,173 @@ public class AbstractActionToolTest {
         assertEquals("Executed the command 'org.eclipse.ui.window.preferences'.", action.getText()); //$NON-NLS-1$
         assertTrue(wait.getText(), wait.getText().matches("Waited [0-9.]+ s for the shell \"Preferences\"\\.\n" + SNAPSHOT)); //$NON-NLS-1$
         assertEquals(entries, AbstractUiTool.getJournal().getEntries().size());
+    }
+
+    /**
+     * While a native menu is open, an action is refused, before it does
+     * anything: the check runs in the runnable of the action, without another
+     * call of the executor.
+     */
+    @Test
+    public void testActionRefusedWhileNativeMenuIsOpen() throws Exception {
+
+        AtomicInteger calls = new AtomicInteger();
+        Executor ui = aRunnable -> {
+            calls.incrementAndGet();
+            aRunnable.run();
+        };
+        AtomicInteger performed = new AtomicInteger();
+        McpToolResult result = new TestTool(aContext -> {
+            performed.incrementAndGet();
+            return "Clicked"; //$NON-NLS-1$
+        }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, ui, () -> null, () -> MENU); //$NON-NLS-1$
+
+        assertTrue(result.isError());
+        assertEquals("A native menu is open: " + MENU + ". " + MENU_WAYS, result.getText()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(0, performed.get());
+        assertEquals("the action only", 1, calls.get()); //$NON-NLS-1$
+    }
+
+    /**
+     * A step of the prelude of an action is refused, while a native menu is
+     * open.
+     */
+    @Test
+    public void testStepRefusedWhileNativeMenuIsOpen() throws Exception {
+
+        AtomicInteger steps = new AtomicInteger();
+        AbstractActionTool.Action action = new AbstractActionTool.Action() {
+
+            @Override
+            public String perform(AbstractActionTool.ActionContext aContext) {
+                return "Clicked"; //$NON-NLS-1$
+            }
+
+            @Override
+            public void prelude(AbstractActionTool.ActionEnvironment anEnvironment) throws Exception {
+                AbstractActionTool.step(anEnvironment, "Expanding 'General'", () -> steps.incrementAndGet()); //$NON-NLS-1$
+            }
+        };
+        McpToolResult result = new TestTool(action).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, //$NON-NLS-1$
+            () -> null, () -> MENU);
+
+        assertTrue(result.isError());
+        assertEquals("A native menu is open: " + MENU + ". " + MENU_WAYS, result.getText()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(0, steps.get());
+    }
+
+    /**
+     * An action for the open native menu, ui_menu or ui_key with 'nativeMenu',
+     * runs, while the menu is open.
+     */
+    @Test
+    public void testActionForTheNativeMenuRuns() throws Exception {
+
+        AtomicBoolean closed = new AtomicBoolean();
+        AbstractActionTool.Action action = new AbstractActionTool.Action() {
+
+            @Override
+            public String perform(AbstractActionTool.ActionContext aContext) {
+                closed.set(true);
+                return "Pressed ESC: closed the native menu."; //$NON-NLS-1$
+            }
+
+            @Override
+            public boolean isForNativeMenu() {
+                return true;
+            }
+        };
+        McpToolResult result = new TestTool(action).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, //$NON-NLS-1$
+            () -> null, () -> closed.get() ? null : MENU);
+
+        assertFalse(result.getText(), result.isError());
+        assertEquals("Pressed ESC: closed the native menu.", result.getText()); //$NON-NLS-1$
+    }
+
+    /**
+     * An action, after which a native menu is open, names it in its result,
+     * also without a snapshot, and marks its entry in the journal. The query
+     * runs in the read after the action, without another call of the executor.
+     */
+    @Test
+    public void testActionOpenedNativeMenu() throws Exception {
+
+        AtomicInteger calls = new AtomicInteger();
+        Executor ui = aRunnable -> {
+            calls.incrementAndGet();
+            aRunnable.run();
+        };
+        AtomicBoolean opened = new AtomicBoolean();
+        McpToolResult result = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("command", "org.eclipse.ui.window.showSystemMenu").inShell("RDi").inScope("workbench()")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            opened.set(true);
+            return "Executed the command 'org.eclipse.ui.window.showSystemMenu'."; //$NON-NLS-1$
+        }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, ui, () -> null, () -> opened.get() ? MENU : null); //$NON-NLS-1$
+
+        JournalEntry entry = lastEntry();
+        assertFalse(result.getText(), result.isError());
+        assertEquals("journal #" + entry.getNumber() + "\nExecuted the command 'org.eclipse.ui.window.showSystemMenu'.\nThe action opened a native " //$NON-NLS-1$ //$NON-NLS-2$
+            + "menu: " + MENU + ". " + MENU_WAYS, result.getText()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(JournalEntry.OK, entry.getResult());
+        assertTrue(entry.hasOpenedNativeMenu());
+        assertEquals("the action and the read after it", 2, calls.get()); //$NON-NLS-1$
+    }
+
+    /**
+     * A native menu, that is open after an action, whose listener failed, is
+     * named in the result and marks the entry, like after an action, that ended
+     * without a failure.
+     */
+    @Test
+    public void testListenerFailedWithNativeMenu() throws Exception {
+
+        AtomicBoolean opened = new AtomicBoolean();
+        McpToolResult result = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("command", "org.eclipse.ui.window.showSystemMenu").inShell("RDi").inScope("workbench()")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            opened.set(true);
+            throw new ListenerFailedException(new IllegalStateException("listener failed")); //$NON-NLS-1$
+        }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null, () -> opened.get() ? MENU : null); //$NON-NLS-1$
+
+        JournalEntry entry = lastEntry();
+        assertTrue(result.isError());
+        assertTrue(result.getText(), result.getText().startsWith("journal #" + entry.getNumber() + "\nA listener of the action failed: ")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue(result.getText(), result.getText().endsWith("\nThe action opened a native menu: " + MENU + ". " + MENU_WAYS)); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue(entry.hasOpenedNativeMenu());
+    }
+
+    /**
+     * An action, whose native menu runs an event loop of its own, like the view
+     * menu, does not return, while the menu is open: the result says, that a
+     * native menu is open, not a dialog. When the menu closes, the entry ends
+     * with 'ok' and keeps its mark.
+     */
+    @Test
+    public void testNativeMenuWithLoopOfItsOwn() throws Exception {
+
+        CountDownLatch menuClosed = new CountDownLatch(1);
+        AtomicBoolean opened = new AtomicBoolean();
+        Executor threads = aRunnable -> new Thread(aRunnable).start();
+        TestTool tool = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("tree", null).inShell("RDi").inScope("viewById(\"x\").bot()").withLocator("tree()")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            opened.set(true);
+            await(menuClosed);
+            return "Sent 1 key to tree [w5]."; //$NON-NLS-1$
+        });
+
+        McpToolResult result = tool.execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, threads, () -> null, //$NON-NLS-1$
+            () -> opened.get() && menuClosed.getCount() > 0 ? MENU : null);
+
+        JournalEntry entry = lastEntry();
+        assertEquals("journal #" + entry.getNumber() + "\nThe action has not returned yet - a native menu is open: " + MENU + ". " + MENU_WAYS, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            result.getText());
+        assertEquals(JournalEntry.PENDING, entry.getResult());
+
+        menuClosed.countDown();
+        for (int i = 0; i < 50 && JournalEntry.PENDING.equals(entry.getResult()); i++) {
+            Thread.sleep(100);
+        }
+        assertEquals(JournalEntry.OK, entry.getResult());
+        assertTrue(entry.hasOpenedNativeMenu());
     }
 
     /**

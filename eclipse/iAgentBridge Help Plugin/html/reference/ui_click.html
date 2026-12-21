@@ -40,7 +40,7 @@ under <a href="actions.html">Actions</a>.</p>
    <tr><td>tab, tool item</td><td>clicks on it; a drop-down tool item runs its action, not the
       menu of its arrow</td></tr>
    <tr><td>tool item <code>viewMenu()</code> of a view</td><td>refuses: The view menu would open as
-      a native menu, which stays open and blocks the UI tools</td></tr>
+      a native menu; <code>ui_menu</code> selects its entry without it</td></tr>
    <tr><td>row of a table, item of a tree</td><td>selects it; with
       <code>double</code> it opens it like a double-click</td></tr>
 </table>
@@ -66,8 +66,8 @@ or <code>doubleClick()</code> for a row or a tree item.</p>
       list</td></tr>
    <tr><td><code>'double' works on rows of tables and items of trees only, ...</code></td><td>
       <code>double</code> with another widget</td></tr>
-   <tr><td><code>... would open the view menu as a native menu, which stays open and blocks the UI
-      tools. Select its item with ui_menu and this 'ref'.</code></td><td><code>ref</code> names the
+   <tr><td><code>... would open the view menu as a native menu. Select its item without it with
+      ui_menu and this 'ref'.</code></td><td><code>ref</code> names the
       tool item <code>viewMenu()</code> of a view; give it to <a href="ui_menu.html"><code>ui_menu</code></a>
       with the path of the entry</td></tr>
 </table>

@@ -31,6 +31,12 @@ public final class UiArguments {
     public static final String ARGUMENT_SNAPSHOT = "snapshot"; //$NON-NLS-1$
 
     /**
+     * Argument of ui_menu and ui_key: the action operates the native menu, that
+     * is open on the screen
+     */
+    public static final String ARGUMENT_NATIVE_MENU = "nativeMenu"; //$NON-NLS-1$
+
+    /**
      * Argument, that the forwarding RDi adds: its preference, whether the
      * dialogs of actions are put behind the other windows. Not in the schemas.
      */

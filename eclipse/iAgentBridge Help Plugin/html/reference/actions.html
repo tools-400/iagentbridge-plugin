@@ -44,7 +44,9 @@ what applies to all actions.</p>
 <ul>
    <li>the widget is visible and enabled,</li>
    <li>no modal dialog blocks its shell,</li>
-   <li>a row or a tree item still shows the text of the last snapshot.</li>
+   <li>a row or a tree item still shows the text of the last snapshot,</li>
+   <li>no native menu is open; only <a href="ui_menu.html"><code>ui_menu</code></a> and
+      <a href="ui_key.html"><code>ui_key</code></a> with <code>nativeMenu</code> operate it.</li>
 </ul>
 
 <p>The tool first activates a widget in a view or an editor, like a click into it. So, e.g.,
@@ -83,6 +85,22 @@ The tool then answers at once with</p>
 <p>and the snapshot of the dialog. If the action fails later, the next UI tool reports the error
 at the top of its result, after the number in the journal.</p>
 
+<p>If an action opens a native menu, e.g. <a href="ui_command.html"><code>ui_command</code></a> with
+<code>org.eclipse.ui.window.showSystemMenu</code> the menu of a tab, the result names it with its
+entries:</p>
+
+<pre><code>The action opened a native menu: 'Close', 'Close Others', ...</code></pre>
+
+<p>The view menu, that <a href="ui_key.html"><code>ui_key</code></a> with <code>Ctrl+F10</code>
+opens, runs like a modal dialog until it closes; then the result says <code>The action has not
+returned yet - a native menu is open: ...</code>, and the entry of the action in the journal stays
+<i>pending</i> until the menu is closed and a dialog that its entry opened, too. You select an entry
+of the menu with <a href="ui_menu.html"><code>ui_menu</code></a> and <code>nativeMenu</code>, or
+close it with <a href="ui_key.html"><code>ui_key</code></a> <code>ESC</code> and
+<code>nativeMenu</code>. A native menu that opens only after the end of the call is named by the
+next snapshot; one that opened before the first UI tool of the test instance is not
+recognized.</p>
+
 <p>Commands that depend on the active part, e.g. <i>Save</i>, can be disabled as long as
 the test instance is in the background. That is why you save in the LPEX editor with
 <a href="ui_key.html"><code>ui_key</code></a> and <code>Ctrl+S</code>.</p>
@@ -101,6 +119,9 @@ the test instance is in the background. That is why you save in the LPEX editor 
    <tr><td><code>The native dialog "..." is open. It blocks the test instance, ...</code></td><td>a
       native dialog of Windows is open, e.g. <i>Open File</i>. The UI tools cannot
       operate it; close it by hand.</td></tr>
+   <tr><td><code>A native menu is open: ... Select an item with ui_menu and 'nativeMenu': true, or
+      close it with ui_key ESC and 'nativeMenu': true.</code></td><td>an action opened a native
+      menu, e.g. the menu of a tab. Select an entry or close the menu first.</td></tr>
    <tr><td><code>Ref w17 now shows "..." instead of "..." - its viewer was refreshed.
       ...</code></td><td>the viewer reuses its rows or items after a refresh.
       Take a new snapshot.</td></tr>

@@ -1,0 +1,22 @@
+{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Native Menüs der Ansicht Fehler: Ansichtsmenü mit Ctrl+F10 öffnen und Spalten konfigurieren wählen, Menü der Registerkarte mit ESC schließen, Ansicht Lesezeichen öffnen und über das Menü ihrer Registerkarte wieder schließen",
+  "language": "de",
+  "steps": [
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.views.showView","parameters":{"org.eclipse.ui.views.showView.viewId":"org.eclipse.ui.views.ProblemView"}},
+    {"tool":"ui_expect","scope":"workbench()","locator":"cTabItem(\"Fehler\")","state":["selected"]},
+    {"tool":"ui_key","scope":"viewById(\"org.eclipse.ui.views.ProblemView\").bot()","locator":"tree()","keys":"Ctrl+F10"},
+    {"tool":"ui_menu","scope":"workbench()","path":"Spalten konfigurieren...","nativeMenu":true},
+    {"tool":"ui_expect","shell":"Spalten konfigurieren"},
+    {"tool":"ui_key","scope":"shell(\"Spalten konfigurieren\").bot()","keys":"ESC"},
+    {"tool":"ui_expect","gone":"Spalten konfigurieren"},
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.showSystemMenu"},
+    {"tool":"ui_key","scope":"workbench()","keys":"ESC","nativeMenu":true},
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.views.showView","parameters":{"org.eclipse.ui.views.showView.viewId":"org.eclipse.ui.views.BookmarkView"}},
+    {"tool":"ui_expect","scope":"workbench()","locator":"cTabItem(\"Lesezeichen\")","state":["selected"]},
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.showSystemMenu"},
+    {"tool":"ui_menu","scope":"workbench()","path":"Schließen","nativeMenu":true},
+    {"tool":"ui_click","scope":"workbench()","locator":"cTabItem(\"Fehler\")"},
+    {"tool":"ui_expect","scope":"workbench()","locator":"cTabItem(\"Fehler\")","state":["selected"]}
+  ]
+}

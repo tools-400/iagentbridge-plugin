@@ -30,6 +30,7 @@ import org.eclipse.debug.core.DebugPlugin;
 import org.eclipse.debug.core.ILaunchConfiguration;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableItem;
@@ -53,6 +54,7 @@ import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.model.WorkspaceObjects;
 import de.tools400.iagentbridge.ui.swt.AbstractScopeFinder;
+import de.tools400.iagentbridge.ui.swt.NativeMenus;
 import de.tools400.iagentbridge.ui.swt.OpenDialogs;
 import de.tools400.iagentbridge.ui.swt.RememberedDialogState;
 import de.tools400.iagentbridge.ui.swt.RenderingReader;
@@ -331,7 +333,16 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         Set<Shell> before = shellsBefore;
         ClosedDialogs dialogs;
         try {
-            dialogs = ui(uiSeconds(aTimeoutMillis), () -> OpenDialogs.closeOpenedSince(display, before));
+            // The native menu first: every action of the next script is
+            // refused, while it is open, and a menu of a dialog, that closed
+            // first, would vanish without Hide (measured with the SWT of RDi
+            // 9.6).
+            dialogs = ui(uiSeconds(aTimeoutMillis), () -> {
+                Menu menu = NativeMenus.open(display);
+                String items = menu == null ? null : NativeMenus.describe(display);
+                boolean menuClosed = menu == null || NativeMenus.close(menu);
+                return OpenDialogs.closeOpenedSince(display, before).withNativeMenu(items, menuClosed);
+            });
         } catch (RuntimeException | LinkageError e) {
             logUnexpected("The dialogs of a script of ui_replay could not be closed.", e); //$NON-NLS-1$
             throw e;

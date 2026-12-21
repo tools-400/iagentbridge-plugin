@@ -83,6 +83,8 @@ public final class WorkbenchStateBuilder {
             state.setNativeDialog(nativeDialog.getText());
         }
 
+        state.setNativeMenu(NativeMenus.describe(aDisplay));
+
         return state;
     }
 

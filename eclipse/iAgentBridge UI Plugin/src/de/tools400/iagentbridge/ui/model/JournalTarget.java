@@ -21,6 +21,12 @@ import java.util.List;
  */
 public final class JournalTarget {
 
+    /**
+     * Type of the target of ui_menu and ui_key with 'nativeMenu': the open
+     * native menu, without locator
+     */
+    public static final String TYPE_NATIVE_MENU = "nativeMenu"; //$NON-NLS-1$
+
     private final String type;
     private final String text;
     private final String shell;

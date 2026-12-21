@@ -27,6 +27,9 @@ ein Widget.</p>
       und Alt.</td></tr>
    <tr><td><code>ref</code></td><td>–</td><td>Referenz des Widgets, das die Tasten bekommt. Ohne
       <code>ref</code> nur ESC oder ENTER für die aktive Shell.</td></tr>
+   <tr><td><code>nativeMenu</code></td><td><code>false</code></td><td><code>true</code>: ESC
+      schließt das native Menü, das eine Aktion geöffnet hat und das auf dem Bildschirm offen ist.
+      Nur mit der Taste ESC und ohne <code>ref</code>.</td></tr>
    <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
       danach keinen Snapshot</td></tr>
 </table>
@@ -38,14 +41,19 @@ ein Widget.</p>
    <tr><td>ESC ohne <code>ref</code></td><td>schließt den aktiven Dialog wie die Taste</td></tr>
    <tr><td>ENTER ohne <code>ref</code></td><td>klickt die Standardschaltfläche des aktiven
       Dialogs</td></tr>
+   <tr><td>ESC mit <code>nativeMenu</code></td><td>schließt das native Menü wie die Taste, z. B.
+      das Menü einer Registerkarte, das <a href="ui_command.html"><code>ui_command</code></a> mit
+      <code>org.eclipse.ui.window.showSystemMenu</code> geöffnet hat. Solange ein natives Menü offen
+      ist, lehnen die anderen Aktionen ab.</td></tr>
    <tr><td>Tasten mit <code>ref</code></td><td>schickt sie als Tastenereignisse an das Widget.
       Sie wirken in Widgets, die sich selbst zeichnen, wie dem LPEX-Editor und StyledText. Native
       Textfelder übergehen sie; nehmen Sie dort <a href="ui_type.html"><code>ui_type</code></a>.</td></tr>
 </table>
 
-<p>Tastenkürzel der Workbench löst <code>ui_key</code> nie aus. Dafür gibt es
-<a href="ui_command.html"><code>ui_command</code></a>, z. B. <code>org.eclipse.ui.edit.delete</code>
-für ENTF im LPEX-Editor.</p>
+<p>Tasten an ein Widget können Tastenkürzel der Workbench auslösen, z. B. öffnet
+<code>Ctrl+F10</code> das Ansichtsmenü der Ansicht als natives Menü. Für einen Befehl der Workbench
+nehmen Sie <a href="ui_command.html"><code>ui_command</code></a>, unabhängig von der Tastenbelegung,
+z. B. <code>org.eclipse.ui.edit.delete</code> für ENTF im LPEX-Editor.</p>
 
 <p>Schließen Sie Dialoge in einem Skript mit ENTER oder ESC statt über den Text einer
 Schaltfläche: Die Texte unterscheiden sich zwischen den Versionen von RDi, z. B. <i>OK</i> in
@@ -56,7 +64,8 @@ RDi 9.6 und <i>Anwenden und schließen</i> in RDi 9.8 und 9.9.</p>
 <pre><code>{"tool":"ui_key","scope":"shell(\"Benutzervorgaben\").bot()","keys":"ENTER"}</code></pre>
 
 <p>Ein SWTBot-Test macht aus ESC <code>close()</code> der Shell und aus ENTER
-<code>defaultButton(...).click()</code>. Tasten an ein Widget werden ein Kommentar.</p>
+<code>defaultButton(...).click()</code>. Tasten an ein Widget und ESC mit <code>nativeMenu</code>
+werden ein Kommentar.</p>
 
 <h2>Fehlermeldungen</h2>
 
@@ -69,6 +78,12 @@ RDi 9.6 und <i>Anwenden und schließen</i> in RDi 9.8 und 9.9.</p>
       Standardschaltfläche</td></tr>
    <tr><td><code>... is an item. Give the reference of its tree, table or tool
       bar.</code></td><td><code>ref</code> nennt ein Element statt seines Widgets</td></tr>
+   <tr><td><code>With 'nativeMenu' only the key ESC and no 'ref': ...</code></td><td>
+      <code>nativeMenu</code> mit einer anderen Taste oder mit <code>ref</code></td></tr>
+   <tr><td><code>No native menu is open. Take a snapshot.</code></td><td><code>nativeMenu</code>,
+      aber kein natives Menü ist offen</td></tr>
+   <tr><td><code>ESC did not close the native menu, still open: ...</code></td><td>nach ESC ist
+      noch ein natives Menü offen; machen Sie einen Snapshot</td></tr>
 </table>
 
 <p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>

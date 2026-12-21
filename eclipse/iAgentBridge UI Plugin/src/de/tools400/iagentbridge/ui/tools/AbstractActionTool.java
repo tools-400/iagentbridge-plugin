@@ -31,6 +31,7 @@ import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.ForegroundGuard;
 import de.tools400.iagentbridge.ui.swt.ListenerFailedException;
 import de.tools400.iagentbridge.ui.swt.ListenerFailures;
+import de.tools400.iagentbridge.ui.swt.NativeMenus;
 import de.tools400.iagentbridge.ui.swt.UiThread;
 import de.tools400.iagentbridge.ui.swt.UiThread.Outcome;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
@@ -68,11 +69,20 @@ public abstract class AbstractActionTool extends AbstractUiTool {
 
     private static final long ACTION_WAIT_MILLIS = 1000;
 
+    /**
+     * Text for ui_menu and ui_key with 'nativeMenu', if no native menu is open
+     */
+    protected static final String NO_NATIVE_MENU = "No native menu is open. Take a snapshot."; //$NON-NLS-1$
+
+    /** The two ways to operate an open native menu */
+    private static final String NATIVE_MENU_WAYS = "Select an item with ui_menu and 'nativeMenu': true, or close it with ui_key ESC and " //$NON-NLS-1$
+        + "'nativeMenu': true."; //$NON-NLS-1$
+
     @Override
     protected final McpToolResult executeInTestInstance(JsonObject anArguments) throws Exception {
 
         Display display = getDisplay();
-        return execute(anArguments, display, UiThread.executor(display), () -> startGuard(display));
+        return execute(anArguments, display, UiThread.executor(display), () -> startGuard(display), () -> NativeMenus.describe(display));
     }
 
     /**
@@ -87,7 +97,8 @@ public abstract class AbstractActionTool extends AbstractUiTool {
     }
 
     /**
-     * Runs the tool.
+     * Runs the tool without the query of an open native menu, as in a unit test
+     * without a display.
      *
      * @param anArguments - arguments of the tool
      * @param aDisplay - display of the test instance
@@ -101,6 +112,32 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      *         otherwise, returns an error with the number of its entry
      */
     McpToolResult execute(JsonObject anArguments, Display aDisplay, Executor anUi, Supplier<Runnable> aGuard) throws Exception {
+        return execute(anArguments, aDisplay, anUi, aGuard, () -> null);
+    }
+
+    /**
+     * Runs the tool like
+     * {@link #execute(JsonObject, Display, Executor, Supplier)}, with the query
+     * of an open native menu: while one is open, the actions are refused,
+     * except those for the menu; after the action the result names a native
+     * menu, that is open.
+     *
+     * @param anArguments - arguments of the tool
+     * @param aDisplay - display of the test instance
+     * @param anUi - passes code to the UI thread
+     * @param aGuard - starts the guard for the foreground in the UI thread, if
+     *        the dialogs of actions are kept behind the other windows, and
+     *        returns the code, that stops it, or <code>null</code>
+     * @param aNativeMenu - returns in the UI thread the items of the native
+     *        menu, that is open on the screen, or <code>null</code>, if none is
+     *        open
+     * @return result of the tool
+     * @throws Exception if an action, that is not recorded, fails unexpectedly,
+     *         or the thread is interrupted; a recorded one, that fails
+     *         otherwise, returns an error with the number of its entry
+     */
+    McpToolResult execute(JsonObject anArguments, Display aDisplay, Executor anUi, Supplier<Runnable> aGuard, Supplier<String> aNativeMenu)
+        throws Exception {
 
         Action action;
         boolean snapshot;
@@ -114,7 +151,7 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         }
 
         ActionEnvironment environment = new ActionEnvironment(aDisplay, anUi, Deadline.inSeconds(getDeadlineSeconds(anArguments)),
-            keepDialogsBehind ? aGuard : () -> null);
+            keepDialogsBehind ? aGuard : () -> null, aNativeMenu);
         try {
             action.prelude(environment);
         } catch (ActionRejectedException | IllegalArgumentException | ListenerFailedException e) {
@@ -156,7 +193,10 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      * actions are taken only for a result, so that they stay for the next tool,
      * if this one ends with an exception, and before the snapshot, so that the
      * failure of this action, that ends during the snapshot, is reported by the
-     * next tool, not as an earlier one by this tool.
+     * next tool, not as an earlier one by this tool. While a native menu is
+     * open, an action, that is not for the menu, is refused, before it does
+     * anything; a native menu, that is open after the action, is named in the
+     * result and marks the entry of the action.
      */
     private static McpToolResult act(Action anAction, ActionContext aContext, GuardSlot aGuard, boolean aSnapshot, ActionEnvironment anEnvironment)
         throws Exception {
@@ -168,13 +208,16 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         try {
             outcome = UiThread.act(ui, deadline, ACTION_WAIT_MILLIS, () -> {
                 aGuard.start(anEnvironment);
+                if (!anAction.isForNativeMenu()) {
+                    refuseWhileNativeMenuIsOpen(anEnvironment);
+                }
                 return ListenerFailures.run(display, () -> anAction.perform(aContext));
             }, aContext::lateEnd);
         } catch (ListenerFailedException e) {
             aContext.failed(e.getCause());
-            StringBuilder text = new StringBuilder(e.getMessage());
-            appendSnapshot(text, aSnapshot, display, ui, deadline);
-            return error(aContext, text.toString());
+            StringBuilder snapshot = new StringBuilder();
+            String nativeMenu = readAfterAction(snapshot, aSnapshot, anEnvironment);
+            return error(aContext, resultText(anAction, aContext, e.getMessage(), nativeMenu) + snapshot);
         } catch (ActionRejectedException | IllegalArgumentException e) {
             // Thrown before the action is recorded: nothing was done. Thrown
             // after it - ESC, that did not close its shell, a missing item of a
@@ -194,15 +237,14 @@ public abstract class AbstractActionTool extends AbstractUiTool {
             return failedAfterRecord(aContext.getTool(), aContext.getEntry(), e);
         }
 
-        StringBuilder text = new StringBuilder();
+        String returned;
         switch (outcome.getKind()) {
         case DONE:
             aContext.done();
-            text.append(outcome.getValue());
+            returned = String.valueOf(outcome.getValue());
             break;
         case DIALOG_OPEN:
-            text.append("The action has not returned yet - a dialog is open. Operate or close the dialog; the next UI tool reports a later " //$NON-NLS-1$
-                + "failure of the action."); //$NON-NLS-1$
+            returned = null;
             break;
         case STILL_RUNNING:
             return error(aContext,
@@ -213,9 +255,96 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         }
 
         String pending = takePendingFailures();
-        appendSnapshot(text, aSnapshot, display, ui, deadline);
+        StringBuilder snapshot = new StringBuilder();
+        String nativeMenu = readAfterAction(snapshot, aSnapshot, anEnvironment);
 
-        return McpToolResult.success(aContext.journalLine() + pending + text);
+        return McpToolResult.success(aContext.journalLine() + pending + resultText(anAction, aContext, returned, nativeMenu) + snapshot);
+    }
+
+    /**
+     * Returns the text of the result of an action without the snapshot, and
+     * marks the entry of an action, that is not for the native menu, if a
+     * native menu is open after it.
+     *
+     * @param anAction - the action
+     * @param aContext - the context, that recorded it
+     * @param aReturned - what the action returned or the text of its failure,
+     *        or <code>null</code>, if it has not returned yet
+     * @param aNativeMenu - the items of the native menu, that is open after the
+     *        action, or <code>null</code>
+     * @return text
+     */
+    private static String resultText(Action anAction, ActionContext aContext, String aReturned, String aNativeMenu) {
+
+        if (aNativeMenu != null && !anAction.isForNativeMenu()) {
+            aContext.openedNativeMenu();
+        }
+
+        if (aReturned != null) {
+            return aNativeMenu == null ? aReturned : aReturned + '\n' + openedNativeMenu(aNativeMenu);
+        }
+        if (aNativeMenu != null) {
+            return "The action has not returned yet - a native menu is open: " + aNativeMenu + ". " + NATIVE_MENU_WAYS; //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        return "The action has not returned yet - a dialog is open. Operate or close the dialog; the next UI tool reports a later " //$NON-NLS-1$
+            + "failure of the action."; //$NON-NLS-1$
+    }
+
+    /**
+     * Refuses an action or a step, while a native menu is open: the events of
+     * the UI tools do not reach it. Runs in the UI thread.
+     *
+     * @throws ActionRejectedException if a native menu is open
+     */
+    private static void refuseWhileNativeMenuIsOpen(ActionEnvironment anEnvironment) throws ActionRejectedException {
+        String nativeMenu = anEnvironment.getNativeMenu();
+        if (nativeMenu != null) {
+            throw new ActionRejectedException(nativeMenuIsOpen(nativeMenu));
+        }
+    }
+
+    /**
+     * Returns the text for an action, that is refused, while a native menu is
+     * open.
+     *
+     * @param anItems - the texts of the items of the menu
+     * @return text
+     */
+    static String nativeMenuIsOpen(String anItems) {
+        return "A native menu is open: " + anItems + ". " + NATIVE_MENU_WAYS; //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Returns the text for an action, after which a native menu is open.
+     *
+     * @param anItems - the texts of the items of the menu
+     * @return text
+     */
+    static String openedNativeMenu(String anItems) {
+        return "The action opened a native menu: " + anItems + ". " + NATIVE_MENU_WAYS; //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Returns an action for the open native menu: it runs, while the menu is
+     * open, and a native menu, that is open after it, does not mark its entry.
+     *
+     * @param anAction - the action, that operates the menu
+     * @return the action for the native menu
+     */
+    protected static Action forNativeMenu(Action anAction) {
+        return new Action() {
+
+            @Override
+            public String perform(ActionContext aContext) throws Exception {
+                return anAction.perform(aContext);
+            }
+
+            @Override
+            public boolean isForNativeMenu() {
+                return true;
+            }
+        };
     }
 
     /**
@@ -237,14 +366,14 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      * Runs a step of the prelude of an action in the UI thread, like the action
      * itself, with a guard for the foreground, if the dialogs are kept behind
      * the other windows. A step, that does not end within the wait, ends the
-     * action.
+     * action; while a native menu is open, the step is refused.
      *
      * @param anEnvironment - the environment of the action
      * @param aDescription - the step, for messages, e.g. "Expanding 'General'"
      * @param aStep - the step, that runs in the UI thread
      * @return result of the step
      * @throws ActionRejectedException if the step did not end within the wait,
-     *         e.g. because it opened a dialog
+     *         e.g. because it opened a dialog, or a native menu is open
      * @throws Exception exception of the step
      */
     protected static <T> T step(ActionEnvironment anEnvironment, String aDescription, Callable<T> aStep) throws Exception {
@@ -254,6 +383,7 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         try {
             Outcome<T> outcome = UiThread.act(anEnvironment.getUi(), anEnvironment.getDeadline(), ACTION_WAIT_MILLIS, () -> {
                 guard.start(anEnvironment);
+                refuseWhileNativeMenuIsOpen(anEnvironment);
                 return ListenerFailures.run(display, aStep);
             }, aFailure -> {
                 if (aFailure != null) {
@@ -314,15 +444,24 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         return aFailure instanceof ListenerFailedException && aFailure.getCause() != null ? aFailure.getCause() : aFailure;
     }
 
-    private static void appendSnapshot(StringBuilder aText, boolean aSnapshot, Display aDisplay, Executor anUi, Deadline aDeadline) throws Exception {
+    /**
+     * Reads after the action in one runnable of the UI thread the items of an
+     * open native menu and, if it is asked for, the snapshot, which it appends.
+     * Without a snapshot the read lets the code run, that the action passed
+     * with asyncExec.
+     *
+     * @return the items of the native menu, that is open, or <code>null</code>
+     */
+    private static String readAfterAction(StringBuilder aText, boolean aSnapshot, ActionEnvironment anEnvironment) throws Exception {
 
+        AtomicReference<String> nativeMenu = new AtomicReference<>();
         try {
-            if (aSnapshot) {
-                Snapshots.Snapshot model = UiThread.read(anUi, aDeadline, () -> Snapshots.take(aDisplay, null, null));
+            Snapshots.Snapshot model = UiThread.read(anEnvironment.getUi(), anEnvironment.getDeadline(), () -> {
+                nativeMenu.set(anEnvironment.getNativeMenu());
+                return aSnapshot ? Snapshots.take(anEnvironment.getDisplay(), null, null) : null;
+            });
+            if (model != null) {
                 aText.append('\n').append(model.write(Snapshots.DEFAULT_MAX_NODES, false));
-            } else {
-                // Lets the code run, that the action passed with asyncExec.
-                UiThread.read(anUi, aDeadline, () -> null);
             }
         } catch (UiThreadBusyException e) {
             aText.append('\n').append(snapshotBusy(e.getMessage()));
@@ -332,6 +471,8 @@ public abstract class AbstractActionTool extends AbstractUiTool {
             // The action ran: its result counts, not the snapshot.
             aText.append('\n').append(snapshotFailed(e));
         }
+
+        return nativeMenu.get();
     }
 
     /**
@@ -417,6 +558,18 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         default void prelude(ActionEnvironment anEnvironment) throws Exception {
             // No prelude.
         }
+
+        /**
+         * Returns whether the action operates the native menu, that is open on
+         * the screen: ui_menu and ui_key with 'nativeMenu'. While a native menu
+         * is open, the other actions are refused. By default
+         * <code>false</code>.
+         *
+         * @return <code>true</code> for an action for the native menu
+         */
+        default boolean isForNativeMenu() {
+            return false;
+        }
     }
 
     /**
@@ -430,12 +583,14 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         private final Executor ui;
         private final Deadline deadline;
         private final Supplier<Runnable> guard;
+        private final Supplier<String> nativeMenu;
 
-        ActionEnvironment(Display aDisplay, Executor anUi, Deadline aDeadline, Supplier<Runnable> aGuard) {
+        ActionEnvironment(Display aDisplay, Executor anUi, Deadline aDeadline, Supplier<Runnable> aGuard, Supplier<String> aNativeMenu) {
             display = aDisplay;
             ui = anUi;
             deadline = aDeadline;
             guard = aGuard;
+            nativeMenu = aNativeMenu;
         }
 
         public Display getDisplay() {
@@ -464,6 +619,17 @@ public abstract class AbstractActionTool extends AbstractUiTool {
          */
         Runnable startGuard() {
             return guard.get();
+        }
+
+        /**
+         * Returns the items of the native menu, that is open on the screen.
+         * Runs in the UI thread.
+         *
+         * @return the texts of its items or <code>null</code>, if no native
+         *         menu is open
+         */
+        String getNativeMenu() {
+            return nativeMenu.get();
         }
     }
 
@@ -571,6 +737,15 @@ public abstract class AbstractActionTool extends AbstractUiTool {
 
         void done() {
             setResult(JournalEntry.OK);
+        }
+
+        /**
+         * Marks the entry of the action: a native menu was open after it.
+         */
+        void openedNativeMenu() {
+            if (entry != null) {
+                entry.markOpenedNativeMenu();
+            }
         }
 
         void failed(Throwable aFailure) {

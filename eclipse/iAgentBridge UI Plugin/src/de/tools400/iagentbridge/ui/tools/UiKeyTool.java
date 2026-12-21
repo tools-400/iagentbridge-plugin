@@ -13,23 +13,27 @@ import java.util.List;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.Shell;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.ToolArguments;
+import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.KeyParser;
 import de.tools400.iagentbridge.ui.model.KeyStroke;
 import de.tools400.iagentbridge.ui.model.UiToolNames;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ActionTarget;
 import de.tools400.iagentbridge.ui.swt.KeyEvents;
+import de.tools400.iagentbridge.ui.swt.NativeMenus;
 import de.tools400.iagentbridge.ui.swt.ShellPicker;
 import de.tools400.iagentbridge.ui.swt.WidgetEvents;
 
 /**
- * Tool 'ui_key': ESC and ENTER for the active shell, or keys for a widget.
+ * Tool 'ui_key': ESC and ENTER for the active shell, keys for a widget, or ESC
+ * for the native menu, that is open on the screen.
  */
 public class UiKeyTool extends AbstractActionTool {
 
@@ -37,7 +41,8 @@ public class UiKeyTool extends AbstractActionTool {
         + "active dialog like the key, ENTER clicks its default button. With 'ref' the keys go to that widget as key events: they work in " //$NON-NLS-1$
         + "widgets, that draw themselves, like the LPEX editor and StyledText, but native text fields ignore them (use ui_type). Keys, " //$NON-NLS-1$
         + "that the workbench handles, go with ui_command: e.g. Ctrl+S in a view, or DELETE in the LPEX editor with " //$NON-NLS-1$
-        + "org.eclipse.ui.edit.delete." //$NON-NLS-1$
+        + "org.eclipse.ui.edit.delete. With 'nativeMenu': true only ESC, which closes the native menu, that an action opened and that " //$NON-NLS-1$
+        + "is open on the screen; the snapshot shows it as 'native menu open'." //$NON-NLS-1$
         + ACTION_SUFFIX;
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
@@ -46,7 +51,12 @@ public class UiKeyTool extends AbstractActionTool {
         + "LEFT, RIGHT, F1 to F12; modifiers Ctrl, Shift, Alt.\"}," //$NON-NLS-1$
         + "\"ref\":{\"type\":\"string\",\"description\":\"Reference of the widget, that gets the keys. Without it only ESC or ENTER " //$NON-NLS-1$
         + "for the active shell.\"}," //$NON-NLS-1$
+        + "\"nativeMenu\":{\"type\":\"boolean\",\"description\":\"true: ESC closes the native menu, that is open on the screen; the " //$NON-NLS-1$
+        + "snapshot shows it as 'native menu open'. Only with the key ESC and without 'ref'. Default: false.\"}," //$NON-NLS-1$
         + SNAPSHOT_PROPERTY + "},\"required\":[\"keys\"]}"; //$NON-NLS-1$
+
+    /** Text for 'nativeMenu' with another key than ESC or with 'ref' */
+    private static final String ESC_ONLY = "With 'nativeMenu' only the key ESC and no 'ref': ESC closes the open native menu."; //$NON-NLS-1$
 
     @Override
     public String getName() {
@@ -68,6 +78,13 @@ public class UiKeyTool extends AbstractActionTool {
 
         List<KeyStroke> keys = KeyParser.parse(ToolArguments.getString(anArguments, "keys")); //$NON-NLS-1$
         String ref = UiArguments.getOptionalString(anArguments, "ref"); //$NON-NLS-1$
+
+        if (UiArguments.getBoolean(anArguments, UiArguments.ARGUMENT_NATIVE_MENU, false)) {
+            if (ref != null || keys.size() != 1 || !keys.get(0).is(KeyStroke.ESC)) {
+                throw new IllegalArgumentException(ESC_ONLY);
+            }
+            return forNativeMenu(UiKeyTool::closeNativeMenu);
+        }
 
         if (ref == null) {
             if (keys.size() != 1 || !(keys.get(0).is(KeyStroke.ESC) || keys.get(0).is(KeyStroke.ENTER))) {
@@ -114,6 +131,28 @@ public class UiKeyTool extends AbstractActionTool {
         }
 
         return "Pressed ESC: closed " + description + "."; //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * ESC closes the native menu, that an action opened and that is open on the
+     * screen, like the key: setVisible(false) ends the menu of the operating
+     * system. The action is recorded without a locator, on the shell of the
+     * menu.
+     */
+    private static String closeNativeMenu(ActionContext aContext) throws ActionRejectedException {
+
+        Menu menu = NativeMenus.open(getDisplay());
+        if (menu == null) {
+            throw new ActionRejectedException(NO_NATIVE_MENU);
+        }
+        aContext.record(menu.getShell(), JournalTarget.TYPE_NATIVE_MENU, "ESC"); //$NON-NLS-1$
+
+        if (!NativeMenus.close(menu)) {
+            throw new ActionRejectedException("ESC did not close the native menu, still open: " + NativeMenus.describe(getDisplay()) //$NON-NLS-1$
+                + ". Take a snapshot."); //$NON-NLS-1$
+        }
+
+        return "Pressed ESC: closed the native menu."; //$NON-NLS-1$
     }
 
     /**
