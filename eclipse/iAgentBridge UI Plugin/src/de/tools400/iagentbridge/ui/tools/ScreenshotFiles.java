@@ -11,9 +11,9 @@ package de.tools400.iagentbridge.ui.tools;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.text.SimpleDateFormat;
-import java.util.Arrays;
 import java.util.Date;
+
+import de.tools400.iagentbridge.ui.model.TimestampedFiles;
 
 /**
  * Saves screenshots as 'ui-&lt;time stamp&gt;.png' in a folder and keeps only
@@ -24,8 +24,7 @@ public final class ScreenshotFiles {
     /** Number of screenshots, that the folder keeps */
     public static final int KEEP = 50;
 
-    private static final String PREFIX = "ui-"; //$NON-NLS-1$
-    private static final String SUFFIX = ".png"; //$NON-NLS-1$
+    private static final TimestampedFiles FILES = new TimestampedFiles("ui-", ".png"); //$NON-NLS-1$ //$NON-NLS-2$
 
     private ScreenshotFiles() {
     }
@@ -37,7 +36,7 @@ public final class ScreenshotFiles {
      * @return folder
      */
     public static File getDirectory() {
-        return new File(new File(System.getProperty("java.io.tmpdir"), "iagentbridge"), "screenshots"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        return TimestampedFiles.getTempFolder("screenshots"); //$NON-NLS-1$
     }
 
     /**
@@ -54,35 +53,11 @@ public final class ScreenshotFiles {
 
         Files.createDirectories(aDirectory.toPath());
 
-        String name = PREFIX + new SimpleDateFormat("yyyyMMdd-HHmmss-SSS").format(aTime); //$NON-NLS-1$
-        File file = new File(aDirectory, name + SUFFIX);
-        for (int i = 2; file.exists(); i++) {
-            file = new File(aDirectory, name + "-" + i + SUFFIX); //$NON-NLS-1$
-        }
+        File file = FILES.next(aDirectory, aTime);
         Files.write(file.toPath(), aPng);
 
-        keepNewest(aDirectory, KEEP);
+        FILES.keepNewest(aDirectory, KEEP);
 
         return file;
-    }
-
-    /**
-     * Deletes the oldest screenshots, so that the folder keeps the newest ones.
-     * The names contain the time stamp, so they sort by time.
-     *
-     * @param aDirectory - the folder
-     * @param aCount - number of screenshots to keep
-     */
-    static void keepNewest(File aDirectory, int aCount) {
-
-        File[] files = aDirectory.listFiles((aDir, aName) -> aName.startsWith(PREFIX) && aName.endsWith(SUFFIX));
-        if (files == null || files.length <= aCount) {
-            return;
-        }
-
-        Arrays.sort(files);
-        for (int i = 0; i < files.length - aCount; i++) {
-            files[i].delete();
-        }
     }
 }

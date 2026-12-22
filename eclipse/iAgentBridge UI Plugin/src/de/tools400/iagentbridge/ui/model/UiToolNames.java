@@ -37,6 +37,9 @@ public final class UiToolNames {
     public static final String START_LAUNCH = "start_launch"; //$NON-NLS-1$
     public static final String STOP_LAUNCH = "stop_launch"; //$NON-NLS-1$
 
+    public static final String BUILD_SITE = "build_site"; //$NON-NLS-1$
+    public static final String RUN_ANT = "run_ant"; //$NON-NLS-1$
+
     private UiToolNames() {
     }
 }

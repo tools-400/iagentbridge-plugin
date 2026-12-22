@@ -48,10 +48,9 @@ public final class StartChecks {
         }
 
         String location = anInfo.getLocation() == null ? "" : anInfo.getLocation(); //$NON-NLS-1$
-        Matcher prompt = PROMPT.matcher(anInfo.getVmArguments() + " " + anInfo.getProgramArguments() + " " + location); //$NON-NLS-1$ //$NON-NLS-2$
-        if (prompt.find()) {
-            return name + " asks for a value at the start (" + prompt.group() //$NON-NLS-1$
-                + "), which would open a dialog in this RDi. " + Hints.askDeveloper("start it by hand"); //$NON-NLS-1$ //$NON-NLS-2$
+        String prompt = checkPrompt(anInfo.getName(), anInfo.getVmArguments() + " " + anInfo.getProgramArguments() + " " + location); //$NON-NLS-1$ //$NON-NLS-2$
+        if (prompt != null) {
+            return prompt;
         }
 
         if (anInfo.asksToClear()) {
@@ -101,6 +100,23 @@ public final class StartChecks {
                 + ", which another process has locked. " + Hints.FOREIGN_PROCESS; //$NON-NLS-1$
         }
         return null;
+    }
+
+    /**
+     * Checks, whether a launch configuration asks for a value in a dialog of
+     * RDi. Its launch would not return, until the dialog is closed.
+     *
+     * @param aName - name of the configuration
+     * @param aText - its attributes, that may contain variables
+     * @return the reason, why it may not start, or <code>null</code>
+     */
+    public static String checkPrompt(String aName, String aText) {
+        Matcher prompt = PROMPT.matcher(aText);
+        if (!prompt.find()) {
+            return null;
+        }
+        return quote(aName) + " asks for a value at the start (" + prompt.group() //$NON-NLS-1$
+            + "), which would open a dialog in this RDi. " + Hints.askDeveloper("start it by hand"); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**

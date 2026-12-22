@@ -83,9 +83,9 @@ use, see the [help](https://tools-400.github.io/iagentbridge/help/), for its ins
     all bundles RDi 9.8 hangs at the start: an activator of the start level calls
     `Display.syncExec()`, while the main thread, which is the UI thread, waits for the start level.
 * Release: `build/iAgentBridge Build/build/build.xml` (same script as IFS Projects, iRPGFormatter,
-  iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: no manual, no
-  Eclipse Marketplace). Update site and home page go to `docs/` of the repository
-  `iagentbridge` (GitHub Pages).
+  iRPGUnit, iSphere, JCRCMDS and Rapid Fire, settings in `build.properties`: with the manual and
+  the help, without the Eclipse Marketplace). Update site and home page go to `docs/` of the
+  repository `iagentbridge` (GitHub Pages).
 
 ## Architecture
 
@@ -106,16 +106,18 @@ package `mcp` except `ToolJobs` have no Eclipse dependencies, so that the tests 
 RDi. Gson is imported with `Import-Package` from RDi (2.2.4 and 2.8.2 in RDi 9.6), so the code
 uses only the API of Gson 2.2.4, e.g. `new JsonParser().parse(...)`.
 
-Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools) and [Launch tools](#launch-tools):
+Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools),
+[Launch tools](#launch-tools) and [Build tools](#build-tools):
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport` |
+| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport`, `RunAntTool`, `BuildSiteTool` and `BuildToolSupport` |
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
+| `de.tools400.iagentbridge.ui.builds` | for `run_ant` and `build_site`: `AntConfigurations` (the Ant launch configurations), `AntRun` (a run and how it ended), `AntOutput` (the output in the result), `SiteContents` (the features of a `site.xml` and their plug-ins), `SiteUnit` (a feature or plug-in with its version), `SiteFolder` (the files, that a build wrote), `SiteBuild` (the job of *Build Site*), `CompileErrorTexts` (the texts of the compiler in a class with an error) |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
 | `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ViewMenus` (the view menu of a view without its native menu), `NativeMenus` (the native popup menu, that is open on the screen), `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the names of the tools (`UiToolNames`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the names of the tools (`UiToolNames`), the files with a time in their name (`TimestampedFiles`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
 `UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
@@ -124,9 +126,11 @@ exports the packages `model` and `swt` to the SWTBot test project only (`x-frien
 
 The packages `model` and `forwarding` except `TestInstanceFinder`, the classes `LaunchInfo`,
 `RunningLaunch`, `StartChecks`, `StopDecision`, `CloseResult`, `PortProbe`, `Identity` and
-`WorkspaceLock` of `launches`, and `UiArguments`, `ScreenshotFiles` and `ImageScaler` have no
+`WorkspaceLock` of `launches`, `AntOutput`, `SiteContents`, `SiteUnit` and `SiteFolder` of
+`builds`, and `UiArguments`, `ScreenshotFiles` and `ImageScaler` have no
 Eclipse dependencies, so that the tests run outside of RDi; so has `UiThread.act()`, which takes the
-UI thread as an `Executor`. The package `tools` uses `swt` and `launches`, not the other way round.
+UI thread as an `Executor`. The package `tools` uses `swt`, `launches` and `builds`, not the
+other way round.
 
 ### Protocol
 
@@ -992,6 +996,55 @@ events arrive before `get_problems` returns. A change of the hierarchy fails, an
 dialog in the RDi, that holds the debug launch. `Launches` reports a suspended thread of the debug
 targets.
 
+### Build tools
+
+`run_ant` and `build_site` implement `IMcpTool` directly: they run in the RDi, in which the
+developer works, and need no test instance. `BuildToolSupport.check()` rejects a call, if an Ant build runs
+(`AntRunner.isBuildRunning()`) or if any editor has unsaved changes: at the start of an Ant launch
+configuration RDi asks in a dialog, whether to save them, also for a project without a nature.
+
+**A run of Ant.** `AntRun` starts a working copy of the launch configuration with the target, in the
+background and with `-noinput` and `-logfile`. The job, that waits for the end, must not have a
+scheduling rule: `eclipse.refreshLocal` waits for the rule of the workspace in the thread of the
+build, and both would wait for each other. How a build ended, neither the exit value (always 0) nor
+the output (translated) tells:
+
+* A failed build writes an error of the plug-in `org.eclipse.ant.launching` to the log, before its
+  process ends. The listener is `Platform.addLogListener()` and compares `IStatus.getPlugin()`. RDi
+  9.9 writes an error of `org.eclipse.ant.core` at every build, because Java 21 lets nobody set a
+  security manager.
+* A cancelled build has a process, which is the progress monitor of the build and is cancelled.
+* In a separate JRE there is neither, so that `AntConfigurations` rejects such a configuration.
+
+A variable, that asks for a value, e.g. `${string_prompt}`, opens its dialog in
+`ILaunchConfiguration.launch()`, which returns only, when the dialog is closed: no timeout applies,
+and the server answers no other call. `AntConfigurations` rejects it with
+`StartChecks.checkPrompt()`, like `start_launch`, and also looks into the values of the variables
+of the preference page *Run/Debug > String Substitution*, which `start_launch` does not.
+
+`ILaunch.terminate()` cancels the build only between two tasks: the current one goes on. The Ant of
+RDi 9.6 does not know `-noinput`, writes a line about it, which `AntOutput` removes, and waits in
+the task `input` for an answer in the console, without an end; in RDi 9.8 and 9.9 the task fails.
+
+**Build Site.** PDE has no API for it, so `SiteBuild` creates `SiteBuildOperation` of
+`org.eclipse.pde.internal.core.exports` by reflection, like `BuildSiteAction` of PDE; the class is
+the same in RDi 9.6, 9.8 and 9.9, and the job opens no dialog. `BuildSiteTool` refreshes the projects
+first and waits for the automatic build, because PDE knows the versions, that an Ant target wrote,
+only then. *Build Site* does without a message, what the tool checks or rejects:
+
+* It leaves out a feature, that has no project of the version of the `site.xml`, and packs the
+  installed plug-in of RDi instead of one, whose project is closed: `SiteContents` reads the files
+  from disk and names everything without an open project.
+* It packs one of several open projects of a plug-in. When the version of the second project went
+  back from 1.1.0 to 1.0.0, the build failed, and with it every later one until RDi ended, even with
+  this project closed (executed in RDi 9.6): `SiteContents` rejects several projects.
+* It keeps the jars of an earlier build: `SiteFolder.getBuiltFiles()` must find none.
+* It packs a class with a compile error, whose methods then throw *Unresolved compilation problem*.
+  The status of the job does not tell it, but `hasAntErrors()`. `SiteFolder` looks for the text in
+  the classes. The compiler translates it, so `CompileErrorTexts` takes it from the messages of JDT
+  of this RDi.
+* It writes `logs.zip` not every time: the result names it only, if it is newer than the start.
+
 ### Tools
 
 `IAgentBridgePlugin.createTools()` collects the tools, whenever the server starts: first the tools
@@ -1108,6 +1161,8 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `IdentityTest` | `Identity` against a real `McpHttpServer` |
 | `HotCodeReplaceTest` | the text of the results of hot code replace |
 | `LaunchStarterTest` | the attributes and the program arguments of a start (`-nosplash`) |
+| `AntRunTest` | the arguments of Ant, the list of the launch configurations for an unknown name, the launch configurations that cannot run, and the output: the line about `-noinput`, a long output with its end and its warnings |
+| `UpdateSiteTest` | the contents of an update site from files of the test: versions, a feature in a feature, missing projects, several projects of a plug-in, broken files; the files of a build: missing jars, classes with compile errors in English and German, the logs of an earlier build |
 | `HintsTest` | `Hints.after()` |
 | `SwtHintsTest`, `LaunchHintsTest` | the error texts with their hints, that are built in code with widgets or launches |
 | `UiInstructionsTest` | the file of the instructions: at most 3094 characters, the rules before the question and the steps and within the first 2048 characters after the text of the core, the three questions and the rules of the scripts, lines of at most 100 characters, no plug-in name and no port, ASCII only |
@@ -1117,12 +1172,14 @@ methods and classes, lie in the package of the plug-in, that they test: `Abstrac
 `UiToolsTest`, `UiScriptPlayerTest` and the tests of the tools `ui_expect`, `ui_journal`,
 `ui_replay`, `ui_resize` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`,
 `HotCodeReplaceTest`, `LaunchStarterTest` and `LaunchHintsTest` in
-`de.tools400.iagentbridge.ui.launches`, `SwtHintsTest`, `WindowPainterTest` and
+`de.tools400.iagentbridge.ui.launches`, `AntRunTest` and `UpdateSiteTest` in
+`de.tools400.iagentbridge.ui.builds`, `SwtHintsTest`, `WindowPainterTest` and
 `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
-and the start and end of launches with hot code replace. The JUnit runner runs with the launch
+the start and end of launches with hot code replace, and `run_ant` and `build_site` with sample
+projects: a good and a failed build, a timeout, unsaved changes and compile errors. The JUnit runner runs with the launch
 configuration `iAgentBridge UI Tests (de)`, the SWTBot tests with `iAgentBridge UI SWTBot Tests
 (de)`, in RDi 9.6, 9.8 and 9.9 with `run_tests` or *Run As* - the SWTBot tests only, when nobody
 works at the computer, see [SWTBot

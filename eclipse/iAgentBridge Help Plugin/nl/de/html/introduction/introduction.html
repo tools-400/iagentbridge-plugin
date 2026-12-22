@@ -65,6 +65,11 @@ unberührt. Ein geprüfter Ablauf lässt sich als Skript speichern und nach der 
 wieder abspielen, auch als JUnit-Test ohne Agenten oder als SWTBot-Test. Dieselben Skripte erzeugen
 Bilder von Dialogen für die Dokumentation, die bei jedem Lauf gleich aussehen.</p>
 
+<p>Für das Release eines Plug-ins bringt das Feature zwei Tools mit, die im RDi arbeiten, in dem Sie
+arbeiten: <a href="../reference/run_ant.html"><code>run_ant</code></a> führt ein Target einer
+Ant-Startkonfiguration aus, und <a href="../reference/build_site.html"><code>build_site</code></a>
+erstellt eine Update-Site.</p>
+
 <h2>Sicherheit in Kürze</h2>
 
 <ul>
@@ -84,6 +89,9 @@ Bilder von Dialogen für die Dokumentation, die bei jedem Lauf gleich aussehen.<
       und <code>stop_launch</code> beendet nur diese. Eine Testinstanz schließt ohne zu speichern:
       Bei ungesicherten Änderungen lehnt <code>ui_close</code> ab, und <code>stop_launch</code>
       ebenso, außer mit <code>force</code> <code>true</code>.</li>
+   <li><code>run_ant</code> führt nur Ant-Startkonfigurationen von RDi aus. Ihre Skripte laufen im
+      RDi, in dem Sie arbeiten, mit Ihren Rechten: Sie können Dateien ändern und löschen und
+      Programme starten wie ein Build, den Sie selbst starten.</li>
 </ul>
 
 <h2>Weiter</h2>

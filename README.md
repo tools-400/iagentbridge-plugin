@@ -41,6 +41,9 @@ Further information is available on the
 * **Images for the documentation** (with *iAgentBridge UI*): images of dialogs with the title bar
   and red frames around widgets, the same at every run; a script renews them after a change of a
   dialog.
+* **Builds of a release** (`run_ant` and `build_site`, with *iAgentBridge UI*): runs a target of an
+  Ant launch configuration of RDi and builds an update site like *PDE Tools > Build Site*, with a
+  check, that every feature and plug-in is in it and has no compile errors.
 * **Tools of other plug-ins**: other RDi plug-ins can add tools to the server, e.g. `format_rpg` of
   iRPGFormatter, which formats RPG sources with the settings of RDi, and `ifs_projects_compile` and
   `ifs_projects_check_syntax` of IFS Projects, which compile files of local IFS projects on the

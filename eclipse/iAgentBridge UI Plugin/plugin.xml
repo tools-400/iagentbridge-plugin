@@ -91,6 +91,14 @@
             id="de.tools400.iagentbridge.ui.launch.list"
             class="de.tools400.iagentbridge.ui.tools.ListLaunchesTool">
       </tool>
+      <tool
+            id="de.tools400.iagentbridge.ui.build.ant"
+            class="de.tools400.iagentbridge.ui.tools.RunAntTool">
+      </tool>
+      <tool
+            id="de.tools400.iagentbridge.ui.build.site"
+            class="de.tools400.iagentbridge.ui.tools.BuildSiteTool">
+      </tool>
       <instructions
             file="instructions/ui-tools.txt">
       </instructions>

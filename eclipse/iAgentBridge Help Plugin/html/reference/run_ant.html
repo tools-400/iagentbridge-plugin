@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>run_ant</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>run_ant<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi,</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Runs one target of an Ant launch configuration in the RDi you work in, waits for
+its end and returns its output.</p>
+
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>launch</code></td><td>required</td><td>name of an Ant launch configuration, e.g.
+      <code>My Plug-in Build</code>; the error message for an unknown name lists them</td></tr>
+   <tr><td><code>target</code></td><td>required</td><td>name of one target</td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>600</code></td><td>time for the build, at
+      most 1800</td></tr>
+</table>
+
+<h2>How It Works</h2>
+
+<ul>
+   <li>The build runs in the JRE of the workspace, so that the Ant tasks of Eclipse work, e.g.
+      <code>eclipse.refreshLocal</code>. The tool refuses a launch configuration with a JRE of its
+      own, because it could not tell a failed build from a good one there.</li>
+   <li><code>target</code> replaces the targets of the launch configuration for this run. Its other
+      settings apply, e.g. the arguments and properties. The saved launch configuration stays
+      unchanged.</li>
+   <li>The result contains the output of Ant. If it is longer than 20,000 characters, the result
+      contains its end and, from the part before, up to 50 lines with <code>warning</code> or
+      <code>problem</code>.</li>
+   <li>Ant writes the whole output into a file in the folder <code>iagentbridge\ant</code> of your
+      temporary directory. The result names the file. The tool keeps the newest 50 files.</li>
+   <li>The call fails if a task fails or if you cancel the build in RDi. A script can also report a
+      problem and still end successfully: That is why the agent reads the output.</li>
+   <li>After <code>timeoutSeconds</code> the tool cancels the build. Ant ends only after the current
+      task, which goes on until its end. Until then the tool refuses further calls.</li>
+   <li>As long as it waits, the server answers no other call.</li>
+   <li>With the command of the preference page Claude Code waits 15 minutes for a tool. For a
+      longer build raise <code>timeout</code> in the entry of the server, too, see
+      <a href="../gettingstarted/connect.html">Connecting Claude Code to RDi</a>.</li>
+</ul>
+
+<p>Before the start the tool refuses with the reason if</p>
+
+<ul>
+   <li>another Ant build runs in this RDi, because RDi runs only one at a time in the JRE of the
+      workspace;</li>
+   <li>an editor has unsaved changes, no matter in which project: The build would not see them, and
+      RDi would ask in a dialog whether to save them;</li>
+   <li>the launch configuration asks for a value with a variable such as
+      <code>${string_prompt}</code>: RDi would open a dialog that the agent cannot answer.</li>
+</ul>
+
+<h2>Targets That Ask for a Value</h2>
+
+<p>Start a target with the Ant task <code>input</code> yourself: The agent cannot answer. In RDi 9.8
+and 9.9 the task fails at once. In RDi 9.6 it waits in the <i>Console</i> view for your input. If
+nobody answers, the build may end only with RDi, and until then RDi runs no other Ant build.</p>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>There is no Ant launch configuration '...'. ...</code></td><td>there is no Ant
+      launch configuration of this name; the message lists them</td></tr>
+   <tr><td><code>Launch configuration '...' runs in a separate JRE, ...</code></td><td>select <i>Run
+      in the same JRE as the workspace</i> on the <i>JRE</i> tab of the launch
+      configuration</td></tr>
+   <tr><td><code>"..." asks for a value at the start (${...}), ...</code></td><td>start the launch
+      configuration yourself, or replace the variable with a fixed value</td></tr>
+   <tr><td><code>An Ant build runs in this RDi, ...</code></td><td>wait for its end; the
+      <i>Console</i> view shows it</td></tr>
+   <tr><td><code>Editors of RDi have unsaved changes, ...</code></td><td>save or close them in the
+      RDi you work in</td></tr>
+   <tr><td><code>Target '...' of "..." failed after ... s: ...</code></td><td>a task failed, or the
+      script has no such target; the message names the reason, the output shows the
+      details</td></tr>
+   <tr><td><code>... Unable to respond to input request ...</code></td><td>the target asks for a value;
+      start it yourself</td></tr>
+   <tr><td><code>Target '...' of "..." did not end within timeoutSeconds and was cancelled after ...
+      s. ...</code></td><td>call it with a higher <code>timeoutSeconds</code>, or look in the
+      <i>Console</i> view whether it waits for an input</td></tr>
+   <tr><td><code>Target '...' of "..." was cancelled in RDi after ... s. ...</code></td><td>the build
+      was cancelled in the <i>Console</i> or <i>Progress</i> view</td></tr>
+   <tr><td><code>RDi could not start the build: ...</code></td><td>the launch configuration is not
+      valid, e.g. because its build file is missing</td></tr>
+   <tr><td><code>The UI thread of this RDi is busy, so run_ant cannot check the editors with unsaved
+      changes. Try again later.</code></td><td>the UI thread of the RDi you work in is busy; repeat
+      the call later</td></tr>
+   <tr><td><code>Argument '...' is missing.</code>, <code>Argument '...' must be
+      ...</code></td><td>an argument is missing or has a wrong type or value</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

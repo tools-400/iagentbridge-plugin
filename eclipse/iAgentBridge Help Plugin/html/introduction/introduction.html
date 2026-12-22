@@ -63,6 +63,11 @@ script and played again after the next change, also as a JUnit test without an a
 SWTBot test. The same scripts create images of dialogs for the documentation, which look the same
 with every run.</p>
 
+<p>For the release of a plug-in the feature brings two tools that work in the RDi you work in:
+<a href="../reference/run_ant.html"><code>run_ant</code></a> runs a target of an Ant launch
+configuration, and <a href="../reference/build_site.html"><code>build_site</code></a> builds an
+update site.</p>
+
 <h2>Security in Brief</h2>
 
 <ul>
@@ -80,6 +85,9 @@ with every run.</p>
       <code>stop_launch</code> ends only these. A test instance closes without saving: With unsaved
       changes <code>ui_close</code> refuses, and <code>stop_launch</code> too, unless
       <code>force</code> is <code>true</code>.</li>
+   <li><code>run_ant</code> runs only Ant launch configurations of RDi. Their scripts run in the RDi
+      you work in, with your rights: They can change and delete files and start programs like a
+      build that you start yourself.</li>
 </ul>
 
 <h2>Next</h2>

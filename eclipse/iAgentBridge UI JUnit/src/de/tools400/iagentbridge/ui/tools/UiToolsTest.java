@@ -28,6 +28,8 @@ import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.IMcpTool;
 import de.tools400.iagentbridge.mcp.McpToolResult;
+import de.tools400.iagentbridge.ui.builds.AntOutput;
+import de.tools400.iagentbridge.ui.builds.AntRun.End;
 import de.tools400.iagentbridge.ui.forwarding.TestInstance;
 import de.tools400.iagentbridge.ui.launches.Identity;
 import de.tools400.iagentbridge.ui.launches.RunningLaunch;
@@ -475,6 +477,51 @@ public class UiToolsTest {
         assertLaunchError(new StartLaunchTool(), "{\"name\":\"x\",\"timeoutSeconds\":601}", "Argument 'timeoutSeconds' must be at most 600."); //$NON-NLS-1$ //$NON-NLS-2$
         assertLaunchError(new StopLaunchTool(), "{\"force\":\"yes\"}", "Argument 'force' must be true or false."); //$NON-NLS-1$ //$NON-NLS-2$
         assertLaunchError(new StopLaunchTool(), "{\"timeoutSeconds\":601}", "Argument 'timeoutSeconds' must be at most 600."); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @Test
+    public void testBuildArguments() throws Exception {
+        assertLaunchError(new RunAntTool(), "{\"target\":\"build\"}", "Argument 'launch' is missing."); //$NON-NLS-1$ //$NON-NLS-2$
+        assertLaunchError(new RunAntTool(), "{\"launch\":\"x\"}", "Argument 'target' is missing."); //$NON-NLS-1$ //$NON-NLS-2$
+        assertLaunchError(new RunAntTool(), "{\"launch\":\"x\",\"target\":\"a,b\"}", "Argument 'target' must be the name of one target."); //$NON-NLS-1$ //$NON-NLS-2$
+        assertLaunchError(new BuildSiteTool(), "{}", "Argument 'project' is missing."); //$NON-NLS-1$ //$NON-NLS-2$
+        String tooLong = "Argument 'timeoutSeconds' must be at most 1800."; //$NON-NLS-1$
+        assertLaunchError(new RunAntTool(), "{\"launch\":\"x\",\"target\":\"a\",\"timeoutSeconds\":1801}", tooLong); //$NON-NLS-1$
+        assertLaunchError(new BuildSiteTool(), "{\"project\":\"x\",\"timeoutSeconds\":1801}", tooLong); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testAntSummary() {
+
+        String build = "Target 'a' of \"B\""; //$NON-NLS-1$
+
+        assertEquals(build + " ended successfully after 1.0 s.", RunAntTool.summary(End.SUCCESSFUL, null, build, "1.0")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(build + " failed after 1.0 s: build.xml:6: boom.", RunAntTool.summary(End.FAILED, "build.xml:6: boom", build, "1.0")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        String canceled = RunAntTool.summary(End.CANCELED, null, build, "1.0"); //$NON-NLS-1$
+        assertEquals(build + " was cancelled in RDi after 1.0 s. " + BuildToolSupport.TASK_GOES_ON, canceled); //$NON-NLS-1$
+        String timeout = RunAntTool.summary(End.TIMEOUT, null, build, "1.0"); //$NON-NLS-1$
+        assertTrue(timeout, timeout.contains(" did not end within timeoutSeconds ") && timeout.contains(BuildToolSupport.TASK_GOES_ON)); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testAntDescriptionNamesTheLengthOfTheOutput() {
+        String description = new RunAntTool().getDescription();
+        assertTrue(description, description.contains("longer than " + AntOutput.MAX_CHARACTERS + " characters")); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @Test
+    public void testBuildRejections() {
+
+        String unsaved = BuildToolSupport.unsavedEditors(Arrays.asList("A/build.properties", "B/x.xml")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue(unsaved, unsaved.contains(": A/build.properties, B/x.xml. Ask the developer to save or close them: ")); //$NON-NLS-1$
+
+        String notEmpty = BuildSiteTool.notEmpty("S", Arrays.asList("features/a_1.0.0.jar", "content.jar")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertTrue(notEmpty, notEmpty.startsWith("Project 'S' has 2 files of an earlier build, e.g. features/a_1.0.0.jar. ")); //$NON-NLS-1$
+
+        String timeout = BuildSiteTool.canceled(QUOTED, "2.0", true); //$NON-NLS-1$
+        assertTrue(timeout, timeout.contains(" did not end within timeoutSeconds and was cancelled after 2.0 s. ")); //$NON-NLS-1$
+        String canceled = BuildSiteTool.canceled(QUOTED, "2.0", false); //$NON-NLS-1$
+        assertTrue(canceled, canceled.contains(" was cancelled in RDi after 2.0 s. ")); //$NON-NLS-1$
     }
 
     private static void assertLaunchError(IMcpTool aTool, String anArguments, String aMessage) throws Exception {

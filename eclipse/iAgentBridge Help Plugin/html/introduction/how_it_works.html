@@ -94,7 +94,8 @@ Others change something, e.g.: <code>clean_up</code> and <code>format_java</code
 change and save files, <code>import_projects</code>, <code>open_projects</code> and
 <code>close_projects</code> change the workspace, <code>clean_projects</code> discards the results
 of the build,
-<code>run_tests</code> and <code>start_launch</code> run code, and the actions of the UI tools
+<code>run_tests</code>, <code>start_launch</code> and <code>run_ant</code> run code,
+<code>build_site</code> writes the files of an update site, and the actions of the UI tools
 operate the test instance.</p>
 
 <h2>What the Tools See</h2>
@@ -128,7 +129,8 @@ trace to the error log of RDi, as <code>MCP tool '...' failed:
 <i>iAgentBridge UI</i>, on the other hand, read and operate only a test instance, which you start
 from the workspace: Your RDi forwards every call to it, except
 <code>list_launches</code>, <code>start_launch</code> and <code>stop_launch</code>, which
-start and stop it. The badges in the title of a page of the reference show where a tool runs:
+start and stop it, and <code>run_ant</code> and <code>build_site</code>, which need no test
+instance. The badges in the title of a page of the reference show where a tool runs:
 <i>Dev</i> in the RDi you work in, <i>Test</i> in the test instance. The blue badge
 <i>iAgentBridge UI</i> shows on every page that it needs the feature <i>iAgentBridge
 UI</i>.</p>

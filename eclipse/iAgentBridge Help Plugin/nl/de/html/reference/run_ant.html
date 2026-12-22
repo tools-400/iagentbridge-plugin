@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>run_ant</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>run_ant<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi,</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Führt ein Target einer Ant-Startkonfiguration in dem RDi aus, in dem Sie arbeiten,
+wartet auf sein Ende und liefert seine Ausgabe.</p>
+
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>launch</code></td><td>Pflicht</td><td>Name einer Ant-Startkonfiguration, z. B.
+      <code>My Plug-in Build</code>; die Fehlermeldung zu einem unbekannten Namen nennt sie
+      alle</td></tr>
+   <tr><td><code>target</code></td><td>Pflicht</td><td>Name eines Targets</td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>600</code></td><td>Zeit für den Build,
+      höchstens 1800</td></tr>
+</table>
+
+<h2>Arbeitsweise</h2>
+
+<ul>
+   <li>Der Build läuft in der JRE des Arbeitsbereichs, damit die Ant-Tasks von Eclipse
+      funktionieren, z. B. <code>eclipse.refreshLocal</code>. Eine Startkonfiguration mit eigener JRE
+      lehnt das Tool ab, denn dort könnte es einen fehlgeschlagenen Build nicht von einem guten
+      unterscheiden.</li>
+   <li><code>target</code> ersetzt für diesen Lauf die Targets der Startkonfiguration. Ihre anderen
+      Einstellungen gelten, z. B. die Argumente und Eigenschaften. Die gespeicherte
+      Startkonfiguration bleibt unverändert.</li>
+   <li>Das Ergebnis enthält die Ausgabe von Ant. Ist sie länger als 20.000 Zeichen, enthält es ihr
+      Ende und aus dem Teil davor bis zu 50 Zeilen mit <code>warning</code> oder
+      <code>problem</code>.</li>
+   <li>Die ganze Ausgabe schreibt Ant in eine Datei im Ordner <code>iagentbridge\ant</code> Ihres
+      temporären Verzeichnisses. Das Ergebnis nennt die Datei. Das Tool behält die neuesten 50
+      Dateien.</li>
+   <li>Der Aufruf schlägt fehl, wenn eine Task fehlschlägt oder wenn Sie den Build in RDi abbrechen.
+      Ein Skript kann auch ein Problem melden und trotzdem erfolgreich enden: Deshalb liest der Agent
+      die Ausgabe.</li>
+   <li>Nach <code>timeoutSeconds</code> bricht das Tool den Build ab. Ant endet erst nach der
+      aktuellen Task, die bis zu ihrem Ende weiterläuft. Bis dahin lehnt das Tool weitere Aufrufe
+      ab.</li>
+   <li>Solange es wartet, beantwortet der Server keinen anderen Aufruf.</li>
+   <li>Mit dem Befehl von der Benutzervorgabenseite wartet Claude Code 15 Minuten auf ein Tool. Für
+      einen längeren Build erhöhen Sie auch <code>timeout</code> im Eintrag des Servers, siehe
+      <a href="../gettingstarted/connect.html">Claude Code mit RDi verbinden</a>.</li>
+</ul>
+
+<p>Vor dem Start lehnt das Tool mit dem Grund ab, wenn</p>
+
+<ul>
+   <li>ein anderer Ant-Build in diesem RDi läuft, denn RDi führt in der JRE des Arbeitsbereichs nur
+      einen zur selben Zeit aus;</li>
+   <li>ein Editor ungesicherte Änderungen hat, egal in welchem Projekt: Der Build würde sie nicht
+      sehen, und RDi würde in einem Dialog fragen, ob es sie sichern soll;</li>
+   <li>die Startkonfiguration mit einer Variablen wie <code>${string_prompt}</code> nach einem Wert
+      fragt: RDi würde einen Dialog öffnen, den der Agent nicht beantworten kann.</li>
+</ul>
+
+<h2>Targets, die nach einem Wert fragen</h2>
+
+<p>Ein Target mit der Ant-Task <code>input</code> starten Sie selbst: Der Agent kann nicht antworten.
+In RDi 9.8 und 9.9 schlägt die Task sofort fehl. In RDi 9.6 wartet sie in der Ansicht <i>Konsole</i>
+auf Ihre Eingabe. Antwortet niemand, endet der Build unter Umständen erst mit RDi, und bis dahin
+führt RDi keinen anderen Ant-Build aus.</p>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
+   <tr><td><code>There is no Ant launch configuration '...'. ...</code></td><td>es gibt keine
+      Ant-Startkonfiguration dieses Namens; die Meldung nennt die vorhandenen</td></tr>
+   <tr><td><code>Launch configuration '...' runs in a separate JRE, ...</code></td><td>wählen Sie auf
+      der Registerkarte <i>JRE</i> der Startkonfiguration <i>In gleicher JRE wie Arbeitsbereich
+      ausführen</i></td></tr>
+   <tr><td><code>"..." asks for a value at the start (${...}), ...</code></td><td>starten Sie die
+      Startkonfiguration selbst, oder ersetzen Sie die Variable durch einen festen Wert</td></tr>
+   <tr><td><code>An Ant build runs in this RDi, ...</code></td><td>warten Sie auf sein Ende; die
+      Ansicht <i>Konsole</i> zeigt ihn</td></tr>
+   <tr><td><code>Editors of RDi have unsaved changes, ...</code></td><td>sichern oder schließen Sie
+      sie im RDi, in dem Sie arbeiten</td></tr>
+   <tr><td><code>Target '...' of "..." failed after ... s: ...</code></td><td>eine Task ist
+      fehlgeschlagen, oder das Skript hat kein solches Target; die Meldung nennt den Grund, die
+      Ausgabe zeigt die Einzelheiten</td></tr>
+   <tr><td><code>... Unable to respond to input request ...</code></td><td>das Target fragt nach einem
+      Wert; starten Sie es selbst</td></tr>
+   <tr><td><code>Target '...' of "..." did not end within timeoutSeconds and was cancelled after ...
+      s. ...</code></td><td>wiederholen Sie den Aufruf mit einem höheren
+      <code>timeoutSeconds</code>, oder sehen Sie in der Ansicht <i>Konsole</i> nach, ob der Build
+      auf eine Eingabe wartet</td></tr>
+   <tr><td><code>Target '...' of "..." was cancelled in RDi after ... s. ...</code></td><td>der Build
+      wurde in der Ansicht <i>Konsole</i> oder <i>Fortschritt</i> abgebrochen</td></tr>
+   <tr><td><code>RDi could not start the build: ...</code></td><td>die Startkonfiguration ist nicht
+      gültig, z. B. weil ihre Builddatei fehlt</td></tr>
+   <tr><td><code>The UI thread of this RDi is busy, so run_ant cannot check the editors with unsaved
+      changes. Try again later.</code></td><td>der UI-Thread des RDi, in dem Sie arbeiten, ist
+      belegt; wiederholen Sie den Aufruf später</td></tr>
+   <tr><td><code>Argument '...' is missing.</code>, <code>Argument '...' must be
+      ...</code></td><td>ein Argument fehlt oder hat einen falschen Typ oder Wert</td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

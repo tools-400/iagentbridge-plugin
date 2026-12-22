@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>build_site</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>build_site<span class="env env-dev env-on" title="Läuft im Entwicklungs-RDi"><span class="env-long">Entwicklungs-RDi,</span></span><span class="env env-test env-off" title="Läuft nicht in der Testinstanz"><!-- text from CSS --></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Erstellt die Update-Site eines <i>Update-Site</i>-Projekts wie <i>PDE Tools &gt; Site
+builden</i> auf seiner <code>site.xml</code> und prüft, dass der Build jedes Feature und jedes Plug-in
+geschrieben hat.</p>
+
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>project</code></td><td>Pflicht</td><td>Name des offenen Projekts mit der
+      <code>site.xml</code>, z. B. <code>My Plug-in Update Site</code></td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>600</code></td><td>Zeit für den ganzen Aufruf,
+      höchstens 1800; für mehr als 15 Minuten siehe
+      <a href="run_ant.html"><code>run_ant</code></a></td></tr>
+</table>
+
+<h2>Arbeitsweise</h2>
+
+<ul>
+   <li>Das Tool liest die Projekte der Update-Site, ihrer Features und deren Plug-ins von der Platte
+      ein, damit RDi Dateien kennt, die ein Ant-Target geändert hat, und wartet auf die automatische
+      Erstellung.</li>
+   <li>Dann führt es <i>Site builden</i> von RDi ohne Dialog aus. Die Versionen in
+      <code>site.xml</code>, <code>feature.xml</code> und <code>MANIFEST.MF</code> müssen vorher
+      gesetzt sein.</li>
+   <li><i>Site builden</i> selbst meldet wenig: Es packt auch Klassen mit Kompilierfehlern ein und
+      lässt ein Feature oder Plug-in ohne Meldung weg. Deshalb ist der Aufruf nur erfolgreich, wenn
+      der Build keinen Fehler gemeldet und von jedem Feature und jedem Plug-in eine neue JAR-Datei
+      geschrieben hat. Sonst nennt das Ergebnis, was fehlt, die Klassen mit Kompilierfehlern und die
+      Datei mit den Meldungen des Compilers (<code>logs.zip</code>).</li>
+   <li>War der Build gut, listet das Ergebnis die Dateien der Update-Site auf.</li>
+   <li>Solange es wartet, beantwortet der Server keinen anderen Aufruf.</li>
+</ul>
+
+<p>Vor dem Build lehnt das Tool mit dem Grund ab, wenn</p>
+
+<ul>
+   <li>Dateien eines früheren Builds im Projekt liegen (die Ordner <code>features</code> und
+      <code>plugins</code>, <code>artifacts.jar</code>, <code>content.jar</code>): <i>Site
+      builden</i> würde sie behalten;</li>
+   <li>ein Feature der <code>site.xml</code> oder ein Feature oder Plug-in dieser Features kein
+      offenes Projekt des Arbeitsbereichs in der verlangten Version ist;</li>
+   <li>mehrere offene Projekte eines davon in dieser Version haben: <i>Site builden</i> packt nur
+      eines dieser Projekte ein, und der Build kann bis zum Neustart von RDi fehlschlagen;</li>
+   <li>ein Ant-Build in diesem RDi läuft oder ein Editor ungesicherte Änderungen hat, wie bei
+      <a href="run_ant.html"><code>run_ant</code></a>.</li>
+</ul>
+
+<h2>Zusammen mit Ant-Targets</h2>
+
+<p>Oft hat ein Projekt ein Ant-Skript, das die Update-Site leert und die Versionen setzt und das
+Ergebnis danach verpackt. Der Agent ruft dann zum Beispiel auf:</p>
+
+<ol>
+   <li><a href="run_ant.html"><code>run_ant</code></a> mit dem Target, das den Build
+      vorbereitet;</li>
+   <li><code>build_site</code>;</li>
+   <li><code>run_ant</code> mit dem Target, das die Update-Site verpackt.</li>
+</ol>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
+   <tr><td><code>The workspace has no open project '...'. ...</code>, <code>Project '...' has no file
+      site.xml.</code></td><td>es gibt kein offenes Projekt dieses Namens, oder es ist keine
+      Update-Site; <a href="workspace_info.html"><code>workspace_info</code></a> nennt die
+      Projekte</td></tr>
+   <tr><td><code>Project '...' has ... files of an earlier build, ...</code></td><td>leeren Sie zuerst
+      die Update-Site, z. B. mit einem Ant-Target des Projekts</td></tr>
+   <tr><td><code>... There is no open project of: ...</code></td><td>öffnen oder importieren Sie die
+      Projekte, oder berichtigen Sie die Versionen in <code>site.xml</code> oder
+      <code>feature.xml</code></td></tr>
+   <tr><td><code>... Several open projects have the ...: ...</code></td><td>schließen Sie diese Projekte
+      bis auf eines, z. B. mit
+      <a href="close_projects.html"><code>close_projects</code></a></td></tr>
+   <tr><td><code>... has no features.</code>, <code>... cannot be parsed: ...</code>,
+      <code>... cannot be read: ...</code></td><td>berichtigen Sie die Datei, die die Meldung nennt;
+      sie kann zu jedem offenen Projekt gehören</td></tr>
+   <tr><td><code>PDE knows no feature in project '...'. ...</code></td><td>das Projekt hat keine
+      Feature-Nature, oder seine <code>feature.xml</code> hat einen Fehler</td></tr>
+   <tr><td><code>The build of "..." failed after ... s. Build Site reported errors.
+      ...</code></td><td>beheben Sie die Fehler der Klassen, die die Meldung nennt;
+      <a href="get_problems.html"><code>get_problems</code></a> zeigt sie. Leeren Sie danach die
+      Update-Site und erstellen Sie sie neu</td></tr>
+   <tr><td><code>The build of "..." failed after ... s. ... failed to resolve.</code></td><td>ein
+      Plug-in verlangt ein anderes, das weder die Zielplattform noch der Arbeitsbereich
+      hat</td></tr>
+   <tr><td><code>... It wrote no jar of: ...</code></td><td><i>Site builden</i> hat diese Features oder
+      Plug-ins weggelassen; sehen Sie in die Datei, die die Meldung nennt, und in das
+      Fehlerprotokoll von RDi</td></tr>
+   <tr><td><code>The build of "..." did not end within timeoutSeconds and was cancelled after ...
+      s. ...</code></td><td>leeren Sie die Update-Site und wiederholen Sie den Aufruf mit einem
+      höheren <code>timeoutSeconds</code></td></tr>
+   <tr><td><code>The build of "..." was cancelled in RDi after ... s. ...</code></td><td>der Build
+      wurde in der Ansicht <i>Fortschritt</i> abgebrochen; leeren Sie die Update-Site, bevor Sie ihn
+      wiederholen</td></tr>
+   <tr><td><code>build_site cannot call Build Site of this RDi: ...</code></td><td>diese Version von
+      RDi hat ein anderes <i>Site builden</i>; führen Sie <i>PDE Tools &gt; Site builden</i> selbst
+      aus</td></tr>
+   <tr><td><code>An Ant build runs in this RDi, ...</code>, <code>Editors of RDi have unsaved changes,
+      ...</code>, <code>The UI thread of this RDi is busy, ...</code></td><td>siehe
+      <a href="run_ant.html"><code>run_ant</code></a></td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

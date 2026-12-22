@@ -37,6 +37,9 @@ public class Messages extends NLS {
     public static String Label_Space_after_the_last_tab_pixels_colon;
     public static String Note_Space_after_the_last_tab;
     public static String Task_Starting_A;
+    public static String Task_Running_Ant_target_A_of_B;
+    public static String Task_Preparing_build_of_update_site_A;
+    public static String Task_Building_update_site_A;
 
     static {
         NLS.initializeMessages(BUNDLE_NAME, Messages.class);

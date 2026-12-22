@@ -15,7 +15,8 @@ import com.google.gson.JsonObject;
 import de.tools400.iagentbridge.mcp.ToolArguments;
 
 /**
- * Arguments and texts, that start_launch and stop_launch share.
+ * Arguments and texts, that start_launch and stop_launch share, and with them
+ * the tools for builds.
  */
 final class LaunchToolSupport {
 
@@ -35,9 +36,23 @@ final class LaunchToolSupport {
      *         range
      */
     static int timeoutSeconds(JsonObject anArguments, int aDefault) {
+        return timeoutSeconds(anArguments, aDefault, MAX_TIMEOUT_SECONDS);
+    }
+
+    /**
+     * Returns the argument 'timeoutSeconds'.
+     *
+     * @param anArguments - arguments of the tool
+     * @param aDefault - value, if the argument is missing
+     * @param aMaximum - highest value
+     * @return 1 to the maximum
+     * @throws IllegalArgumentException if the argument is no integer or out of
+     *         range
+     */
+    static int timeoutSeconds(JsonObject anArguments, int aDefault, int aMaximum) {
         int seconds = ToolArguments.getInt(anArguments, "timeoutSeconds", aDefault, 1); //$NON-NLS-1$
-        if (seconds > MAX_TIMEOUT_SECONDS) {
-            throw new IllegalArgumentException("Argument 'timeoutSeconds' must be at most " + MAX_TIMEOUT_SECONDS + "."); //$NON-NLS-1$ //$NON-NLS-2$
+        if (seconds > aMaximum) {
+            throw new IllegalArgumentException("Argument 'timeoutSeconds' must be at most " + aMaximum + "."); //$NON-NLS-1$ //$NON-NLS-2$
         }
         return seconds;
     }

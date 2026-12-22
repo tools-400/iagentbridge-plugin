@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>build_site</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>build_site<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi,</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Builds the update site of an <i>Update Site</i> project like <i>PDE Tools &gt; Build
+Site</i> on its <code>site.xml</code>, and checks that the build wrote every feature and every
+plug-in.</p>
+
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>project</code></td><td>required</td><td>name of the open project with the
+      <code>site.xml</code>, e.g. <code>My Plug-in Update Site</code></td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>600</code></td><td>time for the whole call, at
+      most 1800; for more than 15 minutes see <a href="run_ant.html"><code>run_ant</code></a></td></tr>
+</table>
+
+<h2>How It Works</h2>
+
+<ul>
+   <li>The tool reads the projects of the update site, its features and their plug-ins from disk, so
+      that RDi knows files that an Ant target has changed, and waits for the automatic build.</li>
+   <li>Then it runs <i>Build Site</i> of RDi without a dialog. The versions in
+      <code>site.xml</code>, <code>feature.xml</code> and <code>MANIFEST.MF</code> must be set
+      before.</li>
+   <li><i>Build Site</i> itself reports little: It also packs classes with compile errors, and it
+      leaves out a feature or plug-in without a message. That is why the call succeeds only if the
+      build reported no error and wrote a new jar of every feature and every plug-in. Otherwise the
+      result names what is missing, the classes with compile errors and the file with the messages of
+      the compiler (<code>logs.zip</code>).</li>
+   <li>If the build was good, the result lists the files of the update site.</li>
+   <li>As long as it waits, the server answers no other call.</li>
+</ul>
+
+<p>Before the build the tool refuses with the reason if</p>
+
+<ul>
+   <li>files of an earlier build are in the project (the folders <code>features</code> and
+      <code>plugins</code>, <code>artifacts.jar</code>, <code>content.jar</code>):
+      <i>Build Site</i> would keep them;</li>
+   <li>a feature of the <code>site.xml</code>, or a feature or plug-in of these features, is no open
+      project of the workspace in the version that is asked for;</li>
+   <li>several open projects have one of them in this version: <i>Build Site</i> packs only one of
+      them, and the build may fail until you restart RDi;</li>
+   <li>an Ant build runs in this RDi, or an editor has unsaved changes, as with
+      <a href="run_ant.html"><code>run_ant</code></a>.</li>
+</ul>
+
+<h2>With Ant Targets</h2>
+
+<p>A project often has an Ant script that empties the update site and sets the versions, and that
+packs the result afterwards. The agent then calls, for example:</p>
+
+<ol>
+   <li><a href="run_ant.html"><code>run_ant</code></a> with the target that prepares the build;</li>
+   <li><code>build_site</code>;</li>
+   <li><code>run_ant</code> with the target that packs the update site.</li>
+</ol>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>The workspace has no open project '...'. ...</code>, <code>Project '...' has no file
+      site.xml.</code></td><td>there is no open project of this name, or it is no update site;
+      <a href="workspace_info.html"><code>workspace_info</code></a> lists the projects</td></tr>
+   <tr><td><code>Project '...' has ... files of an earlier build, ...</code></td><td>empty the update
+      site first, e.g. with an Ant target of the project</td></tr>
+   <tr><td><code>... There is no open project of: ...</code></td><td>open or import the projects, or
+      correct the versions in <code>site.xml</code> or <code>feature.xml</code></td></tr>
+   <tr><td><code>... Several open projects have the ...: ...</code></td><td>close all of these projects
+      but one, e.g. with
+      <a href="close_projects.html"><code>close_projects</code></a></td></tr>
+   <tr><td><code>... has no features.</code>, <code>... cannot be parsed: ...</code>,
+      <code>... cannot be read: ...</code></td><td>correct the file that the message names; it may
+      belong to any open project</td></tr>
+   <tr><td><code>PDE knows no feature in project '...'. ...</code></td><td>the project has no feature
+      nature, or its <code>feature.xml</code> has an error</td></tr>
+   <tr><td><code>The build of "..." failed after ... s. Build Site reported errors.
+      ...</code></td><td>fix the classes that the message names;
+      <a href="get_problems.html"><code>get_problems</code></a> shows the errors. Then empty the
+      update site and build it again</td></tr>
+   <tr><td><code>The build of "..." failed after ... s. ... failed to resolve.</code></td><td>a
+      plug-in requires another one that the target platform and the workspace do not have</td></tr>
+   <tr><td><code>... It wrote no jar of: ...</code></td><td><i>Build Site</i> left out these features
+      or plug-ins; look into the file that the message names, and into the error log of
+      RDi</td></tr>
+   <tr><td><code>The build of "..." did not end within timeoutSeconds and was cancelled after ...
+      s. ...</code></td><td>empty the update site and repeat the call with a higher
+      <code>timeoutSeconds</code></td></tr>
+   <tr><td><code>The build of "..." was cancelled in RDi after ... s. ...</code></td><td>the build was
+      cancelled in the <i>Progress</i> view; empty the update site before you repeat it</td></tr>
+   <tr><td><code>build_site cannot call Build Site of this RDi: ...</code></td><td>this version of RDi
+      has another <i>Build Site</i>; run <i>PDE Tools &gt; Build Site</i> yourself</td></tr>
+   <tr><td><code>An Ant build runs in this RDi, ...</code>, <code>Editors of RDi have unsaved changes,
+      ...</code>, <code>The UI thread of this RDi is busy, ...</code></td><td>see
+      <a href="run_ant.html"><code>run_ant</code></a></td></tr>
+</table>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>
