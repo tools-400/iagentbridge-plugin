@@ -44,6 +44,14 @@ import de.tools400.iagentbridge.preferences.Preferences;
 public class IAgentBridgePreferencePage extends FieldEditorPreferencePage implements IWorkbenchPreferencePage {
 
     private static final int NUM_COLUMNS = 3;
+
+    /**
+     * The page adjusts its field editors to as many columns as the largest one
+     * needs: label and text of the port. With more columns in the group, the
+     * label of the port would lie beside the check box.
+     */
+    private static final int NUM_FIELD_EDITOR_COLUMNS = 2;
+
     private static final int COMMAND_WIDTH_HINT = 400;
 
     /** Black circle, colored by the status of the server */
@@ -87,7 +95,7 @@ public class IAgentBridgePreferencePage extends FieldEditorPreferencePage implem
             Label enabledInfo = new Label(server, SWT.NONE);
             enabledInfo.setText(NLS.bind(Messages.Label_Start_server_set_by_system_property_A_B, ServerSettings.PROPERTY_SERVER_ENABLED,
                 System.getProperty(ServerSettings.PROPERTY_SERVER_ENABLED).trim()));
-            enabledInfo.setLayoutData(createSpanData(NUM_COLUMNS));
+            enabledInfo.setLayoutData(createSpanData(NUM_FIELD_EDITOR_COLUMNS));
         }
 
         IntegerFieldEditor port = new IntegerFieldEditor(Preferences.PORT, Messages.Label_Port_colon, server);
@@ -101,11 +109,11 @@ public class IAgentBridgePreferencePage extends FieldEditorPreferencePage implem
             Label portInfo = new Label(server, SWT.NONE);
             portInfo.setText(NLS.bind(Messages.Label_Port_set_by_system_property_A_B, ServerSettings.PROPERTY_PORT,
                 System.getProperty(ServerSettings.PROPERTY_PORT).trim()));
-            portInfo.setLayoutData(createSpanData(NUM_COLUMNS));
+            portInfo.setLayoutData(createSpanData(NUM_FIELD_EDITOR_COLUMNS));
         }
 
         // FieldEditor.createControl() replaces the layout of its parent.
-        server.setLayout(new GridLayout(NUM_COLUMNS, false));
+        server.setLayout(new GridLayout(NUM_FIELD_EDITOR_COLUMNS, false));
 
         Group connection = createGroup(getFieldEditorParent(), Messages.Label_Group_Connection);
         connection.setLayout(new GridLayout(NUM_COLUMNS, false));
