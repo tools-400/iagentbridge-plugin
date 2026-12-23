@@ -21,7 +21,11 @@ import org.osgi.framework.Bundle;
  */
 public final class CompileErrorTexts {
 
-    private static final String ENGLISH = "Unresolved compilation problem"; //$NON-NLS-1$
+    /**
+     * Joined at run time: a constant would be in this class, and in a build of
+     * iAgentBridge the class would look like one with a compile error.
+     */
+    static final String ENGLISH = String.join(" ", "Unresolved", "compilation", "problem"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 
     /** Class with the translated texts; JDT has no API for them */
     private static final String MESSAGES = "org.eclipse.jdt.internal.compiler.util.Messages"; //$NON-NLS-1$

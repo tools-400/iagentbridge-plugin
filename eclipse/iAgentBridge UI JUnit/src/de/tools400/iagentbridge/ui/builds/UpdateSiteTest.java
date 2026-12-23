@@ -16,8 +16,11 @@ import static org.junit.Assert.fail;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -183,6 +186,17 @@ public class UpdateSiteTest {
         List<String> texts = Arrays.asList("Unresolved compilation problem", "Unaufgel\u00f6stes Kompilierungsproblem:"); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(Arrays.asList("plugins/core_1.1.0.r.jar: core/A.class", "plugins/third_1.0.0.jar: third/C.class"), //$NON-NLS-1$ //$NON-NLS-2$
             new SiteFolder(site).getClassesWithErrors(texts));
+    }
+
+    @Test
+    public void testClassOfTheTextsHasNoErrors() throws IOException, URISyntaxException {
+
+        // A build of iAgentBridge packs this class, which knows the text.
+        Path compiled = Paths.get(CompileErrorTexts.class.getResource("CompileErrorTexts.class").toURI()); //$NON-NLS-1$
+        jar("plugins/ui_1.0.0.jar", "ui/CompileErrorTexts.class", new String(Files.readAllBytes(compiled), StandardCharsets.ISO_8859_1)); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertEquals("Unresolved compilation problem", CompileErrorTexts.ENGLISH); //$NON-NLS-1$
+        assertEquals(Collections.emptyList(), new SiteFolder(site).getClassesWithErrors(Collections.singletonList(CompileErrorTexts.ENGLISH)));
     }
 
     @Test
