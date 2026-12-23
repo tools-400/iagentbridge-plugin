@@ -39,7 +39,9 @@ plug-in.</p>
       result names what is missing, the classes with compile errors and the file with the messages of
       the compiler (<code>logs.zip</code>).</li>
    <li>If the build was good, the result lists the files of the update site.</li>
-   <li>As long as it waits, the server answers no other call.</li>
+   <li>As long as it runs, the other tools that work with the workspace wait, and
+      <a href="start_launch.html"><code>start_launch</code></a> too. The
+      <a href="ui_tools.html">UI tools</a> do not wait.</li>
 </ul>
 
 <p>Before the build the tool refuses with the reason if</p>

@@ -46,6 +46,7 @@ public class LaunchRulesTest {
 
     private static final String DE = "iAgentBridge (de)"; //$NON-NLS-1$
     private static final String EN = "iAgentBridge (en)"; //$NON-NLS-1$
+    private static final String PROJECT = "iAgentBridge Launches (RDi 9.6)"; //$NON-NLS-1$
     private static final String VM_DE = "-Diagentbridge.port=39196 -Diagentbridge.uiTools=true"; //$NON-NLS-1$
 
     @Test
@@ -62,7 +63,8 @@ public class LaunchRulesTest {
     @Test
     public void testStart_allowed() {
         assertNull(StartChecks.check(app(DE, VM_DE), none(), null, false));
-        assertNull(StartChecks.check(new LaunchInfo("rt pde", LaunchInfo.TYPE_JUNIT_PLUGIN_TEST, "", "", null, false, false), none(), null, false)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertNull(
+            StartChecks.check(new LaunchInfo("rt pde", LaunchInfo.TYPE_JUNIT_PLUGIN_TEST, null, "", "", null, false, false), none(), null, false)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     @Test
@@ -70,7 +72,8 @@ public class LaunchRulesTest {
         assertEquals(
             "\"build\" is a launch configuration of the type org.eclipse.jdt.launching.localJavaApplication. start_launch starts only " //$NON-NLS-1$
                 + "Eclipse Applications and JUnit Plug-in Tests.", //$NON-NLS-1$
-            StartChecks.check(new LaunchInfo("build", "org.eclipse.jdt.launching.localJavaApplication", "", "", null, false, false), none(), null, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            StartChecks.check(new LaunchInfo("build", "org.eclipse.jdt.launching.localJavaApplication", null, "", "", null, false, false), none(), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                null,
                 false));
     }
 
@@ -80,28 +83,99 @@ public class LaunchRulesTest {
         assertTrue(prompt, prompt.contains("${string_prompt")); //$NON-NLS-1$
         assertTrue(prompt, prompt.endsWith(", which would open a dialog in this RDi. Ask the developer to start it by hand: the UI tools " //$NON-NLS-1$
             + "cannot reach the RDi, in which the developer works.")); //$NON-NLS-1$
-        assertTrue(
-            StartChecks.check(new LaunchInfo(DE, LaunchInfo.TYPE_ECLIPSE_APPLICATION, VM_DE, "-pw ${password_prompt}", null, false, false), none(), //$NON-NLS-1$
-                null, false).contains("${password_prompt")); //$NON-NLS-1$
+        assertTrue(StartChecks
+            .check(new LaunchInfo(DE, LaunchInfo.TYPE_ECLIPSE_APPLICATION, PROJECT, VM_DE, "-pw ${password_prompt}", null, false, false), none(), //$NON-NLS-1$
+                null, false)
+            .contains("${password_prompt")); //$NON-NLS-1$
         assertNull(StartChecks.check(app(DE, VM_DE + " -Dhome=${workspace_loc}"), none(), null, false)); //$NON-NLS-1$
     }
 
     @Test
     public void testStart_clearWorkspace() {
-        String clear = StartChecks.check(new LaunchInfo(DE, LaunchInfo.TYPE_ECLIPSE_APPLICATION, VM_DE, "", null, true, true), none(), null, false); //$NON-NLS-1$
+        String clear = StartChecks.check(new LaunchInfo(DE, LaunchInfo.TYPE_ECLIPSE_APPLICATION, PROJECT, VM_DE, "", null, true, true), none(), null, //$NON-NLS-1$
+            false);
         assertTrue(clear, clear.contains("asks, whether its workspace shall be cleared")); //$NON-NLS-1$
         assertTrue(clear, clear.endsWith(" Ask the developer to start it by hand or to turn off the question in the launch configuration: " //$NON-NLS-1$
             + "the UI tools cannot reach the RDi, in which the developer works.")); //$NON-NLS-1$
-        assertNull(StartChecks.check(new LaunchInfo(DE, LaunchInfo.TYPE_ECLIPSE_APPLICATION, VM_DE, "", null, true, false), none(), null, false)); //$NON-NLS-1$
+        assertNull(
+            StartChecks.check(new LaunchInfo(DE, LaunchInfo.TYPE_ECLIPSE_APPLICATION, PROJECT, VM_DE, "", null, true, false), none(), null, false)); //$NON-NLS-1$
     }
 
     @Test
-    public void testStart_running() {
-        List<RunningLaunch> running = Arrays.asList(new RunningLaunch(DE, "run", Integer.valueOf(39196), true, 0, false, null)); //$NON-NLS-1$
-        assertEquals("\"iAgentBridge (de)\" runs already. Stop it with stop_launch first.", StartChecks.check(app(DE, VM_DE), running, null, false)); //$NON-NLS-1$
+    public void testStart_sameName() {
+        assertEquals("\"iAgentBridge (de)\" runs already. Stop it with stop_launch only, if you started it; otherwise ask the developer to end it.", //$NON-NLS-1$
+            StartChecks.check(app(DE, VM_DE), Arrays.asList(application(DE, PROJECT, 39196)), null, false));
+        // Also a JUnit Plug-in Test runs only once.
+        LaunchInfo test = new LaunchInfo("rt pde", LaunchInfo.TYPE_JUNIT_PLUGIN_TEST, PROJECT, "", "", null, false, false); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertTrue(StartChecks.check(test, Arrays.asList(junitTest("rt pde")), null, false).startsWith("\"rt pde\" runs already.")); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Of one plug-in only one test instance runs: the project of the .launch
+     * file tells, whose plug-in it is, also with ports of their own.
+     */
+    @Test
+    public void testStart_sameProject() {
+        String expected = "\"iAgentBridge (en)\" cannot run beside \"iAgentBridge (de)\", which runs already: both belong to the project " //$NON-NLS-1$
+            + "\"iAgentBridge Launches (RDi 9.6)\", so they test the same plug-in. Stop \"iAgentBridge (de)\" with stop_launch only, if you " //$NON-NLS-1$
+            + "started it; otherwise ask the developer to end it."; //$NON-NLS-1$
+        assertEquals(expected, StartChecks.check(app(EN, VM_DE), Arrays.asList(application(DE, PROJECT, 39196)), null, false));
+        assertEquals(expected, StartChecks.check(app(EN, VM_DE), Arrays.asList(application(DE, PROJECT, 39197)), null, false));
+        assertEquals("the port of the running one is not known", expected, //$NON-NLS-1$
+            StartChecks.check(app(EN, VM_DE), Arrays.asList(application(DE, PROJECT, null)), null, false));
+    }
+
+    @Test
+    public void testStart_samePort() {
         assertEquals(
-            "The test instance \"iAgentBridge (de)\" with the UI tools runs already; the UI tools work with one only. Stop it with stop_launch first.", //$NON-NLS-1$
-            StartChecks.check(app(EN, VM_DE), running, null, false));
+            "\"iAgentBridge (de)\" cannot run beside \"iRPGUnit (de)\", which runs already: both have the port 39196. Every plug-in needs a port " //$NON-NLS-1$
+                + "of its own (-Diagentbridge.port). Stop \"iRPGUnit (de)\" with stop_launch only, if you started it; otherwise ask the " //$NON-NLS-1$
+                + "developer to end it.", //$NON-NLS-1$
+            StartChecks.check(app(DE, VM_DE), Arrays.asList(application("iRPGUnit (de)", "iRPGUnit Launches (RDi 9.6)", 39196)), null, false)); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Test instances of different plug-ins run side by side, also without a
+     * port: no port is not the same port.
+     */
+    @Test
+    public void testStart_otherPlugIn() {
+        RunningLaunch other = application("iRPGUnit (de)", "iRPGUnit Launches (RDi 9.6)", 39496); //$NON-NLS-1$ //$NON-NLS-2$
+        assertNull(StartChecks.check(app(DE, VM_DE), Arrays.asList(other), null, false));
+        RunningLaunch withoutPort = application("iSphere (de)", "iSphere Launches (RDi 9.6)", null); //$NON-NLS-1$ //$NON-NLS-2$
+        assertNull(StartChecks.check(app(DE, ""), Arrays.asList(other, withoutPort), null, false)); //$NON-NLS-1$
+    }
+
+    /**
+     * Local configurations have no project, so nobody knows, whether they test
+     * the same plug-in.
+     */
+    @Test
+    public void testStart_localConfigurations() {
+        LaunchInfo local = new LaunchInfo("b", LaunchInfo.TYPE_ECLIPSE_APPLICATION, null, "", "", null, false, false); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        String rejected = StartChecks.check(local, Arrays.asList(application("a", null, null)), null, false); //$NON-NLS-1$
+        assertTrue(rejected, rejected.startsWith("\"b\" cannot run beside \"a\", which runs already: neither is saved in a project")); //$NON-NLS-1$
+        assertTrue(rejected, rejected.contains("'Shared file' (tab Common)")); //$NON-NLS-1$
+        assertNull(StartChecks.check(local, Arrays.asList(application(DE, PROJECT, 39196)), null, false));
+    }
+
+    /**
+     * JUnit Plug-in Tests run beside a test instance of the same plug-in, in
+     * both directions.
+     */
+    @Test
+    public void testStart_junitPluginTest() {
+        LaunchInfo test = new LaunchInfo("rt pde", LaunchInfo.TYPE_JUNIT_PLUGIN_TEST, PROJECT, VM_DE, "", null, false, false); //$NON-NLS-1$ //$NON-NLS-2$
+        assertNull(StartChecks.check(test, Arrays.asList(application(DE, PROJECT, 39196)), null, false));
+        assertNull(StartChecks.check(app(DE, VM_DE), Arrays.asList(junitTest("rt pde")), null, false)); //$NON-NLS-1$
+    }
+
+    private static RunningLaunch application(String aName, String aProject, Integer aPort) {
+        return new RunningLaunch(aName, LaunchInfo.TYPE_ECLIPSE_APPLICATION, aProject, "run", aPort, true, 0, false, null); //$NON-NLS-1$
+    }
+
+    private static RunningLaunch junitTest(String aName) {
+        return new RunningLaunch(aName, LaunchInfo.TYPE_JUNIT_PLUGIN_TEST, PROJECT, "run", null, false, 0, false, null); //$NON-NLS-1$
     }
 
     @Test
@@ -119,7 +193,7 @@ public class LaunchRulesTest {
     @Test
     public void testStop_before() {
         RunningLaunch testInstance = running(39196, true, false);
-        RunningLaunch withoutPort = new RunningLaunch("rt pde", "run", null, false, 0, false, null); //$NON-NLS-1$ //$NON-NLS-2$
+        RunningLaunch withoutPort = new RunningLaunch("rt pde", LaunchInfo.TYPE_JUNIT_PLUGIN_TEST, PROJECT, "run", null, false, 0, false, null); //$NON-NLS-1$ //$NON-NLS-2$
 
         assertFalse(StopDecision.needsIdentity(withoutPort, false));
         assertFalse(StopDecision.needsIdentity(testInstance, true));
@@ -154,7 +228,7 @@ public class LaunchRulesTest {
     }
 
     private static RunningLaunch running(int aPort, boolean aUiTools, boolean aSuspended) {
-        return new RunningLaunch(DE, "debug", Integer.valueOf(aPort), aUiTools, 0, aSuspended, null); //$NON-NLS-1$
+        return new RunningLaunch(DE, LaunchInfo.TYPE_ECLIPSE_APPLICATION, PROJECT, "debug", Integer.valueOf(aPort), aUiTools, 0, aSuspended, null); //$NON-NLS-1$
     }
 
     @Test
@@ -186,7 +260,8 @@ public class LaunchRulesTest {
 
     @Test
     public void testStart_promptInLocation() {
-        LaunchInfo info = new LaunchInfo(DE, LaunchInfo.TYPE_ECLIPSE_APPLICATION, VM_DE, "", "${workspace_loc}/../${folder_prompt}", false, false); //$NON-NLS-1$ //$NON-NLS-2$
+        LaunchInfo info = new LaunchInfo(DE, LaunchInfo.TYPE_ECLIPSE_APPLICATION, PROJECT, VM_DE, "", "${workspace_loc}/../${folder_prompt}", false, //$NON-NLS-1$ //$NON-NLS-2$
+            false);
         String rejected = StartChecks.check(info, none(), null, false);
         assertTrue(rejected, rejected.startsWith("\"iAgentBridge (de)\" asks for a value at the start (${folder_prompt})")); //$NON-NLS-1$
         assertTrue(StartChecks.hasPrompt("${string_prompt:Name}")); //$NON-NLS-1$
@@ -264,7 +339,7 @@ public class LaunchRulesTest {
     }
 
     private static LaunchInfo app(String aName, String aVmArguments) {
-        return new LaunchInfo(aName, LaunchInfo.TYPE_ECLIPSE_APPLICATION, aVmArguments, "", null, false, false); //$NON-NLS-1$
+        return new LaunchInfo(aName, LaunchInfo.TYPE_ECLIPSE_APPLICATION, PROJECT, aVmArguments, "", null, false, false); //$NON-NLS-1$
     }
 
     private static List<RunningLaunch> none() {

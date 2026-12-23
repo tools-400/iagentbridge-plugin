@@ -31,9 +31,20 @@ all actions under <a href="../reference/actions.html">Actions</a>.</p>
       <td>no launch configuration of the workspace has <code>-Diagentbridge.uiTools=true</code>.
       Create one, see <a href="../gettingstarted/test_dialog.html">Letting the Agent Test a
       Dialog</a>.</td></tr>
-   <tr><td><code>Several test instances with the UI tools are running: ... Stop all but
-      one.</code></td><td>more than one test instance runs. End all but one, e.g. with
-      <a href="../reference/stop_launch.html"><code>stop_launch</code></a>.</td></tr>
+   <tr><td><code>Argument 'instance' is missing: ... Running: ...</code></td><td>the agent did not
+      name the test instance. It repeats the call with the name of the launch
+      configuration.</td></tr>
+   <tr><td><code>The test instance "..." with the UI tools does not run. Running:
+      ...</code></td><td>the named test instance has ended or was not started. The other ones may
+      belong to other sessions. The agent starts its own one with
+      <a href="../reference/start_launch.html"><code>start_launch</code></a>.</td></tr>
+   <tr><td><code>The instances ... have the same port. ...</code></td><td>two instances with the same
+      port were started by hand, e.g. the German and the English one of a plug-in. End one of
+      them.</td></tr>
+   <tr><td><code>The test instance "..." is busy: ... of another call did not end within 30 s.
+      Nothing was sent: ...</code></td><td>another call works with this test instance, e.g. a long
+      <a href="../reference/ui_replay.html"><code>ui_replay</code></a>. The agent repeats its call
+      later.</td></tr>
 </table>
 
 <h2>Launch Configuration and Token</h2>

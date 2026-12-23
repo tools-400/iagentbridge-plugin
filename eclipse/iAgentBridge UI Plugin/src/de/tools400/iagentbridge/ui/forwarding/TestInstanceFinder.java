@@ -37,9 +37,10 @@ public final class TestInstanceFinder {
     }
 
     /**
-     * Returns the running test instances with the UI tools.
+     * Returns the running Eclipse Applications, with and without the UI tools:
+     * one without them may have the port of a test instance.
      *
-     * @return test instances
+     * @return instances
      */
     public static List<TestInstance> findRunning() {
 
@@ -52,10 +53,7 @@ public final class TestInstanceFinder {
             for (IProcess process : launch.getProcesses()) {
                 String commandLine = process.getAttribute(IProcess.ATTR_CMDLINE);
                 if (!process.isTerminated() && commandLine != null) {
-                    TestInstance instance = TestInstance.fromCommandLine(configuration.getName(), commandLine);
-                    if (instance != null) {
-                        instances.add(instance);
-                    }
+                    instances.add(TestInstance.ofCommandLine(configuration.getName(), commandLine));
                 }
             }
         }

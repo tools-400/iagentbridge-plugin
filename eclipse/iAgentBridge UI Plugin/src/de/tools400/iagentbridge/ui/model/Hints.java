@@ -32,6 +32,9 @@ public final class Hints {
     /** When the test instance does not accept connections */
     public static final String NOT_SENT = "Nothing was sent: repeat it in a few seconds; list_launches shows, whether the test instance runs."; //$NON-NLS-1$
 
+    /** When another call works with the test instance for too long */
+    public static final String NOTHING_SENT = "Nothing was sent: repeat the call later."; //$NON-NLS-1$
+
     /** When the port answers, but not like a test instance with the UI tools */
     public static final String CHECK_PORT = "Check -Diagentbridge.port of its launch configuration: the port may belong to another program."; //$NON-NLS-1$
 
@@ -78,6 +81,17 @@ public final class Hints {
 
         char last = text.charAt(text.length() - 1);
         return last == '.' || last == '?' || last == '!' ? text : text + "."; //$NON-NLS-1$
+    }
+
+    /**
+     * Returns the hint for a launch, that stands in the way: one, that the
+     * agent did not start, belongs to the developer or to another session.
+     *
+     * @param aLaunch - the launch, e.g. 'it' or its name in quotes
+     * @return hint
+     */
+    public static String foreignLaunch(String aLaunch) {
+        return "Stop " + aLaunch + " with stop_launch only, if you started it; otherwise ask the developer to end it."; //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**

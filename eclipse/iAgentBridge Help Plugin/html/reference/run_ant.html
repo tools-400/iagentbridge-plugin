@@ -43,7 +43,9 @@ its end and returns its output.</p>
       problem and still end successfully: That is why the agent reads the output.</li>
    <li>After <code>timeoutSeconds</code> the tool cancels the build. Ant ends only after the current
       task, which goes on until its end. Until then the tool refuses further calls.</li>
-   <li>As long as it waits, the server answers no other call.</li>
+   <li>As long as it runs, the other tools that work with the workspace wait, and
+      <a href="start_launch.html"><code>start_launch</code></a> too. The
+      <a href="ui_tools.html">UI tools</a> do not wait.</li>
    <li>With the command of the preference page Claude Code waits 15 minutes for a tool. For a
       longer build raise <code>timeout</code> in the entry of the server, too, see
       <a href="../gettingstarted/connect.html">Connecting Claude Code to RDi</a>.</li>

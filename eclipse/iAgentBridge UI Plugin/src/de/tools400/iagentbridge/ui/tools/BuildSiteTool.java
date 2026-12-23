@@ -60,7 +60,7 @@ public class BuildSiteTool implements IMcpTool {
         + "site.xml, feature.xml and MANIFEST.MF must be set before, e.g. by an Ant target of the project (run_ant). Rejects the call, if " //$NON-NLS-1$
         + "files of an earlier build are in the project, because Build Site would keep them without an error; if a feature or plug-in has " //$NON-NLS-1$
         + "no open project or several ones; if an Ant build runs; or if an editor of RDi has unsaved changes. After timeoutSeconds it " //$NON-NLS-1$
-        + "cancels the build. While it waits, the server answers no other call."; //$NON-NLS-1$
+        + "cancels the build. While it runs, start_launch and the other tools, that work with the workspace, wait; the UI tools do not."; //$NON-NLS-1$
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
         + "\"project\":{\"type\":\"string\",\"description\":\"Name of the open project with the site.xml, e.g. 'iAgentBridge Update Site'.\"}," //$NON-NLS-1$

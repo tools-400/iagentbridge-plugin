@@ -70,7 +70,8 @@ Ergebnis.</p>
 Testinstanz belegt ist. Ohne das Feld <code>timeout</code> im Eintrag des Servers bricht Claude Code
 den Aufruf nach 60 Sekunden ab; dann darf <code>timeoutSeconds</code> höchstens 28 sein. Mit dem
 <code>timeout</code>, den der Befehl der Benutzervorgabenseite setzt, geht es bis 600. Solange die
-Skripte laufen, beantwortet der Server keinen anderen Aufruf.</p>
+Skripte laufen, warten die anderen Aufrufe für diese Testinstanz. Nach 30 Sekunden enden sie mit
+einem Fehler.</p>
 
 <h2>Ergebnis</h2>
 

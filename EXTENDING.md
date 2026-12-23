@@ -21,13 +21,13 @@ The API is in the exported package `de.tools400.iagentbridge.mcp`:
 
 | Class | Purpose |
 |---|---|
-| `IMcpTool` | the tool: name, description, JSON schema of the arguments and `execute()` |
+| `IMcpTool` | the tool: name, description, JSON schema of the arguments and `execute()`, since 1.3.0 also `isConcurrent()`, see *Threads* in [Rules](#4-rules) |
 | `McpToolResult` | the result: `success(text)` or `error(text)`, since 1.1.0 with images: `withImage(data, mimeType)`, see *Images* in [Rules](#4-rules) |
 | `ToolArguments` | reads the arguments: `getStringList()`, since 1.1.0 also `getString()` (a string, that must not be empty) and the optional arguments `getOptionalStringList()`, `getChoice()` (one of fixed strings) and `getInt()`, since 1.2.0 `getBoolean()`, and `toLocalPath()`, which turns a path of Git Bash like `/c/dir/file` into `C:/dir/file` |
 | `ToolJobs` | since 1.1.0: `runAndWait()` schedules a job, which the view *Progress* shows and in which the user can cancel it, and waits for its end, see *Jobs* in [Rules](#4-rules) |
 
-The other classes of the package, `McpDispatcher`, `McpHttpServer`, `McpResponse` and
-`IMcpErrorLog`, are internal; the rest of the plug-in is not exported.
+The other classes of the package, `McpDispatcher`, `McpHttpServer`, `McpResponse`, `ExclusiveCalls`
+and `IMcpErrorLog`, are internal; the rest of the plug-in is not exported.
 
 ## A tool
 
@@ -154,16 +154,21 @@ not for a user. The agent sees the text of the result; JSON is easy for it to re
   `object`, in the dialect JSON Schema 2020-12, unless it names another one with `$schema`.
 * **Invalid arguments**: throw an `IllegalArgumentException`. The client gets its message as a
   tool error. Any other exception is returned as a tool error with the class names and messages of
-  its causes and is written to the error log of RDi with its stack trace.
+  its causes and is written to the error log of RDi with its stack trace. An `InterruptedException`
+  is returned as a tool error, but not written: the server stopped, or the user cancelled.
 * **A failed tool** returns `McpToolResult.error(text)`, so that the agent notices it.
 * **Images**: `McpToolResult.success(text).withImage(png, "image/png")` returns an image, e.g. a
   screenshot, after the text; the client shows it to the agent. The method returns a new result and
   keeps a copy of the bytes. Requires `bundle-version="[1.1.0,2.0.0)"`.
-* **Threads**: the server handles one request after the other in a thread of its own, never in the
-  UI thread. A tool may block until its work is done, e.g. join a job. Work with the UI, e.g. to
-  check the editors, in `Display.syncExec()`. It blocks the server, as long as the UI thread is
-  busy, e.g. in a long operation: keep that work short, or pass it with `Display.asyncExec()` and
-  wait for it with a timeout, like the UI tools of iAgentBridge.
+* **Threads**: the server calls a tool in a thread of its own, never in the UI thread, and runs the
+  tools one after the other, so that no other tool changes the workspace meanwhile. A tool, that only
+  reads and is safe for several threads, may return `true` in `isConcurrent()`: then it does not wait
+  for other tools, and several calls of it may run at the same time. Since 1.3.0; an older version of
+  iAgentBridge ignores the method. A tool may
+  block until its work is done, e.g. join a job. Work with the UI, e.g. to check the editors, in
+  `Display.syncExec()`. It blocks the tools, that wait, as long as the UI thread is busy, e.g. in a
+  long operation: keep that work short, or pass it with `Display.asyncExec()` and wait for it with a
+  timeout, like the UI tools of iAgentBridge.
 * **Jobs**: run long work in a job with `ToolJobs.runAndWait(job)`, so that the user sees it in the
   view *Progress* and can cancel it. Set rule and priority of the job, but do not schedule it and do
   not call `setUser(true)`: Eclipse would open a progress dialog. A job, that fails, opens no error

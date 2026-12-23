@@ -24,8 +24,9 @@ sie gespeichert ist, ohne Build und ohne Dialog.</p>
       nennt sie</td></tr>
    <tr><td><code>mode</code></td><td><code>run</code></td><td><code>run</code> oder
       <code>debug</code></td></tr>
-   <tr><td><code>timeoutSeconds</code></td><td><code>180</code></td><td>Zeit für den ganzen
-      Aufruf, höchstens 600; sie zählt ab dem Aufruf</td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>180</code></td><td>Zeit für den
+      Start, höchstens 600; sie zählt ab dem Moment, in dem kein anderes Tool mehr mit dem
+      Arbeitsbereich arbeitet</td></tr>
 </table>
 
 <h2>Arbeitsweise</h2>
@@ -47,7 +48,10 @@ sie gespeichert ist, ohne Build und ohne Dialog.</p>
       Startkonfiguration hat. Bei einer Testinstanz mit den UI-Tools nennt es außerdem einen modalen
       Dialog der Testinstanz, z. B. die Anmeldung am IBM i, die Sie selbst beantworten. Ohne Port
       prüft es nur, dass der Prozess läuft.</li>
-   <li>Solange es wartet, beantwortet der Server keinen anderen Aufruf.</li>
+   <li>Testinstanzen verschiedener Plug-ins können gleichzeitig laufen, von einem Plug-in nur eine,
+      siehe <a href="test_instance.html">Testinstanz</a>. Das Tool nennt die Testinstanz, die die
+      UI-Tools als <code>instance</code> brauchen.</li>
+   <li>Solange es auf die Testinstanz wartet, warten nur die Aufrufe für diese Testinstanz.</li>
 </ul>
 
 <p>Vor dem Start prüft das Tool, wonach RDi in einem Dialog fragen würde, und lehnt dann mit dem Grund
@@ -63,9 +67,9 @@ ab:</p>
       Fehler;</li>
    <li>Dateien dieser Projekte haben ungesicherte Änderungen in einem Editor;</li>
    <li>sie läuft schon, oder ihr Port ist von einem anderen Prozess belegt;</li>
-   <li>sie startet eine Testinstanz mit den UI-Tools, und eine andere Testinstanz mit den UI-Tools
-      läuft schon. Einen Start ohne die UI-Tools, z. B. einen <i>JUnit-Plug-in-Test</i>, startet das
-      Tool auch neben einer Testinstanz;</li>
+   <li>sie ist eine <i>Eclipse-Anwendung</i>, und eine desselben Plug-ins läuft schon: Ihre
+      <code>.launch</code>-Datei liegt im selben Projekt, oder sie hat denselben Port. Ein
+      <i>JUnit-Plug-in-Test</i> läuft auch neben einer Testinstanz;</li>
    <li>ein früherer Start wartet noch auf eine Antwort in einem Dialog von RDi.</li>
 </ul>
 
@@ -106,11 +110,19 @@ Ausführen/Debug &gt; Startvorgang</i> auf <i>Benutzereingabe</i> steht.</p>
       <a href="get_problems.html"><code>get_problems</code></a> zeigt sie</td></tr>
    <tr><td><code>Files of the launch have unsaved changes in an editor, ...</code></td><td>sichern
       Sie sie im RDi, in dem Sie arbeiten</td></tr>
-   <tr><td><code>... runs already. ...</code></td><td>stoppen Sie den laufenden Start zuerst mit
-      <a href="stop_launch.html"><code>stop_launch</code></a></td></tr>
-   <tr><td><code>The test instance "..." with the UI tools runs already; the UI tools work with one
-      only. ...</code></td><td>eine andere Testinstanz mit den UI-Tools läuft; stoppen Sie sie zuerst
-      mit <a href="stop_launch.html"><code>stop_launch</code></a></td></tr>
+   <tr><td><code>... runs already. ...</code></td><td>beenden Sie den laufenden Start zuerst mit
+      <a href="stop_launch.html"><code>stop_launch</code></a>. Hat der Agent ihn nicht gestartet,
+      fragt er Sie: Eine andere Sitzung arbeitet vielleicht damit</td></tr>
+   <tr><td><code>... cannot run beside ..., which runs already: both belong to the project
+      ...</code></td><td>eine Testinstanz desselben Plug-ins läuft, z. B. die englische neben der
+      deutschen; beenden Sie sie zuerst</td></tr>
+   <tr><td><code>... cannot run beside ..., which runs already: both have the port
+      ...</code></td><td>geben Sie jedem Plug-in mit <code>-Diagentbridge.port</code> in den
+      VM-Argumenten einen eigenen Port</td></tr>
+   <tr><td><code>... cannot run beside ..., which runs already: neither is saved in a project
+      ...</code></td><td>das Tool weiß nicht, welches Plug-in sie testen. Speichern Sie beide mit
+      <i>Gemeinsam genutzte Datei</i> auf der Registerkarte <i>Allgemein</i>, jede in einem Projekt
+      ihres Plug-ins</td></tr>
    <tr><td><code>Port 39196 of ... is in use by another process. ...</code></td><td>ein anderes
       Programm hat den Port, z. B. eine von Hand gestartete Testinstanz mit einem anderen
       Arbeitsbereich</td></tr>

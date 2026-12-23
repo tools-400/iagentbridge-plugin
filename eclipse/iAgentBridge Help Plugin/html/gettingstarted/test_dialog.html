@@ -37,7 +37,9 @@ them.</p>
    <li>On the tab <i>Arguments</i>, enter <code>-nl de</code> at <i>Program arguments</i> and at
       <i>VM arguments</i>:
       <pre><code>-Diagentbridge.port=39198 -Diagentbridge.uiTools=true -Diagentbridge.serverName=rdi098test</code></pre>
-      The port of its own keeps the test instance from taking the port of your RDi.
+      The port of its own keeps the test instance from taking the port of your RDi. Every plug-in
+      needs another port if you want to test several plug-ins at the same time, see
+      <a href="../reference/test_instance.html">Test Instance</a>.
       <code>-Diagentbridge.uiTools=true</code> makes it a test instance of the UI tools. Leave
       <i>Use @argfile when launching</i> cleared, otherwise your RDi does not find the test
       instance.

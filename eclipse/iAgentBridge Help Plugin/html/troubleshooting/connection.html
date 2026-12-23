@@ -99,8 +99,8 @@ preference page again in a PowerShell of its own:</p>
       seconds.</td><td>The entry has no time limit, e.g. because it was created with
       <code>claude mcp add</code>. The output of <code>claude mcp get</code> then shows no
       <code>Timeout: 900000ms</code>.</td><td>Register the entry again with the command of the
-      preference page. The tool still runs in RDi until its end, and until then the server
-      answers no other call. You can cancel it in the <i>Progress</i>
+      preference page. The tool still runs in RDi until its end, and until then other
+      calls wait for it. You can cancel it in the <i>Progress</i>
       view.</td></tr>
    <tr><td>A tool of another plug-in is missing, e.g.
       <code>format_rpg</code>.</td><td>The optional feature of the plug-in is not installed,
@@ -113,9 +113,9 @@ preference page again in a PowerShell of its own:</p>
       connected to?" It calls <a href="../reference/workspace_info.html"><code>workspace_info</code></a>,
       which names the version and the workspace. The name of the entry in the name of the tool,
       e.g. <code>rdi098</code>, shows which server it uses.</td></tr>
-   <tr><td>The agent waits long for a tool that otherwise answers quickly.</td><td>The server
-      handles one call after the other. A long tool, e.g. a test run of another
-      session, holds up all others.</td><td>Look in the <i>Progress</i> view
+   <tr><td>The agent waits long for a tool that otherwise answers quickly.</td><td>A long
+      tool, e.g. a test run of another session, holds up the others that work with the workspace, see
+      <a href="../introduction/how_it_works.html">How It Works</a>.</td><td>Look in the <i>Progress</i> view
       which job runs, and wait or cancel it.</td></tr>
 </table>
 

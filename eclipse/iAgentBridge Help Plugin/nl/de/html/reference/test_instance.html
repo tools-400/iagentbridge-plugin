@@ -22,6 +22,25 @@
    <tr><td><a href="ui_close.html"><code>ui_close</code></a></td><td>Schließt die Workbench der Testinstanz ohne Rückfrage.</td></tr>
 </table>
 
+<h2>Mehrere Testinstanzen</h2>
+
+<p>Testinstanzen verschiedener Plug-ins können gleichzeitig laufen, z. B. wenn zwei Sitzungen zwei
+Plug-ins ändern. Von einem Plug-in läuft immer nur eine, weil alle seine Klassen aus dem
+Arbeitsbereich laden: Ein Build würde sie der laufenden Testinstanz unter den Händen ändern.</p>
+
+<ul>
+   <li>Zwei <i>Eclipse-Anwendungen</i> gehören zum selben Plug-in, wenn ihre
+      <code>.launch</code>-Dateien im selben Projekt liegen oder wenn sie denselben Port haben.
+      Speichern Sie deshalb die Startkonfigurationen eines Plug-ins mit <i>Gemeinsam genutzte
+      Datei</i> auf der Registerkarte <i>Allgemein</i> in einem Projekt des Plug-ins, und geben Sie
+      jedem Plug-in mit <code>-Diagentbridge.port</code> einen eigenen Port.</li>
+   <li><i>JUnit-Plug-in-Tests</i> laufen auch neben einer Testinstanz desselben Plug-ins.</li>
+   <li>Starts, die Sie selbst auslösen, werden nicht geprüft. Haben zwei davon denselben Port, hat
+      nur der erste einen Server, und die UI-Tools lehnen beide ab.</li>
+   <li>Testinstanzen können Plug-ins des Arbeitsbereichs gemeinsam nutzen, z. B. iSphere. Bauen Sie
+      ein solches Plug-in, starten Sie die Testinstanzen neu, die es laden.</li>
+</ul>
+
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
 
 </body>

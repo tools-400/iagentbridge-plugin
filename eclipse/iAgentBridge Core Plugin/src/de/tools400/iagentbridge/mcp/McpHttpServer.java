@@ -31,8 +31,9 @@ import com.sun.net.httpserver.HttpServer;
  * (no SSE streams). A message, that is no valid request, notification or
  * response, is answered with '400 Bad Request'.
  * <p>
- * Requests are handled one after the other by a single thread, so that two
- * tools never run at the same time.
+ * Every request has a thread, so that a long call does not hold up the others.
+ * The number of threads has no limit: calls, that wait for another one, would
+ * use up a limited number, and then also the calls, that need not wait.
  * <p>
  * The class has no Eclipse dependencies, so that it can be tested outside of
  * RDi.
@@ -95,7 +96,7 @@ public class McpHttpServer {
         HttpServer httpServer = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), aPort), 0);
         httpServer.createContext(PATH, this::handleExchange);
 
-        executor = Executors.newSingleThreadExecutor(runnable -> {
+        executor = Executors.newCachedThreadPool(runnable -> {
             Thread thread = new Thread(runnable, THREAD_NAME);
             thread.setDaemon(true);
             return thread;
@@ -121,7 +122,7 @@ public class McpHttpServer {
     }
 
     /**
-     * Stops the server.
+     * Stops the server and interrupts the calls, that run or wait.
      */
     public synchronized void stop() {
 

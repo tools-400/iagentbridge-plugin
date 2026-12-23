@@ -15,6 +15,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Test;
@@ -178,6 +179,25 @@ public class McpDispatcherTest {
             messages);
         assertEquals(1, causes.size());
         assertEquals("broken", causes.get(0).getMessage());
+    }
+
+    /**
+     * The end of the server interrupts the calls, that run and wait. That is no
+     * error of a tool: otherwise every one of them would write an error with a
+     * stack trace.
+     */
+    @Test
+    public void testInterruptedTool_notLogged() {
+
+        final List<String> messages = new ArrayList<>();
+        McpDispatcher logged = new McpDispatcher("s", "1", null, Arrays.<IMcpTool> asList(new InterruptedTool()),
+            (aMessage, aThrowable) -> messages.add(aMessage));
+
+        JsonObject result = result(handle(logged, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"interrupted\"}}"));
+
+        assertFalse("the thread can write the answer", Thread.interrupted());
+        assertTrue(result.get("isError").getAsBoolean());
+        assertEquals(Collections.<String> emptyList(), messages);
     }
 
     /**
@@ -575,6 +595,33 @@ public class McpDispatcherTest {
             }
 
             return McpToolResult.success(anArguments.get("text").getAsString());
+        }
+    }
+
+    /**
+     * Ends like a tool, that waits, when the server stops, or like one, whose
+     * work the user cancelled.
+     */
+    static class InterruptedTool implements IMcpTool {
+
+        @Override
+        public String getName() {
+            return "interrupted";
+        }
+
+        @Override
+        public String getDescription() {
+            return "Waits.";
+        }
+
+        @Override
+        public JsonObject getInputSchema() {
+            return new JsonParser().parse("{\"type\":\"object\",\"properties\":{}}").getAsJsonObject();
+        }
+
+        @Override
+        public McpToolResult execute(JsonObject anArguments) throws InterruptedException {
+            throw new InterruptedException();
         }
     }
 

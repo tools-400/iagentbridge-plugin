@@ -28,8 +28,9 @@ first. For a <i>JUnit Plug-in Test</i> RDi also checks the other plug-ins of the
 workspace that the test starts; their compile errors open the dialog nevertheless, and you
 must answer it in RDi.</p>
 
-<div class="note"><b>Note:</b> The server handles one call after the other. As long as the
-tests run, the calls of other tools wait, also those of other agents.</div>
+<div class="note"><b>Note:</b> As long as the tests run, the other tools that work with the workspace
+wait, and <a href="start_launch.html"><code>start_launch</code></a> too, also those of other agents.
+The <a href="ui_tools.html">UI tools</a> do not wait.</div>
 
 <h2>Arguments</h2>
 

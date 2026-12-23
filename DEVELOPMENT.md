@@ -55,7 +55,10 @@ use, see the [help](https://tools-400.github.io/iagentbridge/help/), for its ins
   * `iAgentBridge (de)` and `(en)`, the test instances in German and English. They derive from the
     launch configurations of IFS Projects: the bundles of iAgentBridge and
     `-Diagentbridge.port=39196`, `39198` or `39199` are added, so that a test instance does not take
-    the port of the RDi it was started from. All three versions start the same plug-ins of the
+    the port of the RDi it was started from. Every plug-in has ports of its own, so that test
+    instances of different plug-ins run at the same time: iRPGFormatter `39396`, `39398` and `39399`,
+    iRPGUnit `39496`, `39498` and `39499`. `392xx` stays free: the help uses `39298` for a second RDi.
+    All three versions start the same plug-ins of the
     workspace, without JCRCMDS, Remove Color Codes, Open Closed Projects and the iSphere plug-ins
     Ant, Compare Filters, Development Tools, RCP and Standalone. *Add new workspace plug-ins to this
     launch configuration automatically* is off: add a new plug-in project by hand to every launch
@@ -163,8 +166,21 @@ other way round.
   exception outside of `execute()`, e.g. of `getDescription()` during `tools/list`, gives
   `-32603 Internal error` and is written to the error log as well. The error log is an
   `IMcpErrorLog`, which `IAgentBridgePlugin` passes to `McpDispatcher`.
-* A single thread handles the requests one after the other, so that two tools never run at the
-  same time. While `run_tests` waits for the tests, the server answers no other request.
+* Every request has a thread (`Executors.newCachedThreadPool`). The number has no limit: calls, that
+  wait for another one, would use up a limited pool, and then also `list_launches` would wait.
+* `ExclusiveCalls` lets the tools run one after the other in the order of their calls, unless
+  `IMcpTool.isConcurrent()` is `true`: a tool never works with a workspace, that another one changes.
+  While `run_tests` waits for the tests, the other exclusive tools wait. The lock is static, one per
+  RDi: *New Token* starts a new server with new tools, while a call of the old one may still end, and
+  `start_launch` of the UI plug-in runs its checks and the start under the same lock. Concurrent are
+  `workspace_info`, `list_launches`, `start_launch`, `stop_launch` and, in the RDi, that forwards,
+  the UI tools; in a test instance the UI tools run one after the other.
+* `stop()` interrupts the calls, that run or wait. An `InterruptedException` is no error of the tool:
+  `McpDispatcher` does not write it to the error log. It does not interrupt the thread again: Java
+  closes a connection, to which an interrupted thread writes, and a client of a server, that still
+  runs, would get no answer.
+* A concurrent tool sees the workspace, while another one changes it. While a project opens or
+  closes, `isOpen()` is `true`, but `hasNature()` fails: `workspace_info` lists it as closed.
 
 ### Settings
 
@@ -223,7 +239,7 @@ and `org.eclipse.jdt.ui.default_profile`.
 ### Problems
 
 `GetProblemsTool` runs two jobs with the rule of the workspace root, one after the other; the thread
-of the server waits for each with `join()` (`WorkspaceJobs`, `ToolJobs`). The view *Progress* shows
+of the call waits for each with `join()` (`WorkspaceJobs`, `ToolJobs`). The view *Progress* shows
 them, and the user can cancel them; then the tool fails. A job, that is cancelled before it runs,
 e.g. while it waits for its rule, has no result (`JobManager.cancel()` sets none); `ToolJobs`
 returns `CANCEL_STATUS` instead. When the thread of the server is interrupted, because the server
@@ -353,27 +369,40 @@ The UI tools of `iAgentBridge UI Plugin` come into the server by the extension p
 `AbstractUiTool.execute()` executes a tool, if the system property `iagentbridge.uiTools` is `true`
 (a test instance); otherwise it forwards the call and never reads the user interface of its own RDi.
 
-**Forwarding.** `TestInstanceFinder` looks for running launches of the type *Eclipse Application*
-(`org.eclipse.pde.ui.RuntimeWorkbench`), whose process has `-Diagentbridge.uiTools=true` in its
-command line (`IProcess.ATTR_CMDLINE`, set by JDT, with all variables resolved). The command line
-gives the port (`-Diagentbridge.port`) and, if set, the token (`-Diagentbridge.token`); else
-`TokenFile` reads the token file. The names of the system properties and the path of the token file
-are those of `ServerSettings` of the core plug-in, whose package is not exported; `TestInstance` and
-`TokenFile` repeat them. `Forwarding` decides: no test instance, several, no port, no token, or the
-call. `ForwardingClient` sends `tools/call` with the same name and arguments plus `forwarded: true`
-over `Proxy.NO_PROXY`, without `initialize`, because the server keeps no session; 2 s to connect, 30
-s for the answer (`ui_wait` its `timeoutSeconds` plus 20 s; the RDi, that forwards, checks this
-argument itself). The body goes with a fixed length (`setFixedLengthStreamingMode`): otherwise
-`HttpURLConnection` sends a POST again, when the server closes the connection without an answer, and
-an action would run twice. `ForwardedResult` returns texts and images of the test instance
-unchanged, after a line, that names it. `ForwardingClient.send()` also returns the kind of the
-outcome - answered, connection refused, connection broken after sending, no answer in time, or
-rejected (token, HTTP status, no JSON) -, which `stop_launch` decides on; only unsaved changes it
-finds by the start of the text of `ui_close` (`CloseResult`). `call()` returns the result only. A
-server without `uiTools`, that gets a call with `forwarded`, rejects it: if a launch with the UI
-tools had the port of the RDi, in which the developer works, that RDi would forward to itself; the
-server handles one request after the other, so the marked call runs after the first one has timed
-out, and the chain ends there.
+**Forwarding.** The call names the test instance with the argument `instance`, the name of its
+launch configuration. `AbstractUiTool.getInputSchema()` adds it to the schema of every UI tool in
+the RDi, that forwards, and `execute()` removes it, so that a test instance with an older version
+works, too. It is required also with one test instance: that one may belong to another session,
+after the own one ended. `TestInstanceFinder` looks for running launches of the type *Eclipse
+Application* (`org.eclipse.pde.ui.RuntimeWorkbench`); a test instance has
+`-Diagentbridge.uiTools=true` in its command line (`IProcess.ATTR_CMDLINE`, set by JDT, with all
+variables resolved). The command line gives the port (`-Diagentbridge.port`) and, if set, the token
+(`-Diagentbridge.token`); else `TokenFile` reads the token file. The names of the system properties
+and the path of the token file are those of `ServerSettings` of the core plug-in, whose package is
+not exported; `TestInstance` and `TokenFile` repeat them. `Forwarding` decides: no test instance, no
+or an unknown `instance`, no port, another instance with the same port (the second one has no
+server, so the call could reach the wrong one), no token, or the call. `ForwardingClient` sends
+`tools/call` with the same name and arguments plus `forwarded: true` over `Proxy.NO_PROXY`, without
+`initialize`, because the server keeps no session; 2 s to connect, 30 s for the answer (`ui_wait`
+its `timeoutSeconds` plus 20 s; the RDi, that forwards, checks this argument itself). The body goes
+with a fixed length (`setFixedLengthStreamingMode`): otherwise `HttpURLConnection` sends a POST
+again, when the server closes the connection without an answer, and an action would run twice.
+`ForwardedResult` returns texts and images of the test instance unchanged, after a line, that names
+it. `ForwardingClient.send()` also returns the kind of the outcome - answered, connection refused,
+connection broken after sending, no answer in time, or rejected (token, HTTP status, no JSON) -,
+which `stop_launch` decides on; only unsaved changes it finds by the start of the text of `ui_close`
+(`CloseResult`). `call()` returns the result only. A server without `uiTools`, that gets a call with
+`forwarded`, rejects it: if a launch with the UI tools had the port of the RDi, in which the
+developer works, that RDi would forward to itself, and the chain ends with the second call.
+
+**One call at a time per test instance.** `InstanceCalls` has a lock per name of a launch
+configuration. The RDi, that forwards, takes it before it looks for the instance and sends the call:
+a click, that waited in the test instance behind a long `ui_replay`, would time out here after 30 s
+and run there nevertheless. After 30 s without the lock the call ends with *Nothing was sent*.
+`stop_launch` takes it without `force`, before it asks `Identity`: a busy instance of version 1.2.0
+does not answer `workspace_info` and would be terminated. `start_launch` takes it after the start,
+until the instance answered. No call holds this lock and the one of `ExclusiveCalls` at the same
+time, so that there is no deadlock.
 
 **Threads.** `UiThread.read()` passes the code to the UI thread with `asyncExec` and waits at most
 10 s; code, that gets its turn later, is skipped. Code, that starts in time and ends after it, can
@@ -928,13 +957,15 @@ the test instance then.
 The launch runs in a job without a scheduling rule (`Job.create`), named after
 `Messages.Task_Starting_A`, which the server thread joins until the deadline of the call. RDi
 registers the launch before its checks, without a process. If `launch()` does not return in time, a
-dialog is open: the tool answers, and `LaunchStarter` keeps the name of the waiting start, until its
-job ends, so that `start_launch` rejects a new start, `list_launches` shows it and `stop_launch`
-names it. The job catches every `Throwable` of `launch()`, so that it never ends with an error. A
-launch without a process after `launch()` means a cancelled dialog. The port comes from the command
-line of the process (`TestInstance.ofCommandLine()`, also without `uiTools`), where JDT has resolved
-the variables of the VM arguments; before the start it is known only without variables. Without a
-port, `start_launch` checks, that the process has not ended. With a port, `PortProbe` sends a GET to
+dialog is open: the tool answers, and `LaunchStarter` keeps the name of the waiting start from then
+on, not before, because other calls run during a normal start, until its job ends, so that
+`start_launch` rejects a new start, `list_launches` shows it and `stop_launch` names it. It keeps
+the name also, when the end of the server interrupts the call, because RDi goes on with the start.
+The job catches every `Throwable` of `launch()`, so that it never ends with an error. A launch
+without a process after `launch()` means a cancelled dialog. The port comes from the command line of
+the process (`TestInstance.ofCommandLine()`, also without `uiTools`), where JDT has resolved the
+variables of the VM arguments; before the start it is known only without variables. Without a port,
+`start_launch` checks, that the process has not ended. With a port, `PortProbe` sends a GET to
 `/mcp` every 0.5 s; any HTTP answer counts (`405`, `401`). The server starts in
 `IAgentBridgeStartup.earlyStartup()`, so the workbench is up then, but a dialog may be open, e.g.
 the sign-on of a restored editor: `start_launch` therefore asks a test instance with the UI tools
@@ -950,11 +981,23 @@ workspace is not known). A port, that answers before the start, belongs to anoth
 one, that answers with `OTHER` or `REJECTED` after the start - then the new launch has no server
 (`IAgentBridgePlugin` catches the `BindException`) and is terminated.
 
+**One test instance per plug-in.** Two test instances of one plug-in would load the same classes from
+the workspace, and a build for one would change them under the other. `StartChecks` rejects an
+*Eclipse Application*, if one runs, whose `.launch` file is in the same project
+(`ILaunchConfiguration.getFile()`, which the working copy of `LaunchStarter` has, too) or which has
+the same port. The port covers launch configurations of one plug-in in different projects and an
+instance, whose server does not answer yet; no port is not the same port. Local configurations have
+no file and count as one plug-in. *JUnit Plug-in Tests* are exempt in both directions. The checks and
+the start run in `ExclusiveCalls`, so that two sessions cannot start two instances at the same time;
+the deadline counts from there, because a start without time left would report a dialog, that does
+not exist. Instances of different plug-ins can share plug-ins of the workspace, e.g. the core of
+iRPGFormatter: after a build of such a plug-in restart them.
+
 **Clean end.** `StopDecision` decides, how `stop_launch` ends a launch:
 
 * A launch with port and `uiTools`, without `force`, that is not suspended in the debugger and whose
   identity is `SAME`, gets `ui_close` directly at its instance (`ForwardingClient.send()`, not
-  `Forwarding`, which rejects, while several instances run).
+  `Forwarding`, which wants to know the running instances).
 * With `UNKNOWN` it is terminated, so that the workbench of another instance is never closed.
 
 `UiCloseTool` reads the dirty editors and the dirty views, that are an `ISaveablePart` (the *Project
@@ -999,9 +1042,10 @@ targets.
 ### Build tools
 
 `run_ant` and `build_site` implement `IMcpTool` directly: they run in the RDi, in which the
-developer works, and need no test instance. `BuildToolSupport.check()` rejects a call, if an Ant build runs
-(`AntRunner.isBuildRunning()`) or if any editor has unsaved changes: at the start of an Ant launch
-configuration RDi asks in a dialog, whether to save them, also for a project without a nature.
+developer works, and need no test instance. `BuildToolSupport.check()` rejects a call, if an Ant
+build runs (`AntRunner.isBuildRunning()`) or if any editor has unsaved changes: at the start of an
+Ant launch configuration RDi asks in a dialog, whether to save them, also for a project without a
+nature.
 
 **A run of Ant.** `AntRun` starts a working copy of the launch configuration with the target, in the
 background and with `-noinput` and `-logfile`. The job, that waits for the end, must not have a
@@ -1018,7 +1062,7 @@ the output (translated) tells:
 
 A variable, that asks for a value, e.g. `${string_prompt}`, opens its dialog in
 `ILaunchConfiguration.launch()`, which returns only, when the dialog is closed: no timeout applies,
-and the server answers no other call. `AntConfigurations` rejects it with
+and the other exclusive tools wait. `AntConfigurations` rejects it with
 `StartChecks.checkPrompt()`, like `start_launch`, and also looks into the values of the variables
 of the preference page *Run/Debug > String Substitution*, which `start_launch` does not.
 
@@ -1089,12 +1133,12 @@ plug-in of its own and uses the extension point, see [EXTENDING.md](EXTENDING.md
 
 ## Tests
 
-The tests in `eclipse/iAgentBridge JUnit` use no Eclipse types; run them with *Run As > JUnit
-Test*.
+The tests in `eclipse/iAgentBridge JUnit` use no Eclipse types, only `WorkspaceInfoToolTest` has a
+proxy in place of a project; run them with *Run As > JUnit Test*.
 
 | Test | Checks |
 |---|---|
-| `McpHttpServerTest` | the server on a free port with raw HTTP requests, because `HttpURLConnection` drops the header `Origin` |
+| `McpHttpServerTest` | the server on a free port with raw HTTP requests, because `HttpURLConnection` drops the header `Origin`; a concurrent tool beside exclusive ones, that run and wait, exclusive tools one after the other, the end of the server, which interrupts them, and the answer to a call, whose tool was interrupted |
 | `McpDispatcherTest` | the messages of the protocol: `initialize`, `ping`, `tools/list`, `tools/call`, notifications, errors and which of them go to the error log |
 | `McpToolResultTest` | the JSON of results with images |
 | `ToolArgumentsTest` | the arguments of the tools |
@@ -1106,6 +1150,7 @@ Test*.
 | `FormatterProfileNamesTest` | the description of the formatter profile of a project |
 | `ProblemReportTest` | the result of `get_problems`: order, severity filter, counts, cut and JSON |
 | `TestRunReportTest` | the result of `run_tests`: counts, ends, cut, filter of the stack traces, ignored tests with a reason and JSON |
+| `WorkspaceInfoToolTest` | the kinds of projects of `workspace_info`, also of one, that opens or closes right now |
 | `RunTestsArgumentsTest` | the input schema of `run_tests`: what `maxFailures` limits |
 | `ProjectDirectoriesTest` | the search of `import_projects` in temporary directories |
 | `ImportReportTest` | the result of `import_projects` |
@@ -1149,18 +1194,20 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `WholeNumberTest` | the text of a spinner of the page *UI tools*: a whole number within the range, without trimming it |
 | `ImageLanguageTest`, `RenderingTest` | the language of the path of an image and the values, on which the look of an image depends |
 | `CommandLineTest` | the command line of a test instance |
-| `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding |
+| `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding: `instance` missing or unknown, another instance alone, two with the same port |
+| `InstanceCallsTest` | the calls for one test instance: a call behind a long one is not sent, the next one runs after it, one for another instance does not wait |
 | `ForwardingClientTest` | the forwarding against a real `McpHttpServer`: image, wrong token, closed port, timeout, a call to itself, a POST sent only once and the kinds of outcome |
 | `UiThreadTest` | `UiThread.act()` and `read()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs; code, that is skipped after the deadline or ends after it and gives its result to the consumer |
 | `KeyParserTest`, `ItemPathTest`, `WaitConditionTest`, `LpexLinesTest` | the keys, paths, conditions and the lines of `ui_lpex` |
 | `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, the number of the journal in the first line, calls of `ui_replay`, that are not recorded, the refusal while a native menu is open and the result after an action, that opened one; also `ui_wait` with a check and a snapshot of the test in place of the display |
-| `UiToolsTest` | single tools without a widget, among them the arguments of the launch tools, their rejection in a test instance, `nativeMenu` of `ui_menu` and `ui_key`, the error log of a file and the result of `ui_screenshot` without the image |
+| `UiToolsTest` | single tools without a widget, among them the argument `instance` of every UI tool, the arguments of the launch tools, their rejection in a test instance, `nativeMenu` of `ui_menu` and `ui_key`, the error log of a file and the result of `ui_screenshot` without the image |
+| `ToolLocksTest` | which calls the tools wait for: a UI tool and `stop_launch` without `force` for those of their test instance, `start_launch` for the exclusive ones, and that its time starts after that |
 | `UiMessagesTest` | that both languages have the keys of `Messages` |
 | `ErrorLogTest` | the parser and the report of the error log: sessions, child entries, empty lines, continuation lines, severities, filters, cuts, a long stack trace |
-| `LaunchRulesTest` | the checks before a start, the lock of a workspace, the decisions of `stop_launch` and the result of `ui_close` |
+| `LaunchRulesTest` | the checks before a start, also which instance belongs to the same plug-in, the lock of a workspace, the decisions of `stop_launch` and the result of `ui_close` |
 | `IdentityTest` | `Identity` against a real `McpHttpServer` |
 | `HotCodeReplaceTest` | the text of the results of hot code replace |
-| `LaunchStarterTest` | the attributes and the program arguments of a start (`-nosplash`) |
+| `LaunchStarterTest` | the attributes and the program arguments of a start (`-nosplash`), and that a start waits for a dialog only after its deadline or after the end of the server |
 | `AntRunTest` | the arguments of Ant, the list of the launch configurations for an unknown name, the launch configurations that cannot run, and the output: the line about `-noinput`, a long output with its end and its warnings |
 | `UpdateSiteTest` | the contents of an update site from files of the test: versions, a feature in a feature, missing projects, several projects of a plug-in, broken files; the files of a build: missing jars, classes with compile errors in English and German, the logs of an earlier build |
 | `HintsTest` | `Hints.after()` |
@@ -1169,23 +1216,24 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 
 Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that call package visible
 methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,
-`UiToolsTest`, `UiScriptPlayerTest` and the tests of the tools `ui_expect`, `ui_journal`,
-`ui_replay`, `ui_resize` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`,
-`HotCodeReplaceTest`, `LaunchStarterTest` and `LaunchHintsTest` in
-`de.tools400.iagentbridge.ui.launches`, `AntRunTest` and `UpdateSiteTest` in
-`de.tools400.iagentbridge.ui.builds`, `SwtHintsTest`, `WindowPainterTest` and
-`WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
+`UiToolsTest`, `ToolLocksTest`, `UiScriptPlayerTest` and the tests of the tools `ui_expect`,
+`ui_journal`, `ui_replay`, `ui_resize` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`,
+`InstanceCallsTest` in `de.tools400.iagentbridge.ui.forwarding`, `HotCodeReplaceTest`,
+`LaunchStarterTest` and `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `AntRunTest`
+and `UpdateSiteTest` in `de.tools400.iagentbridge.ui.builds`, `SwtHintsTest`, `WindowPainterTest`
+and `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
-the start and end of launches with hot code replace, and `run_ant` and `build_site` with sample
-projects: a good and a failed build, a timeout, unsaved changes and compile errors. The JUnit runner runs with the launch
-configuration `iAgentBridge UI Tests (de)`, the SWTBot tests with `iAgentBridge UI SWTBot Tests
-(de)`, in RDi 9.6, 9.8 and 9.9 with `run_tests` or *Run As* - the SWTBot tests only, when nobody
-works at the computer, see [SWTBot
-tests](https://tools-400.github.io/iagentbridge/help/html/tutorials/swtbot_test.html); `PartScopesTest`
-writes the locators, that it compared, into `part-scopes-report.txt` in the workspace of the test,
-which stays until the next run.
+the start and end of launches with hot code replace, two test instances of different plug-ins with
+two sessions, a `stop_launch`, that waits for a `start_launch` of the same instance, and `run_ant`
+and `build_site` with sample projects: a good and a failed build, a timeout, unsaved changes and
+compile errors. The JUnit runner runs with the launch configuration `iAgentBridge UI Tests (de)`,
+the SWTBot tests with `iAgentBridge UI SWTBot Tests (de)`, in RDi 9.6, 9.8 and 9.9 with `run_tests`
+or *Run As* - the SWTBot tests only, when nobody works at the computer, see [SWTBot
+tests](https://tools-400.github.io/iagentbridge/help/html/tutorials/swtbot_test.html);
+`PartScopesTest` writes the locators, that it compared, into `part-scopes-report.txt` in the
+workspace of the test, which stays until the next run.
 
 Outside of RDi, compile with the ECJ of RDi 9.6 against all bundles of
 `C:\IBM\RDi_096\configuration\org.eclipse.equinox.simpleconfigurator\bundles.info`, copy the

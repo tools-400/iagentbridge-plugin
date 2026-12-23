@@ -38,7 +38,9 @@ freigibt.</p>
    <li>Tragen Sie auf der Registerkarte <i>Argumente</i> bei <i>Programmargumente</i>
       <code>-nl de</code> ein und bei <i>VM-Argumente</i>:
       <pre><code>-Diagentbridge.port=39198 -Diagentbridge.uiTools=true -Diagentbridge.serverName=rdi098test</code></pre>
-      Der eigene Port verhindert, dass die Testinstanz den Port Ihres RDi belegt.
+      Der eigene Port verhindert, dass die Testinstanz den Port Ihres RDi belegt. Jedes Plug-in
+      braucht einen anderen Port, wenn Sie mehrere Plug-ins gleichzeitig testen wollen, siehe
+      <a href="../reference/test_instance.html">Testinstanz</a>.
       <code>-Diagentbridge.uiTools=true</code> macht sie zur Testinstanz der UI-Tools. Lassen Sie
       <i>@argfile beim Starten verwenden</i> ausgeschaltet, sonst findet Ihr RDi die Testinstanz
       nicht.

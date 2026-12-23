@@ -48,7 +48,8 @@ public class RunAntTool implements IMcpTool {
         + "characters, the result has its end and, from the part before, the lines with 'warning' or 'problem'. The tool rejects the call, " //$NON-NLS-1$
         + "if another Ant build runs, if an editor of RDi has unsaved changes or if the launch configuration asks for a value " //$NON-NLS-1$
         + "(${string_prompt}). Do not run a target, that asks for a value (task input): the developer starts it. After timeoutSeconds " //$NON-NLS-1$
-        + "the tool cancels the build, but its current task goes on until its end. While it waits, the server answers no other call."; //$NON-NLS-1$
+        + "the tool cancels the build, but its current task goes on until its end. " //$NON-NLS-1$
+        + "While it runs, start_launch and the other tools, that work with the workspace, wait; the UI tools do not."; //$NON-NLS-1$
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
         + "\"launch\":{\"type\":\"string\",\"description\":\"Name of an Ant launch configuration. An unknown name returns an error, that " //$NON-NLS-1$

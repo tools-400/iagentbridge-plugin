@@ -711,7 +711,7 @@ public class AbstractActionToolTest {
         }
 
         @Override
-        public JsonObject getInputSchema() {
+        protected JsonObject getToolSchema() {
             return new JsonObject();
         }
 

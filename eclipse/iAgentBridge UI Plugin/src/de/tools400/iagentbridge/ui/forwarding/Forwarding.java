@@ -9,6 +9,8 @@
 package de.tools400.iagentbridge.ui.forwarding;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 
@@ -19,7 +21,7 @@ import de.tools400.iagentbridge.ui.model.Hints;
 
 /**
  * Forwards a call of a UI tool from the RDi, in which the developer works, to
- * the one running test instance with the UI tools.
+ * the running test instance with the UI tools, that the call names.
  */
 public final class Forwarding {
 
@@ -39,33 +41,51 @@ public final class Forwarding {
     }
 
     /**
-     * Forwards a call.
+     * Forwards a call to the test instance, that the call names. A call without
+     * a name is rejected also, if only one runs: it may be the one of another
+     * session, after the own one ended.
      *
-     * @param aRunning - the running test instances with the UI tools
+     * @param aRunning - the running Eclipse Applications, with and without the
+     *        UI tools
      * @param aConfigurations - names of the launch configurations with
      *        '-Diagentbridge.uiTools=true', for the message, that none runs
+     * @param anInstance - name of the launch configuration of the test instance
+     *        or <code>null</code>
      * @param aToolName - name of the tool
      * @param anArguments - arguments of the tool
      * @return result of the tool in the test instance or an error result
      */
-    public McpToolResult forward(List<TestInstance> aRunning, List<String> aConfigurations, String aToolName, JsonObject anArguments) {
+    public McpToolResult forward(List<TestInstance> aRunning, List<String> aConfigurations, String anInstance, String aToolName,
+        JsonObject anArguments) {
 
-        if (aRunning.isEmpty()) {
+        List<TestInstance> testInstances = new ArrayList<>();
+        for (TestInstance running : aRunning) {
+            if (running.hasUiTools()) {
+                testInstances.add(running);
+            }
+        }
+        if (testInstances.isEmpty()) {
             return McpToolResult.error(noTestInstance(aConfigurations));
         }
 
-        if (aRunning.size() > 1) {
-            StringBuilder message = new StringBuilder("Several test instances with the UI tools are running: "); //$NON-NLS-1$
-            for (int i = 0; i < aRunning.size(); i++) {
-                message.append(i == 0 ? "" : ", ").append(aRunning.get(i).describe()); //$NON-NLS-1$ //$NON-NLS-2$
-            }
-            return McpToolResult.error(message.append(". Stop all but one.").toString()); //$NON-NLS-1$
+        TestInstance instance = find(testInstances, anInstance);
+        if (instance == null) {
+            return McpToolResult.error((anInstance == null ? "Argument 'instance' is missing: the test instance of the changed plug-in." //$NON-NLS-1$
+                : "The test instance \"" + anInstance + "\" with the UI tools does not run.") + " Running: " + describe(testInstances) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                + ". Use only the one of the plug-in, that you test; start_launch starts it."); //$NON-NLS-1$
         }
 
-        TestInstance instance = aRunning.get(0);
         if (instance.getPort() == null) {
             return McpToolResult.error("The test instance " + instance.describe() //$NON-NLS-1$
                 + " has no valid -Diagentbridge.port in its command line. Add it to the VM arguments of the launch configuration."); //$NON-NLS-1$
+        }
+
+        for (TestInstance other : aRunning) {
+            if (other != instance && instance.getPort().equals(other.getPort())) {
+                return McpToolResult.error("The instances " + describe(Arrays.asList(instance, other)) //$NON-NLS-1$
+                    + " have the same port. The one, that started second, has no server, so the call could reach the wrong one. " //$NON-NLS-1$
+                    + Hints.foreignLaunch("one of them")); //$NON-NLS-1$
+            }
         }
 
         String token;
@@ -94,6 +114,23 @@ public final class Forwarding {
     public static String token(TestInstance anInstance, Properties aProperties) throws IOException {
         String token = anInstance.getToken();
         return token != null ? token : TokenFile.read(aProperties);
+    }
+
+    private static TestInstance find(List<TestInstance> anInstances, String aName) {
+        for (TestInstance instance : anInstances) {
+            if (instance.getName().equals(aName)) {
+                return instance;
+            }
+        }
+        return null;
+    }
+
+    private static String describe(List<TestInstance> anInstances) {
+        StringBuilder text = new StringBuilder();
+        for (TestInstance instance : anInstances) {
+            text.append(text.length() == 0 ? "" : ", ").append(instance.describe()); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        return text.toString();
     }
 
     private static String noTestInstance(List<String> aConfigurations) {

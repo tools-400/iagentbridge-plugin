@@ -20,7 +20,10 @@ public final class WaitCondition {
     /** Default time to wait */
     public static final int DEFAULT_TIMEOUT_SECONDS = 10;
 
-    /** Longest time to wait: the MCP server answers no other call meanwhile */
+    /**
+     * Longest time to wait: the other calls for the test instance wait
+     * meanwhile
+     */
     public static final int MAX_TIMEOUT_SECONDS = 60;
 
     /**

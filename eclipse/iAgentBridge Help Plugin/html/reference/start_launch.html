@@ -23,8 +23,9 @@
       names them</td></tr>
    <tr><td><code>mode</code></td><td><code>run</code></td><td><code>run</code> or
       <code>debug</code></td></tr>
-   <tr><td><code>timeoutSeconds</code></td><td><code>180</code></td><td>time for the whole
-      call, at most 600; it counts from the call</td></tr>
+   <tr><td><code>timeoutSeconds</code></td><td><code>180</code></td><td>time for the
+      start, at most 600; it counts from the moment when no other tool works with the workspace any
+      more</td></tr>
 </table>
 
 <h2>How It Works</h2>
@@ -46,7 +47,10 @@
       launch configuration. For a test instance with the UI tools it also names a modal
       dialog of the test instance, e.g. the sign-on to the IBM i, which you answer yourself.
       Without a port it only checks that the process runs.</li>
-   <li>As long as it waits, the server answers no other call.</li>
+   <li>Test instances of different plug-ins can run at the same time, of one plug-in only one, see
+      <a href="test_instance.html">Test Instance</a>. The tool names the test instance that the UI
+      tools need as <code>instance</code>.</li>
+   <li>As long as it waits for the test instance, only the calls for this test instance wait.</li>
 </ul>
 
 <p>Before the launch the tool checks what RDi would ask in a dialog, and then refuses with the
@@ -62,9 +66,9 @@ reason:</p>
       errors;</li>
    <li>files of these projects have unsaved changes in an editor;</li>
    <li>it runs already, or its port is in use by another process;</li>
-   <li>it starts a test instance with the UI tools, and another test instance with the UI tools
-      runs already. The tool starts a launch without the UI tools, e.g. a <i>JUnit Plug-in
-      Test</i>, also next to a test instance;</li>
+   <li>it is an <i>Eclipse Application</i>, and one of the same plug-in runs already: Its
+      <code>.launch</code> file is in the same project, or it has the same port. A <i>JUnit Plug-in
+      Test</i> runs also next to a test instance;</li>
    <li>an earlier launch still waits for an answer in a dialog of RDi.</li>
 </ul>
 
@@ -103,11 +107,18 @@ Preferences &gt; Run/Debug &gt; Launching</i> is set to <i>Prompt</i>.</p>
       <a href="get_problems.html"><code>get_problems</code></a> shows them</td></tr>
    <tr><td><code>Files of the launch have unsaved changes in an editor, ...</code></td><td>save
       them in the RDi you work in</td></tr>
-   <tr><td><code>... runs already. ...</code></td><td>stop the running launch first with
-      <a href="stop_launch.html"><code>stop_launch</code></a></td></tr>
-   <tr><td><code>The test instance "..." with the UI tools runs already; the UI tools work with one
-      only. ...</code></td><td>another test instance with the UI tools runs; stop it first
-      with <a href="stop_launch.html"><code>stop_launch</code></a></td></tr>
+   <tr><td><code>... runs already. ...</code></td><td>end the running launch first with
+      <a href="stop_launch.html"><code>stop_launch</code></a>. If the agent did not start it, it asks
+      you: Another session may work with it</td></tr>
+   <tr><td><code>... cannot run beside ..., which runs already: both belong to the project
+      ...</code></td><td>a test instance of the same plug-in runs, e.g. the English one next to the
+      German one; end it first</td></tr>
+   <tr><td><code>... cannot run beside ..., which runs already: both have the port
+      ...</code></td><td>give every plug-in a port of its own with <code>-Diagentbridge.port</code>
+      in the VM arguments</td></tr>
+   <tr><td><code>... cannot run beside ..., which runs already: neither is saved in a project
+      ...</code></td><td>the tool does not know which plug-in they test. Save both with <i>Shared
+      file</i> on the tab <i>Common</i>, each in a project of its plug-in</td></tr>
    <tr><td><code>Port 39196 of ... is in use by another process. ...</code></td><td>another
       program has the port, e.g. a test instance started by hand with another
       workspace</td></tr>

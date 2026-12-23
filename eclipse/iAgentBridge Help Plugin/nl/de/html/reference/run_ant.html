@@ -48,7 +48,9 @@ wartet auf sein Ende und liefert seine Ausgabe.</p>
    <li>Nach <code>timeoutSeconds</code> bricht das Tool den Build ab. Ant endet erst nach der
       aktuellen Task, die bis zu ihrem Ende weiterläuft. Bis dahin lehnt das Tool weitere Aufrufe
       ab.</li>
-   <li>Solange es wartet, beantwortet der Server keinen anderen Aufruf.</li>
+   <li>Solange es läuft, warten die anderen Tools, die mit dem Arbeitsbereich arbeiten, und auch
+      <a href="start_launch.html"><code>start_launch</code></a>. Die
+      <a href="ui_tools.html">UI-Tools</a> warten nicht.</li>
    <li>Mit dem Befehl von der Benutzervorgabenseite wartet Claude Code 15 Minuten auf ein Tool. Für
       einen längeren Build erhöhen Sie auch <code>timeout</code> im Eintrag des Servers, siehe
       <a href="../gettingstarted/connect.html">Claude Code mit RDi verbinden</a>.</li>

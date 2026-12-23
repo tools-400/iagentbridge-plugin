@@ -49,4 +49,18 @@ public interface IMcpTool {
      * @throws Exception if the tool failed
      */
     McpToolResult execute(JsonObject anArguments) throws Exception;
+
+    /**
+     * Returns whether calls of the tool may run, while other tools run, also
+     * other calls of the same tool. By default the server runs the tools one
+     * after the other, so that a tool never works with a workspace, that
+     * another one changes. A tool, that returns <code>true</code>, must be safe
+     * for several threads.
+     *
+     * @return <code>true</code>, if the server does not wait for other calls
+     * @since 1.3.0
+     */
+    default boolean isConcurrent() {
+        return false;
+    }
 }

@@ -9,6 +9,7 @@
 package de.tools400.iagentbridge.ui.launches;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -30,7 +31,10 @@ public final class StartChecks {
     }
 
     /**
-     * Checks, whether a launch configuration may start now.
+     * Checks, whether a launch configuration may start now. Of one plug-in only
+     * one Eclipse Application runs at a time, see
+     * {@link #checkSamePlugIn(LaunchInfo, List)}; those of different plug-ins
+     * and JUnit Plug-in Tests run side by side.
      *
      * @param anInfo - the configuration
      * @param aRunning - the launches, that run
@@ -63,20 +67,60 @@ public final class StartChecks {
                 + Hints.askDeveloper("answer the dialog"); //$NON-NLS-1$
         }
 
-        boolean uiTools = anInfo.getInstance().hasUiTools();
         for (RunningLaunch launch : aRunning) {
             if (launch.getName().equals(anInfo.getName())) {
-                return name + " runs already. Stop it with stop_launch first."; //$NON-NLS-1$
+                return name + " runs already. " + Hints.foreignLaunch("it"); //$NON-NLS-1$ //$NON-NLS-2$
             }
-            if (uiTools && launch.hasUiTools()) {
-                return "The test instance " + quote(launch.getName()) //$NON-NLS-1$
-                    + " with the UI tools runs already; the UI tools work with one only. Stop it with stop_launch first."; //$NON-NLS-1$
-            }
+        }
+        String samePlugIn = checkSamePlugIn(anInfo, aRunning);
+        if (samePlugIn != null) {
+            return samePlugIn;
         }
 
         Integer port = anInfo.getInstance().getPort();
         if (aPortAnswers && port != null) {
             return "Port " + port + " of " + name + " is in use by another process. " + Hints.FOREIGN_PROCESS; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
+
+        return null;
+    }
+
+    /**
+     * Checks, whether an Eclipse Application of the same plug-in runs: one,
+     * whose .launch file is in the same project, or one with the same port.
+     * Both would load the same classes, which a build changes under the other
+     * one. Local configurations have no project and count as one plug-in.
+     *
+     * @param anInfo - the configuration
+     * @param aRunning - the launches, that run
+     * @return the reason, why it may not start, or <code>null</code>
+     */
+    private static String checkSamePlugIn(LaunchInfo anInfo, List<RunningLaunch> aRunning) {
+
+        if (!LaunchInfo.TYPE_ECLIPSE_APPLICATION.equals(anInfo.getType())) {
+            return null;
+        }
+
+        String project = anInfo.getProject();
+        Integer port = anInfo.getInstance().getPort();
+        for (RunningLaunch launch : aRunning) {
+            if (!launch.isEclipseApplication()) {
+                continue;
+            }
+            String reason = null;
+            if (Objects.equals(project, launch.getProject())) {
+                reason = project == null
+                    ? "neither is saved in a project, so they may test the same plug-in. To run both, save them as 'Shared file' (tab Common) in " //$NON-NLS-1$
+                        + "the launch projects of their plug-ins" //$NON-NLS-1$
+                    : "both belong to the project " + quote(project) + ", so they test the same plug-in"; //$NON-NLS-1$ //$NON-NLS-2$
+            } else if (port != null && port.equals(launch.getPort())) {
+                reason = "both have the port " + port + ". Every plug-in needs a port of its own (-Diagentbridge.port)"; //$NON-NLS-1$ //$NON-NLS-2$
+            }
+            if (reason != null) {
+                String other = quote(launch.getName());
+                return quote(anInfo.getName()) + " cannot run beside " + other + ", which runs already: " + reason + ". " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                    + Hints.foreignLaunch(other);
+            }
         }
 
         return null;

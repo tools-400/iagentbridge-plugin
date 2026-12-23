@@ -18,8 +18,8 @@ or you have started.</p>
 
 <table>
    <tr><th>Name</th><th>Default</th><th>Content</th></tr>
-   <tr><td><code>name</code></td><td>the only running test instance with the UI tools</td><td>name
-      of the launch configuration</td></tr>
+   <tr><td><code>name</code></td><td>required</td><td>name of the launch configuration;
+      <a href="list_launches.html"><code>list_launches</code></a> names what runs</td></tr>
    <tr><td><code>force</code></td><td><code>false</code></td><td><code>true</code> ends at once
       with <i>Terminate</i>, also with unsaved changes</td></tr>
    <tr><td><code>timeoutSeconds</code></td><td><code>60</code></td><td>time that the tool waits for
@@ -37,23 +37,31 @@ if it is suspended in the debugger, if its server does not answer, rejects the t
 belongs to another
 process, and after <code>timeoutSeconds</code>.</p>
 
-<p>A test instance closes without saving. As long as the tool waits, the server answers no
-other call.</p>
+<p>A <i>JUnit Plug-in Test</i> ends also in the middle of a
+<a href="run_tests.html"><code>run_tests</code></a> of another session.</p>
+
+<p>If another call works with the test instance, e.g. a long
+<a href="ui_replay.html"><code>ui_replay</code></a> or a <a href="start_launch.html"><code>start_launch</code></a>
+that waits for it, the tool waits up to 30 seconds. Then it refuses and ends nothing, unless
+<code>force</code> is <code>true</code>.</p>
+
+<p>A test instance closes without saving. As long as the tool waits for its end, the other calls for
+this test instance wait.</p>
 
 <h2>Error Messages</h2>
 
 <table>
    <tr><th>Message</th><th>Cause and remedy</th></tr>
-   <tr><td><code>No test instance with the UI tools runs.</code>, <code>No launch "..." runs.
-      list_launches lists them.</code></td><td>without <code>name</code> no test instance with the
-      UI tools runs, with <code>name</code> no launch of this name</td></tr>
+   <tr><td><code>No launch "..." runs. list_launches lists them.</code></td><td>no launch of this
+      name runs</td></tr>
    <tr><td><code>The start of "..." still waits for an answer in a dialog of RDi. ... Then repeat
       stop_launch.</code></td><td>the launch still waits for an answer in a dialog of RDi;
       answer it in the RDi you work in</td></tr>
    <tr><td><code>Unsaved changes in the test instance: ...</code></td><td>save or discard
       them in the test instance, or use <code>force: true</code></td></tr>
-   <tr><td><code>Several test instances with the UI tools run: ... Give 'name'.</code></td><td>the
-      tool needs <code>name</code></td></tr>
+   <tr><td><code>The test instance "..." is busy: ... of another call did not end within 30 s.
+      Nothing was stopped: ...</code></td><td>another call works with the test instance; repeat
+      <code>stop_launch</code> later, or use <code>force: true</code></td></tr>
    <tr><td><code>... Its process still runs 10 s later; ...</code></td><td><i>Terminate</i> has not
       ended the process; the <i>Debug</i> view of RDi shows it</td></tr>
 </table>

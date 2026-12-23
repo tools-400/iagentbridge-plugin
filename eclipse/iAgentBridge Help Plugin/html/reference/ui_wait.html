@@ -41,8 +41,8 @@ It only checks whether a condition occurs. That is why it has no <code>ref</code
 not occur within <code>timeoutSeconds</code>, it returns an error with the snapshot;
 <a href="ui_error_log.html"><code>ui_error_log</code></a> then often shows why nothing happened.</p>
 
-<div class="important"><b>Important:</b> As long as <code>ui_wait</code> waits, the server answers
-no other call, not even those of the RDi you work in.</div>
+<div class="note"><b>Note:</b> As long as <code>ui_wait</code> waits, the other calls for this test
+instance wait too. After 30 seconds they end with an error.</div>
 
 <h2>Script and SWTBot</h2>
 

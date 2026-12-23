@@ -26,6 +26,7 @@ import org.eclipse.ui.PlatformUI;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import de.tools400.iagentbridge.mcp.ExclusiveCalls;
 import de.tools400.iagentbridge.mcp.IMcpTool;
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.mcp.ToolArguments;
@@ -33,6 +34,7 @@ import de.tools400.iagentbridge.ui.forwarding.Forwarding;
 import de.tools400.iagentbridge.ui.forwarding.ForwardingClient;
 import de.tools400.iagentbridge.ui.forwarding.ForwardingClient.Kind;
 import de.tools400.iagentbridge.ui.forwarding.ForwardingClient.Response;
+import de.tools400.iagentbridge.ui.forwarding.InstanceCalls;
 import de.tools400.iagentbridge.ui.forwarding.TestInstance;
 import de.tools400.iagentbridge.ui.launches.HotCodeReplace;
 import de.tools400.iagentbridge.ui.launches.Identity;
@@ -54,7 +56,10 @@ import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 /**
  * Tool 'start_launch': starts a test instance or a JUnit Plug-in Test from the
  * RDi, in which the developer works, without a dialog of RDi, and waits, until
- * the server of the test instance answers.
+ * the server of the test instance answers. The checks and the start run alone,
+ * like the tools, that are not concurrent: another start or a build would
+ * change what they check. While the tool waits for the test instance, only the
+ * calls for this one wait.
  */
 public class StartLaunchTool implements IMcpTool {
 
@@ -71,12 +76,12 @@ public class StartLaunchTool implements IMcpTool {
         + "runs. Before the start it checks, what RDi would ask about in a dialog - errors in the projects of the launch, files with unsaved " //$NON-NLS-1$
         + "changes, a question for a value or for clearing the workspace - and rejects then. Build first with get_problems. In debug mode " //$NON-NLS-1$
         + "hot code replace takes over changed method bodies after get_problems; list_launches shows its last result, which " //$NON-NLS-1$
-        + HOT_CODE_REPLACE_TEST + " While it waits, the server answers no other call."; //$NON-NLS-1$
+        + HOT_CODE_REPLACE_TEST + " Test instances of different plug-ins run side by side, of one plug-in only one."; //$NON-NLS-1$
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
         + "\"name\":{\"type\":\"string\",\"description\":\"Name of the launch configuration, e.g. 'iAgentBridge (de)'. list_launches lists them.\"}," //$NON-NLS-1$
         + "\"mode\":{\"type\":\"string\",\"enum\":[\"run\",\"debug\"],\"description\":\"Default: run.\"}," //$NON-NLS-1$
-        + "\"timeoutSeconds\":{\"type\":\"integer\",\"description\":\"Time for the whole call, 1 to 600 seconds. Default: 180.\"}}," //$NON-NLS-1$
+        + "\"timeoutSeconds\":{\"type\":\"integer\",\"description\":\"Time for the start, 1 to 600 seconds. Default: 180. Before it, the call waits for other tools, e.g. run_tests.\"}}," //$NON-NLS-1$
         + "\"required\":[\"name\"]}"; //$NON-NLS-1$
 
     private static final String MODE_RUN = "run"; //$NON-NLS-1$
@@ -106,6 +111,14 @@ public class StartLaunchTool implements IMcpTool {
         return new JsonParser().parse(INPUT_SCHEMA).getAsJsonObject();
     }
 
+    /**
+     * The tool itself lets the checks and the start run alone.
+     */
+    @Override
+    public boolean isConcurrent() {
+        return true;
+    }
+
     @Override
     public McpToolResult execute(JsonObject anArguments) throws Exception {
 
@@ -115,53 +128,142 @@ public class StartLaunchTool implements IMcpTool {
 
         String name = ToolArguments.getString(anArguments, "name"); //$NON-NLS-1$
         String mode = ToolArguments.getChoice(anArguments, "mode", MODE_RUN, MODE_RUN, MODE_DEBUG); //$NON-NLS-1$
-        Deadline deadline = Deadline.inSeconds(LaunchToolSupport.timeoutSeconds(anArguments, DEFAULT_TIMEOUT_SECONDS));
-        long start = System.currentTimeMillis();
+        int timeoutSeconds = LaunchToolSupport.timeoutSeconds(anArguments, DEFAULT_TIMEOUT_SECONDS);
 
-        ILaunchConfiguration configuration = Launches.find(name);
-        String rejected = check(configuration);
-        if (rejected != null) {
-            return McpToolResult.error(rejected);
-        }
-
-        if (MODE_DEBUG.equals(mode)) {
-            HotCodeReplace.register();
-        }
-
-        ILaunch launch;
+        Start start;
         try {
-            launch = LaunchStarter.launch(configuration, mode, deadline);
+            start = startAlone(timeoutSeconds, aDeadline -> launch(name, mode, aDeadline));
         } catch (LaunchException e) {
             return McpToolResult.error(e.getMessage());
         }
 
-        String quoted = LaunchToolSupport.quote(name);
         // The port of the process, with the variables of the VM arguments
         // resolved.
-        TestInstance instance = Launches.instance(launch);
-        Integer port = instance.getPort();
-        if (port == null) {
-            if (Launches.hasEnded(launch)) {
-                return McpToolResult.error(ended(quoted, launch, "")); //$NON-NLS-1$
+        TestInstance instance = Launches.instance(start.launch);
+        if (instance.getPort() == null) {
+            String quoted = LaunchToolSupport.quote(name);
+            if (Launches.hasEnded(start.launch)) {
+                return McpToolResult.error(ended(quoted, start.launch, "")); //$NON-NLS-1$
             }
             return McpToolResult.success("Started " + quoted + " in " + mode + " mode; its process runs." + debugNote(mode)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         }
 
-        String failure = waitForPort(launch, quoted, port.intValue(), instance.hasUiTools(), deadline);
+        // Until the instance answers, a stop_launch of another session waits.
+        InstanceCalls calls = InstanceCalls.of(name);
+        boolean alone = calls.enter(getName());
+        try {
+            return waitForInstance(start, instance, alone);
+        } finally {
+            if (alone) {
+                calls.leave();
+            }
+        }
+    }
+
+    /**
+     * Runs a start alone. Its time starts after the wait for other calls: a
+     * start with no time left would report a dialog, that does not exist.
+     *
+     * @param aTimeoutSeconds - time for the start
+     * @param aStart - the start
+     * @return its result
+     * @throws Exception if the start failed or the server stops
+     */
+    static <T> T startAlone(int aTimeoutSeconds, TimedStart<T> aStart) throws Exception {
+        return ExclusiveCalls.call(() -> aStart.start(Deadline.inSeconds(aTimeoutSeconds)));
+    }
+
+    /**
+     * Checks and launches a configuration.
+     *
+     * @throws LaunchException if the configuration may not start or did not
+     *         start
+     */
+    private static Start launch(String aName, String aMode, Deadline aDeadline) throws Exception {
+
+        long time = System.currentTimeMillis();
+
+        ILaunchConfiguration configuration = Launches.find(aName);
+        String rejected = check(configuration);
+        if (rejected != null) {
+            throw new LaunchException(rejected);
+        }
+
+        if (MODE_DEBUG.equals(aMode)) {
+            HotCodeReplace.register();
+        }
+
+        return new Start(configuration, LaunchStarter.launch(configuration, aMode, aDeadline), aMode, aDeadline, time);
+    }
+
+    /**
+     * Waits, until the server of the instance answers, and checks, that it is
+     * the one of the instance.
+     *
+     * @param aStart - the start
+     * @param anInstance - the instance, with its port
+     * @param anAlone - <code>false</code>, if another call works with the
+     *        instance: it may be busy for long, so nobody asks it, who it is
+     */
+    private static McpToolResult waitForInstance(Start aStart, TestInstance anInstance, boolean anAlone) throws Exception {
+
+        String quoted = LaunchToolSupport.quote(anInstance.getName());
+        Integer port = anInstance.getPort();
+        String failure = waitForPort(aStart.launch, quoted, port.intValue(), anInstance.hasUiTools(), aStart.deadline);
         if (failure != null) {
             return McpToolResult.error(failure);
         }
 
-        // The new instance read the token file at its start: a server, that
-        // rejects its token, is another process.
-        Identity.Result identity = Identity.check(instance, Launches.workspace(configuration));
-        if (identity == Identity.Result.OTHER || identity == Identity.Result.REJECTED) {
-            launch.terminate();
-            return McpToolResult.error(portTaken(quoted, port));
+        if (anAlone) {
+            // The new instance read the token file at its start: a server,
+            // that rejects its token, is another process.
+            Identity.Result identity = Identity.check(anInstance, Launches.workspace(aStart.configuration));
+            if (identity == Identity.Result.OTHER || identity == Identity.Result.REJECTED) {
+                aStart.launch.terminate();
+                return McpToolResult.error(portTaken(quoted, port));
+            }
         }
 
-        return McpToolResult.success("Started " + quoted + " in " + mode + " mode in " + LaunchToolSupport.secondsSince(start) + " s; port " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            + port + " answers." + dialogNote(instance) + debugNote(mode)); //$NON-NLS-1$
+        return McpToolResult.success("Started " + quoted + " in " + aStart.mode + " mode in " + LaunchToolSupport.secondsSince(aStart.time) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + " s; port " + port + " answers." + (anInstance.hasUiTools() ? instanceNote(anInstance.getName()) : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + (anAlone ? dialogNote(anInstance) : "") + debugNote(aStart.mode)); //$NON-NLS-1$
+    }
+
+    /**
+     * Returns the sentence, how the UI tools reach the new test instance.
+     *
+     * @param aName - name of the launch configuration
+     * @return sentence with a leading blank
+     */
+    static String instanceNote(String aName) {
+        return " Give the UI tools 'instance': \"" + aName + "\"."; //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * A start, that has a deadline.
+     */
+    interface TimedStart<T> {
+        T start(Deadline aDeadline) throws Exception;
+    }
+
+    /**
+     * A launch, that start_launch started, and what it needs to wait for it.
+     */
+    private static final class Start {
+
+        private final ILaunchConfiguration configuration;
+        private final ILaunch launch;
+        private final String mode;
+        private final Deadline deadline;
+        private final long time;
+
+        Start(ILaunchConfiguration aConfiguration, ILaunch aLaunch, String aMode, Deadline aDeadline, long aTime) {
+            configuration = aConfiguration;
+            launch = aLaunch;
+            mode = aMode;
+            deadline = aDeadline;
+            time = aTime;
+        }
     }
 
     /**

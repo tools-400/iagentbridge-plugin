@@ -11,6 +11,7 @@ package de.tools400.iagentbridge.ui.launches;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.eclipse.core.runtime.CoreException;
@@ -31,7 +32,9 @@ import de.tools400.iagentbridge.ui.model.Hints;
  * the plug-ins of PDE and with the configuration area of PDE cleared: no
  * dialog, and what PDE saves, stays in memory; the .launch file is not written.
  * A launch, that still waits after the deadline, e.g. for an answer in a
- * dialog, is remembered, until its job ends.
+ * dialog, or after the end of the server, is remembered, until its job ends;
+ * before that it is a normal start, about which list_launches and stop_launch
+ * say nothing.
  */
 public final class LaunchStarter {
 
@@ -97,7 +100,8 @@ public final class LaunchStarter {
     }
 
     /**
-     * Returns the name of the configuration, whose start still waits.
+     * Returns the name of the configuration, whose start still waits after its
+     * deadline or after the end of the server.
      *
      * @return name or <code>null</code>
      */
@@ -133,6 +137,7 @@ public final class LaunchStarter {
         ILaunchConfigurationWorkingCopy nested = copy.getWorkingCopy();
 
         AtomicReference<Object> outcome = new AtomicReference<>();
+        AtomicBoolean ended = new AtomicBoolean();
         Job job = Job.create(NLS.bind(Messages.Task_Starting_A, name), (ICoreRunnable)aMonitor -> {
             try {
                 outcome.set(nested.launch(aMode, aMonitor));
@@ -141,16 +146,26 @@ public final class LaunchStarter {
                 // must not report a dialog.
                 outcome.set(e);
             } finally {
+                ended.set(true);
                 if (name.equals(waiting)) {
                     waiting = null;
                 }
             }
         });
-        // Set before the job runs, which clears it at its end, also after the
-        // deadline.
-        waiting = name;
         job.schedule();
-        job.join(Math.max(1, aDeadline.remainingMillis()), null);
+        try {
+            job.join(Math.max(1, aDeadline.remainingMillis()), null);
+        } finally {
+            // Also when the server stops and interrupts the call: the job goes
+            // on.
+            if (outcome.get() == null) {
+                // The job clears it at its end, or it has just ended.
+                waiting = name;
+                if (ended.get()) {
+                    waiting = null;
+                }
+            }
+        }
 
         Object result = outcome.get();
         if (result == null) {
@@ -208,7 +223,12 @@ public final class LaunchStarter {
 
         private static final long serialVersionUID = 1L;
 
-        LaunchException(String aMessage) {
+        /**
+         * Creates the exception.
+         *
+         * @param aMessage - why the launch did not start, for the agent
+         */
+        public LaunchException(String aMessage) {
             super(aMessage);
         }
     }

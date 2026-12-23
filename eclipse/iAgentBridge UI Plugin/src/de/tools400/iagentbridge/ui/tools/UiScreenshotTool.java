@@ -210,7 +210,7 @@ public class UiScreenshotTool extends AbstractUiTool {
     }
 
     @Override
-    public JsonObject getInputSchema() {
+    protected JsonObject getToolSchema() {
         return new JsonParser().parse(INPUT_SCHEMA).getAsJsonObject();
     }
 

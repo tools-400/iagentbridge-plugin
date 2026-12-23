@@ -12,8 +12,8 @@ import de.tools400.iagentbridge.ui.forwarding.TestInstance;
 
 /**
  * What start_launch checks of a launch configuration, without Eclipse types:
- * name, type, arguments, workspace and the question, whether the workspace is
- * cleared.
+ * name, type, project of its file, arguments, workspace and the question,
+ * whether the workspace is cleared.
  */
 public final class LaunchInfo {
 
@@ -25,6 +25,7 @@ public final class LaunchInfo {
 
     private final String name;
     private final String type;
+    private final String project;
     private final String vmArguments;
     private final String programArguments;
     private final String location;
@@ -36,6 +37,8 @@ public final class LaunchInfo {
      *
      * @param aName - name of the configuration
      * @param aType - ID of its type
+     * @param aProject - name of the project with its .launch file, or
+     *        <code>null</code> for a local configuration
      * @param aVmArguments - VM arguments, unresolved
      * @param aProgramArguments - program arguments, unresolved
      * @param aLocation - attribute 'location', the workspace, unresolved, or
@@ -43,10 +46,11 @@ public final class LaunchInfo {
      * @param aClearWorkspace - attribute 'clearws'
      * @param anAskClear - attribute 'askclear'
      */
-    public LaunchInfo(String aName, String aType, String aVmArguments, String aProgramArguments, String aLocation, boolean aClearWorkspace,
-        boolean anAskClear) {
+    public LaunchInfo(String aName, String aType, String aProject, String aVmArguments, String aProgramArguments, String aLocation,
+        boolean aClearWorkspace, boolean anAskClear) {
         name = aName;
         type = aType;
+        project = aProject;
         vmArguments = aVmArguments == null ? "" : aVmArguments; //$NON-NLS-1$
         programArguments = aProgramArguments == null ? "" : aProgramArguments; //$NON-NLS-1$
         location = aLocation;
@@ -60,6 +64,16 @@ public final class LaunchInfo {
 
     public String getType() {
         return type;
+    }
+
+    /**
+     * Returns the project with the .launch file, which tells, whose plug-in the
+     * configuration tests.
+     *
+     * @return name or <code>null</code> for a local configuration
+     */
+    public String getProject() {
+        return project;
     }
 
     public String getVmArguments() {

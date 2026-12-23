@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.List;
 
 import org.junit.Test;
 
@@ -32,6 +33,7 @@ import de.tools400.iagentbridge.ui.builds.AntOutput;
 import de.tools400.iagentbridge.ui.builds.AntRun.End;
 import de.tools400.iagentbridge.ui.forwarding.TestInstance;
 import de.tools400.iagentbridge.ui.launches.Identity;
+import de.tools400.iagentbridge.ui.launches.LaunchInfo;
 import de.tools400.iagentbridge.ui.launches.RunningLaunch;
 import de.tools400.iagentbridge.ui.launches.StopDecision;
 import de.tools400.iagentbridge.ui.model.ErrorLogParser;
@@ -334,7 +336,8 @@ public class UiToolsTest {
 
     @Test
     public void testStopLaunchTexts_portOfAnotherProcess() {
-        RunningLaunch launch = new RunningLaunch("iAgentBridge (de)", "run", Integer.valueOf(39196), true, 0, false, null); //$NON-NLS-1$ //$NON-NLS-2$
+        RunningLaunch launch = new RunningLaunch("iAgentBridge (de)", LaunchInfo.TYPE_ECLIPSE_APPLICATION, "p", "run", Integer.valueOf(39196), true, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            0, false, null);
         String reason = StopDecision.before(launch, false, Identity.Result.OTHER).getReason();
         assertEquals(
             "Terminated \"iAgentBridge (de)\", because its port belongs to another process, which keeps running. start_launch " //$NON-NLS-1$
@@ -475,8 +478,8 @@ public class UiToolsTest {
         assertLaunchError(new StartLaunchTool(), "{\"name\":\"x\",\"mode\":\"profile\"}", "Argument 'mode' must be one of: run, debug."); //$NON-NLS-1$ //$NON-NLS-2$
         assertLaunchError(new StartLaunchTool(), "{\"name\":\"x\",\"timeoutSeconds\":0}", "Argument 'timeoutSeconds' must be at least 1."); //$NON-NLS-1$ //$NON-NLS-2$
         assertLaunchError(new StartLaunchTool(), "{\"name\":\"x\",\"timeoutSeconds\":601}", "Argument 'timeoutSeconds' must be at most 600."); //$NON-NLS-1$ //$NON-NLS-2$
-        assertLaunchError(new StopLaunchTool(), "{\"force\":\"yes\"}", "Argument 'force' must be true or false."); //$NON-NLS-1$ //$NON-NLS-2$
-        assertLaunchError(new StopLaunchTool(), "{\"timeoutSeconds\":601}", "Argument 'timeoutSeconds' must be at most 600."); //$NON-NLS-1$ //$NON-NLS-2$
+        assertLaunchError(new StopLaunchTool(), "{\"name\":\"x\",\"force\":\"yes\"}", "Argument 'force' must be true or false."); //$NON-NLS-1$ //$NON-NLS-2$
+        assertLaunchError(new StopLaunchTool(), "{\"name\":\"x\",\"timeoutSeconds\":601}", "Argument 'timeoutSeconds' must be at most 600."); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     @Test
@@ -543,11 +546,70 @@ public class UiToolsTest {
                 assertEquals(tool.getName() + " works in the RDi, in which the developer works, not in a test instance.", result.getText()); //$NON-NLS-1$
             }
         } finally {
-            if (old == null) {
-                System.clearProperty(TestInstance.PROPERTY_UI_TOOLS);
-            } else {
-                System.setProperty(TestInstance.PROPERTY_UI_TOOLS, old);
+            restore(old);
+        }
+    }
+
+    /**
+     * In the RDi, that forwards, every UI tool needs the name of the test
+     * instance and runs beside the others; in the test instance neither.
+     */
+    @Test
+    public void testInstanceArgument() {
+        for (AbstractUiTool tool : uiTools()) {
+            JsonObject schema = tool.getInputSchema();
+            assertTrue(tool.getName(), schema.getAsJsonObject("properties").has("instance")); //$NON-NLS-1$ //$NON-NLS-2$
+            assertEquals(tool.getName(), "instance", schema.getAsJsonArray("required").get(0).getAsString()); //$NON-NLS-1$ //$NON-NLS-2$
+            assertTrue(tool.getName(), tool.getDescription().contains("'instance' names")); //$NON-NLS-1$
+            assertTrue(tool.getName(), tool.isConcurrent());
+        }
+
+        String old = System.setProperty(TestInstance.PROPERTY_UI_TOOLS, "true"); //$NON-NLS-1$
+        try {
+            for (AbstractUiTool tool : uiTools()) {
+                assertFalse(tool.getName(), tool.getInputSchema().getAsJsonObject("properties").has("instance")); //$NON-NLS-1$ //$NON-NLS-2$
+                assertFalse(tool.getName(), tool.isConcurrent());
             }
+        } finally {
+            restore(old);
+        }
+    }
+
+    private static List<AbstractUiTool> uiTools() {
+        return Arrays.asList(new UiCheckTool(), new UiClickTool(), new UiCloseTool(), new UiCommandTool(), new UiErrorLogTool(), new UiExpectTool(),
+            new UiJournalTool(), new UiKeyTool(), new UiLpexTool(), new UiMenuTool(), new UiReplayTool(), new UiResizeTool(), new UiScreenshotTool(),
+            new UiSelectTool(), new UiSnapshotTool(), new UiTypeTool(), new UiWaitTool());
+    }
+
+    /**
+     * Without a name stop_launch could end the test instance of another
+     * session.
+     */
+    @Test
+    public void testStopLaunch_needsName() throws Exception {
+        assertLaunchError(new StopLaunchTool(), "{}", "Argument 'name' is missing."); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("[\"name\"]", new StopLaunchTool().getInputSchema().getAsJsonArray("required").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @Test
+    public void testLaunchTools_concurrent() {
+        assertTrue(new StartLaunchTool().isConcurrent());
+        assertTrue(new StopLaunchTool().isConcurrent());
+        assertTrue(new ListLaunchesTool().isConcurrent());
+        assertFalse("changes the workspace", new RunAntTool().isConcurrent()); //$NON-NLS-1$
+        assertFalse("changes the workspace", new BuildSiteTool().isConcurrent()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testStartLaunch_instanceNote() {
+        assertEquals(" Give the UI tools 'instance': \"iAgentBridge (de)\".", StartLaunchTool.instanceNote("iAgentBridge (de)")); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    private static void restore(String aUiTools) {
+        if (aUiTools == null) {
+            System.clearProperty(TestInstance.PROPERTY_UI_TOOLS);
+        } else {
+            System.setProperty(TestInstance.PROPERTY_UI_TOOLS, aUiTools);
         }
     }
 

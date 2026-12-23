@@ -69,7 +69,8 @@ closed as with ESC. The result names the native menu and dialogs that stay open.
 test instance is busy. Without the field <code>timeout</code> in the entry of the server Claude Code
 cancels the call after 60 seconds; then <code>timeoutSeconds</code> may be at most 28. With the
 <code>timeout</code> that the command of the preference page sets, it goes up to 600. As long as the
-scripts run, the server answers no other call.</p>
+scripts run, the other calls for this test instance wait. After 30 seconds they end with an
+error.</p>
 
 <h2>Result</h2>
 

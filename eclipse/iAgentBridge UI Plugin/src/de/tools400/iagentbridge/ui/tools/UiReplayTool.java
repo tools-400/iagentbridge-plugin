@@ -86,8 +86,8 @@ public class UiReplayTool extends AbstractUiTool {
         + "stopped (the time was up or the run was interrupted), or not run; after a failed or stopped script also the dialogs, that " //$NON-NLS-1$
         + "stayed open. The steps are not recorded in the journal. Claude Code ends a call after 60 s, unless the entry of the server " //$NON-NLS-1$
         + "has a \"timeout\" like the one of the command of the preference page iAgentBridge: without it give 'timeoutSeconds' at most " //$NON-NLS-1$
-        + "28, because the call may take up to 30 s longer than the scripts; with it up to 600. While the scripts run, the server answers " //$NON-NLS-1$
-        + "no other call. Steps of ui_screenshot, which write images for the documentation, run only with 'screenshots': true; then a " //$NON-NLS-1$
+        + "28, because the call may take up to 30 s longer than the scripts; with it up to 600. While the scripts run, the other " //$NON-NLS-1$
+        + "calls for this test instance wait up to 30 s and then fail. Steps of ui_screenshot, which write images for the documentation, run only with 'screenshots': true; then a " //$NON-NLS-1$
         + "script with images needs 'language' and 'rendering' (ui_journal writes both) and fails without playing, if the test instance " //$NON-NLS-1$
         + "renders otherwise (SWT, Windows, DPI, theme, font), so that an image looks the same at every run. With 'screenshots': \"check\" " //$NON-NLS-1$
         + "they write nothing, but compare each image with its file pixel by pixel: the script names per image 'same', or 'differs' with " //$NON-NLS-1$
@@ -124,7 +124,7 @@ public class UiReplayTool extends AbstractUiTool {
     }
 
     @Override
-    public JsonObject getInputSchema() {
+    protected JsonObject getToolSchema() {
         return new JsonParser().parse(SCHEMA).getAsJsonObject();
     }
 

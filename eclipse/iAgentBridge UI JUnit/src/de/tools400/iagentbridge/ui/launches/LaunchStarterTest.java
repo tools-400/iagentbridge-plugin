@@ -10,15 +10,31 @@ package de.tools400.iagentbridge.ui.launches;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
+import java.lang.reflect.Proxy;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
+import org.eclipse.debug.core.ILaunch;
+import org.eclipse.debug.core.ILaunchConfiguration;
+import org.eclipse.debug.core.ILaunchConfigurationWorkingCopy;
+import org.eclipse.debug.core.model.IProcess;
 import org.junit.Test;
+
+import de.tools400.iagentbridge.ui.model.Deadline;
 
 /**
  * The attributes, with which start_launch starts a working copy of a launch
- * configuration. The test lies in the package of the class, because it calls a
- * package visible method.
+ * configuration, and the start, that waits for a dialog. The test lies in the
+ * package of the class, because it calls a package visible method.
  */
 public class LaunchStarterTest {
 
@@ -62,6 +78,111 @@ public class LaunchStarterTest {
         assertFalse(attributes.containsKey("clearConfig")); //$NON-NLS-1$
         assertEquals(Boolean.FALSE, attributes.get("automaticValidate")); //$NON-NLS-1$
         assertEquals(1, attributes.size());
+    }
+
+    /**
+     * Other calls run during a start: only one, that did not return within its
+     * time, waits for a dialog.
+     */
+    @Test
+    public void testGetWaiting_onlyAfterTheDeadline() throws Exception {
+
+        CountDownLatch launching = new CountDownLatch(1);
+        CountDownLatch answered = new CountDownLatch(1);
+        ILaunchConfiguration configuration = configuration(launching, answered);
+        ExecutorService thread = Executors.newSingleThreadExecutor();
+        try {
+            Future<String> start = thread.submit(() -> {
+                try {
+                    LaunchStarter.launch(configuration, "run", Deadline.inSeconds(2)); //$NON-NLS-1$
+                    return null;
+                } catch (LaunchStarter.LaunchException e) {
+                    return e.getMessage();
+                }
+            });
+            assertTrue(launching.await(1, TimeUnit.SECONDS));
+            assertNull("a normal start", LaunchStarter.getWaiting()); //$NON-NLS-1$
+
+            assertEquals(LaunchStarter.noReturn("iRPGUnit (de)"), start.get(5, TimeUnit.SECONDS)); //$NON-NLS-1$
+            assertEquals("iRPGUnit (de)", LaunchStarter.getWaiting()); //$NON-NLS-1$
+
+            answered.countDown();
+            assertNull("the dialog was answered", waitingAfterTheEnd()); //$NON-NLS-1$
+        } finally {
+            answered.countDown();
+            thread.shutdownNow();
+        }
+    }
+
+    /**
+     * The server stops during a start, e.g. after 'New Token': RDi goes on with
+     * the start, so the next server must know it.
+     */
+    @Test
+    public void testGetWaiting_afterTheEndOfTheServer() throws Exception {
+
+        CountDownLatch launching = new CountDownLatch(1);
+        CountDownLatch answered = new CountDownLatch(1);
+        ILaunchConfiguration configuration = configuration(launching, answered);
+        ExecutorService thread = Executors.newSingleThreadExecutor();
+        try {
+            Future<ILaunch> start = thread.submit(() -> LaunchStarter.launch(configuration, "run", Deadline.inSeconds(30))); //$NON-NLS-1$
+            assertTrue(launching.await(5, TimeUnit.SECONDS));
+
+            thread.shutdownNow();
+            try {
+                start.get(5, TimeUnit.SECONDS);
+                fail("The start was not interrupted."); //$NON-NLS-1$
+            } catch (ExecutionException e) {
+                assertTrue(e.toString(), e.getCause() instanceof InterruptedException);
+            }
+            assertEquals("iRPGUnit (de)", LaunchStarter.getWaiting()); //$NON-NLS-1$
+
+            answered.countDown();
+            assertNull("the start ended", waitingAfterTheEnd()); //$NON-NLS-1$
+        } finally {
+            answered.countDown();
+            thread.shutdownNow();
+        }
+    }
+
+    /**
+     * Waits for the end of the job of a start.
+     */
+    private static String waitingAfterTheEnd() throws InterruptedException {
+        Deadline end = Deadline.inSeconds(5);
+        while (LaunchStarter.getWaiting() != null && !end.isExpired()) {
+            Thread.sleep(20);
+        }
+        return LaunchStarter.getWaiting();
+    }
+
+    /**
+     * A configuration, whose launch waits for an answer.
+     */
+    private static ILaunchConfiguration configuration(CountDownLatch aLaunching, CountDownLatch anAnswered) {
+        ILaunch launch = proxy(ILaunch.class, (aName, anArguments) -> "getProcesses".equals(aName) ? new IProcess[1] : null); //$NON-NLS-1$
+        ILaunchConfigurationWorkingCopy copyOfCopy = proxy(ILaunchConfigurationWorkingCopy.class, (aName, anArguments) -> {
+            if (!"launch".equals(aName)) { //$NON-NLS-1$
+                return null;
+            }
+            aLaunching.countDown();
+            anAnswered.await();
+            return launch;
+        });
+        ILaunchConfigurationWorkingCopy copy = proxy(ILaunchConfigurationWorkingCopy.class,
+            (aName, anArguments) -> "getAttribute".equals(aName) ? anArguments[1] : "getWorkingCopy".equals(aName) ? copyOfCopy : null); //$NON-NLS-1$ //$NON-NLS-2$
+        return proxy(ILaunchConfiguration.class,
+            (aName, anArguments) -> "getName".equals(aName) ? "iRPGUnit (de)" : "getWorkingCopy".equals(aName) ? copy : null); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    private static <T> T proxy(Class<T> aType, Behavior aBehavior) {
+        return aType.cast(Proxy.newProxyInstance(LaunchStarterTest.class.getClassLoader(), new Class<?>[] { aType },
+            (aProxy, aMethod, anArguments) -> aBehavior.invoke(aMethod.getName(), anArguments)));
+    }
+
+    private interface Behavior {
+        Object invoke(String aName, Object[] anArguments) throws Exception;
     }
 
     @Test

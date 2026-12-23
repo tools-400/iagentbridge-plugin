@@ -24,8 +24,9 @@ import de.tools400.iagentbridge.ui.forwarding.TestInstance;
 
 /**
  * Finds out, which instance answers at a port: its workspace, that the tool
- * workspace_info of the core returns. Test instances of one RDi version share a
- * port (de and en); the one, that started second, runs without server.
+ * workspace_info of the core returns. Test instances of one plug-in share a
+ * port (de and en). start_launch starts only one of them, but the developer can
+ * start both; then the one, that started second, runs without server.
  */
 public final class Identity {
 

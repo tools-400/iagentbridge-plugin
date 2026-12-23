@@ -31,9 +31,20 @@ aller Aktionen unter <a href="../reference/actions.html">Aktionen</a>.</p>
       <td>keine Startkonfiguration des Arbeitsbereichs hat <code>-Diagentbridge.uiTools=true</code>.
       Legen Sie eine an, siehe <a href="../gettingstarted/test_dialog.html">Den Agenten einen
       Dialog testen lassen</a>.</td></tr>
-   <tr><td><code>Several test instances with the UI tools are running: ... Stop all but
-      one.</code></td><td>mehr als eine Testinstanz läuft. Beenden Sie alle bis auf eine, z. B. mit
-      <a href="../reference/stop_launch.html"><code>stop_launch</code></a>.</td></tr>
+   <tr><td><code>Argument 'instance' is missing: ... Running: ...</code></td><td>der Agent hat die
+      Testinstanz nicht genannt. Er wiederholt den Aufruf mit dem Namen der
+      Startkonfiguration.</td></tr>
+   <tr><td><code>The test instance "..." with the UI tools does not run. Running:
+      ...</code></td><td>die genannte Testinstanz ist beendet oder wurde nicht gestartet. Die anderen
+      gehören vielleicht anderen Sitzungen. Der Agent startet seine eigene mit
+      <a href="../reference/start_launch.html"><code>start_launch</code></a>.</td></tr>
+   <tr><td><code>The instances ... have the same port. ...</code></td><td>zwei Instanzen mit demselben
+      Port wurden von Hand gestartet, z. B. die deutsche und die englische eines Plug-ins. Beenden Sie
+      eine davon.</td></tr>
+   <tr><td><code>The test instance "..." is busy: ... of another call did not end within 30 s.
+      Nothing was sent: ...</code></td><td>ein anderer Aufruf arbeitet mit dieser Testinstanz, z. B.
+      ein langes <a href="../reference/ui_replay.html"><code>ui_replay</code></a>. Der Agent wiederholt
+      seinen Aufruf später.</td></tr>
 </table>
 
 <h2>Startkonfiguration und Token</h2>

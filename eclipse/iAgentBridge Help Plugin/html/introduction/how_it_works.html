@@ -37,21 +37,34 @@ If you have installed a plug-in, updated iAgentBridge or started RDi only after 
 started, <code>/mcp</code> with <i>Reconnect</i> fetches the tools into the running session; a new
 session reads tools and instructions anew.</div>
 
-<h2>One Call after the Other</h2>
+<h2>Several Calls at the Same Time</h2>
 
-<p>The server handles one call after the other. As long as a long tool runs, e.g.
-<a href="../reference/run_tests.html"><code>run_tests</code></a> or
-<a href="../reference/ui_replay.html"><code>ui_replay</code></a>, all other calls wait, also
-those of other sessions and of other agents that are connected to the same RDi. An agent that
-seems to hang often only waits for the end of such a call.</p>
+<p>Several sessions and agents can work with the same RDi. Which calls wait for each other depends on
+what they work with:</p>
+
+<ul>
+   <li>The tools that work with the workspace run one after the other, e.g.
+      <a href="../reference/get_problems.html"><code>get_problems</code></a>,
+      <a href="../reference/run_tests.html"><code>run_tests</code></a>,
+      <a href="../reference/run_ant.html"><code>run_ant</code></a> and the tools of other plug-ins.
+      As long as one of them runs, the others wait, also those of other sessions, and
+      <a href="../reference/start_launch.html"><code>start_launch</code></a> as well.</li>
+   <li>The <a href="../reference/ui_tools.html">UI tools</a> wait only for calls for the same test
+      instance. So two sessions can test two plug-ins at the same time, each in a
+      <a href="../reference/test_instance.html">test instance</a> of its own. After 30 seconds a
+      waiting call ends with an error and does nothing in the test instance.</li>
+   <li><a href="../reference/list_launches.html"><code>list_launches</code></a> and
+      <a href="../reference/workspace_info.html"><code>workspace_info</code></a> never wait.</li>
+</ul>
+
+<p>An agent that seems to hang often only waits for the end of another call.</p>
 
 <h2>Time Limits</h2>
 
 <p>Claude Code cancels the call of a tool after 60 seconds if the entry of the server has no
 <code>timeout</code>. The command on the preference page sets 15 minutes, see
 <a href="../gettingstarted/connect.html">Connecting Claude Code to RDi</a>. If Claude Code cancels
-a call, the tool still runs in RDi until its end, and until then the server answers no other
-call.</p>
+a call, the tool still runs in RDi until its end, and until then other calls wait for it.</p>
 
 <p>The long tools also have limits of their own, e.g. 600 seconds for a test run of
 <code>run_tests</code>. The reference names them for every tool.</p>

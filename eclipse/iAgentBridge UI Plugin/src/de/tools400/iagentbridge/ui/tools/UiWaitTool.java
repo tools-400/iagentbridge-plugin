@@ -47,7 +47,7 @@ public class UiWaitTool extends AbstractUiTool {
         + "with this title; 'text' - a text in the active shell, searched in the same texts as the snapshot shows them (tables and lists " //$NON-NLS-1$
         + "only in their first 50 rows, password fields never); 'gone' - a reference or the title of a shell, that is closed or hidden; " //$NON-NLS-1$
         + "'jobsIdle' - no job runs. Returns the snapshot of the active shell, or an error with it after 'timeoutSeconds'. While it " //$NON-NLS-1$
-        + "waits, the server answers no other call, also not the one of the RDi, in which the developer works." //$NON-NLS-1$
+        + "waits, the other calls for this test instance wait up to 30 s and then fail." //$NON-NLS-1$
         + DESCRIPTION_SUFFIX;
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
@@ -84,7 +84,7 @@ public class UiWaitTool extends AbstractUiTool {
     }
 
     @Override
-    public JsonObject getInputSchema() {
+    protected JsonObject getToolSchema() {
         return new JsonParser().parse(INPUT_SCHEMA).getAsJsonObject();
     }
 

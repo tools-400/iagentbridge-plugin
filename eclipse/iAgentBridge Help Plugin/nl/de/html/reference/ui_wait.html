@@ -41,8 +41,8 @@ prüft nur, ob eine Bedingung eintritt. Deshalb hat es kein <code>ref</code> und
 innerhalb von <code>timeoutSeconds</code> ein, liefert es einen Fehler mit dem Snapshot;
 <a href="ui_error_log.html"><code>ui_error_log</code></a> zeigt dann oft, warum nichts geschah.</p>
 
-<div class="important"><b>Wichtig:</b> Solange <code>ui_wait</code> wartet, beantwortet der Server
-keinen anderen Aufruf, auch nicht der des RDi, in dem Sie arbeiten.</div>
+<div class="note"><b>Hinweis:</b> Solange <code>ui_wait</code> wartet, warten auch die anderen
+Aufrufe für diese Testinstanz. Nach 30 Sekunden enden sie mit einem Fehler.</div>
 
 <h2>Skript und SWTBot</h2>
 

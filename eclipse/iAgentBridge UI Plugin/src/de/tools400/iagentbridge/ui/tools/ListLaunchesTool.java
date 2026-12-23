@@ -53,6 +53,14 @@ public class ListLaunchesTool implements IMcpTool {
         return new JsonParser().parse("{\"type\":\"object\",\"properties\":{}}").getAsJsonObject(); //$NON-NLS-1$
     }
 
+    /**
+     * The tool only reads.
+     */
+    @Override
+    public boolean isConcurrent() {
+        return true;
+    }
+
     @Override
     public McpToolResult execute(JsonObject anArguments) throws Exception {
 

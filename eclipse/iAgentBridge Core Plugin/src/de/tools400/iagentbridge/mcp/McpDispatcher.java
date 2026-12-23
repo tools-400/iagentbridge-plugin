@@ -27,6 +27,8 @@ import com.google.gson.JsonPrimitive;
  * Handles the JSON-RPC messages of the Model Context Protocol (MCP): the life
  * cycle ('initialize', 'ping') and the tools ('tools/list', 'tools/call').
  * Batches of messages are accepted, as protocol version 2025-03-26 requires.
+ * Several threads may handle messages at the same time: the tools, that are not
+ * concurrent, run one after the other (see {@link ExclusiveCalls}).
  * <p>
  * The class has no Eclipse dependencies, so that it can be tested outside of
  * RDi.
@@ -394,9 +396,15 @@ public class McpDispatcher {
 
         McpToolResult result;
         try {
-            result = tool.execute(arguments);
+            result = tool.isConcurrent() ? tool.execute(arguments) : ExclusiveCalls.call(() -> tool.execute(arguments));
         } catch (IllegalArgumentException e) {
             result = McpToolResult.error(e.getMessage());
+        } catch (InterruptedException e) {
+            // The server stops, or the user cancelled the work of the tool: no
+            // error for the error log. The thread is not interrupted again:
+            // Java would close the connection, and the client would get no
+            // answer.
+            result = McpToolResult.error("The call of '" + name + "' was interrupted, e.g. because the server stopped."); //$NON-NLS-1$ //$NON-NLS-2$
         } catch (Exception e) {
             result = toolError(name, e);
         } catch (LinkageError e) {

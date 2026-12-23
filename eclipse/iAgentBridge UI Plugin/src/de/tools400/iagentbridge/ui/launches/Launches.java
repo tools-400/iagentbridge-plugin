@@ -11,6 +11,7 @@ package de.tools400.iagentbridge.ui.launches;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.variables.VariablesPlugin;
 import org.eclipse.debug.core.DebugException;
@@ -87,9 +88,23 @@ public final class Launches {
      * @throws CoreException if an attribute cannot be read
      */
     public static LaunchInfo info(ILaunchConfiguration aConfiguration) throws CoreException {
-        return new LaunchInfo(aConfiguration.getName(), aConfiguration.getType().getIdentifier(), aConfiguration.getAttribute(ATTR_VM_ARGUMENTS, ""), //$NON-NLS-1$
-            aConfiguration.getAttribute(ATTR_PROGRAM_ARGUMENTS, ""), aConfiguration.getAttribute(ATTR_LOCATION, (String)null), //$NON-NLS-1$
-            aConfiguration.getAttribute(ATTR_CLEAR_WORKSPACE, false), aConfiguration.getAttribute(ATTR_ASK_CLEAR, true));
+        return new LaunchInfo(aConfiguration.getName(), aConfiguration.getType().getIdentifier(), project(aConfiguration),
+            aConfiguration.getAttribute(ATTR_VM_ARGUMENTS, ""), aConfiguration.getAttribute(ATTR_PROGRAM_ARGUMENTS, ""), //$NON-NLS-1$ //$NON-NLS-2$
+            aConfiguration.getAttribute(ATTR_LOCATION, (String)null), aConfiguration.getAttribute(ATTR_CLEAR_WORKSPACE, false),
+            aConfiguration.getAttribute(ATTR_ASK_CLEAR, true));
+    }
+
+    /**
+     * Returns the project with the .launch file of a configuration. The working
+     * copy, that start_launch starts, has the file of its original.
+     *
+     * @param aConfiguration - the configuration
+     * @return name of the project or <code>null</code> for a local
+     *         configuration
+     */
+    private static String project(ILaunchConfiguration aConfiguration) {
+        IFile file = aConfiguration.getFile();
+        return file == null ? null : file.getProject().getName();
     }
 
     /**
@@ -133,12 +148,14 @@ public final class Launches {
      *
      * @param aLaunch - the launch
      * @return the description
+     * @throws CoreException if the type of its configuration cannot be read
      */
-    public static RunningLaunch describe(ILaunch aLaunch) {
+    public static RunningLaunch describe(ILaunch aLaunch) throws CoreException {
         TestInstance instance = instance(aLaunch);
         long start = startTime(aLaunch);
-        return new RunningLaunch(aLaunch.getLaunchConfiguration().getName(), aLaunch.getLaunchMode(), instance.getPort(), instance.hasUiTools(),
-            start, isSuspended(aLaunch), HotCodeReplace.describe(aLaunch, start));
+        ILaunchConfiguration configuration = aLaunch.getLaunchConfiguration();
+        return new RunningLaunch(configuration.getName(), configuration.getType().getIdentifier(), project(configuration), aLaunch.getLaunchMode(),
+            instance.getPort(), instance.hasUiTools(), start, isSuspended(aLaunch), HotCodeReplace.describe(aLaunch, start));
     }
 
     /**

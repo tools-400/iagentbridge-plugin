@@ -8,8 +8,13 @@
 
 package de.tools400.iagentbridge.ui.tools;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
@@ -61,6 +66,22 @@ public final class UiArguments {
      * the forwarding RDi say. Not in the schemas.
      */
     public static final String ARGUMENT_TAB_GAP_DEFAULT = "tabGapDefault"; //$NON-NLS-1$
+
+    /**
+     * Required argument of every UI tool in the RDi, that forwards its calls:
+     * the name of the launch configuration of the test instance. The test
+     * instance itself does not get it.
+     */
+    public static final String ARGUMENT_INSTANCE = "instance"; //$NON-NLS-1$
+
+    private static final String SCHEMA_PROPERTIES = "properties"; //$NON-NLS-1$
+
+    private static final String SCHEMA_REQUIRED = "required"; //$NON-NLS-1$
+
+    /** The arguments, that do not describe an action */
+    private static final Set<String> NOT_FOR_JOURNAL = Collections
+        .unmodifiableSet(new HashSet<>(Arrays.asList(ARGUMENT_INSTANCE, ForwardingClient.ARGUMENT_FORWARDED, ARGUMENT_SNAPSHOT,
+            ARGUMENT_KEEP_DIALOGS_BEHIND, ARGUMENT_MARK_DEFAULTS, ARGUMENT_TITLE_BAR_COLOR_DEFAULT, ARGUMENT_TAB_GAP_DEFAULT)));
 
     private UiArguments() {
     }
@@ -170,8 +191,8 @@ public final class UiArguments {
 
     /**
      * Returns the arguments of an action for the journal: without the
-     * arguments, that do not describe the action ('forwarded', 'snapshot',
-     * 'keepDialogsBehind', 'markDefaults', 'titleBarColorDefault',
+     * arguments, that do not describe the action ('instance', 'forwarded',
+     * 'snapshot', 'keepDialogsBehind', 'markDefaults', 'titleBarColorDefault',
      * 'tabGapDefault').
      *
      * @param anArguments - the arguments
@@ -181,9 +202,7 @@ public final class UiArguments {
 
         JsonObject arguments = new JsonObject();
         for (Map.Entry<String, JsonElement> argument : anArguments.entrySet()) {
-            if (!ForwardingClient.ARGUMENT_FORWARDED.equals(argument.getKey()) && !ARGUMENT_SNAPSHOT.equals(argument.getKey())
-                && !ARGUMENT_KEEP_DIALOGS_BEHIND.equals(argument.getKey()) && !ARGUMENT_MARK_DEFAULTS.equals(argument.getKey())
-                && !ARGUMENT_TITLE_BAR_COLOR_DEFAULT.equals(argument.getKey()) && !ARGUMENT_TAB_GAP_DEFAULT.equals(argument.getKey())) {
+            if (!NOT_FOR_JOURNAL.contains(argument.getKey())) {
                 arguments.add(argument.getKey(), argument.getValue());
             }
         }
@@ -289,6 +308,50 @@ public final class UiArguments {
         }
 
         return arguments;
+    }
+
+    /**
+     * Returns the arguments for the test instance: a copy without 'instance',
+     * which only tells the forwarding RDi, where the call goes.
+     *
+     * @param anArguments - the arguments of the call
+     * @return the arguments to forward
+     */
+    public static JsonObject withoutInstance(JsonObject anArguments) {
+        JsonObject arguments = copy(anArguments);
+        arguments.remove(ARGUMENT_INSTANCE);
+        return arguments;
+    }
+
+    /**
+     * Returns the input schema of a UI tool in the RDi, that forwards its
+     * calls: a copy with the required argument 'instance' in front.
+     *
+     * @param aSchema - the input schema of the tool
+     * @return the schema
+     */
+    public static JsonObject withInstance(JsonObject aSchema) {
+
+        JsonObject instance = new JsonObject();
+        instance.addProperty("type", "string"); //$NON-NLS-1$ //$NON-NLS-2$
+        instance.addProperty("description", "The test instance: the name of its launch configuration, e.g. 'iAgentBridge (de)', as " //$NON-NLS-1$ //$NON-NLS-2$
+            + "list_launches shows it."); //$NON-NLS-1$
+
+        JsonObject properties = new JsonObject();
+        properties.add(ARGUMENT_INSTANCE, instance);
+        for (Map.Entry<String, JsonElement> property : aSchema.getAsJsonObject(SCHEMA_PROPERTIES).entrySet()) {
+            properties.add(property.getKey(), property.getValue());
+        }
+        JsonArray required = new JsonArray();
+        required.add(new JsonPrimitive(ARGUMENT_INSTANCE));
+        if (aSchema.has(SCHEMA_REQUIRED)) {
+            required.addAll(aSchema.getAsJsonArray(SCHEMA_REQUIRED));
+        }
+
+        JsonObject schema = copy(aSchema);
+        schema.add(SCHEMA_PROPERTIES, properties);
+        schema.add(SCHEMA_REQUIRED, required);
+        return schema;
     }
 
     private static JsonObject copy(JsonObject anArguments) {

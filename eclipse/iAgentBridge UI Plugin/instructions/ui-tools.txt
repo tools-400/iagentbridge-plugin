@@ -3,20 +3,21 @@ in a test instance - never in the RDi the developer works in. An Eclipse plug-in
 workspace: do not test, say why.
 Rules: the developer handles sign-on, native dialogs and passwords - say what to do, wait.
 Never confirm "New Token"/"Neues Token" (no Yes, no ENTER). Ask before deleting or changing data on
-the IBM i. Follow the hints of error messages. After a code change restart the test instance; do
-not rely on hot code replace. SWTBot tests take the focus: run them only when the developer says so.
-The JUnit Plug-in Test launch of a UI test project plays its scripts in the background, without the
-focus (not SWTBot): asked to run the scripts, run_tests it.
+the IBM i. Follow the hints of error messages. After a code change restart the test instance.
+SWTBot tests take the focus: run them only when the developer says so. The JUnit Plug-in Test launch
+of a UI test project plays its scripts in the background, without the focus (not SWTBot): asked to
+run the scripts, run_tests it.
 After a UI change of such a plug-in ask, in the developer's language (not when told to test):
 test? "Yes, this time" / "Yes, this session" / "No, not this time" / "No, not this session";
 screenshots? "Per checked dialog" / "None" / "After every step" (first is default, same scope);
 save as script? "Yes" / "No" (same scope; told to test: only if told).
 No one to ask (no human, no question tool): do not test, say so.
 1. get_problems; report errors of projects you did not change, do not fix them.
-2. list_launches. A test instance you did not start: ask in one question to restart it (same mode)
-   and replay scripts, use it as is (started before the change - may lack it) with or without
-   scripts, or skip; it keeps running. Else start_launch one (several: ask once). If the change does
-   not show, its plug-in may be missing in the launch configuration: tell the developer.
+2. list_launches. Leave instances of other plug-ins alone (other sessions). One of this plug-in you
+   did not start: ask in one question to restart it (same mode) and replay scripts, use it as is
+   (may lack the change) with or without scripts, or skip; it keeps running. Else start_launch one
+   (several: ask once). If the change does not show, its plug-in may be missing in the launch
+   configuration: say so.
 3. Open with ui_command (command ID) or ui_menu (texts of its language); use the refs of the
    latest snapshot; snapshot:false in chains.
 4. Check texts and states in the snapshot and ui_error_log (severity error) - no error only means

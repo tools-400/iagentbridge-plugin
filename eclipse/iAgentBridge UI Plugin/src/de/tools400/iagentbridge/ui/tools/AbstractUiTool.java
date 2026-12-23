@@ -26,6 +26,7 @@ import de.tools400.iagentbridge.mcp.McpDispatcher;
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.forwarding.Forwarding;
 import de.tools400.iagentbridge.ui.forwarding.ForwardingClient;
+import de.tools400.iagentbridge.ui.forwarding.InstanceCalls;
 import de.tools400.iagentbridge.ui.forwarding.TestInstance;
 import de.tools400.iagentbridge.ui.forwarding.TestInstanceFinder;
 import de.tools400.iagentbridge.ui.model.Hints;
@@ -39,7 +40,8 @@ import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
  * A UI tool: it works only in a test instance of RDi, that was started with
  * '-Diagentbridge.uiTools=true'. In any other RDi, e.g. the one, in which the
  * developer works, it never touches the user interface, but forwards the call
- * to the running test instance.
+ * to the running test instance, that the argument 'instance' names. Calls for
+ * different test instances run side by side, those for one one after the other.
  */
 public abstract class AbstractUiTool implements IMcpTool {
 
@@ -62,9 +64,36 @@ public abstract class AbstractUiTool implements IMcpTool {
 
     /** End of the description of every UI tool */
     protected static final String DESCRIPTION_SUFFIX = " Works on a test instance of RDi, that the developer started from the workspace " //$NON-NLS-1$
-        + "with -Diagentbridge.uiTools=true; the RDi, in which the developer works, forwards the call to it. It never reads or changes " //$NON-NLS-1$
+        + "with -Diagentbridge.uiTools=true; the RDi, in which the developer works, forwards the call to the one, that " //$NON-NLS-1$
+        + "'instance' names. It never reads or changes " //$NON-NLS-1$
         + "the user interface of the RDi, in which the developer works. Password fields have no value. Native dialogs of Windows, e.g. " //$NON-NLS-1$
         + "file dialogs, are no widgets and cannot be read."; //$NON-NLS-1$
+
+    /**
+     * Returns the input schema: the one of the tool, and in the RDi, that
+     * forwards the calls, with the required argument 'instance'.
+     */
+    @Override
+    public final JsonObject getInputSchema() {
+        return isTestInstance() ? getToolSchema() : UiArguments.withInstance(getToolSchema());
+    }
+
+    /**
+     * Returns the input schema of the tool in the test instance.
+     *
+     * @return JSON schema of type 'object'
+     */
+    protected abstract JsonObject getToolSchema();
+
+    /**
+     * Returns whether calls run side by side: in the RDi, that forwards them.
+     * In the test instance they run one after the other, because the journal
+     * and the references of the widgets need it.
+     */
+    @Override
+    public final boolean isConcurrent() {
+        return !isTestInstance();
+    }
 
     @Override
     public final McpToolResult execute(JsonObject anArguments) throws Exception {
@@ -79,17 +108,35 @@ public abstract class AbstractUiTool implements IMcpTool {
                 + "of the test instance."); //$NON-NLS-1$
         }
 
-        // The names of the launch configurations only help the message, that no
-        // test instance runs.
-        List<TestInstance> running = TestInstanceFinder.findRunning();
-        List<String> configurations = running.isEmpty() ? TestInstanceFinder.findConfigurations() : Collections.<String> emptyList();
+        String instance = UiArguments.getOptionalString(anArguments, UiArguments.ARGUMENT_INSTANCE);
+        // Rejects a wrong argument at once, not after the calls before this
+        // one.
+        int timeoutMillis = getForwardingTimeoutMillis(anArguments);
+        if (instance == null) {
+            return forward(null, anArguments, timeoutMillis);
+        }
+        return InstanceCalls.call(instance, getName(), Hints.NOTHING_SENT, () -> forward(instance, anArguments, timeoutMillis));
+    }
 
-        ForwardingClient client = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, getForwardingTimeoutMillis(anArguments));
-        JsonObject arguments = UiArguments.withMarkDefaults(UiArguments.withKeepDialogsBehind(anArguments, UiPreferences.isKeepDialogsBehind()),
+    /**
+     * Forwards a call. The test instance is looked up only now, after the calls
+     * before this one: they may have ended it.
+     */
+    private McpToolResult forward(String anInstance, JsonObject anArguments, int aTimeoutMillis) {
+
+        JsonObject arguments = UiArguments.withMarkDefaults(
+            UiArguments.withKeepDialogsBehind(UiArguments.withoutInstance(anArguments), UiPreferences.isKeepDialogsBehind()),
             UiPreferences.getMarkStyle());
         arguments = UiArguments.withTitleBarColorDefault(arguments, UiPreferences.getTitleBarColor());
         arguments = UiArguments.withTabGapDefault(arguments, UiPreferences.getTabGap());
-        return new Forwarding(client, System.getProperties()).forward(running, configurations, getName(), arguments);
+
+        List<TestInstance> running = TestInstanceFinder.findRunning();
+        // The names of the launch configurations only help the message, that no
+        // test instance runs.
+        List<String> configurations = running.stream().anyMatch(TestInstance::hasUiTools) ? Collections.<String> emptyList()
+            : TestInstanceFinder.findConfigurations();
+        ForwardingClient client = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, aTimeoutMillis);
+        return new Forwarding(client, System.getProperties()).forward(running, configurations, anInstance, getName(), arguments);
     }
 
     /**

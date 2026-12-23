@@ -37,21 +37,35 @@ Sitzung. Haben Sie ein Plug-in installiert, iAgentBridge aktualisiert oder RDi e
 der Sitzung gestartet, holt <code>/mcp</code> mit <i>Reconnect</i> die Tools in die laufende
 Sitzung; eine neue Sitzung liest Tools und Anweisungen neu.</div>
 
-<h2>Ein Aufruf nach dem anderen</h2>
+<h2>Mehrere Aufrufe gleichzeitig</h2>
 
-<p>Der Server bearbeitet einen Aufruf nach dem anderen. Solange ein langes Tool läuft, z. B.
-<a href="../reference/run_tests.html"><code>run_tests</code></a> oder
-<a href="../reference/ui_replay.html"><code>ui_replay</code></a>, warten alle anderen Aufrufe, auch
-die anderer Sitzungen und anderer Agenten, die mit demselben RDi verbunden sind. Ein Agent, der
-scheinbar hängt, wartet oft nur auf das Ende eines solchen Aufrufs.</p>
+<p>Mehrere Sitzungen und Agenten können mit demselben RDi arbeiten. Welche Aufrufe aufeinander warten,
+hängt davon ab, womit sie arbeiten:</p>
+
+<ul>
+   <li>Die Tools, die mit dem Arbeitsbereich arbeiten, laufen nacheinander, z. B.
+      <a href="../reference/get_problems.html"><code>get_problems</code></a>,
+      <a href="../reference/run_tests.html"><code>run_tests</code></a>,
+      <a href="../reference/run_ant.html"><code>run_ant</code></a> und die Tools anderer Plug-ins.
+      Solange eines davon läuft, warten die anderen, auch die anderer Sitzungen, und ebenso
+      <a href="../reference/start_launch.html"><code>start_launch</code></a>.</li>
+   <li>Die <a href="../reference/ui_tools.html">UI-Tools</a> warten nur auf Aufrufe für dieselbe
+      Testinstanz. So können zwei Sitzungen gleichzeitig zwei Plug-ins testen, jede in einer eigenen
+      <a href="../reference/test_instance.html">Testinstanz</a>. Nach 30 Sekunden endet ein wartender
+      Aufruf mit einem Fehler und tut in der Testinstanz nichts.</li>
+   <li><a href="../reference/list_launches.html"><code>list_launches</code></a> und
+      <a href="../reference/workspace_info.html"><code>workspace_info</code></a> warten nie.</li>
+</ul>
+
+<p>Ein Agent, der scheinbar hängt, wartet oft nur auf das Ende eines anderen Aufrufs.</p>
 
 <h2>Zeitlimits</h2>
 
 <p>Claude Code bricht den Aufruf eines Tools nach 60 Sekunden ab, wenn der Eintrag des Servers kein
 <code>timeout</code> hat. Der Befehl auf der Benutzervorgabenseite setzt 15 Minuten, siehe
 <a href="../gettingstarted/connect.html">Claude Code mit RDi verbinden</a>. Bricht Claude Code
-einen Aufruf ab, läuft das Tool in RDi trotzdem bis zu seinem Ende weiter, und der Server
-beantwortet bis dahin keinen anderen Aufruf.</p>
+einen Aufruf ab, läuft das Tool in RDi trotzdem bis zu seinem Ende weiter, und bis dahin warten
+andere Aufrufe darauf.</p>
 
 <p>Die langen Tools haben außerdem eigene Grenzen, z. B. 600 Sekunden für einen Testlauf von
 <code>run_tests</code>. Die Referenz nennt sie bei jedem Tool.</p>

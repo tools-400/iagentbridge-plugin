@@ -53,6 +53,15 @@ public class WorkspaceInfoTool implements IMcpTool {
         return "workspace_info"; //$NON-NLS-1$
     }
 
+    /**
+     * The tool only reads. So a test instance tells, who it is, also while
+     * another call works with it.
+     */
+    @Override
+    public boolean isConcurrent() {
+        return true;
+    }
+
     @Override
     public String getDescription() {
         return DESCRIPTION;
@@ -64,7 +73,7 @@ public class WorkspaceInfoTool implements IMcpTool {
     }
 
     @Override
-    public McpToolResult execute(JsonObject anArguments) throws CoreException {
+    public McpToolResult execute(JsonObject anArguments) {
 
         IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
 
@@ -81,15 +90,17 @@ public class WorkspaceInfoTool implements IMcpTool {
         JsonArray otherProjects = new JsonArray();
         JsonArray closedProjects = new JsonArray();
         for (IProject project : root.getProjects()) {
-            // hasNature() fails for a closed project.
-            if (!project.isOpen()) {
-                closedProjects.add(describe(project));
-            } else if (project.hasNature(JavaCore.NATURE_ID)) {
-                JsonObject projectInfo = describe(project);
+            JsonObject projectInfo = describe(project);
+            switch (kindOf(project)) {
+            case JAVA:
                 projectInfo.addProperty("cleanUpProfile", CleanUpProfiles.describe(project)); //$NON-NLS-1$
                 javaProjects.add(projectInfo);
-            } else {
-                otherProjects.add(describe(project));
+                break;
+            case OTHER:
+                otherProjects.add(projectInfo);
+                break;
+            default:
+                closedProjects.add(projectInfo);
             }
         }
         info.add("javaProjects", javaProjects); //$NON-NLS-1$
@@ -97,6 +108,25 @@ public class WorkspaceInfoTool implements IMcpTool {
         info.add("closedProjects", closedProjects); //$NON-NLS-1$
 
         return McpToolResult.success(JsonTexts.toText(info));
+    }
+
+    /**
+     * Returns the kind of a project. The tool runs beside other calls: while
+     * one of them or the developer opens or closes the project, isOpen() is
+     * true, but hasNature() fails. Then the project counts as closed.
+     *
+     * @param aProject - the project
+     * @return the kind
+     */
+    static ProjectKind kindOf(IProject aProject) {
+        try {
+            if (!aProject.isOpen()) {
+                return ProjectKind.CLOSED;
+            }
+            return aProject.hasNature(JavaCore.NATURE_ID) ? ProjectKind.JAVA : ProjectKind.OTHER;
+        } catch (CoreException e) {
+            return ProjectKind.CLOSED;
+        }
     }
 
     private static JsonObject describe(IProject aProject) {
@@ -115,5 +145,14 @@ public class WorkspaceInfoTool implements IMcpTool {
         }
 
         return aBundle.getVersion().toString();
+    }
+
+    /**
+     * The lists of the result, that a project can belong to.
+     */
+    enum ProjectKind {
+        JAVA,
+        OTHER,
+        CLOSED
     }
 }

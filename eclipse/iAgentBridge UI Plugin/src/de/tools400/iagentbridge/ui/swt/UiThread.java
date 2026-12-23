@@ -26,9 +26,9 @@ import de.tools400.iagentbridge.ui.model.Hints;
 
 /**
  * Runs code in the UI thread without blocking the thread of the MCP server for
- * longer than a timeout. The server handles one request at a time, so a tool,
- * that waits for a busy UI thread with Display.syncExec, would block it
- * completely.
+ * longer than a timeout. In the test instance the UI tools run one after the
+ * other, so one, that waits for a busy UI thread with Display.syncExec, would
+ * block all of them.
  * <p>
  * The methods with an Executor use no type of SWT: the executor passes the code
  * to the UI thread, e.g. Display.asyncExec. So they can be tested outside of

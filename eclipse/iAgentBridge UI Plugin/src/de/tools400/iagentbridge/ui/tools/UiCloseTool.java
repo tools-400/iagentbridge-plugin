@@ -54,7 +54,7 @@ public class UiCloseTool extends AbstractUiTool {
     }
 
     @Override
-    public JsonObject getInputSchema() {
+    protected JsonObject getToolSchema() {
         return new JsonParser().parse("{\"type\":\"object\",\"properties\":{}}").getAsJsonObject(); //$NON-NLS-1$
     }
 

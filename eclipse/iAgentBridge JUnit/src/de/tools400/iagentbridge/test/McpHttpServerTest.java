@@ -19,10 +19,18 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.After;
 import org.junit.Before;
@@ -32,9 +40,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import de.tools400.iagentbridge.mcp.ExclusiveCalls;
 import de.tools400.iagentbridge.mcp.IMcpTool;
 import de.tools400.iagentbridge.mcp.McpDispatcher;
 import de.tools400.iagentbridge.mcp.McpHttpServer;
+import de.tools400.iagentbridge.mcp.McpToolResult;
 
 public class McpHttpServerTest {
 
@@ -351,6 +361,124 @@ public class McpHttpServerTest {
     }
 
     /**
+     * A concurrent tool answers, while an exclusive one runs and others wait
+     * for it: the waiting calls do not use up the threads of the server.
+     */
+    @Test
+    public void testConcurrentTool_besideExclusiveOnes() throws Exception {
+
+        CountDownLatch release = new CountDownLatch(1);
+        BlockingTool exclusive = new BlockingTool("exclusive", false, release);
+        restart(exclusive, new BlockingTool("concurrent", true, new CountDownLatch(0)));
+
+        List<Future<Response>> waiting = new ArrayList<>();
+        ExecutorService clients = Executors.newCachedThreadPool();
+        try {
+            for (int i = 0; i < 20; i++) {
+                waiting.add(clients.submit(() -> call("exclusive")));
+            }
+            assertTrue("an exclusive call runs", exclusive.started.await(5, TimeUnit.SECONDS));
+
+            Response response = clients.submit(() -> call("concurrent")).get(5, TimeUnit.SECONDS);
+            assertEquals(200, response.status);
+            assertTrue(response.body, response.body.contains("concurrent ran"));
+
+            release.countDown();
+            for (Future<Response> call : waiting) {
+                assertEquals(200, call.get(5, TimeUnit.SECONDS).status);
+            }
+            assertEquals("exclusive calls never overlap", 1, exclusive.maxParallel.get());
+        } finally {
+            release.countDown();
+            clients.shutdownNow();
+        }
+    }
+
+    /**
+     * Two exclusive tools never run at the same time, also not two different
+     * ones.
+     */
+    @Test
+    public void testExclusiveTools_oneAfterTheOther() throws Exception {
+
+        AtomicInteger running = new AtomicInteger();
+        AtomicInteger maxParallel = new AtomicInteger();
+        restart(new BlockingTool("a", false, new CountDownLatch(0), running, maxParallel),
+            new BlockingTool("b", false, new CountDownLatch(0), running, maxParallel));
+
+        ExecutorService clients = Executors.newCachedThreadPool();
+        try {
+            List<Future<Response>> calls = new ArrayList<>();
+            for (int i = 0; i < 10; i++) {
+                String tool = i % 2 == 0 ? "a" : "b";
+                calls.add(clients.submit(() -> call(tool)));
+            }
+            for (Future<Response> call : calls) {
+                assertEquals(200, call.get(10, TimeUnit.SECONDS).status);
+            }
+            assertEquals(1, maxParallel.get());
+        } finally {
+            clients.shutdownNow();
+        }
+    }
+
+    /**
+     * The end of the server interrupts the call, that runs, and those, that
+     * wait for it, before they start: afterwards the lock is free for the next
+     * server.
+     */
+    @Test
+    public void testStop_endsRunningAndWaitingCalls() throws Exception {
+
+        BlockingTool exclusive = new BlockingTool("exclusive", false, new CountDownLatch(1));
+        restart(exclusive);
+        ExecutorService clients = Executors.newCachedThreadPool();
+        try {
+            for (int i = 0; i < 3; i++) {
+                clients.submit(() -> call("exclusive"));
+            }
+            assertTrue(exclusive.started.await(5, TimeUnit.SECONDS));
+            // The other two arrive and wait.
+            Thread.sleep(300);
+
+            server.stop();
+
+            assertTrue("the running call was interrupted", exclusive.interrupted.await(5, TimeUnit.SECONDS));
+            Future<String> next = clients.submit(() -> ExclusiveCalls.call(() -> "free"));
+            assertEquals("free", next.get(5, TimeUnit.SECONDS));
+            assertEquals("the waiting calls never ran", 1, exclusive.runs.get());
+        } finally {
+            clients.shutdownNow();
+        }
+    }
+
+    /**
+     * A tool can end with an InterruptedException, while the server runs, e.g.
+     * because the user cancelled a progress dialog: the client gets an answer.
+     */
+    @Test
+    public void testInterruptedTool_answers() throws Exception {
+
+        restart(new McpDispatcherTest.InterruptedTool());
+
+        Response response = call("interrupted");
+
+        assertEquals(200, response.status);
+        assertTrue(response.body, response.body.contains("The call of 'interrupted' was interrupted"));
+    }
+
+    private void restart(IMcpTool... aTools) throws IOException {
+        server.stop();
+        server = new McpHttpServer(new McpDispatcher("test-server", "1.0", null, Arrays.asList(aTools)), TOKEN);
+        server.start(0);
+    }
+
+    private Response call(String aTool) throws IOException {
+        return send("POST", McpHttpServer.PATH, "Bearer " + TOKEN, null,
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + aTool + "\",\"arguments\":{}}}");
+    }
+
+    /**
      * Sends a raw HTTP request. HttpURLConnection is not used, because it
      * silently drops the restricted header 'Origin'.
      */
@@ -433,6 +561,72 @@ public class McpHttpServerTest {
         }
 
         return bytes.toByteArray();
+    }
+
+    /**
+     * Tool, that runs, until the test releases it, and counts, how many calls
+     * run at the same time.
+     */
+    private static class BlockingTool implements IMcpTool {
+
+        final CountDownLatch started = new CountDownLatch(1);
+        final CountDownLatch interrupted = new CountDownLatch(1);
+        final AtomicInteger runs = new AtomicInteger();
+        final AtomicInteger maxParallel;
+        private final AtomicInteger running;
+        private final String name;
+        private final boolean concurrent;
+        private final CountDownLatch release;
+
+        BlockingTool(String aName, boolean aConcurrent, CountDownLatch aRelease) {
+            this(aName, aConcurrent, aRelease, new AtomicInteger(), new AtomicInteger());
+        }
+
+        BlockingTool(String aName, boolean aConcurrent, CountDownLatch aRelease, AtomicInteger aRunning, AtomicInteger aMaxParallel) {
+            name = aName;
+            concurrent = aConcurrent;
+            release = aRelease;
+            running = aRunning;
+            maxParallel = aMaxParallel;
+        }
+
+        @Override
+        public String getName() {
+            return name;
+        }
+
+        @Override
+        public String getDescription() {
+            return "Blocks";
+        }
+
+        @Override
+        public JsonObject getInputSchema() {
+            return new JsonParser().parse("{\"type\":\"object\",\"properties\":{}}").getAsJsonObject();
+        }
+
+        @Override
+        public boolean isConcurrent() {
+            return concurrent;
+        }
+
+        @Override
+        public McpToolResult execute(JsonObject anArguments) throws Exception {
+            runs.incrementAndGet();
+            int parallel = running.incrementAndGet();
+            maxParallel.accumulateAndGet(parallel, Math::max);
+            started.countDown();
+            try {
+                release.await();
+                Thread.sleep(20);
+                return McpToolResult.success(name + " ran");
+            } catch (InterruptedException e) {
+                interrupted.countDown();
+                throw e;
+            } finally {
+                running.decrementAndGet();
+            }
+        }
     }
 
     private static class Response {

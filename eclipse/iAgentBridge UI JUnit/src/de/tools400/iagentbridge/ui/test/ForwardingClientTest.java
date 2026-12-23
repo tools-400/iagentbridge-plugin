@@ -334,9 +334,8 @@ public class ForwardingClientTest {
 
     /**
      * A launch with the UI tools and the port of the RDi, in which the
-     * developer works: the RDi forwards to itself. The server handles one
-     * request at a time, so the forwarded call waits until the first one timed
-     * out; the mark 'forwarded' ends the chain there.
+     * developer works: the RDi forwards to itself. The mark 'forwarded' ends
+     * the chain with the second call.
      */
     @Test
     public void testCall_toItself() throws IOException {
@@ -352,13 +351,9 @@ public class ForwardingClientTest {
 
         JsonObject result = response.getAsJsonObject("result");
         assertTrue(result.get("isError").getAsBoolean());
-        assertTrue(result.toString(), result.toString().contains("did not answer within 1 s"));
-
-        sleep(1500);
-        assertEquals("the forwarded call ran after the first one and stopped the chain", 2, calls.size());
-        assertTrue(calls.get(1).has(ForwardingClient.ARGUMENT_FORWARDED));
-        sleep(1500);
+        assertTrue(result.toString(), result.toString().contains("This RDi got a forwarded call, but it is no test instance."));
         assertEquals("no third call", 2, calls.size());
+        assertTrue(calls.get(1).has(ForwardingClient.ARGUMENT_FORWARDED));
     }
 
     private void start(IMcpTool aTool) throws IOException {
@@ -476,6 +471,14 @@ public class ForwardingClientTest {
         @Override
         public JsonObject getInputSchema() {
             return new JsonParser().parse("{\"type\":\"object\",\"properties\":{}}").getAsJsonObject();
+        }
+
+        /**
+         * Like the UI tools in the RDi, that forwards.
+         */
+        @Override
+        public boolean isConcurrent() {
+            return true;
         }
 
         @Override

@@ -15,6 +15,8 @@ package de.tools400.iagentbridge.ui.launches;
 public final class RunningLaunch {
 
     private final String name;
+    private final String type;
+    private final String project;
     private final String mode;
     private final Integer port;
     private final boolean uiTools;
@@ -26,6 +28,9 @@ public final class RunningLaunch {
      * Creates the launch.
      *
      * @param aName - name of the launch configuration
+     * @param aType - ID of its type
+     * @param aProject - name of the project with its .launch file, or
+     *        <code>null</code> for a local configuration
      * @param aMode - 'run' or 'debug'
      * @param aPort - port of iAgentBridge or <code>null</code>
      * @param aUiTools - <code>true</code>, if it runs the UI tools
@@ -35,8 +40,11 @@ public final class RunningLaunch {
      * @param aHotCodeReplace - the last result of hot code replace or
      *        <code>null</code>
      */
-    public RunningLaunch(String aName, String aMode, Integer aPort, boolean aUiTools, long aStartTime, boolean aSuspended, String aHotCodeReplace) {
+    public RunningLaunch(String aName, String aType, String aProject, String aMode, Integer aPort, boolean aUiTools, long aStartTime,
+        boolean aSuspended, String aHotCodeReplace) {
         name = aName;
+        type = aType;
+        project = aProject;
         mode = aMode;
         port = aPort;
         uiTools = aUiTools;
@@ -47,6 +55,25 @@ public final class RunningLaunch {
 
     public String getName() {
         return name;
+    }
+
+    /**
+     * Returns whether it is an Eclipse Application, not a JUnit Plug-in Test.
+     *
+     * @return <code>true</code> for an Eclipse Application
+     */
+    public boolean isEclipseApplication() {
+        return LaunchInfo.TYPE_ECLIPSE_APPLICATION.equals(type);
+    }
+
+    /**
+     * Returns the project with the .launch file, which tells, whose plug-in the
+     * launch tests.
+     *
+     * @return name or <code>null</code> for a local configuration
+     */
+    public String getProject() {
+        return project;
     }
 
     public String getMode() {

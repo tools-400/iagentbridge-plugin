@@ -22,6 +22,24 @@
    <tr><td><a href="ui_close.html"><code>ui_close</code></a></td><td>Closes the workbench of the test instance without asking.</td></tr>
 </table>
 
+<h2>Several Test Instances</h2>
+
+<p>Test instances of different plug-ins can run at the same time, e.g. when two sessions change two
+plug-ins. Of one plug-in only one runs at a time, because all of them load its classes from the
+workspace: A build would change them under the running one.</p>
+
+<ul>
+   <li>Two <i>Eclipse Applications</i> belong to the same plug-in if their <code>.launch</code> files
+      are in the same project or if they have the same port. So save the launch configurations of a
+      plug-in with <i>Shared file</i> on the tab <i>Common</i> in a project of the plug-in, and give
+      every plug-in a port of its own with <code>-Diagentbridge.port</code>.</li>
+   <li><i>JUnit Plug-in Tests</i> run also next to a test instance of the same plug-in.</li>
+   <li>Launches that you start yourself are not checked. If two of them have the same port, only the
+      first one has a server, and the UI tools refuse to work with either.</li>
+   <li>Test instances can share plug-ins of the workspace, e.g. iSphere. If you build such a plug-in,
+      restart the test instances that load it.</li>
+</ul>
+
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
 
 </body>

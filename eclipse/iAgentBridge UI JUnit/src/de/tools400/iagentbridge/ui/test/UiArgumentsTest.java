@@ -121,10 +121,37 @@ public class UiArgumentsTest {
 
     @Test
     public void testForJournal() {
-        JsonObject arguments = parse("{\"ref\":\"w17\",\"text\":\"39196\",\"snapshot\":false,\"forwarded\":true,\"keepDialogsBehind\":true}");
+        JsonObject arguments = parse(
+            "{\"instance\":\"iAgentBridge (de)\",\"ref\":\"w17\",\"text\":\"39196\",\"snapshot\":false,\"forwarded\":true,\"keepDialogsBehind\":true}");
 
         assertEquals("{\"ref\":\"w17\",\"text\":\"39196\"}", UiArguments.forJournal(arguments));
         assertTrue("the arguments stay unchanged", arguments.has("forwarded"));
+    }
+
+    /**
+     * 'instance' only tells the forwarding RDi, where the call goes: a test
+     * instance with an older version does not know it.
+     */
+    @Test
+    public void testWithoutInstance() {
+        JsonObject arguments = parse("{\"instance\":\"iAgentBridge (de)\",\"ref\":\"w17\"}");
+
+        assertEquals("{\"ref\":\"w17\"}", UiArguments.withoutInstance(arguments).toString());
+        assertTrue("the arguments of the caller stay unchanged", arguments.has("instance"));
+    }
+
+    @Test
+    public void testWithInstance() {
+        JsonObject tool = parse("{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"}},\"required\":[\"path\"]}");
+
+        JsonObject schema = UiArguments.withInstance(tool);
+
+        assertEquals("[\"instance\",\"path\"]", schema.getAsJsonArray("required").toString());
+        assertEquals("instance", schema.getAsJsonObject("properties").entrySet().iterator().next().getKey());
+        assertTrue(schema.getAsJsonObject("properties").has("path"));
+        assertFalse("the schema of the tool stays unchanged", tool.getAsJsonObject("properties").has("instance"));
+        assertEquals("[\"instance\"]",
+            UiArguments.withInstance(parse("{\"type\":\"object\",\"properties\":{}}")).getAsJsonArray("required").toString());
     }
 
     @Test

@@ -59,7 +59,7 @@ public class UiResizeTool extends AbstractActionTool {
     }
 
     @Override
-    public JsonObject getInputSchema() {
+    protected JsonObject getToolSchema() {
         return new JsonParser().parse(INPUT_SCHEMA).getAsJsonObject();
     }
 

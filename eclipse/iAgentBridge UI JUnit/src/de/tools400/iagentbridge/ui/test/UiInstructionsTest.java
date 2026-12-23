@@ -97,6 +97,19 @@ public class UiInstructionsTest {
     }
 
     /**
+     * Several sessions test different plug-ins at the same time: only the test
+     * instance of the changed plug-in is one to work with or to ask about.
+     */
+    @Test
+    public void testOtherInstances() throws IOException {
+
+        String text = words();
+        for (String rule : new String[] { "Leave instances of other plug-ins alone", "One of this plug-in you did not start: ask in one question" }) { //$NON-NLS-1$ //$NON-NLS-2$
+            assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
+        }
+    }
+
+    /**
      * The JUnit Plug-in Test launch of a UI test project plays the scripts in
      * the background, without the focus, unlike SWTBot tests; asked to run the
      * scripts, the AI runs it with run_tests.
