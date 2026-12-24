@@ -82,7 +82,10 @@ The tool then answers at once with</p>
 
 <pre><code>The action has not returned yet - a dialog is open.</code></pre>
 
-<p>and the snapshot of the dialog. If the action fails later, the next UI tool reports the error
+<p>and the snapshot of the dialog. If the tool finds no dialog that the action opened, it says
+<code>no dialog found</code> instead and shows the stack of the UI thread: it tells what the action
+is waiting for. If the action has ended in the meantime, the tool says <code>took longer and has
+returned meanwhile</code>. If the action fails later, the next UI tool reports the error
 at the top of its result, after the number in the journal.</p>
 
 <p>If an action opens a native menu, e.g. <a href="ui_command.html"><code>ui_command</code></a> with

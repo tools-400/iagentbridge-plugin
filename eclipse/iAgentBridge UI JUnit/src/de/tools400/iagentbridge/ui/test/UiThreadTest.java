@@ -14,6 +14,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.util.Arrays;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
@@ -105,7 +106,7 @@ public class UiThreadTest {
             return "closed";
         }, this::lateEnd);
 
-        assertEquals(Outcome.Kind.DIALOG_OPEN, outcome.getKind());
+        assertEquals(Outcome.Kind.NOT_RETURNED, outcome.getKind());
         assertNull(outcome.getValue());
 
         closed.set(true);
@@ -123,7 +124,7 @@ public class UiThreadTest {
             throw new IllegalStateException("listener failed after the dialog");
         }, this::lateEnd);
 
-        assertEquals(Outcome.Kind.DIALOG_OPEN, outcome.getKind());
+        assertEquals(Outcome.Kind.NOT_RETURNED, outcome.getKind());
 
         closed.set(true);
         assertTrue(lateEndCalled.await(5, TimeUnit.SECONDS));
@@ -286,5 +287,25 @@ public class UiThreadTest {
                 Thread.currentThread().interrupt();
             }
         }
+    }
+
+    /**
+     * The stack of an action: the frames above UiThread, cut after the maximum.
+     */
+    @Test
+    public void testDescribeStack() {
+
+        StackTraceElement frame = new StackTraceElement("de.example.Editor", "open", "Editor.java", 7); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        StackTraceElement act = new StackTraceElement(UiThread.class.getName(), "lambda$1", "UiThread.java", 1); //$NON-NLS-1$ //$NON-NLS-2$
+        StackTraceElement main = new StackTraceElement("de.example.Main", "main", "Main.java", 1); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+        assertEquals("\n  at de.example.Editor.open(Editor.java:7)", UiThread.describeStack(new StackTraceElement[] { frame, act, main })); //$NON-NLS-1$
+
+        StackTraceElement[] deep = new StackTraceElement[63];
+        Arrays.fill(deep, frame);
+        deep[62] = act;
+        String[] lines = UiThread.describeStack(deep).split("\n"); //$NON-NLS-1$
+        assertEquals("an empty line, 60 frames and the cut", 62, lines.length); //$NON-NLS-1$
+        assertEquals("  ... 2 more", lines[61]); //$NON-NLS-1$
     }
 }

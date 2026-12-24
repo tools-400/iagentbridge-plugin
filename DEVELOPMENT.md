@@ -632,9 +632,12 @@ image with `file` names the rendering, too.
 `UiThread.act()` passes one runnable to the UI thread: it checks the target, records the action in
 the journal and sends the events. An action may open a modal dialog, whose event loop runs, until
 the dialog is closed, so the server thread waits 1 s and then passes a probe: if the probe runs
-while the action has not returned, a dialog is open, and the tool returns the snapshot of it. A
-state, that changes with `compareAndSet` only (waiting, started, finished, expired, abandoned),
-decides between the start of the action and the end of the deadline: an action, that has not
+while the action has not returned, an event loop runs within the action. As a rule it is that of a
+dialog, and the tool returns the snapshot of it. `OpenDialogs.watch()` notes the shells before the
+action and tells, whether it opened one; if not, `ActionWatch` puts the stack of the UI thread into
+the result, down to `UiThread.act()` - read in the JVM itself, because `jstack` needs a JDK of the
+same JVM as the test instance (HotSpot or OpenJ9). A state, that changes with
+`compareAndSet` only (waiting, started, finished, expired, abandoned), decides between the start of the action and the end of the deadline: an action, that has not
 started, when the deadline ends, never runs, so that a repeated call does not click twice. An
 action, that ends after its tool returned, sets its entry in the journal and reports a failure
 through `PendingFailures` to the next UI tool. All work of a call in the UI thread shares one
@@ -1206,9 +1209,9 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding: `instance` missing or unknown, another instance alone, two with the same port |
 | `InstanceCallsTest` | the calls for one test instance: a call behind a long one is not sent, the next one runs after it, one for another instance does not wait |
 | `ForwardingClientTest` | the forwarding against a real `McpHttpServer`: image, wrong token, closed port, timeout, a call to itself, a POST sent only once and the kinds of outcome |
-| `UiThreadTest` | `UiThread.act()` and `read()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs; code, that is skipped after the deadline or ends after it and gives its result to the consumer |
+| `UiThreadTest` | `UiThread.act()` and `read()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs; code, that is skipped after the deadline or ends after it and gives its result to the consumer; the text of a stack and its cut |
 | `KeyParserTest`, `ItemPathTest`, `WaitConditionTest`, `LpexLinesTest` | the keys, paths, conditions and the lines of `ui_lpex` |
-| `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, the number of the journal in the first line, calls of `ui_replay`, that are not recorded, the refusal while a native menu is open and the result after an action, that opened one; also `ui_wait` with a check and a snapshot of the test in place of the display |
+| `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, an action or a step, that does not return, with and without a dialog of its own, and one, that ends meanwhile, the number of the journal in the first line, calls of `ui_replay`, that are not recorded, the refusal while a native menu is open and the result after an action, that opened one; also `ui_wait` with a check and a snapshot of the test in place of the display |
 | `UiToolsTest` | single tools without a widget, among them the argument `instance` of every UI tool, the arguments of the launch tools, their rejection in a test instance, `nativeMenu` of `ui_menu` and `ui_key`, the error log of a file and the result of `ui_screenshot` without the image |
 | `ToolLocksTest` | which calls the tools wait for: a UI tool and `stop_launch` without `force` for those of their test instance, `start_launch` for the exclusive ones, and that its time starts after that |
 | `UiMessagesTest` | that both languages have the keys of `Messages` |
@@ -1219,6 +1222,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `LaunchStarterTest` | the attributes and the program arguments of a start (`-nosplash`), and that a start waits for a dialog only after its deadline or after the end of the server |
 | `AntRunTest` | the arguments of Ant, the list of the launch configurations for an unknown name, the launch configurations that cannot run, and the output: the line about `-noinput`, a long output with its end and its warnings |
 | `UpdateSiteTest` | the contents of an update site from files of the test: versions, a feature in a feature, missing projects, several projects of a plug-in, broken files; the files of a build: missing jars, classes with compile errors in English and German, the logs of an earlier build |
+| `OpenDialogsTest` | which dialogs count as opened by an action, with shells outside of the screen: a new one, one, that was open before, a popup and a native dialog |
 | `HintsTest` | `Hints.after()` |
 | `SwtHintsTest`, `LaunchHintsTest` | the error texts with their hints, that are built in code with widgets or launches |
 | `UiInstructionsTest` | the file of the instructions: at most 1400 characters, the rules, `ui_guide` and all of its topics, lines of at most 100 characters, no plug-in name and no port, ASCII only |
@@ -1230,8 +1234,8 @@ methods and classes, lie in the package of the plug-in, that they test: `Abstrac
 `ui_journal`, `ui_replay`, `ui_resize` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`,
 `InstanceCallsTest` in `de.tools400.iagentbridge.ui.forwarding`, `HotCodeReplaceTest`,
 `LaunchStarterTest` and `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `AntRunTest`
-and `UpdateSiteTest` in `de.tools400.iagentbridge.ui.builds`, `SwtHintsTest`, `WindowPainterTest`
-and `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
+and `UpdateSiteTest` in `de.tools400.iagentbridge.ui.builds`, `OpenDialogsTest`,
+`SwtHintsTest`, `WindowPainterTest` and `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,

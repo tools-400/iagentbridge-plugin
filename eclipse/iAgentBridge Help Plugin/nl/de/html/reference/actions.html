@@ -82,7 +82,10 @@ Das Tool antwortet dann sofort mit</p>
 
 <pre><code>The action has not returned yet - a dialog is open.</code></pre>
 
-<p>und dem Snapshot des Dialogs. Scheitert die Aktion später, meldet das nächste UI-Tool den Fehler
+<p>und dem Snapshot des Dialogs. Findet das Tool keinen Dialog, den die Aktion geöffnet hat, steht
+dort stattdessen <code>no dialog found</code> und der Stapel des UI-Threads: Er zeigt, worauf die
+Aktion wartet. Ist die Aktion inzwischen beendet, steht dort <code>took longer and has returned
+meanwhile</code>. Scheitert die Aktion später, meldet das nächste UI-Tool den Fehler
 oben in seinem Ergebnis, nach der Nummer im Journal.</p>
 
 <p>Öffnet eine Aktion ein natives Menü, z. B. <a href="ui_command.html"><code>ui_command</code></a>

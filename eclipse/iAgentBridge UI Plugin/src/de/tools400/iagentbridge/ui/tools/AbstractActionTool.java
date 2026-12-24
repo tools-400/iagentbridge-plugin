@@ -12,6 +12,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import org.eclipse.swt.widgets.Display;
@@ -32,6 +33,7 @@ import de.tools400.iagentbridge.ui.swt.ForegroundGuard;
 import de.tools400.iagentbridge.ui.swt.ListenerFailedException;
 import de.tools400.iagentbridge.ui.swt.ListenerFailures;
 import de.tools400.iagentbridge.ui.swt.NativeMenus;
+import de.tools400.iagentbridge.ui.swt.OpenDialogs;
 import de.tools400.iagentbridge.ui.swt.UiThread;
 import de.tools400.iagentbridge.ui.swt.UiThread.Outcome;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
@@ -82,7 +84,8 @@ public abstract class AbstractActionTool extends AbstractUiTool {
     protected final McpToolResult executeInTestInstance(JsonObject anArguments) throws Exception {
 
         Display display = getDisplay();
-        return execute(anArguments, display, UiThread.executor(display), () -> startGuard(display), () -> NativeMenus.describe(display));
+        return execute(anArguments, display, UiThread.executor(display), () -> startGuard(display), () -> NativeMenus.describe(display),
+            () -> OpenDialogs.watch(display));
     }
 
     /**
@@ -98,7 +101,8 @@ public abstract class AbstractActionTool extends AbstractUiTool {
 
     /**
      * Runs the tool without the query of an open native menu, as in a unit test
-     * without a display.
+     * without a display. An action, that does not return, counts as one, that
+     * opened a dialog.
      *
      * @param anArguments - arguments of the tool
      * @param aDisplay - display of the test instance
@@ -120,7 +124,8 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      * {@link #execute(JsonObject, Display, Executor, Supplier)}, with the query
      * of an open native menu: while one is open, the actions are refused,
      * except those for the menu; after the action the result names a native
-     * menu, that is open.
+     * menu, that is open. An action, that does not return, counts as one, that
+     * opened a dialog.
      *
      * @param anArguments - arguments of the tool
      * @param aDisplay - display of the test instance
@@ -138,6 +143,29 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      */
     McpToolResult execute(JsonObject anArguments, Display aDisplay, Executor anUi, Supplier<Runnable> aGuard, Supplier<String> aNativeMenu)
         throws Exception {
+        return execute(anArguments, aDisplay, anUi, aGuard, aNativeMenu, () -> () -> true);
+    }
+
+    /**
+     * Runs the tool like
+     * {@link #execute(JsonObject, Display, Executor, Supplier, Supplier)}, with
+     * the check, whether an action, that does not return, opened a dialog.
+     *
+     * @param anArguments - arguments of the tool
+     * @param aDisplay - display of the test instance
+     * @param anUi - passes code to the UI thread
+     * @param aGuard - starts the guard for the foreground in the UI thread
+     * @param aNativeMenu - returns in the UI thread the items of the native
+     *        menu, that is open on the screen, or <code>null</code>
+     * @param aDialogs - notes in the UI thread the open dialogs before the
+     *        action and returns the check, that tells in the UI thread, whether
+     *        another one is open
+     * @return result of the tool
+     * @throws Exception if an action, that is not recorded, fails unexpectedly,
+     *         or the thread is interrupted
+     */
+    McpToolResult execute(JsonObject anArguments, Display aDisplay, Executor anUi, Supplier<Runnable> aGuard, Supplier<String> aNativeMenu,
+        Supplier<BooleanSupplier> aDialogs) throws Exception {
 
         Action action;
         boolean snapshot;
@@ -151,7 +179,7 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         }
 
         ActionEnvironment environment = new ActionEnvironment(aDisplay, anUi, Deadline.inSeconds(getDeadlineSeconds(anArguments)),
-            keepDialogsBehind ? aGuard : () -> null, aNativeMenu);
+            keepDialogsBehind ? aGuard : () -> null, aNativeMenu, aDialogs);
         try {
             action.prelude(environment);
         } catch (ActionRejectedException | IllegalArgumentException | ListenerFailedException e) {
@@ -204,20 +232,21 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         Display display = anEnvironment.getDisplay();
         Executor ui = anEnvironment.getUi();
         Deadline deadline = anEnvironment.getDeadline();
+        ActionWatch watch = new ActionWatch();
         Outcome<String> outcome;
         try {
-            outcome = UiThread.act(ui, deadline, ACTION_WAIT_MILLIS, () -> {
+            outcome = UiThread.act(ui, deadline, ACTION_WAIT_MILLIS, () -> watch.run(anEnvironment, () -> {
                 aGuard.start(anEnvironment);
                 if (!anAction.isForNativeMenu()) {
                     refuseWhileNativeMenuIsOpen(anEnvironment);
                 }
                 return ListenerFailures.run(display, () -> anAction.perform(aContext));
-            }, aContext::lateEnd);
+            }), aContext::lateEnd);
         } catch (ListenerFailedException e) {
             aContext.failed(e.getCause());
             StringBuilder snapshot = new StringBuilder();
-            String nativeMenu = readAfterAction(snapshot, aSnapshot, anEnvironment);
-            return error(aContext, resultText(anAction, aContext, e.getMessage(), nativeMenu) + snapshot);
+            String nativeMenu = readAfterAction(snapshot, aSnapshot, anEnvironment, watch);
+            return error(aContext, resultText(anAction, aContext, e.getMessage(), nativeMenu, watch) + snapshot);
         } catch (ActionRejectedException | IllegalArgumentException e) {
             // Thrown before the action is recorded: nothing was done. Thrown
             // after it - ESC, that did not close its shell, a missing item of a
@@ -243,7 +272,7 @@ public abstract class AbstractActionTool extends AbstractUiTool {
             aContext.done();
             returned = String.valueOf(outcome.getValue());
             break;
-        case DIALOG_OPEN:
+        case NOT_RETURNED:
             returned = null;
             break;
         case STILL_RUNNING:
@@ -256,9 +285,9 @@ public abstract class AbstractActionTool extends AbstractUiTool {
 
         String pending = takePendingFailures();
         StringBuilder snapshot = new StringBuilder();
-        String nativeMenu = readAfterAction(snapshot, aSnapshot, anEnvironment);
+        String nativeMenu = readAfterAction(snapshot, aSnapshot, anEnvironment, watch);
 
-        return McpToolResult.success(aContext.journalLine() + pending + resultText(anAction, aContext, returned, nativeMenu) + snapshot);
+        return McpToolResult.success(aContext.journalLine() + pending + resultText(anAction, aContext, returned, nativeMenu, watch) + snapshot);
     }
 
     /**
@@ -272,9 +301,10 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      *        or <code>null</code>, if it has not returned yet
      * @param aNativeMenu - the items of the native menu, that is open after the
      *        action, or <code>null</code>
+     * @param aWatch - the watch of the action
      * @return text
      */
-    private static String resultText(Action anAction, ActionContext aContext, String aReturned, String aNativeMenu) {
+    private static String resultText(Action anAction, ActionContext aContext, String aReturned, String aNativeMenu, ActionWatch aWatch) {
 
         if (aNativeMenu != null && !anAction.isForNativeMenu()) {
             aContext.openedNativeMenu();
@@ -287,8 +317,7 @@ public abstract class AbstractActionTool extends AbstractUiTool {
             return "The action has not returned yet - a native menu is open: " + aNativeMenu + ". " + NATIVE_MENU_WAYS; //$NON-NLS-1$ //$NON-NLS-2$
         }
 
-        return "The action has not returned yet - a dialog is open. Operate or close the dialog; the next UI tool reports a later " //$NON-NLS-1$
-            + "failure of the action."; //$NON-NLS-1$
+        return aWatch.describeAction();
     }
 
     /**
@@ -380,21 +409,24 @@ public abstract class AbstractActionTool extends AbstractUiTool {
 
         Display display = anEnvironment.getDisplay();
         GuardSlot guard = new GuardSlot(anEnvironment.getUi());
+        ActionWatch watch = new ActionWatch();
         try {
-            Outcome<T> outcome = UiThread.act(anEnvironment.getUi(), anEnvironment.getDeadline(), ACTION_WAIT_MILLIS, () -> {
-                guard.start(anEnvironment);
-                refuseWhileNativeMenuIsOpen(anEnvironment);
-                return ListenerFailures.run(display, aStep);
-            }, aFailure -> {
-                if (aFailure != null) {
-                    getPendingFailures().add(aDescription, unwrap(aFailure));
-                }
-            });
+            Outcome<T> outcome = UiThread.act(anEnvironment.getUi(), anEnvironment.getDeadline(), ACTION_WAIT_MILLIS,
+                () -> watch.run(anEnvironment, () -> {
+                    guard.start(anEnvironment);
+                    refuseWhileNativeMenuIsOpen(anEnvironment);
+                    return ListenerFailures.run(display, aStep);
+                }), aFailure -> {
+                    if (aFailure != null) {
+                        getPendingFailures().add(aDescription, unwrap(aFailure));
+                    }
+                });
             switch (outcome.getKind()) {
             case DONE:
                 return outcome.getValue();
-            case DIALOG_OPEN:
-                throw new ActionRejectedException(aDescription + " has not returned yet - a dialog is open. Take a snapshot."); //$NON-NLS-1$
+            case NOT_RETURNED:
+                watch.lookForDialog(anEnvironment);
+                throw new ActionRejectedException(watch.describeStep(aDescription));
             case STILL_RUNNING:
                 throw new ActionRejectedException(aDescription + ": UI thread busy for " + outcome.getSeconds() //$NON-NLS-1$
                     + " s - it is still running. Take a snapshot later."); //$NON-NLS-1$
@@ -448,16 +480,19 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      * Reads after the action in one runnable of the UI thread the items of an
      * open native menu and, if it is asked for, the snapshot, which it appends.
      * Without a snapshot the read lets the code run, that the action passed
-     * with asyncExec.
+     * with asyncExec. The watch of the action looks for a dialog in the same
+     * runnable.
      *
      * @return the items of the native menu, that is open, or <code>null</code>
      */
-    private static String readAfterAction(StringBuilder aText, boolean aSnapshot, ActionEnvironment anEnvironment) throws Exception {
+    private static String readAfterAction(StringBuilder aText, boolean aSnapshot, ActionEnvironment anEnvironment, ActionWatch aWatch)
+        throws Exception {
 
         AtomicReference<String> nativeMenu = new AtomicReference<>();
         try {
             Snapshots.Snapshot model = UiThread.read(anEnvironment.getUi(), anEnvironment.getDeadline(), () -> {
                 nativeMenu.set(anEnvironment.getNativeMenu());
+                aWatch.lookForDialog();
                 return aSnapshot ? Snapshots.take(anEnvironment.getDisplay(), null, null) : null;
             });
             if (model != null) {
@@ -473,6 +508,112 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         }
 
         return nativeMenu.get();
+    }
+
+    /**
+     * Watches an action or a step of its prelude, that may not return, while
+     * the UI thread answers: then an event loop runs within it. As a rule it is
+     * that of a dialog, that the action opened; if there is none, the stack of
+     * the UI thread shows, what the action waits for.
+     */
+    private static final class ActionWatch {
+
+        private volatile Thread thread;
+        private volatile BooleanSupplier dialogs;
+        private volatile boolean ended;
+        /** <code>null</code>, as long as nobody looked for a dialog */
+        private volatile Boolean dialogOpen;
+
+        /**
+         * Runs the action. Runs in the UI thread.
+         */
+        <T> T run(ActionEnvironment anEnvironment, Callable<T> anAction) throws Exception {
+            thread = Thread.currentThread();
+            dialogs = anEnvironment.watchDialogs();
+            try {
+                return anAction.call();
+            } finally {
+                ended = true;
+            }
+        }
+
+        /**
+         * Looks for a dialog, that the action opened, if it has not returned.
+         * Runs in the UI thread.
+         */
+        void lookForDialog() {
+            if (!ended && dialogs != null) {
+                dialogOpen = Boolean.valueOf(dialogs.getAsBoolean());
+            }
+        }
+
+        /**
+         * Looks for a dialog like {@link #lookForDialog()}, called in the
+         * thread of the server. If the UI thread does not answer, nobody
+         * looked.
+         */
+        void lookForDialog(ActionEnvironment anEnvironment) throws Exception {
+            try {
+                UiThread.read(anEnvironment.getUi(), anEnvironment.getDeadline(), () -> {
+                    lookForDialog();
+                    return null;
+                });
+            } catch (UiThreadBusyException | RejectedExecutionException e) {
+                // The text does not mention a dialog.
+            }
+        }
+
+        /**
+         * Describes, why the action has not returned.
+         *
+         * @return text, without a dialog with the stack of the UI thread
+         */
+        String describeAction() {
+            return describe("The action", //$NON-NLS-1$
+                "Operate or close the dialog; the next UI tool reports a later failure of the action.", //$NON-NLS-1$
+                "Take a snapshot; the next UI tool reports a failure of it.", //$NON-NLS-1$
+                "do not repeat it, take a snapshot later. The next UI tool reports a later failure of it."); //$NON-NLS-1$
+        }
+
+        /**
+         * Describes, why a step of the prelude has not returned. It ends the
+         * tool, so the action itself does not run.
+         *
+         * @param aStep - the step, e.g. "Expanding 'General'"
+         * @return text, without a dialog with the stack of the UI thread
+         */
+        String describeStep(String aStep) {
+            return describe(aStep, "The action itself will not run. Take a snapshot.", //$NON-NLS-1$
+                "The action itself will not run; take a snapshot and repeat it. The next UI tool reports a failure of the step.", //$NON-NLS-1$
+                "take a snapshot later. The action itself will not run; repeat it, when the step has returned."); //$NON-NLS-1$
+        }
+
+        /**
+         * Describes, why the action or the step has not returned. Called in the
+         * thread of the server, after the look for a dialog.
+         *
+         * @param aSubject - the action or the step, e.g. "The action"
+         * @param aDialogHint - what to do, if a dialog is open
+         * @param anEndedHint - what to do, if it has returned meanwhile
+         * @param aWaitHint - what to do, if it still runs without a dialog
+         * @return text, without a dialog with the stack of the UI thread
+         */
+        private String describe(String aSubject, String aDialogHint, String anEndedHint, String aWaitHint) {
+
+            if (Boolean.TRUE.equals(dialogOpen)) {
+                return aSubject + " has not returned yet - a dialog is open. " + aDialogHint; //$NON-NLS-1$
+            }
+
+            // First the stack, then the end: an action, that has not ended
+            // after it, is in the stack.
+            String stack = UiThread.describeStack(thread.getStackTrace());
+            if (ended) {
+                return aSubject + " took longer and has returned meanwhile. " + anEndedHint; //$NON-NLS-1$
+            }
+
+            return aSubject + " has not returned yet" + (dialogOpen == null ? "" : " - no dialog found, that it opened") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                + ". It may wait for a long operation or hang: " + aWaitHint + " Stack of the UI thread:" + stack; //$NON-NLS-1$ //$NON-NLS-2$
+        }
     }
 
     /**
@@ -584,13 +725,16 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         private final Deadline deadline;
         private final Supplier<Runnable> guard;
         private final Supplier<String> nativeMenu;
+        private final Supplier<BooleanSupplier> dialogs;
 
-        ActionEnvironment(Display aDisplay, Executor anUi, Deadline aDeadline, Supplier<Runnable> aGuard, Supplier<String> aNativeMenu) {
+        ActionEnvironment(Display aDisplay, Executor anUi, Deadline aDeadline, Supplier<Runnable> aGuard, Supplier<String> aNativeMenu,
+            Supplier<BooleanSupplier> aDialogs) {
             display = aDisplay;
             ui = anUi;
             deadline = aDeadline;
             guard = aGuard;
             nativeMenu = aNativeMenu;
+            dialogs = aDialogs;
         }
 
         public Display getDisplay() {
@@ -630,6 +774,16 @@ public abstract class AbstractActionTool extends AbstractUiTool {
          */
         String getNativeMenu() {
             return nativeMenu.get();
+        }
+
+        /**
+         * Notes the open dialogs before an action. Runs in the UI thread.
+         *
+         * @return the check, that tells in the UI thread, whether another
+         *         dialog is open
+         */
+        BooleanSupplier watchDialogs() {
+            return dialogs.get();
         }
     }
 

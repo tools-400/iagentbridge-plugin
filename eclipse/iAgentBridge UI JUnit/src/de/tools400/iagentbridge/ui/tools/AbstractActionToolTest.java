@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import org.junit.Before;
@@ -204,10 +205,177 @@ public class AbstractActionToolTest {
 
         McpToolResult result = tool.execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, threads, () -> null); //$NON-NLS-1$
 
-        assertEquals("The action has not returned yet - a dialog is open. Operate or close the dialog; the next UI tool reports a later " //$NON-NLS-1$
-            + "failure of the action.", result.getText()); //$NON-NLS-1$
+        assertEquals("The action took longer and has returned meanwhile. Take a snapshot; the next UI tool reports a failure of it.", //$NON-NLS-1$
+            result.getText());
         assertEquals("The earlier action ui_test failed: java.lang.IllegalStateException: own failure. The action may have run in part: " //$NON-NLS-1$
             + "check its result in a snapshot before you repeat it.\n", AbstractUiTool.takePendingFailures()); //$NON-NLS-1$
+    }
+
+    /**
+     * An action, that does not return and opened no dialog: the result shows
+     * the stack of the UI thread down to the action, not a dialog.
+     */
+    @Test
+    public void testNotReturnedWithoutDialog() throws Exception {
+
+        CountDownLatch end = new CountDownLatch(1);
+        Executor threads = aRunnable -> new Thread(aRunnable).start();
+        McpToolResult result;
+        try {
+            result = new TestTool(aContext -> {
+                await(end);
+                return "Clicked"; //$NON-NLS-1$
+            }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, threads, () -> null, () -> null, () -> () -> false); //$NON-NLS-1$
+        } finally {
+            end.countDown();
+        }
+
+        String text = result.getText();
+        assertFalse(text, result.isError());
+        assertTrue(text, text.startsWith("The action has not returned yet - no dialog found, that it opened. ")); //$NON-NLS-1$
+        assertTrue(text, text.contains("Stack of the UI thread:\n  at ")); //$NON-NLS-1$
+        assertTrue(text, text.contains("AbstractActionToolTest.await(")); //$NON-NLS-1$
+        assertFalse(text, text.contains("ui.swt.UiThread")); //$NON-NLS-1$
+    }
+
+    /**
+     * The dialogs are noted before the action: one, that was open already, is
+     * none of the action.
+     */
+    @Test
+    public void testDialogsAreNotedBeforeTheAction() throws Exception {
+
+        CountDownLatch end = new CountDownLatch(1);
+        AtomicInteger open = new AtomicInteger(1);
+        Supplier<BooleanSupplier> dialogs = () -> {
+            int before = open.get();
+            return () -> open.get() > before;
+        };
+        Executor threads = aRunnable -> new Thread(aRunnable).start();
+        McpToolResult result;
+        try {
+            result = new TestTool(aContext -> {
+                open.incrementAndGet();
+                await(end);
+                return "Clicked"; //$NON-NLS-1$
+            }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, threads, () -> null, () -> null, dialogs); //$NON-NLS-1$
+        } finally {
+            end.countDown();
+        }
+
+        assertEquals("The action has not returned yet - a dialog is open. Operate or close the dialog; the next UI tool reports a later " //$NON-NLS-1$
+            + "failure of the action.", result.getText()); //$NON-NLS-1$
+    }
+
+    /**
+     * An action, that ends after the look for a dialog, which found none: the
+     * stack would not show the action any more.
+     */
+    @Test
+    public void testReturnedMeanwhile() throws Exception {
+
+        CountDownLatch end = new CountDownLatch(1);
+        AtomicReference<Thread> actionThread = new AtomicReference<>();
+        Executor threads = aRunnable -> {
+            Thread thread = new Thread(aRunnable);
+            actionThread.compareAndSet(null, thread);
+            thread.start();
+        };
+        McpToolResult result = new TestTool(aContext -> {
+            await(end);
+            return "Clicked"; //$NON-NLS-1$
+        }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, threads, () -> null, () -> null, () -> () -> { //$NON-NLS-1$
+            end.countDown();
+            join(actionThread.get());
+            return false;
+        });
+
+        assertEquals("The action took longer and has returned meanwhile. Take a snapshot; the next UI tool reports a failure of it.", //$NON-NLS-1$
+            result.getText());
+    }
+
+    /**
+     * A step of the prelude, that does not return and opened no dialog, ends
+     * the action with the stack.
+     */
+    @Test
+    public void testStepNotReturnedWithoutDialog() throws Exception {
+
+        CountDownLatch end = new CountDownLatch(1);
+        AbstractActionTool.Action action = new AbstractActionTool.Action() {
+
+            @Override
+            public String perform(AbstractActionTool.ActionContext aContext) {
+                return "Clicked"; //$NON-NLS-1$
+            }
+
+            @Override
+            public void prelude(AbstractActionTool.ActionEnvironment anEnvironment) throws Exception {
+                AbstractActionTool.step(anEnvironment, "Expanding 'General'", () -> { //$NON-NLS-1$
+                    await(end);
+                    return null;
+                });
+            }
+        };
+        Executor threads = aRunnable -> new Thread(aRunnable).start();
+        McpToolResult result;
+        try {
+            result = new TestTool(action).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, threads, () -> null, //$NON-NLS-1$
+                () -> null, () -> () -> false);
+        } finally {
+            end.countDown();
+        }
+
+        String text = result.getText();
+        assertTrue(text, result.isError());
+        assertTrue(text, text.startsWith("Expanding 'General' has not returned yet - no dialog found, that it opened. ")); //$NON-NLS-1$
+        assertTrue(text, text.contains("The action itself will not run; repeat it, when the step has returned.")); //$NON-NLS-1$
+        assertFalse(text, text.contains("do not repeat it")); //$NON-NLS-1$
+        assertTrue(text, text.contains("AbstractActionToolTest.await(")); //$NON-NLS-1$
+    }
+
+    /**
+     * A step of the prelude, that ends after the look for a dialog, ends the
+     * action, too: the result says, that the action did not run.
+     */
+    @Test
+    public void testStepReturnedMeanwhile() throws Exception {
+
+        CountDownLatch end = new CountDownLatch(1);
+        AtomicReference<Thread> stepThread = new AtomicReference<>();
+        AtomicInteger performed = new AtomicInteger();
+        AbstractActionTool.Action action = new AbstractActionTool.Action() {
+
+            @Override
+            public String perform(AbstractActionTool.ActionContext aContext) {
+                performed.incrementAndGet();
+                return "Clicked"; //$NON-NLS-1$
+            }
+
+            @Override
+            public void prelude(AbstractActionTool.ActionEnvironment anEnvironment) throws Exception {
+                AbstractActionTool.step(anEnvironment, "Expanding 'General'", () -> { //$NON-NLS-1$
+                    await(end);
+                    return null;
+                });
+            }
+        };
+        Executor threads = aRunnable -> {
+            Thread thread = new Thread(aRunnable);
+            stepThread.compareAndSet(null, thread);
+            thread.start();
+        };
+        McpToolResult result = new TestTool(action).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, threads, //$NON-NLS-1$
+            () -> null, () -> null, () -> () -> {
+                end.countDown();
+                join(stepThread.get());
+                return false;
+            });
+
+        assertTrue(result.isError());
+        assertEquals(0, performed.get());
+        assertEquals("Expanding 'General' took longer and has returned meanwhile. The action itself will not run; take a snapshot and repeat it. " //$NON-NLS-1$
+            + "The next UI tool reports a failure of the step.", result.getText()); //$NON-NLS-1$
     }
 
     @Test

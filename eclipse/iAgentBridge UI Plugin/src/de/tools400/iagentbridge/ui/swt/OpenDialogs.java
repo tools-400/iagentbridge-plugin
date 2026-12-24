@@ -17,8 +17,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.Dialog;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 
@@ -50,6 +52,30 @@ public final class OpenDialogs {
     private static final int MAX_QUESTION_POLLS = 50;
 
     private OpenDialogs() {
+    }
+
+    /**
+     * Notes the visible shells and an open native dialog before an action. Runs
+     * in the UI thread, like the returned check.
+     *
+     * @param aDisplay - the display
+     * @return the check, whether a dialog is open, that was not open before: a
+     *         modal shell or one with a title bar - not a popup, e.g. of
+     *         content assist -, or a native dialog
+     */
+    public static BooleanSupplier watch(Display aDisplay) {
+
+        List<Shell> before = ShellPicker.visibleShells(aDisplay);
+        Dialog nativeBefore = NativeDialogs.find(aDisplay);
+        return () -> {
+            for (Shell shell : ShellPicker.visibleShells(aDisplay)) {
+                if (!before.contains(shell) && (shell.getStyle() & (MODAL | SWT.TITLE)) != 0) {
+                    return true;
+                }
+            }
+            Dialog nativeDialog = NativeDialogs.find(aDisplay);
+            return nativeDialog != null && nativeDialog != nativeBefore;
+        };
     }
 
     /**
