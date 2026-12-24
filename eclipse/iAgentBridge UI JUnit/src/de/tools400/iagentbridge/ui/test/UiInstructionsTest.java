@@ -20,20 +20,20 @@ import org.junit.Test;
 
 /**
  * The instructions of the UI plug-in for the AI agent, that the server returns
- * after its own instructions. Claude Code reads the first 4096 characters of
+ * after its own instructions. Every session loads them, so they are short: the
+ * purpose, the rules, that always hold, and the pointer to ui_guide, which has
+ * the workflow, see UiGuideTest. Claude Code reads the first 4096 characters of
  * all instructions of a server, before version 2.1.296 the first 2048. The
- * instructions of the core have a budget of 1000 characters (see
- * InstructionsBudgetTest of the core), those of the UI plug-in 3094, the rest,
- * so that both fit into 4096 with the empty line between them.
+ * instructions of the core have a budget of 600 characters (see
+ * InstructionsBudgetTest of the core), those of the UI plug-in 1400, so that
+ * both fit also into 2048 with the empty line between them.
  */
 public class UiInstructionsTest {
 
     /** The file, relative to a project of the folder 'eclipse' */
     private static final String FILE = "../iAgentBridge UI Plugin/instructions/ui-tools.txt"; //$NON-NLS-1$
 
-    private static final int UI_BUDGET = 3094;
-    private static final int CORE_BUDGET = 1000;
-    private static final int OLD_CLIENT_LIMIT = 2048;
+    private static final int UI_BUDGET = 1400;
 
     @Test
     public void testFitsBudget() throws IOException {
@@ -43,15 +43,34 @@ public class UiInstructionsTest {
         assertTrue("The instructions have " + text.length() + " characters, more than " + UI_BUDGET + ".", text.length() <= UI_BUDGET); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
+    /**
+     * The instructions name the tool with the workflow and all of its topics.
+     */
     @Test
-    public void testRulesFirst_readByOldClients() throws IOException {
+    public void testNamesTheGuide() throws IOException {
 
-        String text = read();
-        int endOfRules = text.indexOf("After a UI change"); //$NON-NLS-1$
+        String text = words();
 
-        assertTrue("The rules must come before the question and the steps.", endOfRules > 0 && endOfRules < text.indexOf("1. ")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("The rules end at " + endOfRules + "; a client, that reads " + OLD_CLIENT_LIMIT //$NON-NLS-1$ //$NON-NLS-2$
-            + " characters, would cut them after the instructions of the core.", CORE_BUDGET + 2 + endOfRules <= OLD_CLIENT_LIMIT); //$NON-NLS-1$
+        assertTrue("The instructions do not say, when to call ui_guide.", //$NON-NLS-1$
+            text.contains("Call ui_guide before the first of these calls in a session")); //$NON-NLS-1$
+        for (String topic : UiGuideTest.TOPICS) {
+            assertTrue("The instructions do not name the topic " + topic + ".", text.matches(".*Topics: [^.]*\\b" + topic + "\\b.*")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        }
+    }
+
+    /**
+     * What must not happen, also if the agent does not read the guide.
+     */
+    @Test
+    public void testRules() throws IOException {
+
+        String text = words();
+        for (String rule : new String[] { "Never test in the RDi the developer works in", //$NON-NLS-1$
+            "The developer handles sign-on, native dialogs and passwords", "Never confirm \"New Token\"/\"Neues Token\"", //$NON-NLS-1$ //$NON-NLS-2$
+            "Ask before you delete or change data on the IBM i", "SWTBot tests take the focus: run them only when the developer says so", //$NON-NLS-1$ //$NON-NLS-2$
+            "Leave test instances alone that you did not start" }) { //$NON-NLS-1$
+            assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
+        }
     }
 
     @Test
@@ -63,99 +82,6 @@ public class UiInstructionsTest {
             "3919", "iAgentBridge (de)" }) { //$NON-NLS-1$ //$NON-NLS-2$
             assertFalse("The instructions name '" + name + "'.", text.contains(name)); //$NON-NLS-1$ //$NON-NLS-2$
         }
-    }
-
-    /**
-     * After a UI change the AI asks three questions: test, screenshots and save
-     * as script.
-     */
-    @Test
-    public void testThreeQuestions() throws IOException {
-
-        String text = words();
-        for (String question : new String[] { "test? \"Yes, this time\" / \"Yes, this session\" / \"No, not this time\" / \"No, not this session\"", //$NON-NLS-1$
-            "screenshots? \"Per checked dialog\" / \"None\" / \"After every step\"", "save as script? \"Yes\" / \"No\"" }) { //$NON-NLS-1$ //$NON-NLS-2$
-            assertTrue("The instructions do not ask: " + question, text.contains(question)); //$NON-NLS-1$
-        }
-    }
-
-    /**
-     * A script checks its precondition first and leaves the state as found; a
-     * failing script is not changed without the developer; scripts in a test
-     * instance, that the AI did not start, only after one question; the journal
-     * is read before the test instance ends.
-     */
-    @Test
-    public void testScripts() throws IOException {
-
-        String text = words();
-        for (String rule : new String[] { "first ui_expect the state it starts from", "leave the state as found", //$NON-NLS-1$ //$NON-NLS-2$
-            "change it only when the developer agrees", "ask in one question", "before stop_launch, ui_journal", "then ui_replay it once", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            "SWTBot tests take the focus: run them only when the developer says so" }) { //$NON-NLS-1$
-            assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
-        }
-    }
-
-    /**
-     * Several sessions test different plug-ins at the same time: only the test
-     * instance of the changed plug-in is one to work with or to ask about.
-     */
-    @Test
-    public void testOtherInstances() throws IOException {
-
-        String text = words();
-        for (String rule : new String[] { "Leave instances of other plug-ins alone", "One of this plug-in you did not start: ask in one question" }) { //$NON-NLS-1$ //$NON-NLS-2$
-            assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
-        }
-    }
-
-    /**
-     * The JUnit Plug-in Test launch of a UI test project plays the scripts in
-     * the background, without the focus, unlike SWTBot tests; asked to run the
-     * scripts, the AI runs it with run_tests.
-     */
-    @Test
-    public void testScriptRunner() throws IOException {
-
-        String text = words();
-        for (String rule : new String[] { "The JUnit Plug-in Test launch of a UI test project plays its scripts", //$NON-NLS-1$
-            "in the background, without the focus (not SWTBot)", "asked to run the scripts, run_tests it" }) { //$NON-NLS-1$ //$NON-NLS-2$
-            assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
-        }
-        assertTrue("The runner must be a rule, that old clients read.", text.indexOf("plays its scripts") < text.indexOf("After a UI change")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-    }
-
-    /**
-     * A script closes a dialog with ENTER or ESC, because the texts of the
-     * buttons differ between the versions of RDi, e.g. the default button of
-     * the preferences is "OK" in 9.6, but has another text in 9.8 and 9.9.
-     */
-    @Test
-    public void testScriptClosesDialogsWithKeys() throws IOException {
-
-        String text = words();
-        String rule = "close dialogs with ui_key ENTER (default button) or ESC, not by the text of a button"; //$NON-NLS-1$
-
-        assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
-    }
-
-    /**
-     * Images for the documentation and the help: in the test instance with an
-     * emptied workspace of the version of this RDi, in English unless told
-     * otherwise, with a script in image-scripts, that ui_replay renews after a
-     * fresh start; no real names in images. A step after the others: old
-     * clients need not read it.
-     */
-    @Test
-    public void testImages() throws IOException {
-
-        String text = words();
-        for (String rule : new String[] { "8. Images (other RDi asked: say so): instance \"Images <this version> (<lang>)\", default en", //$NON-NLS-1$
-            "ui_screenshot file, width, height, mark", "ui_journal to image-scripts of the file's project (none: ask)", //$NON-NLS-1$ //$NON-NLS-2$
-            "Renew: restart it, then ui_replay screenshots:true", "No real host, system or user names in scripts or images - ask" }) { //$NON-NLS-1$ //$NON-NLS-2$
-            assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$
-        }
-        assertTrue("The images are the last step.", text.indexOf("8. Images") > text.indexOf("7. Revert")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     @Test

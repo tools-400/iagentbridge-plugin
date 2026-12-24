@@ -96,7 +96,7 @@ public class UiReplayTool extends AbstractUiTool {
         + "Properties open ('reset: ... left by <script>'), and after it the result names the projects, launch configurations and " //$NON-NLS-1$
         + "connections, that it left behind, new or missing ('left behind: ...'); nothing is deleted. 'isolation': false switches it " //$NON-NLS-1$
         + "off, only as a way out, if a reset fails in an RDi, and for a diagnosis." //$NON-NLS-1$
-        + DESCRIPTION_SUFFIX;
+        + " Rules for scripts: ui_guide, topic scripts." + DESCRIPTION_SUFFIX; //$NON-NLS-1$
 
     private static final String SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
         + "\"file\":{\"type\":\"string\",\"description\":\"Absolute path of a script or of a folder with scripts (*.json).\"}," //$NON-NLS-1$

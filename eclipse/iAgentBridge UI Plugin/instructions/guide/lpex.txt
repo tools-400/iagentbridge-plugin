@@ -1,0 +1,22 @@
+Open a local source in the LPEX editor
+
+If the workspace of the test instance has no IBM i connection, RDi asks for one with the dialog
+"Remote System Connection" several times per source, and for a password as soon as SQL is edited.
+An offline dummy connection avoids both. Create it before you open the first source; you need not
+ask, because it exists only in the workspace of the test instance. Tell the developer that you
+created it and that it can be deleted at any time.
+
+1. Open the view Remote Systems: ui_command org.eclipse.ui.views.showView with the parameter
+   org.eclipse.ui.views.showView.viewId = org.eclipse.rse.ui.view.systemView. If it has an IBM i
+   connection, create none and go on with step 5; a sign-on is for the developer. "Local" is none.
+   Dummy of an earlier start is still offline.
+2. Open the view com.ibm.etools.iseries.rse.ui.NewConnectionView the same way and click the link
+   "Create a connection with advanced properties".
+3. Host dummy.invalid, name Dummy, "Verify host name" off. Then ui_key ENTER, until the wizard is
+   closed: once in RDi 9.6, twice in RDi 9.8 and 9.9.
+4. In the view Remote Systems select "Work Offline" in the context menu of Dummy, only once: the
+   item toggles.
+5. Open the source. If the dialog comes, Dummy is selected already: confirm it with ui_key ENTER.
+   RDi does not ask again in this workspace. A launch configuration that clears the workspace
+   (clearws) needs the connection again after each start.
+The menu texts depend on the language of the instance, e.g. "Offline arbeiten" in German.

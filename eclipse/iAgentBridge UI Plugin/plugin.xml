@@ -12,6 +12,10 @@
 
    <extension point="de.tools400.iagentbridge.core.plugin.tools">
       <tool
+            id="de.tools400.iagentbridge.ui.guide"
+            class="de.tools400.iagentbridge.ui.tools.UiGuideTool">
+      </tool>
+      <tool
             id="de.tools400.iagentbridge.ui.snapshot"
             class="de.tools400.iagentbridge.ui.tools.UiSnapshotTool">
       </tool>

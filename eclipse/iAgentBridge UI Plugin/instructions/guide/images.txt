@@ -1,0 +1,11 @@
+Images for the documentation and the help
+
+1. Use the test instance "Images <version of this RDi> (<language>)" in the language of the
+   documentation; ask, if the language is not clear. It starts with an empty workspace. If the
+   developer wants images of another RDi than the one of this server, say so.
+2. Bring the dialog into the state to show, then call ui_screenshot with file, width, height and,
+   if something is to be framed, mark. Follow the hints on size and scrolling in its result.
+3. Save the script with ui_journal in the folder image-scripts of the project that has the image.
+   If there is none, ask where to save it.
+4. To renew images restart the instance, then call ui_replay with screenshots true.
+No real host, system or user names, tokens or passwords in an image: ask, if one is needed.

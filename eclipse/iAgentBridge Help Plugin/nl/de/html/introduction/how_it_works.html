@@ -28,8 +28,10 @@ spricht.</p>
 
 <p>Wenn eine Sitzung von Claude Code beginnt, fragt Claude Code den Server nach seinen Tools und
 nach seinen Anweisungen. Jedes Tool beschreibt sich selbst. Die Anweisungen sagen dem Agenten, was
-kein einzelnes Tool sagt, z. B. in welcher Reihenfolge er eine Änderung der Oberfläche testet und
-wann er Sie fragt. Einen eigenen Skill brauchen Sie dafür nicht. Andere Plug-ins, z. B.
+kein einzelnes Tool sagt, z. B. was er nie tun darf. Mit dem Feature <i>iAgentBridge UI</i>
+verweisen sie auf das Tool <a href="../reference/ui_guide.html"><code>ui_guide</code></a>. Dort liest
+der Agent bei Bedarf, in welcher Reihenfolge er eine Änderung der Oberfläche testet und wann er Sie
+fragt. Einen eigenen Skill brauchen Sie dafür nicht. Andere Plug-ins, z. B.
 iRPGFormatter, bringen eigene Tools mit, manche auch eigene Anweisungen.</p>
 
 <div class="note"><b>Hinweis:</b> Claude Code liest Tools und Anweisungen beim Start einer
@@ -102,7 +104,7 @@ seinen Regeln ab. Im Standardmodus fragt es bei jedem Tool, das keine Regel erla
 <a href="../tutorials/claude_settings.html">Claude Code für iAgentBridge einstellen</a>. Diese
 Tools lesen nur:
 <code>workspace_info</code>, <code>get_problems</code> (es erstellt die Projekte, ändert aber keine
-Quellen), <code>list_launches</code>, <code>ui_snapshot</code>, <code>ui_error_log</code>,
+Quellen), <code>list_launches</code>, <code>ui_guide</code>, <code>ui_snapshot</code>, <code>ui_error_log</code>,
 <code>ui_expect</code>, <code>ui_wait</code> und <code>ui_journal</code> ohne <code>file</code>.
 Andere ändern etwas, z. B.: <code>clean_up</code> und <code>format_java</code>
 ändern und sichern Dateien, <code>import_projects</code>, <code>open_projects</code> und
@@ -143,8 +145,8 @@ außerdem mit seinem Stack-Trace im Fehlerprotokoll von RDi, als <code>MCP tool 
 <i>iAgentBridge UI</i> lesen und bedienen dagegen nur eine Testinstanz, die Sie aus dem
 Arbeitsbereich heraus starten: Ihr RDi leitet jeden Aufruf an sie weiter, außer
 <code>list_launches</code>, <code>start_launch</code> und <code>stop_launch</code>, die sie
-starten und stoppen, und <code>run_ant</code> und <code>build_site</code>, die keine Testinstanz
-brauchen. Die Badges im Titel einer Seite der Referenz zeigen, wo ein Tool läuft:
+starten und stoppen, und <code>run_ant</code>, <code>build_site</code> und <code>ui_guide</code>, die
+keine Testinstanz brauchen. Die Badges im Titel einer Seite der Referenz zeigen, wo ein Tool läuft:
 <i>Entw.</i> im RDi, in dem Sie arbeiten, <i>Test</i> in der Testinstanz. Das blaue Badge
 <i>iAgentBridge UI</i> zeigt auf jeder Seite, dass sie das Feature <i>iAgentBridge UI</i>
 braucht.</p>

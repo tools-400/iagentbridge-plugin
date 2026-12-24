@@ -40,7 +40,7 @@ public class UiLpexTool extends AbstractActionTool {
         + "'column' set the cursor, 'text' inserts text at the cursor, always, also in replace mode; then it returns the lines around " //$NON-NLS-1$
         + "the cursor. Keys like ENTER or Ctrl+S go with ui_key to the reference of the LPEX editor. DELETE is no key of LPEX in RDi: " //$NON-NLS-1$
         + "use ui_command with org.eclipse.ui.edit.delete." //$NON-NLS-1$
-        + DESCRIPTION_SUFFIX;
+        + " Before a local source is opened: ui_guide, topic lpex." + DESCRIPTION_SUFFIX; //$NON-NLS-1$
 
     private static final String INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
         + "\"ref\":{\"type\":\"string\",\"description\":\"Reference of the LPEX editor from a snapshot. Default: the LPEX editor, " //$NON-NLS-1$

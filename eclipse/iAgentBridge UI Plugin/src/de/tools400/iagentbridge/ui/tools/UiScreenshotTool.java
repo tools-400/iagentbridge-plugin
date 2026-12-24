@@ -100,7 +100,7 @@ public class UiScreenshotTool extends AbstractUiTool {
         + ", radius " + MarkStyle.DEFAULT_RADIUS + " and " + MarkArea.DEFAULT_PADDING + " pixels. An image under a folder nl/<language>, " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         + "the rule of the Eclipse help, is written only in a test instance of that language. No real host, system or user names, " //$NON-NLS-1$
         + "tokens or passwords in an image for the documentation." //$NON-NLS-1$
-        + DESCRIPTION_SUFFIX;
+        + " Images for the documentation: ui_guide, topic images." + DESCRIPTION_SUFFIX; //$NON-NLS-1$
 
     private static final int MIN_SIZE = 100;
     private static final int MAX_SIZE = 10000;

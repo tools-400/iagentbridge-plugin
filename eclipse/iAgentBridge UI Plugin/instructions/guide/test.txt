@@ -1,0 +1,36 @@
+Test a change of a plug-in in a test instance
+
+Questions
+After a change of the UI ask the developer, in the developer's language, before you test. Leave out
+what the developer or the developer's instructions already answered. Told to test, ask none of
+them: take screenshots per checked dialog, unless told otherwise, and save a script only if told.
+- Test? "Yes, this time" / "Yes, this session" / "No, not this time" / "No, not this session"
+- Screenshots? "Per checked dialog" (default) / "None" / "After every step"
+- Save as script? "Yes" / "No"
+The answers to the last two hold as long as the one to the first. If there is no one to ask (no
+human, no question tool) and nobody told you to test, do not test and say so.
+
+Workflow
+1. Build with get_problems. Report errors of projects you did not change, do not fix them.
+2. Call list_launches.
+   - An instance of another plug-in belongs to another session: leave it alone.
+   - An instance of this plug-in runs, but you did not start it: ask in one question whether to
+     restart it (same mode) and replay the scripts, to use it as it is (it may lack the change)
+     with or without the scripts, or to skip the test. It keeps running afterwards.
+   - None runs: start one with start_launch. If several launch configurations fit, ask once.
+   - After a further change of the code restart the test instance.
+   - If the change does not show, the plug-in may be missing in the launch configuration: say so.
+3. Open what you test with ui_command (command ID, the same in every language) or ui_menu (texts in
+   the language of the instance). Use the references of the latest snapshot. In a chain of actions
+   set snapshot to false, except for the last one. If a script is wanted, read the topic scripts
+   before the first action: the script is made from the actions that you do now.
+4. Check the texts and states in the snapshot, and ui_error_log with severity error. No error only
+   means that the code ran, not that the result is right.
+5. If the UI test project of the changed plug-in has a folder ui-scripts with scripts in the
+   language of the instance, replay it, see topic scripts.
+6. Save a script, if the developer wants one, before you stop the instance, see topic scripts.
+7. Clean up: revert only editors that you changed, ask about other unsaved changes, and end with
+   stop_launch what you started.
+8. Report the steps, the findings, the paths of the screenshots, the results of the replay, the
+   saved scripts, what you could not check, and whether the instance was started before the change.
+For screenshots after every step set returnImage to false. Follow the hints of error messages.

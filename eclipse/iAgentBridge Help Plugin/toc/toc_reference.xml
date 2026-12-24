@@ -16,6 +16,7 @@
       <topic label="workspace_info" href="html/reference/workspace_info.html" />
    </topic>
    <topic label="UI Tools" href="html/reference/ui_tools.html">
+      <topic label="ui_guide" href="html/reference/ui_guide.html" />
       <topic label="Reading" href="html/reference/read.html">
          <topic label="ui_snapshot" href="html/reference/ui_snapshot.html" />
          <topic label="ui_screenshot" href="html/reference/ui_screenshot.html" />

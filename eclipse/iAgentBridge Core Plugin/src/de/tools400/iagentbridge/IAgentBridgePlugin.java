@@ -48,19 +48,14 @@ public class IAgentBridgePlugin extends AbstractUIPlugin {
 
     /**
      * Instructions of the server for the AI agent; the instructions, that other
-     * plug-ins contribute, follow them. Budget: 1000 characters, see
+     * plug-ins contribute, follow them. Budget: 600 characters, see
      * EXTENDING.md.
      */
-    public static final String INSTRUCTIONS = "Tools of a running IBM Rational Developer for i (RDi, Eclipse) instance. " //$NON-NLS-1$
-        + "clean_projects runs 'Project > Clean' on projects and returns their problems. " //$NON-NLS-1$
-        + "clean_up runs 'Source > Clean Up' with the clean-up profile of RDi on Java files of the RDi workspace. " //$NON-NLS-1$
-        + "format_java runs 'Source > Format' on Java files of the RDi workspace. " //$NON-NLS-1$
-        + "get_problems builds projects of the RDi workspace and returns their compile errors and warnings. " //$NON-NLS-1$
-        + "import_projects imports existing projects, e.g. of a Git working copy, into the RDi workspace. " //$NON-NLS-1$
-        + "open_projects and close_projects open and close projects of the RDi workspace. " //$NON-NLS-1$
-        + "run_tests runs a JUnit or JUnit Plug-in Test launch configuration of RDi and returns the results of the tests. " //$NON-NLS-1$
-        + "workspace_info tells which RDi, workspace and projects this server belongs to. " //$NON-NLS-1$
-        + "Other installed plug-ins may add further tools, which describe themselves."; //$NON-NLS-1$
+    public static final String INSTRUCTIONS = "Tools of a running IBM Rational Developer for i (RDi, Eclipse) instance: build, clean, format, import, open, close " //$NON-NLS-1$
+        + "and test the projects of its workspace, with the settings of RDi. After you changed files of these projects outside " //$NON-NLS-1$
+        + "of RDi, check them with get_problems and run_tests; clean up or format only if the project or the developer asks for " //$NON-NLS-1$
+        + "it. workspace_info tells which RDi, workspace and projects this server belongs to: if several RDi have a server, use " //$NON-NLS-1$
+        + "the one, whose workspace has the file. Other installed plug-ins may add further tools, which describe themselves."; //$NON-NLS-1$
 
     /** The shared instance */
     private static IAgentBridgePlugin plugin;

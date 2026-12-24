@@ -1,37 +1,13 @@
-UI tools: test a change of an Eclipse plug-in project of this RDi's workspace (see workspace_info)
-in a test instance - never in the RDi the developer works in. An Eclipse plug-in outside this
-workspace: do not test, say why.
-Rules: the developer handles sign-on, native dialogs and passwords - say what to do, wait.
-Never confirm "New Token"/"Neues Token" (no Yes, no ENTER). Ask before deleting or changing data on
-the IBM i. Follow the hints of error messages. After a code change restart the test instance.
-SWTBot tests take the focus: run them only when the developer says so. The JUnit Plug-in Test launch
-of a UI test project plays its scripts in the background, without the focus (not SWTBot): asked to
-run the scripts, run_tests it.
-After a UI change of such a plug-in ask, in the developer's language (not when told to test):
-test? "Yes, this time" / "Yes, this session" / "No, not this time" / "No, not this session";
-screenshots? "Per checked dialog" / "None" / "After every step" (first is default, same scope);
-save as script? "Yes" / "No" (same scope; told to test: only if told).
-No one to ask (no human, no question tool): do not test, say so.
-1. get_problems; report errors of projects you did not change, do not fix them.
-2. list_launches. Leave instances of other plug-ins alone (other sessions). One of this plug-in you
-   did not start: ask in one question to restart it (same mode) and replay scripts, use it as is
-   (may lack the change) with or without scripts, or skip; it keeps running. Else start_launch one
-   (several: ask once). If the change does not show, its plug-in may be missing in the launch
-   configuration: say so.
-3. Open with ui_command (command ID) or ui_menu (texts of its language); use the refs of the
-   latest snapshot; snapshot:false in chains.
-4. Check texts and states in the snapshot and ui_error_log (severity error) - no error only means
-   it ran. Script: first ui_expect the state it starts from, then what must stay true; leave the
-   state as found; close dialogs with ui_key ENTER (default button) or ESC, not by the text of a
-   button (differs by version).
-5. ui_replay the folder ui-scripts of the changed plug-in's UI test project, if it has scripts of
-   the instance's language. A failing script: report it; change it only when the developer agrees.
-6. Script: before stop_launch, ui_journal with since (number of the flow's first step) and
-   file into ui-scripts (no UI test project: ask), then ui_replay it once. No real host, system
-   or user names in scripts or images - ask.
-7. Revert only editors you changed; ask about other unsaved changes. stop_launch what you started.
-   Report steps, findings, screenshot paths (returnImage:false for "After every step"), replay
-   results, saved scripts, what you could not check, and an instance started before the change.
-8. Images (other RDi asked: say so): instance "Images <this version> (<lang>)", default
-   en; ui_screenshot file, width, height, mark; ui_journal to image-scripts of the file's
-   project (none: ask). Renew: restart it, then ui_replay screenshots:true.
+UI tools (ui_*, start_launch, stop_launch, list_launches): test a change of an Eclipse plug-in
+project of this RDi's workspace (see workspace_info) in a test instance of RDi, record and replay
+UI scripts, make images for the documentation. Never test in the RDi the developer works in. An
+Eclipse plug-in outside this workspace: do not test, say why.
+Call ui_guide before the first of these calls in a session, and after a change of the UI of such a
+plug-in, also if nobody asked for a test: it has the workflow and the questions to the developer.
+Topics: test, scripts, images, lpex (before you open a local source in the LPEX editor).
+Rules, also without the guide:
+- The developer handles sign-on, native dialogs and passwords: say what to do and wait.
+- Never confirm "New Token"/"Neues Token" (no Yes, no ENTER).
+- Ask before you delete or change data on the IBM i.
+- SWTBot tests take the focus: run them only when the developer says so.
+- Leave test instances alone that you did not start, unless the developer agrees.

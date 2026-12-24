@@ -12,7 +12,7 @@
 
 <p class="shortdesc">The UI tools let the agent read and operate a test instance of RDi like a user. They belong to the feature <i>iAgentBridge UI</i>.</p>
 
-<p>Every UI tool has the required argument <code>instance</code>: the name of the launch configuration
+<p>Every UI tool except <a href="ui_guide.html"><code>ui_guide</code></a> has the required argument <code>instance</code>: the name of the launch configuration
 of the test instance, e.g. <code>iAgentBridge (de)</code>. It is required also if only one test
 instance runs, because this one may belong to another session. The pages of the tools do not list
 it.</p>
@@ -21,6 +21,7 @@ it.</p>
 
 <table>
    <tr><th>Topic</th><th>Content</th></tr>
+   <tr><td><a href="ui_guide.html"><code>ui_guide</code></a></td><td>This tool returns the workflow of a test and the rules for scripts and images to the agent.</td></tr>
    <tr><td><a href="read.html">Reading</a></td><td>These UI tools show the agent the user interface and the error log of the test instance, without operating it. Only <code>ui_screenshot</code> changes the size of a shell on request.</td></tr>
    <tr><td><a href="actions.html">Actions</a></td><td>The actions operate the test instance like a user. This page describes what applies to all actions.</td></tr>
    <tr><td><a href="scripts.html">Scripts</a></td><td>With these UI tools the agent checks states of the test instance, records a flow as a script and plays scripts again.</td></tr>

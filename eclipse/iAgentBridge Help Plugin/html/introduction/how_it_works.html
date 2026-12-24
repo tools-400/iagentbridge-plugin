@@ -28,8 +28,10 @@ to.</p>
 
 <p>When a session of Claude Code begins, Claude Code asks the server for its tools and for its
 instructions. Every tool describes itself. The instructions tell the agent what no single tool
-tells, e.g. in which order it tests a change of the user interface and when it asks you. You do not
-need a skill of your own for that. Other plug-ins, e.g. iRPGFormatter, bring tools of their own,
+tells, e.g. what it must never do. With the feature <i>iAgentBridge UI</i> they point to the tool
+<a href="../reference/ui_guide.html"><code>ui_guide</code></a>. There the agent reads, when it needs
+it, in which order it tests a change of the user interface and when it asks you. You do not need a
+skill of your own for that. Other plug-ins, e.g. iRPGFormatter, bring tools of their own,
 some also instructions of their own.</p>
 
 <div class="note"><b>Note:</b> Claude Code reads tools and instructions when a session starts.
@@ -101,7 +103,7 @@ rules. In the default mode it asks for every tool that no rule allows, see
 <a href="../tutorials/claude_settings.html">Setting Up Claude Code for iAgentBridge</a>. These
 tools only read:
 <code>workspace_info</code>, <code>get_problems</code> (it builds the projects, but changes no
-sources), <code>list_launches</code>, <code>ui_snapshot</code>, <code>ui_error_log</code>,
+sources), <code>list_launches</code>, <code>ui_guide</code>, <code>ui_snapshot</code>, <code>ui_error_log</code>,
 <code>ui_expect</code>, <code>ui_wait</code> and <code>ui_journal</code> without <code>file</code>.
 Others change something, e.g.: <code>clean_up</code> and <code>format_java</code>
 change and save files, <code>import_projects</code>, <code>open_projects</code> and
@@ -142,8 +144,8 @@ trace to the error log of RDi, as <code>MCP tool '...' failed:
 <i>iAgentBridge UI</i>, on the other hand, read and operate only a test instance, which you start
 from the workspace: Your RDi forwards every call to it, except
 <code>list_launches</code>, <code>start_launch</code> and <code>stop_launch</code>, which
-start and stop it, and <code>run_ant</code> and <code>build_site</code>, which need no test
-instance. The badges in the title of a page of the reference show where a tool runs:
+start and stop it, and <code>run_ant</code>, <code>build_site</code> and <code>ui_guide</code>, which
+need no test instance. The badges in the title of a page of the reference show where a tool runs:
 <i>Dev</i> in the RDi you work in, <i>Test</i> in the test instance. The blue badge
 <i>iAgentBridge UI</i> shows on every page that it needs the feature <i>iAgentBridge
 UI</i>.</p>

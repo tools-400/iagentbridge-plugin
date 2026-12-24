@@ -44,6 +44,7 @@ projects you enter the rules yourself in <code>%USERPROFILE%\.claude\settings.js
       "mcp__rdi098__workspace_info",
       "mcp__rdi098__get_problems",
       "mcp__rdi098__list_launches",
+      "mcp__rdi098__ui_guide",
       "mcp__rdi098__ui_snapshot",
       "mcp__rdi098__ui_error_log"
     ]
@@ -83,8 +84,12 @@ root directory of the repository, e.g.:</p>
 - Image scripts: image-scripts of "My Plug-in Help".</code></pre>
 
 <ul>
-   <li>Do not repeat what the instructions of the server already say, e.g., with the feature
-      <i>iAgentBridge UI</i>, the flow of a test or the rules for the sign-on to the IBM i.
+   <li>With the feature <i>iAgentBridge UI</i> the agent asks you after every change of the user
+      interface, whether it shall test, make screenshots and save a script. If your answer is always
+      the same, write it into the file, e.g. <code>After a UI change: test without asking,
+      screenshots per checked dialog, no script.</code></li>
+   <li>Do not repeat what the instructions of the server and
+      <a href="../reference/ui_guide.html"><code>ui_guide</code></a> already say, e.g. the flow of a test or the rules for the sign-on to the IBM i.
       Otherwise two versions of the same rule drift apart.</li>
    <li>Claude Code reads <code>CLAUDE.md</code> when a session starts, also from the
       directories above. A change takes effect only in a new session.</li>

@@ -44,6 +44,7 @@ Projekte tragen Sie die Regeln selbst in <code>%USERPROFILE%\.claude\settings.js
       "mcp__rdi098__workspace_info",
       "mcp__rdi098__get_problems",
       "mcp__rdi098__list_launches",
+      "mcp__rdi098__ui_guide",
       "mcp__rdi098__ui_snapshot",
       "mcp__rdi098__ui_error_log"
     ]
@@ -83,8 +84,13 @@ Hauptverzeichnis des Repositorys, z. B.:</p>
 - Bildskripte: image-scripts von "Mein Plug-in Help".</code></pre>
 
 <ul>
-   <li>Wiederholen Sie nicht, was die Anweisungen des Servers schon sagen, z. B. mit dem Feature
-      <i>iAgentBridge UI</i> den Ablauf eines Tests oder die Regeln für die Anmeldung am IBM i.
+   <li>Mit dem Feature <i>iAgentBridge UI</i> fragt der Agent Sie nach jeder Änderung der
+      Oberfläche, ob er testen, Screenshots machen und ein Skript speichern soll. Antworten Sie
+      immer gleich, schreiben Sie es in die Datei, z. B. <code>Nach einer UI-Änderung: ohne
+      Rückfrage testen, Screenshots je geprüftem Dialog, kein Skript.</code></li>
+   <li>Wiederholen Sie nicht, was die Anweisungen des Servers und
+      <a href="../reference/ui_guide.html"><code>ui_guide</code></a> schon sagen, z. B. den Ablauf eines
+      Tests oder die Regeln für die Anmeldung am IBM i.
       Zwei Fassungen derselben Regel laufen sonst auseinander.</li>
    <li>Claude Code liest <code>CLAUDE.md</code> beim Start einer Sitzung, auch aus den
       Verzeichnissen darüber. Eine Änderung wirkt erst in einer neuen Sitzung.</li>

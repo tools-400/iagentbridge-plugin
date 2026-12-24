@@ -115,7 +115,7 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools),
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport`, `RunAntTool`, `BuildSiteTool` and `BuildToolSupport` |
+| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); `UiGuideTool` (the topics of the guide, without a test instance); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport`, `RunAntTool`, `BuildSiteTool` and `BuildToolSupport` |
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
 | `de.tools400.iagentbridge.ui.builds` | for `run_ant` and `build_site`: `AntConfigurations` (the Ant launch configurations), `AntRun` (a run and how it ended), `AntOutput` (the output in the result), `SiteContents` (the features of a `site.xml` and their plug-ins), `SiteUnit` (a feature or plug-in with its version), `SiteFolder` (the files, that a build wrote), `SiteBuild` (the job of *Build Site*), `CompileErrorTexts` (the texts of the compiler in a class with an error) |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
@@ -174,8 +174,8 @@ other way round.
   While `run_tests` waits for the tests, the other exclusive tools wait. The lock is static, one per
   RDi: *New Token* starts a new server with new tools, while a call of the old one may still end, and
   `start_launch` of the UI plug-in runs its checks and the start under the same lock. Concurrent are
-  `workspace_info`, `list_launches`, `start_launch`, `stop_launch` and, in the RDi, that forwards,
-  the UI tools; in a test instance the UI tools run one after the other.
+  `workspace_info`, `list_launches`, `start_launch`, `stop_launch`, `ui_guide` and, in the RDi, that
+  forwards, the other UI tools; in a test instance these run one after the other.
 * `stop()` interrupts the calls, that run or wait. An `InterruptedException` is no error of the tool:
   `McpDispatcher` does not write it to the error log. It does not interrupt the thread again: Java
   closes a connection, to which an interrupted thread writes, and a client of a server, that still
@@ -887,13 +887,23 @@ the UI tools cannot reach. A launch, that the agent did not start, belongs to th
 hints never tell the agent to stop it. A text, that is built in code with widgets, a display or
 launches, lies in a package visible static method next to it, so that a test checks it without them.
 
-**Instructions.** The workflow for the agent - when to test, the questions to the developer, the
-steps from `get_problems` to `stop_launch` with the scripts - is the file
-`instructions/ui-tools.txt` of the UI plug-in, contributed with the element `instructions` of the
-extension, see [Tools](#tools). It names no plug-in and no port, because it serves the development
-of any plug-in, and it says nothing, that the descriptions of the tools or the hints of the error
-texts say already. Whoever changes a UI tool or a launch tool checks the instructions in the same
-commit.
+**Instructions and guide.** Every session of a client loads the instructions of the server, once per
+connected RDi. So `instructions/ui-tools.txt` of the UI plug-in, contributed with the element
+`instructions` of the extension, see [Tools](#tools), only has the purpose of the UI tools, the
+rules, that always hold, and the pointer to `ui_guide`. The workflow for the agent is in the topics
+of that tool, the files `instructions/guide/<topic>.txt`: `test` (the questions to the developer and
+the steps from `get_problems` to `stop_launch`), `scripts`, `images` and `lpex`. New findings go
+there. The texts name no plug-in and no port, because they serve the development of any plug-in, and
+they say nothing, that the descriptions of the tools or the hints of the error texts say already.
+Some clients hide or cut the instructions, so the descriptions of `start_launch`, `ui_journal`,
+`ui_replay`, `ui_screenshot` and `ui_lpex` point to `ui_guide`, too. Whoever changes a UI tool or a
+launch tool checks the instructions and the guide in the same commit; whoever changes the
+instructions or a description checks with new sessions of `claude -p`, that they still read the
+guide, see [Tests](#tests).
+
+`UiGuideTool` implements `IMcpTool` directly: it needs no test instance and has no argument
+`instance`. It reads the files through its bundle, so outside of OSGi only the choice of the topic
+can be tested; `UiGuideTest` reads the files.
 
 **Error log.** `UiErrorLogTool` reads `Platform.getLogFileLocation()` in the server thread, so it
 answers also, while the UI thread is busy. The `.log` of Equinox is UTF-8: `!SESSION` before the
@@ -1107,8 +1117,8 @@ ends into `\n`, removes the white space at the start and the end, and leaves out
 empty, the second one of a plug-in, and the one of a plug-in, of which no tool was added; such
 errors and a missing or unreadable file go to the error log. `getInstructions()` joins the texts
 ordered by the IDs of the plug-ins, each after an empty line. The text of the core has a budget of
-1000 characters and the one of the UI plug-in 3094: together with the empty line between them they
-fill the limit of Claude Code, see *Instructions* in [EXTENDING.md](EXTENDING.md#4-rules).
+600 characters and the one of the UI plug-in 1400: together they fit also into the 2048 characters,
+that older versions of Claude Code read, see *Instructions* in [EXTENDING.md](EXTENDING.md#4-rules).
 
 The package `de.tools400.iagentbridge.mcp` is exported with `uses:="com.google.gson"`, because
 `IMcpTool` has Gson types in its methods: a plug-in with a tool then gets the same Gson as
@@ -1122,9 +1132,7 @@ of the package `tools`, e.g. `WorkspaceFiles`, stay internal.
 1. Implement `IMcpTool`: name, description for the agent, JSON schema of the arguments and
    `execute()`. Throw an `IllegalArgumentException` for invalid arguments.
 2. Add the tool to `IAgentBridgePlugin.createTools()`.
-3. Name the tool in `IAgentBridgePlugin.INSTRUCTIONS`, within the budget of 1000 characters
-   (`InstructionsBudgetTest`).
-4. Write its help page in English and German, `html/reference/<tool>.html` and
+3. Write its help page in English and German, `html/reference/<tool>.html` and
    `nl/de/html/reference/<tool>.html` of `iAgentBridge Help Plugin`, and add it to
    `toc/toc_reference.xml`, `nl/de/toc/toc_reference.xml` and the list of tools in
    `reference/tools.html` of both languages.
@@ -1144,7 +1152,7 @@ proxy in place of a project; run them with *Run As > JUnit Test*.
 | `McpToolResultTest` | the JSON of results with images |
 | `ToolArgumentsTest` | the arguments of the tools |
 | `ToolCollectionTest` | which tools the server accepts: names, descriptions, input schemas, duplicate names and tools, that fail to describe themselves; and the instructions: order, empty line, line ends, texts left out |
-| `InstructionsBudgetTest` | that `IAgentBridgePlugin.INSTRUCTIONS` keeps within 1000 characters |
+| `InstructionsBudgetTest` | that `IAgentBridgePlugin.INSTRUCTIONS` keeps within 600 characters |
 | `ServerSettingsTest` | port, server name and `serverEnabled` from the preferences and the system properties |
 | `ClientCommandsTest` | the name of the server and the command for Claude Code |
 | `CleanUpProfileNamesTest` | the description of the clean-up profile of a project |
@@ -1213,7 +1221,8 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `UpdateSiteTest` | the contents of an update site from files of the test: versions, a feature in a feature, missing projects, several projects of a plug-in, broken files; the files of a build: missing jars, classes with compile errors in English and German, the logs of an earlier build |
 | `HintsTest` | `Hints.after()` |
 | `SwtHintsTest`, `LaunchHintsTest` | the error texts with their hints, that are built in code with widgets or launches |
-| `UiInstructionsTest` | the file of the instructions: at most 3094 characters, the rules before the question and the steps and within the first 2048 characters after the text of the core, the three questions and the rules of the scripts, lines of at most 100 characters, no plug-in name and no port, ASCII only |
+| `UiInstructionsTest` | the file of the instructions: at most 1400 characters, the rules, `ui_guide` and all of its topics, lines of at most 100 characters, no plug-in name and no port, ASCII only |
+| `UiGuideTest` | the topics of `ui_guide`: at most 4000 characters, the three questions, the rules of the scripts and images, only names of tools, that exist, lines of at most 100 characters, no plug-in name and no port, ASCII only |
 
 Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that call package visible
 methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,
@@ -1252,6 +1261,14 @@ claude -p "Call the tool echo of the MCP server test." --mcp-config mcp-test.jso
 `mcp-test.json` contains the server with `"type": "http"`, its `url` and the `Authorization`
 header.
 
+Whether an agent reads `ui_guide`, shows the same way: an `McpHttpServer` with the real instructions
+and descriptions of all tools, `ui_guide` with its files and fixed answers for the others, where
+`workspace_info` names the plug-in of the request. Each request runs three times in a new session,
+e.g. "Test the changed dialog", a change of a dialog without a word about a test, "Open the local
+source", "Renew the image" and a question, that has nothing to do with RDi. Expected is the topic of
+the request before the first UI tool, and no call for the last one. `--setting-sources project`
+keeps the `CLAUDE.md` of the user out of it.
+
 ## Translations
 
 The texts for the user are in English and German; the locale of RDi decides:
@@ -1269,8 +1286,8 @@ The texts for the user are in English and German; the locale of RDi decides:
 
 What the agent reads is in English only: the descriptions and input schemas of the tools, their
 results and error texts (string constants with `//$NON-NLS-1$`), and the instructions
-(`IAgentBridgePlugin.INSTRUCTIONS` and `instructions/ui-tools.txt` of the UI plug-in). The
-instructions tell the agent to ask the developer in the developer's language, see *Instructions* in
-[UI tools](#ui-tools). The messages of the server in the view *Error Log* are English, too.
+(`IAgentBridgePlugin.INSTRUCTIONS`, `instructions/ui-tools.txt` and the topics in
+`instructions/guide` of the UI plug-in). The topic `test` tells the agent to ask the developer in the
+developer's language, see *Instructions and guide* in [UI tools](#ui-tools). The messages of the server in the view *Error Log* are English, too.
 `CheckNLSMessages` and `UiMessagesTest` check the keys of both languages against the classes
 `Messages`.

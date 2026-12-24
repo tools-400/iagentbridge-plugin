@@ -63,7 +63,7 @@ public class UiJournalTool extends AbstractUiTool {
         + "with 'file' - names its number, e.g. 'journal #12'; 'since' and 'to' take a part of the journal. A script and the code have only " //$NON-NLS-1$
         + "the actions, that ended without an error; the result names the others. With 'file' the script is written to that file and only a summary " //$NON-NLS-1$
         + "is returned. The journal ends with the test instance: read it before stop_launch." //$NON-NLS-1$
-        + DESCRIPTION_SUFFIX;
+        + " Rules for scripts: ui_guide, topic scripts." + DESCRIPTION_SUFFIX; //$NON-NLS-1$
 
     private static final String SCHEMA = "{\"type\":\"object\",\"properties\":{" //$NON-NLS-1$
         + "\"since\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"Number of the first action. Default: 1.\"}," //$NON-NLS-1$

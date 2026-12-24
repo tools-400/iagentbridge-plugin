@@ -1,0 +1,18 @@
+Record and replay scripts
+
+Run existing scripts
+- Asked to run the scripts of a UI test project, run its JUnit Plug-in Test launch with run_tests:
+  it plays them in the background, without the focus. It is no SWTBot test.
+- In a running test instance use ui_replay with the folder ui-scripts of the project.
+- A failing script: report it. Change it only when the developer agrees.
+
+Record a script
+1. First ui_expect the state that the script starts from.
+2. Do the actions. After each important one ui_expect what must stay true.
+3. Close dialogs with ui_key ENTER (default button) or ESC, not by the text of a button: it differs
+   between the versions of RDi.
+4. Leave the state as you found it.
+5. Before stop_launch call ui_journal with since (number of the first step of the flow) and file in
+   the folder ui-scripts of the UI test project. If there is no such project, ask where to save it.
+6. Play the new script once with ui_replay.
+No real host, system or user names in a script: ask, if one is needed.

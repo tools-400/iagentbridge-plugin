@@ -24,6 +24,7 @@ import java.util.List;
 import org.junit.Test;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -596,8 +597,40 @@ public class UiToolsTest {
         assertTrue(new StartLaunchTool().isConcurrent());
         assertTrue(new StopLaunchTool().isConcurrent());
         assertTrue(new ListLaunchesTool().isConcurrent());
+        assertTrue(new UiGuideTool().isConcurrent());
         assertFalse("changes the workspace", new RunAntTool().isConcurrent()); //$NON-NLS-1$
         assertFalse("changes the workspace", new BuildSiteTool().isConcurrent()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testGuideTopic() {
+        assertEquals("test", UiGuideTool.topic(arguments("{}"))); //$NON-NLS-1$ //$NON-NLS-2$
+        JsonArray topics = new UiGuideTool().getInputSchema().getAsJsonObject("properties").getAsJsonObject("topic").getAsJsonArray("enum"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals("[\"test\",\"scripts\",\"images\",\"lpex\"]", topics.toString()); //$NON-NLS-1$
+        for (JsonElement topic : topics) {
+            assertEquals(topic.getAsString(), UiGuideTool.topic(arguments("{\"topic\":" + topic + "}"))); //$NON-NLS-1$ //$NON-NLS-2$
+            assertTrue(new UiGuideTool().getDescription().contains(topic.getAsString()));
+        }
+        assertEquals("instructions/guide/lpex.txt", UiGuideTool.file("lpex")); //$NON-NLS-1$ //$NON-NLS-2$
+        try {
+            UiGuideTool.topic(arguments("{\"topic\":\"other\"}")); //$NON-NLS-1$
+            fail();
+        } catch (IllegalArgumentException e) {
+            assertEquals("Argument 'topic' must be one of: test, scripts, images, lpex.", e.getMessage()); //$NON-NLS-1$
+        }
+    }
+
+    /**
+     * Clients, that hide the instructions of the server, still show the
+     * descriptions of the tools.
+     */
+    @Test
+    public void testDescriptionsNameTheGuide() {
+        assertTrue(new StartLaunchTool().getDescription().startsWith("Read ui_guide first.")); //$NON-NLS-1$
+        assertTrue(new UiJournalTool().getDescription().contains("ui_guide, topic scripts")); //$NON-NLS-1$
+        assertTrue(new UiReplayTool().getDescription().contains("ui_guide, topic scripts")); //$NON-NLS-1$
+        assertTrue(new UiScreenshotTool().getDescription().contains("ui_guide, topic images")); //$NON-NLS-1$
+        assertTrue(new UiLpexTool().getDescription().contains("ui_guide, topic lpex")); //$NON-NLS-1$
     }
 
     @Test

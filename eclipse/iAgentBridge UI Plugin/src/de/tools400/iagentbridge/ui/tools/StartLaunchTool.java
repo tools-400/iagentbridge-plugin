@@ -70,7 +70,7 @@ public class StartLaunchTool implements IMcpTool {
     private static final String HOT_CODE_REPLACE_TEST = "may belong to an earlier build. To test a change, restart the test instance " //$NON-NLS-1$
         + "with stop_launch and start_launch."; //$NON-NLS-1$
 
-    private static final String DESCRIPTION = "Starts a launch configuration of the RDi, in which the developer works, without a build: " //$NON-NLS-1$
+    private static final String DESCRIPTION = "Read ui_guide first. Starts a launch configuration of the RDi, in which the developer works, without a build: " //$NON-NLS-1$
         + "an Eclipse Application, e.g. the test instance 'iAgentBridge (de)', or a JUnit Plug-in Test. With -Diagentbridge.port in its VM " //$NON-NLS-1$
         + "arguments it waits, until that port answers, and names a dialog, that the test instance shows; otherwise, until the process " //$NON-NLS-1$
         + "runs. Before the start it checks, what RDi would ask about in a dialog - errors in the projects of the launch, files with unsaved " //$NON-NLS-1$
@@ -83,6 +83,11 @@ public class StartLaunchTool implements IMcpTool {
         + "\"mode\":{\"type\":\"string\",\"enum\":[\"run\",\"debug\"],\"description\":\"Default: run.\"}," //$NON-NLS-1$
         + "\"timeoutSeconds\":{\"type\":\"integer\",\"description\":\"Time for the start, 1 to 600 seconds. Default: 180. Before it, the call waits for other tools, e.g. run_tests.\"}}," //$NON-NLS-1$
         + "\"required\":[\"name\"]}"; //$NON-NLS-1$
+
+    /**
+     * Points to the workflow, also for a client, that hides the instructions
+     */
+    private static final String GUIDE_NOTE = " Workflow: ui_guide."; //$NON-NLS-1$
 
     private static final String MODE_RUN = "run"; //$NON-NLS-1$
     private static final String MODE_DEBUG = "debug"; //$NON-NLS-1$
@@ -225,7 +230,7 @@ public class StartLaunchTool implements IMcpTool {
         }
 
         return McpToolResult.success("Started " + quoted + " in " + aStart.mode + " mode in " + LaunchToolSupport.secondsSince(aStart.time) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            + " s; port " + port + " answers." + (anInstance.hasUiTools() ? instanceNote(anInstance.getName()) : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + " s; port " + port + " answers." + (anInstance.hasUiTools() ? instanceNote(anInstance.getName()) + GUIDE_NOTE : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + (anAlone ? dialogNote(anInstance) : "") + debugNote(aStart.mode)); //$NON-NLS-1$
     }
 
