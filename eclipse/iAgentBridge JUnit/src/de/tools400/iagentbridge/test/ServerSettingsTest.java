@@ -88,6 +88,38 @@ public class ServerSettingsTest {
     }
 
     @Test
+    public void testIsTestInstance() {
+        assertFalse(new ServerSettings(properties, PREFERENCE_PORT).isTestInstance());
+        for (String value : new String[] { "true", "TRUE", " true " }) {
+            properties.setProperty(ServerSettings.PROPERTY_UI_TOOLS, value);
+            assertTrue(value, new ServerSettings(properties, PREFERENCE_PORT).isTestInstance());
+        }
+        for (String value : new String[] { "false", " ", "yes" }) {
+            properties.setProperty(ServerSettings.PROPERTY_UI_TOOLS, value);
+            assertFalse(value, new ServerSettings(properties, PREFERENCE_PORT).isTestInstance());
+        }
+    }
+
+    /**
+     * A test instance shares the token file with the RDi, that started it: a
+     * new token would lock out its clients.
+     */
+    @Test
+    public void testRenewToken_testInstance() throws IOException {
+
+        properties.setProperty(ServerSettings.PROPERTY_UI_TOOLS, "true");
+        ServerSettings settings = new ServerSettings(properties, PREFERENCE_PORT);
+        String token = settings.getToken();
+
+        try {
+            settings.renewToken();
+            fail();
+        } catch (IllegalStateException e) {
+            assertEquals(token, settings.getToken());
+        }
+    }
+
+    @Test
     public void testDefaultPort() {
         assertEquals(39096, ServerSettings.defaultPort(9, 6));
         assertEquals(39098, ServerSettings.defaultPort(9, 8));

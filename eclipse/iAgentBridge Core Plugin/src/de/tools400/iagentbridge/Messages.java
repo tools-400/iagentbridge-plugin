@@ -37,6 +37,7 @@ public class Messages extends NLS {
     public static String Tooltip_New_token;
     public static String Title_New_token;
     public static String Question_New_token;
+    public static String Info_New_token_in_test_instance;
     public static String Error_New_token_A;
     public static String Error_Invalid_server_name_A_B;
     public static String Label_Command_for_Claude_Code_colon;

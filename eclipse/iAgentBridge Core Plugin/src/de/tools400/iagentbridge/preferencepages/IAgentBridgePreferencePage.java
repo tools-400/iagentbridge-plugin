@@ -199,11 +199,16 @@ public class IAgentBridgePreferencePage extends FieldEditorPreferencePage implem
 
     private void renewToken() {
 
+        IAgentBridgePlugin plugin = IAgentBridgePlugin.getDefault();
+        if (plugin.getServerSettings().isTestInstance()) {
+            MessageDialog.openInformation(getShell(), Messages.Title_New_token, Messages.Info_New_token_in_test_instance);
+            return;
+        }
+
         if (!MessageDialog.openQuestion(getShell(), Messages.Title_New_token, Messages.Question_New_token)) {
             return;
         }
 
-        IAgentBridgePlugin plugin = IAgentBridgePlugin.getDefault();
         try {
             plugin.getServerSettings().renewToken();
         } catch (IOException e) {

@@ -203,7 +203,9 @@ other way round.
   `false`) overrides it, any other value is an error of the start. *Apply* on the
   preference page restarts a running server, if its port changed; *Start* saves and calls
   `startServerNow()`, which ignores `serverEnabled`. There is no stop: a server runs until RDi
-  ends. *New Token* writes a new token and restarts a running server.
+  ends. *New Token* writes a new token and restarts a running server. In a test instance with the UI
+  tools (`iagentbridge.uiTools`, `ServerSettings.isTestInstance()`) it only shows a message: the
+  token file is that of the RDi of the developer.
 
 ### Clean Up
 

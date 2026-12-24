@@ -58,6 +58,12 @@ public class ServerSettings {
     public static final String PROPERTY_SERVER_NAME = "iagentbridge.serverName"; //$NON-NLS-1$
 
     /**
+     * System property, that is 'true' in a test instance with the UI tools, see
+     * TestInstance of the UI plug-in
+     */
+    public static final String PROPERTY_UI_TOOLS = "iagentbridge.uiTools"; //$NON-NLS-1$
+
+    /**
      * Valid name of a server: letters, digits, '_' and '-', so that it fits
      * into the command of the MCP client
      */
@@ -259,12 +265,18 @@ public class ServerSettings {
      *
      * @return new token
      * @throws IOException if the token file cannot be written
-     * @throws IllegalStateException if the system property sets the token
+     * @throws IllegalStateException if the system property sets the token, or
+     *         in a test instance, which shares the token file with the RDi of
+     *         the developer
      */
     public String renewToken() throws IOException {
 
         if (isTokenSetBySystemProperty()) {
             throw new IllegalStateException("The token is set by the system property " + PROPERTY_TOKEN + "."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        if (isTestInstance()) {
+            throw new IllegalStateException("A test instance does not replace the token of the RDi, that started it."); //$NON-NLS-1$
         }
 
         File file = getTokenFile();
@@ -274,6 +286,17 @@ public class ServerSettings {
         Files.write(file.toPath(), token.getBytes(StandardCharsets.US_ASCII));
 
         return token;
+    }
+
+    /**
+     * Returns whether this RDi is a test instance with the UI tools. It has the
+     * token file of the RDi, that started it, and must not replace its token.
+     *
+     * @return <code>true</code>, if the system property is 'true'
+     */
+    public boolean isTestInstance() {
+        String value = properties.getProperty(PROPERTY_UI_TOOLS);
+        return !isEmpty(value) && Boolean.TRUE.toString().equalsIgnoreCase(value.trim());
     }
 
     /**
