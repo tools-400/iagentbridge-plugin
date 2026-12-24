@@ -18,6 +18,10 @@ Workflow
      restart it (same mode) and replay the scripts, to use it as it is (it may lack the change)
      with or without the scripts, or to skip the test. It keeps running afterwards.
    - None runs: start one with start_launch. If several launch configurations fit, ask once.
+   - There is no launch configuration with the UI tools: the developer creates one, an Eclipse
+     Application with the plug-in, iAgentBridge and iAgentBridge UI, "Use @argfile" off and the VM
+     arguments -Diagentbridge.port=<free port> -Diagentbridge.uiTools=true. The help of iAgentBridge
+     shows it under Getting Started.
    - After a further change of the code restart the test instance.
    - If the change does not show, the plug-in may be missing in the launch configuration: say so.
 3. Open what you test with ui_command (command ID, the same in every language) or ui_menu (texts in
