@@ -1185,6 +1185,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `LocatorBuilderTest` | the text of a snapshot, the locators by the rules of SWTBot, also of labels and groups and of the tool item `viewMenu()`, and their resolution |
 | `ScopeTest` | the scopes |
 | `WorkbenchScopeFinderTest` | the rule, that only the first of several parts with the same scope gets it |
+| `WorkbenchStateBuilderTest` | the name of a view in a snapshot: its ID, if its plug-in is not installed |
 | `JournalTest` | the journal and `PendingFailures` |
 | `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the steps on a native menu without a locator, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, and the files of `ui_journal` |
 | `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the view menu, the helper methods and imports, the comments for what SWTBot cannot do, native menus included |
@@ -1237,7 +1238,8 @@ methods and classes, lie in the package of the plug-in, that they test: `Abstrac
 `InstanceCallsTest` in `de.tools400.iagentbridge.ui.forwarding`, `HotCodeReplaceTest`,
 `LaunchStarterTest` and `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `AntRunTest`
 and `UpdateSiteTest` in `de.tools400.iagentbridge.ui.builds`, `OpenDialogsTest`,
-`SwtHintsTest`, `WindowPainterTest` and `WorkbenchScopeFinderTest` in `de.tools400.iagentbridge.ui.swt`.
+`SwtHintsTest`, `WindowPainterTest`, `WorkbenchScopeFinderTest` and `WorkbenchStateBuilderTest` in
+`de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,

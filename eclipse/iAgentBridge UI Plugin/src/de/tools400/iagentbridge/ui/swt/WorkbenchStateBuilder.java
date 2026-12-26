@@ -60,9 +60,9 @@ public final class WorkbenchStateBuilder {
                 state.setPerspective(perspective.getLabel(), perspective.getId());
             }
             IWorkbenchPartReference activePart = page.getActivePartReference();
-            state.setActivePart(activePart == null ? null : activePart.getPartName());
+            state.setActivePart(activePart == null ? null : nameOf(activePart));
             for (IViewReference view : page.getViewReferences()) {
-                state.addView(view.getPartName(), view.getId());
+                state.addView(nameOf(view), view.getId());
             }
             for (IEditorReference editor : page.getEditorReferences()) {
                 state.addEditor(editor.getPartName(), editor.isDirty());
@@ -86,6 +86,28 @@ public final class WorkbenchStateBuilder {
         state.setNativeMenu(NativeMenus.describe(aDisplay));
 
         return state;
+    }
+
+    /**
+     * Returns the name of a view or an editor, or its ID, if Eclipse has no
+     * name for it: a perspective may contain a view, whose plug-in is not
+     * installed. For such a view <code>getPartName()</code> fails with a
+     * NullPointerException in Eclipse 4.6 (RDi 9.6) and returns an empty text
+     * in RDi 9.8 and 9.9.
+     *
+     * @param aReference - reference of the view or the editor
+     * @return name or ID
+     */
+    static String nameOf(IWorkbenchPartReference aReference) {
+
+        String name;
+        try {
+            name = aReference.getPartName();
+        } catch (NullPointerException e) {
+            name = null;
+        }
+
+        return name == null || name.isEmpty() ? aReference.getId() : name;
     }
 
     /**
