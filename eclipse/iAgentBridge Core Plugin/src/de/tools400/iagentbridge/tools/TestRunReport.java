@@ -29,6 +29,12 @@ public final class TestRunReport {
     /** Maximum number of lines of a stack trace in the report */
     public static final int MAX_TRACE_LINES = 30;
 
+    /**
+     * The warning about the timeout names the launch, if it took at least this
+     * part of the time: a quarter
+     */
+    private static final int LAUNCH_PART = 4;
+
     /** Maximum number of characters of an expected or actual value */
     public static final int MAX_VALUE_LENGTH = 4000;
 
@@ -207,6 +213,27 @@ public final class TestRunReport {
         }
 
         return McpToolResult.success(text);
+    }
+
+    /**
+     * Returns the warning for a test run, that was ended at the timeout. A
+     * launch, that took a good part of the time, is named, because otherwise
+     * the test, that was still running, looks like one, that hangs.
+     *
+     * @param aTimeoutSeconds - timeout of the test run in seconds
+     * @param aLaunchMillis - time, that the launch took, in milliseconds, with
+     *        a dialog of RDi
+     * @return text of the warning
+     */
+    public static String timeoutWarning(int aTimeoutSeconds, long aLaunchMillis) {
+
+        String warning = "The test run was ended after the timeout of " + aTimeoutSeconds + " seconds."; //$NON-NLS-1$ //$NON-NLS-2$
+        if (aLaunchMillis * LAUNCH_PART < aTimeoutSeconds * 1000L) {
+            return warning;
+        }
+
+        return warning + " The launch took " + aLaunchMillis / 1000 + " of them, probably because RDi asked in a dialog, so that the " //$NON-NLS-1$ //$NON-NLS-2$
+            + "tests had less time."; //$NON-NLS-1$
     }
 
     /**

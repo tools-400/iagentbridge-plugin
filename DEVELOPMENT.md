@@ -99,7 +99,7 @@ Packages of `iAgentBridge Core Plugin`:
 |---|---|
 | `de.tools400.iagentbridge` | `IAgentBridgePlugin` (activator, starts, stops and restarts the server), `IAgentBridgeStartup` (`org.eclipse.ui.startup`), `ServerSettings` (port and token), `TokenFilePath` (the path of the token file, as the preference page and the command for Claude Code name it), `ClientCommands` (command for Claude Code), `ToolCollection` (the tools and the instructions of the server), `ContributedTools` (the tools and the instructions of other plug-ins), `Messages` |
 | `de.tools400.iagentbridge.mcp` | the protocol: `McpHttpServer`, `McpDispatcher`, `McpResponse`, `IMcpErrorLog`, `IMcpTool`, `McpToolResult`, `ToolArguments`, and `ToolJobs` (runs a job and waits for it); exported for the tools of other plug-ins |
-| `de.tools400.iagentbridge.tools` | the tools: `CleanProjectsTool`, `CleanUpTool`, `CloseProjectsTool`, `FormatJavaTool`, `GetProblemsTool`, `ImportProjectsTool`, `OpenProjectsTool`, `RunTestsTool`, `WorkspaceInfoTool` and their helpers, e.g. `WorkspaceFiles` (file of the workspace for a path of the client, unsaved changes), `WorkspaceProjects` (projects and the projects, that they reference), `WorkspaceJobs` (runs an operation on the resources in a job and waits for it), `CleanUpRun` (the run of `clean_up` and `format_java`), `CleanUpProfiles` (which clean-up profile applies to a project), `CleanUpProfileNames` (the text, that names that profile), `FormatterProfiles` and `FormatterProfileNames` (the same for the formatter profile), `ProfileNames` (the rule of both), `ProjectProblems` (refresh, clean, build and markers of `get_problems` and `clean_projects`), `ProjectStates` (the projects and the job result of `open_projects` and `close_projects`), `ProjectReport` (result per project of `import_projects`, `open_projects` and `close_projects`), `ProjectStateReport` (the result of `open_projects` and `close_projects`), `ProjectEditors` (closes the editors of projects), `JsonTexts` (the JSON texts of the tools), `StatusMessages`, `ProblemReport` (result of `get_problems`), `ProjectDirectories` (search of `import_projects`), `ImportReport` (result of `import_projects`), `TestRun` (launch and listeners of `run_tests`), `TestRunReport` (result of `run_tests`) and `RunTestsArguments` (arguments and input schema of `run_tests`) |
+| `de.tools400.iagentbridge.tools` | the tools: `CleanProjectsTool`, `CleanUpTool`, `CloseProjectsTool`, `FormatJavaTool`, `GetProblemsTool`, `ImportProjectsTool`, `OpenProjectsTool`, `RunTestsTool`, `WorkspaceInfoTool` and their helpers, e.g. `WorkspaceFiles` (file of the workspace for a path of the client, unsaved changes), `WorkspaceProjects` (projects and the projects, that they reference), `WorkspaceJobs` (runs an operation on the resources in a job and waits for it), `CleanUpRun` (the run of `clean_up` and `format_java`), `CleanUpProfiles` (which clean-up profile applies to a project), `CleanUpProfileNames` (the text, that names that profile), `FormatterProfiles` and `FormatterProfileNames` (the same for the formatter profile), `ProfileNames` (the rule of both), `ProjectProblems` (refresh, clean, build and markers of `get_problems` and `clean_projects`), `ProjectStates` (the projects and the job result of `open_projects` and `close_projects`), `ProjectReport` (result per project of `import_projects`, `open_projects` and `close_projects`), `ProjectStateReport` (the result of `open_projects` and `close_projects`), `ProjectEditors` (closes the editors of projects), `JsonTexts` (the JSON texts of the tools), `StatusMessages`, `ProblemReport` (result of `get_problems`), `ProjectDirectories` (search of `import_projects`), `ImportReport` (result of `import_projects`), `TestRun` (test run and listeners of `run_tests`), `LaunchStart` (the launch of `run_tests`, given up at the timeout), `TestRunReport` (result of `run_tests`) and `RunTestsArguments` (arguments and input schema of `run_tests`) |
 | `de.tools400.iagentbridge.preferences` | `Preferences` and their defaults |
 | `de.tools400.iagentbridge.preferencepages` | `IAgentBridgePreferencePage` |
 
@@ -346,25 +346,33 @@ asks in a dialog, if the project of the launch configuration or a project, that 
 compile errors, and RDi asks to save editors with unsaved changes. The tool checks the same before
 the launch: the markers of the Java compiler (`IJavaModelMarker.JAVA_MODEL_PROBLEM_MARKER`, without
 subtypes) with severity error and the file buffers with unsaved changes in these projects. PDE
-checks all plug-ins of the workspace, that a *JUnit Plug-in Test* launches; the tool does not.
+checks all plug-ins of the workspace, that a *JUnit Plug-in Test* launches; the tool does not. The
+attribute `automaticValidate` of PDE (*Validate Plug-ins automatically prior to launching*), whose
+dialog lists what the plug-ins miss, e.g. a newer Java, is turned off in a copy of a working copy,
+like in `LaunchStarter`; without the attribute PDE does not check.
 
 `TestRun` runs in a job without a scheduling rule, which the thread of the server joins. It
 registers a `TestRunListener` of `JUnitCore` and an `ILaunchesListener2` and launches without a
 build. The launch gets a monitor, that passes only the cancellation of the job on; the view
 *Progress* shows the running test instead of the progress of the launch, because JDT does not tell
-the number of tests in advance. The timeout starts, when `launch()` returns, i.e. after a dialog of
-RDi. A launch, that RDi did not start, e.g. because a dialog was cancelled, has no process; it ends
-the test run at once (`Launch.isTerminated()` is `false` for such a launch, so the tool must not
-wait for its end). It recognizes its test run by `ITestRunSession.getTestRunName()`, the name of the
+the number of tests in advance. The timeout starts before `launch()`, which returns only, when a
+dialog of RDi is answered: `LaunchStart` runs it in a system job of its own and gives it up at the
+timeout (`timeout` with a warning) or when the job of the test run is cancelled. The launch is
+cancelled then, and if it starts nevertheless after a late answer, it is terminated. Until it
+returns, `run_tests` starts nothing; if it fails then, its job ends with the error, which RDi logs.
+If the launch took a quarter of the time or more, the warning about the timeout names its duration.
+A launch, that RDi did not start, e.g. because a dialog was cancelled, has no process; it ends the
+test run at once (`Launch.isTerminated()` is `false` for such a launch, so the tool must not wait
+for its end). It recognizes its test run by `ITestRunSession.getTestRunName()`, the name of the
 launch configuration, because the API of JDT has no link from a test run to its launch. JDT calls
 `sessionFinished()` only, when the test run completes or is stopped in the view *JUnit*, not when
 the launch is terminated or the test VM exits (`sessionTerminated` of the internal model). So the
 results are collected test by test in `testCaseFinished()`, the failures of test classes (e.g. of a
 `@BeforeClass` method) in `sessionFinished()`, and the waiting ends with `sessionFinished()`, 5
-seconds after the end of the launch (`aborted`), at the timeout or when the job is cancelled; in
-the last two cases the tool terminates the launch. Then it waits up to 10 seconds for the end of
-the launch, e.g. of the workbench of a *JUnit Plug-in Test*. `TestRunReport` counts the results,
-filters and cuts the stack traces (the default filters of the view *JUnit*) and builds the JSON.
+seconds after the end of the launch (`aborted`), at the timeout or when the job is cancelled; in the
+last two cases the tool terminates the launch. Then it waits up to 10 seconds for the end of the
+launch, e.g. of the workbench of a *JUnit Plug-in Test*. `TestRunReport` counts the results, filters
+and cuts the stack traces (the default filters of the view *JUnit*) and builds the JSON.
 
 ### UI tools
 
@@ -1147,8 +1155,11 @@ plug-in of its own and uses the extension point, see [EXTENDING.md](EXTENDING.md
 
 ## Tests
 
-The tests in `eclipse/iAgentBridge JUnit` use no Eclipse types, only `WorkspaceInfoToolTest` has a
-proxy in place of a project; run them with *Run As > JUnit Test*.
+The tests in `eclipse/iAgentBridge JUnit` use no Eclipse types, except `WorkspaceInfoToolTest` and
+`LaunchStartTest` with proxies in place of a project and a launch configuration; run them with *Run
+As > JUnit Test*. In RDi 9.8 `LaunchStartTest` fails this way with a `SecurityException`, because
+`org.eclipse.core.runtime` and `org.eclipse.equinox.common` have classes of the same package, but
+different signers there: run it as *JUnit Plug-in Test* or with the jars of RDi 9.6 or 9.9.
 
 | Test | Checks |
 |---|---|
@@ -1166,6 +1177,7 @@ proxy in place of a project; run them with *Run As > JUnit Test*.
 | `TestRunReportTest` | the result of `run_tests`: counts, ends, cut, filter of the stack traces, ignored tests with a reason and JSON |
 | `WorkspaceInfoToolTest` | the kinds of projects of `workspace_info`, also of one, that opens or closes right now |
 | `RunTestsArgumentsTest` | the input schema of `run_tests`: what `maxFailures` limits |
+| `LaunchStartTest` | the start of `run_tests` with a launch, that waits for a dialog: timeout, late answer, answer in time, cancellation, failures, also late ones for the error log; and the check of PDE, that is turned off |
 | `ProjectDirectoriesTest` | the search of `import_projects` in temporary directories |
 | `ImportReportTest` | the result of `import_projects` |
 | `ProjectStateReportTest` | the result of `open_projects` and `close_projects` |

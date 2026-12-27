@@ -13,7 +13,6 @@ import java.util.Set;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.debug.core.DebugException;
 import org.eclipse.debug.core.DebugPlugin;
@@ -120,16 +119,21 @@ final class TestRun {
         try {
 
             long start = System.currentTimeMillis();
+            // The timeout includes the launch, which waits for the answer, if
+            // RDi asks in a dialog.
+            long deadline = start + timeoutSeconds * 1000L;
             // Without a build: get_problems builds. The launch with a build
             // would ask in a dialog, if the build has errors.
-            ILaunch launch = configuration.launch(ILaunchManager.RUN_MODE, new LaunchMonitor(aMonitor));
-            if (aMonitor.isCanceled()) {
-                terminate(launch);
-                throw new OperationCanceledException();
+            ILaunch launch = new LaunchStart(configuration).start(deadline, aMonitor);
+            if (launch == null) {
+                report.addWarning("RDi is probably waiting for an answer in a dialog: the launch did not return within the " //$NON-NLS-1$
+                    + "timeout of " + timeoutSeconds + " seconds. The tests do not start any more. Ask the developer to answer " //$NON-NLS-1$ //$NON-NLS-2$
+                    + "the dialog, and which one it was; until then, run_tests starts nothing."); //$NON-NLS-1$
+                report.setEnd(End.TIMEOUT, System.currentTimeMillis() - start);
+                return;
             }
-            // The timeout starts after the launch, which may have waited for
-            // the answer to a dialog of RDi.
-            End end = waitForEnd(launch, System.currentTimeMillis() + timeoutSeconds * 1000L, aMonitor);
+            long launchMillis = System.currentTimeMillis() - start;
+            End end = waitForEnd(launch, deadline, aMonitor);
             long millis = System.currentTimeMillis() - start;
             waitForEndOfLaunch(launch);
 
@@ -137,7 +141,7 @@ final class TestRun {
                 for (ITestCaseElement test : running) {
                     report.addRunning(test.getTestClassName(), test.getTestMethodName());
                 }
-                addWarning(launch, end);
+                addWarning(launch, end, launchMillis);
                 report.setEnd(end, millis);
             }
 
@@ -266,14 +270,14 @@ final class TestRun {
         }
     }
 
-    private void addWarning(ILaunch aLaunch, End anEnd) {
+    private void addWarning(ILaunch aLaunch, End anEnd, long aLaunchMillis) {
 
         switch (anEnd) {
         case STOPPED:
             report.addWarning("The test run was stopped in the view JUnit of RDi."); //$NON-NLS-1$
             break;
         case TIMEOUT:
-            report.addWarning("The test run was ended after the timeout of " + timeoutSeconds + " seconds."); //$NON-NLS-1$ //$NON-NLS-2$
+            report.addWarning(TestRunReport.timeoutWarning(timeoutSeconds, aLaunchMillis));
             break;
         case ABORTED:
             if (aLaunch.getProcesses().length == 0) {
@@ -326,32 +330,6 @@ final class TestRun {
         }
 
         return Outcome.OK;
-    }
-
-    /**
-     * Progress monitor of the launch: passes the cancellation of the job on,
-     * but not the progress of the launch, because the view Progress shows the
-     * running test instead. A cancellation by the launch stays in the launch:
-     * JDT cancels the monitor, when the user cancels a dialog of PDE before the
-     * launch, which is no cancellation of the job.
-     */
-    private static final class LaunchMonitor extends NullProgressMonitor {
-
-        private final IProgressMonitor jobMonitor;
-
-        /**
-         * Creates a progress monitor for the launch.
-         *
-         * @param aJobMonitor - progress monitor of the job
-         */
-        LaunchMonitor(IProgressMonitor aJobMonitor) {
-            jobMonitor = aJobMonitor;
-        }
-
-        @Override
-        public boolean isCanceled() {
-            return super.isCanceled() || jobMonitor.isCanceled();
-        }
     }
 
     /**

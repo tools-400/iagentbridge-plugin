@@ -26,7 +26,8 @@ wenn das Projekt der Startkonfiguration oder ein Projekt, auf das es verweist, K
 oder Dateien mit ungesicherten Änderungen in einem Editor von RDi, weil RDi sonst erst in einem Dialog
 fragen würde. Bei einem <i>JUnit-Plug-in-Test</i> prüft RDi auch die anderen Plug-ins des
 Arbeitsbereichs, die der Test startet; deren Kompilierfehler öffnen den Dialog trotzdem, und Sie
-müssen ihn in RDi beantworten.</p>
+müssen ihn in RDi beantworten. Die Option <i>Plug-ins automatisch vor dem Start prüfen</i> der
+Startkonfiguration schaltet das Tool für seinen Testlauf aus.</p>
 
 <div class="note"><b>Hinweis:</b> Solange die Tests laufen, warten die anderen Tools, die mit dem
 Arbeitsbereich arbeiten, und auch <a href="start_launch.html"><code>start_launch</code></a>, ebenso
@@ -39,8 +40,8 @@ die anderer Agenten. Die <a href="ui_tools.html">UI-Tools</a> warten nicht.</div
    <tr><td><code>launch</code></td><td>Pflicht</td><td>Name der Startkonfiguration, wie RDi ihn in
       <i>Ausführen &gt; Ausführungskonfigurationen...</i> zeigt</td></tr>
    <tr><td><code>timeoutSeconds</code></td><td><code>600</code></td><td>höchste Dauer des
-      Testlaufs, mit dem Start der Test-VM, aber ohne einen Dialog von RDi vor dem Start; danach
-      beendet das Tool den Testlauf</td></tr>
+      Testlaufs, mit dem Start der Test-VM und der Zeit, die ein Dialog von RDi vor dem Start auf Ihre
+      Antwort wartet; danach beendet das Tool den Testlauf</td></tr>
    <tr><td><code>maxFailures</code></td><td><code>20</code></td><td>höchste Zahl der gelieferten
       fehlgeschlagenen Tests und der ignorierten Tests mit Grund</td></tr>
 </table>
@@ -94,7 +95,12 @@ die anderer Agenten. Die <a href="ui_tools.html">UI-Tools</a> warten nicht.</div
 <table>
    <tr><th><code>result</code></th><th>Ursache und Abhilfe</th></tr>
    <tr><td><code>timeout</code></td><td>der Testlauf dauerte länger als
-      <code>timeoutSeconds</code>; das Tool hat den Start beendet</td></tr>
+      <code>timeoutSeconds</code>; das Tool hat den Start beendet. Sagt <code>warnings</code>, dass
+      RDi wahrscheinlich in einem Dialog auf eine Antwort wartet, beantworten Sie den Dialog. Die Tests
+      starten dann nicht mehr; lassen Sie den Agenten den Testlauf wiederholen. Sagt
+      <code>warnings</code>, wie lange der Start dauerte, hat wahrscheinlich ein Dialog auf Ihre
+      Antwort gewartet, und für die Tests blieb nur der Rest der Zeit: Lassen Sie den Agenten den
+      Testlauf wiederholen.</td></tr>
    <tr><td><code>stopped</code></td><td>der Testlauf wurde in der Ansicht <i>JUnit</i> gestoppt.
       JUnit stoppt erst nach dem laufenden Test; einen Test, der hängt, beenden Sie mit
       <i>Beenden</i> in der Ansicht <i>Konsole</i> oder indem Sie den Job in der Ansicht
@@ -116,6 +122,9 @@ die anderer Agenten. Die <a href="ui_tools.html">UI-Tools</a> warten nicht.</div
    <tr><td><code>The tests were not started, because RDi would ask in a dialog first.
       ...</code></td><td>Kompilierfehler oder Dateien mit ungesicherten Änderungen, siehe
       oben</td></tr>
+   <tr><td><code>The tests were not started, because an earlier launch of '...' has not returned
+      yet: ...</code></td><td>RDi wartet noch auf eine Antwort im Dialog eines früheren Testlaufs;
+      beantworten Sie ihn</td></tr>
    <tr><td><code>The test run was cancelled in RDi.</code></td><td>der Job wurde in der Ansicht
       <i>Fortschritt</i> abgebrochen; das Tool hat den Start beendet</td></tr>
    <tr><td><code>The launch failed: ...</code></td><td>RDi konnte den Start nicht ausführen, z. B.

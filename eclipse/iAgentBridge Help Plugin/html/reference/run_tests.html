@@ -26,7 +26,8 @@ if the project of the launch configuration or a project it refers to has compile
 or files with unsaved changes in an editor of RDi, because RDi would otherwise ask in a dialog
 first. For a <i>JUnit Plug-in Test</i> RDi also checks the other plug-ins of the
 workspace that the test starts; their compile errors open the dialog nevertheless, and you
-must answer it in RDi.</p>
+must answer it in RDi. The tool turns off the option <i>Validate Plug-ins automatically prior to
+launching</i> of the launch configuration for its test run.</p>
 
 <div class="note"><b>Note:</b> As long as the tests run, the other tools that work with the workspace
 wait, and <a href="start_launch.html"><code>start_launch</code></a> too, also those of other agents.
@@ -39,8 +40,8 @@ The <a href="ui_tools.html">UI tools</a> do not wait.</div>
    <tr><td><code>launch</code></td><td>required</td><td>name of the launch configuration as RDi
       shows it in <i>Run &gt; Run Configurations...</i></td></tr>
    <tr><td><code>timeoutSeconds</code></td><td><code>600</code></td><td>longest duration of the
-      test run, with the start of the test VM, but without a dialog of RDi before the start; then
-      the tool ends the test run</td></tr>
+      test run, with the start of the test VM and the time that a dialog of RDi waits for your answer
+      before the start; then the tool ends the test run</td></tr>
    <tr><td><code>maxFailures</code></td><td><code>20</code></td><td>highest number of returned
       failed tests and of ignored tests with a reason</td></tr>
 </table>
@@ -94,7 +95,11 @@ The <a href="ui_tools.html">UI tools</a> do not wait.</div>
 <table>
    <tr><th><code>result</code></th><th>Cause and remedy</th></tr>
    <tr><td><code>timeout</code></td><td>the test run took longer than
-      <code>timeoutSeconds</code>; the tool has ended the launch</td></tr>
+      <code>timeoutSeconds</code>; the tool has ended the launch. If <code>warnings</code> says that
+      RDi is probably waiting for an answer in a dialog, answer the dialog. The tests do not start any
+      more; let the agent repeat the test run. If <code>warnings</code> says how long the launch
+      took, a dialog probably waited for your answer, and the tests had only the rest of the time:
+      Let the agent repeat the test run.</td></tr>
    <tr><td><code>stopped</code></td><td>the test run was stopped in the <i>JUnit</i> view.
       JUnit stops only after the running test; you end a test that hangs with <i>Terminate</i>
       in the <i>Console</i> view or by cancelling the job in the <i>Progress</i> view,
@@ -116,6 +121,9 @@ The <a href="ui_tools.html">UI tools</a> do not wait.</div>
    <tr><td><code>The tests were not started, because RDi would ask in a dialog first.
       ...</code></td><td>compile errors or files with unsaved changes, see
       above</td></tr>
+   <tr><td><code>The tests were not started, because an earlier launch of '...' has not returned
+      yet: ...</code></td><td>RDi still waits for an answer in the dialog of an earlier test run;
+      answer it</td></tr>
    <tr><td><code>The test run was cancelled in RDi.</code></td><td>the job was cancelled in the
       <i>Progress</i> view; the tool has ended the launch</td></tr>
    <tr><td><code>The launch failed: ...</code></td><td>RDi could not run the launch, e.g.

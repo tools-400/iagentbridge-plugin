@@ -149,6 +149,24 @@ public class TestRunReportTest {
         assertFalse(report.toJson().get("truncated").getAsBoolean());
     }
 
+    /**
+     * A dialog, that was answered late, leaves less time to the tests: without
+     * the duration of the launch, the running test looks like one, that hangs.
+     */
+    @Test
+    public void testTimeoutWarning_longLaunch() {
+
+        assertEquals("The test run was ended after the timeout of 600 seconds. The launch took 540 of them, probably because RDi asked "
+            + "in a dialog, so that the tests had less time.", TestRunReport.timeoutWarning(600, 540900));
+        assertTrue(TestRunReport.timeoutWarning(8, 2000).contains("The launch took 2 of them"));
+    }
+
+    @Test
+    public void testTimeoutWarning_shortLaunch() {
+
+        assertEquals("The test run was ended after the timeout of 8 seconds.", TestRunReport.timeoutWarning(8, 1999));
+    }
+
     @Test
     public void testToJson_timeout() {
 

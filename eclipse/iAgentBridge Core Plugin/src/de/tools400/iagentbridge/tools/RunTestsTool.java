@@ -65,8 +65,9 @@ public class RunTestsTool implements IMcpTool {
         + "project of the launch configuration or a project it depends on has compile errors or files with unsaved changes " //$NON-NLS-1$
         + "in an RDi editor, the tool does not start the tests, because RDi would ask in a dialog. If the tests do not end " //$NON-NLS-1$
         + "within timeoutSeconds, the tool terminates the launch and fails with result 'timeout' and 'running', the tests " //$NON-NLS-1$
-        + "that were still running. It also fails, if the launch ends before all tests ran (result 'aborted', e.g. the test " //$NON-NLS-1$
-        + "VM could not start or a test called System.exit()), or if the user stops or cancels the test run in RDi."; //$NON-NLS-1$
+        + "that were still running, or with a warning, if RDi waits for an answer in a dialog. It also fails, if the launch " //$NON-NLS-1$
+        + "ends before all tests ran (result 'aborted', e.g. the test VM could not start or a test called System.exit()), or if " //$NON-NLS-1$
+        + "the user stops or cancels the test run in RDi."; //$NON-NLS-1$
 
     @Override
     public String getName() {
@@ -91,6 +92,13 @@ public class RunTestsTool implements IMcpTool {
         int maxFailures = ToolArguments.getInt(anArguments, RunTestsArguments.MAX_FAILURES, RunTestsArguments.DEFAULT_MAX_FAILURES, 1);
 
         ILaunchConfiguration configuration = findConfiguration(name);
+
+        String waiting = LaunchStart.getWaiting();
+        if (waiting != null) {
+            return McpToolResult.error("The tests were not started, because an earlier launch of '" + waiting //$NON-NLS-1$
+                + "' has not returned yet: RDi is probably waiting for an answer in a dialog. Ask the developer to answer it, " //$NON-NLS-1$
+                + "then repeat run_tests."); //$NON-NLS-1$
+        }
 
         String reason = getReasonForDialog(configuration);
         if (reason != null) {
@@ -178,7 +186,8 @@ public class RunTestsTool implements IMcpTool {
      * Returns, why RDi would ask in a dialog before the launch: compile errors
      * or files with unsaved changes in the project of the launch configuration
      * or in the projects, that it references. JDT checks the same projects, PDE
-     * checks all plug-ins of the workspace, that a JUnit Plug-in Test launches.
+     * checks all plug-ins of the workspace, that a JUnit Plug-in Test launches:
+     * for its dialog and any other one the timeout applies.
      *
      * @return reason or <code>null</code>
      */
