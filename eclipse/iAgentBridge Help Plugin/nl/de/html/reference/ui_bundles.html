@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_bundles</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_bundles<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz,</span></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Liefert die Bundles der Testinstanz, die nicht aufgelöst wurden, und warum.
+Ihre Plug-ins fehlen in der Testinstanz.</p>
+
+<p>Nach dem Start hat das Framework jedes Bundle aufgelöst, das es auflösen kann. Ein Bundle, dem
+eine Voraussetzung fehlt, bleibt <i>installiert</i>, und in der Testinstanz zeigt nichts das an.
+Vor dem Start würde RDi die Plug-ins der Startkonfiguration in einem Dialog prüfen, aber
+<a href="start_launch.html"><code>start_launch</code></a> startet ohne diese Prüfung, weil der
+Dialog das RDi blockieren würde, in dem Sie arbeiten. Stattdessen fragt <code>start_launch</code>
+nach dem Start dieses Tool und setzt seinen Bericht direkt hinter den ersten Satz seines
+Ergebnisses.</p>
+
+<p>Das Tool antwortet auch, wenn der UI-Thread der Testinstanz belegt ist.</p>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>name</code></td><td>-</td><td>symbolischer Name eines Bundles oder sein Anfang
+      mit <code>*</code>, z. B. <code>de.tools400.iagentbridge*</code>: Das Tool liefert die
+      Zustände dieser Bundles, z. B. ob das Plug-in unter Test da ist. Ohne das Argument liefert es
+      die Bundles, die nicht aufgelöst wurden.</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<pre><code>3 bundles of the test instance did not resolve, so their plug-ins are missing in it:
+  biz.isphere.core 6.1.0: requires biz.isphere.base, which the launch configuration lacks
+  de.taskforce.cmoneng 6.1.24: requires biz.isphere.base, which the launch configuration lacks
+  de.tools400.rpgunit.cmone 6.1.0: requires de.taskforce.cmoneng, which did not resolve</code></pre>
+
+<p>Die Ursachen stehen vorn, die Bundles, die nur ein nicht aufgelöstes Bundle verlangen,
+hinten:</p>
+
+<table>
+   <tr><th>Grund</th><th>Abhilfe</th></tr>
+   <tr><td><code>requires ..., which the launch configuration lacks</code></td><td>ein verlangtes
+      Bundle (<code>Require-Bundle</code> oder der Host eines Fragments) fehlt in der
+      Startkonfiguration: Fügen Sie es auf der Registerkarte <i>Plug-ins</i> hinzu</td></tr>
+   <tr><td><code>requires JavaSE-11, but the test instance runs with Java 1.8</code></td><td>Wählen
+      Sie auf der Registerkarte <i>Main</i> der Startkonfiguration ein neueres Java</td></tr>
+   <tr><td><code>another requirement is missing, e.g. Import-Package; ...</code></td><td>
+      <a href="ui_error_log.html"><code>ui_error_log</code></a> zeigt den Grund, wenn das Framework
+      ihn geschrieben hat: Es schreibt ihn für Bundles, die lazy sind oder gestartet werden
+      sollen</td></tr>
+   <tr><td><code>requires ..., which did not resolve</code></td><td>folgt aus einem Bundle
+      darüber</td></tr>
+</table>
+
+<p>Bundles einer anderen Plattform (<code>Eclipse-PlatformFilter</code>) zählen nicht. Wurden alle
+Bundles aufgelöst, sagt das Ergebnis das.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

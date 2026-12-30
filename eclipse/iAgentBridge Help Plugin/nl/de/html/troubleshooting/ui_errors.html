@@ -73,6 +73,11 @@ aller Aktionen unter <a href="../reference/actions.html">Aktionen</a>.</p>
       iAgentBridge. Check -Diagentbridge.port of the launch configuration.</code></td><td>in der
       Testinstanz an diesem Port fehlen die UI-Tools, z. B. weil die Startkonfiguration das Plug-in von
       iAgentBridge UI nicht enthält</td></tr>
+   <tr><td>im Ergebnis von <code>start_launch</code>: <code>... bundles of the test instance did
+      not resolve, so their plug-ins are missing in it: ...</code></td><td>der Startkonfiguration
+      fehlt ein verlangtes Bundle, oder ihr Java ist zu alt; die Zeilen nennen den Grund für jedes
+      Bundle, siehe <a href="../reference/ui_bundles.html"><code>ui_bundles</code></a>. Berichtigen
+      Sie die Startkonfiguration und starten Sie die Testinstanz neu.</td></tr>
 </table>
 
 <h2>Verbindung zur Testinstanz</h2>

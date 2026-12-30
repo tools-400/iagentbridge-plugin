@@ -22,8 +22,11 @@ Workflow
      Application with the plug-in, iAgentBridge and iAgentBridge UI, "Use @argfile" off and the VM
      arguments -Diagentbridge.port=<free port> -Diagentbridge.uiTools=true. The help of iAgentBridge
      shows it under Getting Started.
+   - If start_launch names bundles that did not resolve, and they include the plug-in under test or
+     one it requires: do not test, report them.
    - After a further change of the code restart the test instance.
-   - If the change does not show, the plug-in may be missing in the launch configuration: say so.
+   - If the change does not show, check with ui_bundles and 'name' whether the plug-in is there; if
+     it is missing in the launch configuration, say so.
 3. Open what you test with ui_command (command ID, the same in every language) or ui_menu (texts in
    the language of the instance). Use the references of the latest snapshot. In a chain of actions
    set snapshot to false, except for the last one. If a script is wanted, read the topic scripts

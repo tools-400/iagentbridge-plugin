@@ -47,6 +47,7 @@ import de.tools400.iagentbridge.ui.launches.PortProbe;
 import de.tools400.iagentbridge.ui.launches.RunningLaunch;
 import de.tools400.iagentbridge.ui.launches.StartChecks;
 import de.tools400.iagentbridge.ui.launches.WorkspaceLock;
+import de.tools400.iagentbridge.ui.model.BundleStates;
 import de.tools400.iagentbridge.ui.model.Deadline;
 import de.tools400.iagentbridge.ui.model.Hints;
 import de.tools400.iagentbridge.ui.model.UiToolNames;
@@ -93,7 +94,10 @@ public class StartLaunchTool implements IMcpTool {
     private static final String MODE_DEBUG = "debug"; //$NON-NLS-1$
     private static final int DEFAULT_TIMEOUT_SECONDS = 180;
     private static final long POLL_MILLIS = 500;
-    private static final int SNAPSHOT_TIMEOUT_MILLIS = 15000;
+    private static final int INSTANCE_NOTE_TIMEOUT_MILLIS = 15000;
+
+    /** What the agent does about bundles, that did not resolve */
+    static final String BUNDLES_HINT = "Fix the launch configuration and restart the test instance, or tell the developer."; //$NON-NLS-1$
 
     /** Line of a snapshot with the shells */
     private static final String SHELLS = "shells: "; //$NON-NLS-1$
@@ -229,9 +233,28 @@ public class StartLaunchTool implements IMcpTool {
             }
         }
 
-        return McpToolResult.success("Started " + quoted + " in " + aStart.mode + " mode in " + LaunchToolSupport.secondsSince(aStart.time) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            + " s; port " + port + " answers." + (anInstance.hasUiTools() ? instanceNote(anInstance.getName()) + GUIDE_NOTE : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            + (anAlone ? dialogNote(anInstance) : "") + debugNote(aStart.mode)); //$NON-NLS-1$
+        String started = "Started " + quoted + " in " + aStart.mode + " mode in " + LaunchToolSupport.secondsSince(aStart.time) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + " s; port " + port + " answers."; //$NON-NLS-1$ //$NON-NLS-2$
+        String bundles = anAlone ? bundleReport(anInstance) : null;
+        return McpToolResult.success(startedText(started, bundles, (anInstance.hasUiTools() ? instanceNote(anInstance.getName()) + GUIDE_NOTE : "") //$NON-NLS-1$
+            + (anAlone ? dialogNote(anInstance) : "") + debugNote(aStart.mode))); //$NON-NLS-1$
+    }
+
+    /**
+     * Returns the result of a start: the bundles, that did not resolve, come
+     * right after the first sentence, so that they are not overlooked.
+     *
+     * @param aStarted - the sentence about the start
+     * @param aBundles - the report of ui_bundles about the bundles, that did
+     *        not resolve, or <code>null</code>
+     * @param aNotes - the other notes, each with a leading blank
+     * @return text
+     */
+    static String startedText(String aStarted, String aBundles, String aNotes) {
+        if (aBundles == null) {
+            return aStarted + aNotes;
+        }
+        return aStarted + "\n" + aBundles.trim() + "\n" + BUNDLES_HINT + (aNotes.isEmpty() ? "" : "\n" + aNotes.trim()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 
     /**
@@ -395,6 +418,32 @@ public class StartLaunchTool implements IMcpTool {
     }
 
     /**
+     * Asks a test instance with the UI tools for its bundles, that did not
+     * resolve. An older instance, that has no ui_bundles, or one, that does not
+     * answer in time, gives no report.
+     *
+     * @return the report or <code>null</code>
+     */
+    private static String bundleReport(TestInstance anInstance) {
+
+        if (!anInstance.hasUiTools()) {
+            return null;
+        }
+        try {
+            Response response = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, INSTANCE_NOTE_TIMEOUT_MILLIS).send(anInstance,
+                Forwarding.token(anInstance, System.getProperties()), UiToolNames.BUNDLES, new JsonObject());
+            if (response.getKind() != Kind.ANSWERED || response.getResult().isError()) {
+                return null;
+            }
+            // The forwarding puts a line with the test instance before it.
+            return BundleStates.findNotResolvedReport(response.getResult().getText());
+        } catch (IOException e) {
+            // Without a token no report.
+        }
+        return null;
+    }
+
+    /**
      * Names a modal dialog of the test instance, e.g. a sign-on, that the
      * developer must answer.
      */
@@ -406,7 +455,7 @@ public class StartLaunchTool implements IMcpTool {
         try {
             JsonObject arguments = new JsonObject();
             arguments.addProperty("maxNodes", Integer.valueOf(1)); //$NON-NLS-1$
-            Response response = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, SNAPSHOT_TIMEOUT_MILLIS).send(anInstance,
+            Response response = new ForwardingClient(ForwardingClient.CONNECT_TIMEOUT_MILLIS, INSTANCE_NOTE_TIMEOUT_MILLIS).send(anInstance,
                 Forwarding.token(anInstance, System.getProperties()), UiToolNames.SNAPSHOT, arguments);
             if (response.getKind() != Kind.ANSWERED || response.getResult().isError()) {
                 return ""; //$NON-NLS-1$

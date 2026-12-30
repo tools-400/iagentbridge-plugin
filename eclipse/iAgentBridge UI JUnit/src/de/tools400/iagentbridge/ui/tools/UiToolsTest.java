@@ -11,6 +11,7 @@ package de.tools400.iagentbridge.ui.tools;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -32,11 +33,13 @@ import de.tools400.iagentbridge.mcp.IMcpTool;
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.builds.AntOutput;
 import de.tools400.iagentbridge.ui.builds.AntRun.End;
+import de.tools400.iagentbridge.ui.forwarding.ForwardedResult;
 import de.tools400.iagentbridge.ui.forwarding.TestInstance;
 import de.tools400.iagentbridge.ui.launches.Identity;
 import de.tools400.iagentbridge.ui.launches.LaunchInfo;
 import de.tools400.iagentbridge.ui.launches.RunningLaunch;
 import de.tools400.iagentbridge.ui.launches.StopDecision;
+import de.tools400.iagentbridge.ui.model.BundleStates;
 import de.tools400.iagentbridge.ui.model.ErrorLogParser;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 
@@ -323,6 +326,53 @@ public class UiToolsTest {
             StartLaunchTool.portSilent(QUOTED, 39196, 180, false));
     }
 
+    /**
+     * The bundles, that did not resolve, come right after the first sentence of
+     * start_launch.
+     */
+    @Test
+    public void testStartLaunchBundles() {
+        String started = "Started \"iAgentBridge (de)\" in run mode in 30 s; port 39196 answers."; //$NON-NLS-1$
+        String notes = " Give the UI tools 'instance': \"iAgentBridge (de)\". Workflow: ui_guide."; //$NON-NLS-1$
+        assertEquals(started + notes, StartLaunchTool.startedText(started, null, notes));
+        assertEquals(
+            started + "\n1 bundle of the test instance did not resolve, so its plug-in is missing in it:\n" //$NON-NLS-1$
+                + "  a 1.0.0: requires b, which the launch configuration lacks\n" //$NON-NLS-1$
+                + "Fix the launch configuration and restart the test instance, or tell the developer.\n" //$NON-NLS-1$
+                + "Give the UI tools 'instance': \"iAgentBridge (de)\". Workflow: ui_guide.", //$NON-NLS-1$
+            StartLaunchTool.startedText(started, "1 bundle of the test instance did not resolve, so its plug-in is missing in it:\n" //$NON-NLS-1$
+                + "  a 1.0.0: requires b, which the launch configuration lacks\n", notes)); //$NON-NLS-1$
+        assertEquals(started + "\nreport\n" + StartLaunchTool.BUNDLES_HINT, StartLaunchTool.startedText(started, "report", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * The report of ui_bundles reaches start_launch through the forwarding,
+     * which puts the line with the test instance before it.
+     */
+    @Test
+    public void testStartLaunchBundles_forwarded() {
+        TestInstance instance = TestInstance.fromCommandLine("iAgentBridge (de)", "java -Diagentbridge.uiTools=true -Diagentbridge.port=39196"); //$NON-NLS-1$ //$NON-NLS-2$
+        String report = "1 bundle of the test instance did not resolve, so its plug-in is missing in it:\n" //$NON-NLS-1$
+            + "  a 1.0.0: requires b, which the launch configuration lacks\n"; //$NON-NLS-1$
+        String forwarded = ForwardedResult.toToolResult(textResponse(report), instance).getText();
+        assertEquals(report, BundleStates.findNotResolvedReport(forwarded));
+        assertNull(BundleStates.findNotResolvedReport(
+            ForwardedResult.toToolResult(textResponse("All 2619 bundles of the test instance are resolved."), instance).getText())); //$NON-NLS-1$
+    }
+
+    private static JsonObject textResponse(String aText) {
+        JsonObject item = new JsonObject();
+        item.addProperty("type", "text"); //$NON-NLS-1$ //$NON-NLS-2$
+        item.addProperty("text", aText); //$NON-NLS-1$
+        JsonArray content = new JsonArray();
+        content.add(item);
+        JsonObject result = new JsonObject();
+        result.add("content", content); //$NON-NLS-1$
+        JsonObject response = new JsonObject();
+        response.add("result", result); //$NON-NLS-1$
+        return response;
+    }
+
     @Test
     public void testStopLaunchTexts() {
         assertEquals(
@@ -578,8 +628,8 @@ public class UiToolsTest {
 
     private static List<AbstractUiTool> uiTools() {
         return Arrays.asList(new UiCheckTool(), new UiClickTool(), new UiCloseTool(), new UiCommandTool(), new UiErrorLogTool(), new UiExpectTool(),
-            new UiJournalTool(), new UiKeyTool(), new UiLpexTool(), new UiMenuTool(), new UiReplayTool(), new UiResizeTool(), new UiScreenshotTool(),
-            new UiSelectTool(), new UiSnapshotTool(), new UiTypeTool(), new UiWaitTool());
+            new UiJournalTool(), new UiKeyTool(), new UiBundlesTool(), new UiLpexTool(), new UiMenuTool(), new UiReplayTool(), new UiResizeTool(),
+            new UiScreenshotTool(), new UiSelectTool(), new UiSnapshotTool(), new UiTypeTool(), new UiWaitTool());
     }
 
     /**

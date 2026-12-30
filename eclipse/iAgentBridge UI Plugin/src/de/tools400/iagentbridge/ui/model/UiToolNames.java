@@ -15,6 +15,7 @@ package de.tools400.iagentbridge.ui.model;
  */
 public final class UiToolNames {
 
+    public static final String BUNDLES = "ui_bundles"; //$NON-NLS-1$
     public static final String CHECK = "ui_check"; //$NON-NLS-1$
     public static final String CLICK = "ui_click"; //$NON-NLS-1$
     public static final String CLOSE = "ui_close"; //$NON-NLS-1$

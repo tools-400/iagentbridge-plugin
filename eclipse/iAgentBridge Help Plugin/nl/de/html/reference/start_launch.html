@@ -40,7 +40,9 @@ sie gespeichert ist, ohne Build und ohne Dialog.</p>
       erneuert. Einen eigenen Konfigurationsbereich lässt es, wie er ist.</li>
    <li>Es schaltet die Prüfung der Plug-ins durch PDE beim Start aus, denn sie würde einen Dialog
       öffnen. Ein Plug-in, das sich nicht auflösen lässt, fehlt deshalb ohne Dialog in der
-      Testinstanz.</li>
+      Testinstanz. Bei einer Testinstanz mit den UI-Tools fragt das Tool nach dem Start
+      <a href="ui_bundles.html"><code>ui_bundles</code></a> und nennt die Bundles, die nicht
+      aufgelöst wurden, direkt hinter dem ersten Satz seines Ergebnisses.</li>
    <li>Diese drei Änderungen macht das Tool nur in einer Kopie der Startkonfiguration im Speicher. Die
       gespeicherte Startkonfiguration bleibt unverändert.</li>
    <li>Mit <code>-Diagentbridge.port</code> in den VM-Argumenten (auch mit einer Variablen) wartet

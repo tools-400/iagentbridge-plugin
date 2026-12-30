@@ -21,6 +21,7 @@
          <topic label="ui_snapshot" href="html/reference/ui_snapshot.html" />
          <topic label="ui_screenshot" href="html/reference/ui_screenshot.html" />
          <topic label="ui_error_log" href="html/reference/ui_error_log.html" />
+         <topic label="ui_bundles" href="html/reference/ui_bundles.html" />
       </topic>
       <topic label="Aktionen" href="html/reference/actions.html">
          <topic label="ui_click" href="html/reference/ui_click.html" />

@@ -39,7 +39,9 @@
       renew. It leaves a configuration area of your own as it is.</li>
    <li>It turns off the validation of the plug-ins by PDE at the launch, because it would open a
       dialog. That is why a plug-in that cannot be resolved is missing in the test instance
-      without a dialog.</li>
+      without a dialog. For a test instance with the UI tools the tool asks
+      <a href="ui_bundles.html"><code>ui_bundles</code></a> after the start and names the bundles
+      that did not resolve right after the first sentence of its result.</li>
    <li>The tool makes these three changes only in a copy of the launch configuration in memory. The
       saved launch configuration stays unchanged.</li>
    <li>With <code>-Diagentbridge.port</code> in the VM arguments (also with a variable) it waits

@@ -68,6 +68,10 @@
             class="de.tools400.iagentbridge.ui.tools.UiErrorLogTool">
       </tool>
       <tool
+            id="de.tools400.iagentbridge.ui.bundles"
+            class="de.tools400.iagentbridge.ui.tools.UiBundlesTool">
+      </tool>
+      <tool
             id="de.tools400.iagentbridge.ui.close"
             class="de.tools400.iagentbridge.ui.tools.UiCloseTool">
       </tool>
