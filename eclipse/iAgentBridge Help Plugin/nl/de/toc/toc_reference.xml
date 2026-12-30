@@ -44,6 +44,7 @@
          <topic label="list_launches" href="html/reference/list_launches.html" />
          <topic label="start_launch" href="html/reference/start_launch.html" />
          <topic label="stop_launch" href="html/reference/stop_launch.html" />
+         <topic label="check_launch" href="html/reference/check_launch.html" />
          <topic label="ui_close" href="html/reference/ui_close.html" />
       </topic>
    </topic>

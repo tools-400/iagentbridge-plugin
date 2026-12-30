@@ -97,7 +97,8 @@ public class StartLaunchTool implements IMcpTool {
     private static final int INSTANCE_NOTE_TIMEOUT_MILLIS = 15000;
 
     /** What the agent does about bundles, that did not resolve */
-    static final String BUNDLES_HINT = "Fix the launch configuration and restart the test instance, or tell the developer."; //$NON-NLS-1$
+    static final String BUNDLES_HINT = "check_launch shows the problems of the launch configuration. Fix it and restart the test instance, or " //$NON-NLS-1$
+        + "tell the developer."; //$NON-NLS-1$
 
     /** Line of a snapshot with the shells */
     private static final String SHELLS = "shells: "; //$NON-NLS-1$

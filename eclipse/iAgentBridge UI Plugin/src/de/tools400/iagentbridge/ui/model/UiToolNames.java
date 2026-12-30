@@ -35,6 +35,7 @@ public final class UiToolNames {
     public static final String TYPE = "ui_type"; //$NON-NLS-1$
     public static final String WAIT = "ui_wait"; //$NON-NLS-1$
 
+    public static final String CHECK_LAUNCH = "check_launch"; //$NON-NLS-1$
     public static final String LIST_LAUNCHES = "list_launches"; //$NON-NLS-1$
     public static final String START_LAUNCH = "start_launch"; //$NON-NLS-1$
     public static final String STOP_LAUNCH = "stop_launch"; //$NON-NLS-1$

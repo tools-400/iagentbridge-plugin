@@ -108,7 +108,7 @@ public final class Launches {
      * @return the path of its .launch file in the workspace or
      *         {@link LaunchNames#LOCAL}
      */
-    private static String place(ILaunchConfiguration aConfiguration) {
+    public static String place(ILaunchConfiguration aConfiguration) {
         IFile file = aConfiguration.getFile();
         return file == null ? LaunchNames.LOCAL : file.getFullPath().toString();
     }

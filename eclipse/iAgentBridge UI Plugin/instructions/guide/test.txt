@@ -22,6 +22,8 @@ Workflow
      Application with the plug-in, iAgentBridge and iAgentBridge UI, "Use @argfile" off and the VM
      arguments -Diagentbridge.port=<free port> -Diagentbridge.uiTools=true. The help of iAgentBridge
      shows it under Getting Started.
+   - After a launch configuration was created or changed, call check_launch with its name and fix
+     its errors before start_launch starts it.
    - If start_launch names bundles that did not resolve, and they include the plug-in under test or
      one it requires: do not test, report them.
    - After a further change of the code restart the test instance.

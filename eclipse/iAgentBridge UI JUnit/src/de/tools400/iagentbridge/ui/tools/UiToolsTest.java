@@ -20,7 +20,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.Test;
 
@@ -35,7 +38,10 @@ import de.tools400.iagentbridge.ui.builds.AntOutput;
 import de.tools400.iagentbridge.ui.builds.AntRun.End;
 import de.tools400.iagentbridge.ui.forwarding.ForwardedResult;
 import de.tools400.iagentbridge.ui.forwarding.TestInstance;
+import de.tools400.iagentbridge.ui.launches.CheckedLaunch;
 import de.tools400.iagentbridge.ui.launches.Identity;
+import de.tools400.iagentbridge.ui.launches.LaunchConfigurationRules.Finding;
+import de.tools400.iagentbridge.ui.launches.LaunchConfigurationRules.Severity;
 import de.tools400.iagentbridge.ui.launches.LaunchInfo;
 import de.tools400.iagentbridge.ui.launches.RunningLaunch;
 import de.tools400.iagentbridge.ui.launches.StopDecision;
@@ -338,7 +344,7 @@ public class UiToolsTest {
         assertEquals(
             started + "\n1 bundle of the test instance did not resolve, so its plug-in is missing in it:\n" //$NON-NLS-1$
                 + "  a 1.0.0: requires b, which the launch configuration lacks\n" //$NON-NLS-1$
-                + "Fix the launch configuration and restart the test instance, or tell the developer.\n" //$NON-NLS-1$
+                + "check_launch shows the problems of the launch configuration. Fix it and restart the test instance, or tell the developer.\n" //$NON-NLS-1$
                 + "Give the UI tools 'instance': \"iAgentBridge (de)\". Workflow: ui_guide.", //$NON-NLS-1$
             StartLaunchTool.startedText(started, "1 bundle of the test instance did not resolve, so its plug-in is missing in it:\n" //$NON-NLS-1$
                 + "  a 1.0.0: requires b, which the launch configuration lacks\n", notes)); //$NON-NLS-1$
@@ -371,6 +377,22 @@ public class UiToolsTest {
         JsonObject response = new JsonObject();
         response.add("result", result); //$NON-NLS-1$
         return response;
+    }
+
+    @Test
+    public void testCheckLaunchReport() {
+        CheckedLaunch a = new CheckedLaunch(new LaunchInfo("a", LaunchInfo.TYPE_ECLIPSE_APPLICATION, "p", "", "", null, false, true), "/p/a.launch"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        CheckedLaunch b = new CheckedLaunch(new LaunchInfo("b", LaunchInfo.TYPE_ECLIPSE_APPLICATION, "p", "", "", null, false, true), "/p/b.launch"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        Map<CheckedLaunch, List<Finding>> findings = new LinkedHashMap<>();
+        findings.put(a, Arrays.asList(new Finding(Severity.ERROR, "L2", "x."), new Finding(Severity.WARNING, "L8", "y."))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        findings.put(b, Collections.<Finding> emptyList());
+        assertEquals("\"a\" (/p/a.launch):\n  error L2: x.\n  warning L8: y.\n1 of 2 launch configurations have findings: 1 error, 1 warning.", //$NON-NLS-1$
+            CheckLaunchTool.report(findings, true));
+
+        findings.put(a, Arrays.asList(new Finding(Severity.NOTE, "", "It selects features, so its plug-ins are not checked."))); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("\"a\" (/p/a.launch):\n  note: It selects features, so its plug-ins are not checked.\n" //$NON-NLS-1$
+            + "PDE is not installed in this RDi, so L8, L9 and L10 of the plug-ins were not checked.\n" //$NON-NLS-1$
+            + "The 2 launch configurations have no errors and no warnings.", CheckLaunchTool.report(findings, false)); //$NON-NLS-1$
     }
 
     @Test
@@ -591,7 +613,7 @@ public class UiToolsTest {
     public void testLaunchToolsInTestInstance() throws Exception {
         String old = System.setProperty(TestInstance.PROPERTY_UI_TOOLS, "true"); //$NON-NLS-1$
         try {
-            for (IMcpTool tool : new IMcpTool[] { new StartLaunchTool(), new StopLaunchTool(), new ListLaunchesTool() }) {
+            for (IMcpTool tool : new IMcpTool[] { new StartLaunchTool(), new StopLaunchTool(), new ListLaunchesTool(), new CheckLaunchTool() }) {
                 McpToolResult result = tool.execute(arguments("{\"name\":\"x\"}")); //$NON-NLS-1$
                 assertTrue(result.isError());
                 assertEquals(tool.getName() + " works in the RDi, in which the developer works, not in a test instance.", result.getText()); //$NON-NLS-1$

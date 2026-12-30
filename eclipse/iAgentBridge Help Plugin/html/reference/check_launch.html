@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>check_launch</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>check_launch<span class="env env-dev env-on" title="Runs in the development RDi"><span class="env-long">Development RDi,</span></span><span class="env env-test env-off" title="Does not run in the test instance"><!-- text from CSS --></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Checks launch configurations before <a href="start_launch.html"><code>start_launch</code></a>
+or <a href="run_tests.html"><code>run_tests</code></a> starts them, and names what to fix.</p>
+
+<p>A launch configuration of an <i>Eclipse Application</i> lists the plug-ins of its test instance
+one by one. If a plug-in that another one requires is missing, the other one does not resolve and is
+missing in the test instance, without a message. RDi would check the plug-ins before the start in a
+dialog, but <code>start_launch</code> starts without that check, because the dialog would block the
+RDi you work in. The agent calls this tool after it created or changed a launch configuration.
+It only reads.</p>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>name</code></td><td>-</td><td>name of a launch configuration. Without it the tool
+      checks all configurations of the types <i>Eclipse Application</i>, <i>JUnit Plug-in Test</i>
+      and <i>JUnit</i>.</td></tr>
+</table>
+
+<h2>Rules</h2>
+
+<table>
+   <tr><th>Rule</th><th>Severity</th><th>Checks</th></tr>
+   <tr><td>L1</td><td>error</td><td>Several launch configurations have the name, e.g. those of the
+      launch projects of two versions of RDi in one workspace.
+      <code>start_launch</code> and <code>run_tests</code> reject the name.</td></tr>
+   <tr><td>L2</td><td>error</td><td><code>-Diagentbridge.port</code> is the port of the server of
+      the RDi you work in.</td></tr>
+   <tr><td>L3</td><td>error</td><td>An <i>Eclipse Application</i> of another project has the same
+      port, so the two cannot run at the same time. Configurations of one project (e.g.
+      <i>(de)</i> and <i>(en)</i>) may share a port; local configurations count as one
+      project.</td></tr>
+   <tr><td>L4</td><td>error</td><td><code>-Diagentbridge.uiTools=true</code> without a port, or the
+      plug-ins of iAgentBridge and iAgentBridge UI are not selected. A port without the UI tools is
+      allowed, and a port from a variable is only known after the start.</td></tr>
+   <tr><td>L5</td><td>error</td><td><i>Use @argfile when launching</i> is on for a configuration with
+      a port: RDi 9.8 and 9.9 then pass the VM arguments in a file, and the RDi you work in does not
+      find the test instance.</td></tr>
+   <tr><td>L6</td><td>warning</td><td>The configuration asks for a value
+      (<code>${string_prompt}</code>, ...) or whether its workspace shall be cleared;
+      <code>start_launch</code> rejects it.</td></tr>
+   <tr><td>L7</td><td>error</td><td><code>selected_*_plugins</code> and <code>selected_*_bundles</code>
+      differ. RDi 9.6 reads only <code>selected_*_plugins</code>, RDi 9.8 and 9.9 copy it into
+      <code>selected_*_bundles</code> at the start, so an edit of only one list is lost.</td></tr>
+   <tr><td>L8</td><td>warning</td><td>Selected plug-ins that the RDi you work in does not have;
+      PDE leaves them out.</td></tr>
+   <tr><td>L9</td><td>error</td><td>A selected plug-in requires one that is not selected
+      (<code>Require-Bundle</code> without <code>resolution:=optional</code>, or the host of a
+      fragment). Only a warning with <i>Add new workspace plug-ins automatically</i>; not checked if
+      PDE includes the required plug-ins itself (RDi 9.9). <code>Import-Package</code> is not
+      checked: <a href="ui_bundles.html"><code>ui_bundles</code></a> reports it after the
+      start.</td></tr>
+   <tr><td>L10</td><td>error</td><td>The JRE is too old: for a configuration of PDE with a JRE of its
+      own for a selected plug-in, for a <i>JUnit</i> configuration for a bundle on its class path,
+      e.g. <code>org.eclipse.jface.text</code>, that requires Java 11 in RDi 9.8.</td></tr>
+</table>
+
+<p>The rules L8, L9 and L10 for the plug-ins need PDE in the RDi you work in. Configurations that
+select features or all plug-ins are not checked for their plug-ins. Conventions of a project, e.g.
+which port a plug-in has, are not checked.</p>
+
+<h2>Result</h2>
+
+<pre><code>"iAgentBridge (de)" (/iAgentBridge Launches (RDi 9.6)/iAgentBridge (de).launch):
+  error L9: Required bundles are not selected, so these plug-ins do not resolve in the test instance: de.taskforce.cmoneng requires biz.isphere.base. ...
+1 of 24 launch configurations have findings: 1 error, 0 warnings.</code></pre>
+
+<p>Configurations without findings are only counted.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

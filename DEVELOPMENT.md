@@ -116,8 +116,8 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools),
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiBundlesTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); `UiGuideTool` (the topics of the guide, without a test instance); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool` and `LaunchToolSupport`, `RunAntTool`, `BuildSiteTool` and `BuildToolSupport` |
-| `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace` |
+| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiBundlesTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); `UiGuideTool` (the topics of the guide, without a test instance); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool`, `CheckLaunchTool` and `LaunchToolSupport`, `RunAntTool`, `BuildSiteTool` and `BuildToolSupport` |
+| `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace`; for `check_launch`: `LaunchConfigurationRules` (the rules), `CheckedLaunch` (what they read), `JavaVersions` and `BundleCatalog` (without Eclipse types), `LaunchFacts` (reads a configuration) and `PdeBundleCatalog` (the bundles of PDE) |
 | `de.tools400.iagentbridge.ui.builds` | for `run_ant` and `build_site`: `AntConfigurations` (the Ant launch configurations), `AntRun` (a run and how it ended), `AntOutput` (the output in the result), `SiteContents` (the features of a `site.xml` and their plug-ins), `SiteUnit` (a feature or plug-in with its version), `SiteFolder` (the files, that a build wrote), `SiteBuild` (the job of *Build Site*), `CompileErrorTexts` (the texts of the compiler in a class with an error) |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
@@ -944,8 +944,37 @@ only in a new session, too.
 
 ### Launch tools
 
-`start_launch`, `stop_launch` and `list_launches` implement `IMcpTool` directly, not
-`AbstractUiTool`: they run in the RDi, in which the developer works, and reject in a test instance.
+`start_launch`, `stop_launch`, `list_launches` and `check_launch` implement `IMcpTool` directly,
+not `AbstractUiTool`: they run in the RDi, in which the developer works, and reject in a test
+instance.
+
+**Checks of launch configurations.** AI sessions wrote launch configurations by hand and missed
+required plug-ins, the lists of RDi 9.6, ports and the Java of the JRE; `start_launch` starts
+without the validation of PDE (see below), so the test instance silently lacked plug-ins.
+`check_launch` checks the configurations of the types *Eclipse Application*, *JUnit Plug-in Test*
+and *JUnit* before the start with the rules L1 to L10 of `LaunchConfigurationRules`, which hold for
+every user of iAgentBridge; conventions of a project, e.g. its ports, are not checked. The rules
+read `CheckedLaunch` and `BundleCatalog` and need no Eclipse types. `LaunchFacts` reads the
+attributes with `getAttributes()`, because RDi 9.6 saves `selected_*_plugins` as a text with commas
+and newer versions `selected_*_bundles` as a set. Like PDE at the start it gives a missing attribute
+the default of PDE - a configuration, that an agent wrote as a file, may lack `default` or
+`automaticAdd`, which PDE reads as `true` -, reads `default` before `useCustomFeatures` and does not
+count `usefeatures`, which only the dialog reads (executed in the review with `BundleLauncherHelper`
+of RDi 9.6, 9.8 and 9.9). PDE of RDi 9.6 knows only `selected_*_plugins`, and PDE of 9.8 and 9.9
+copies them into `selected_*_bundles` at the start (tested during the review of the plan with
+`BundleLauncherHelper.migrateLaunchConfiguration`), so L7 reports lists, that differ. L2 asks the
+server at the port of a configuration with `Identity`, whether it has the workspace of this RDi. L10
+compares the JRE of `JavaRuntime.computeVMInstall()` with the Java, that the plug-ins require: for a
+configuration of PDE only with a JRE of its own (else PDE chooses one after the plug-ins), from the
+requirements of `osgi.ee` of the state of PDE, into which it turns
+`Bundle-RequiredExecutionEnvironment`, too; for a *JUnit* configuration from the manifests on its
+resolved runtime class path. `automaticIncludeRequirements` counts only, if
+`org.eclipse.pde.launching` is 3.12 or newer (RDi 9.9). The UI plug-in requires
+`org.eclipse.pde.core` only optionally, so that a test instance without PDE resolves it: types of
+PDE are allowed only in `PdeBundleCatalog`, which `LaunchFacts.catalog()` creates after it found the
+bundle; `CheckLaunchTool` and the classes, that `tools/list` loads, must not refer to PDE (tested:
+only `PdeBundleCatalog.class` contains `org/eclipse/pde`, and a test instance without
+`org.eclipse.pde.core` lists all tools).
 
 **Names.** A name may belong to several launch configurations, e.g. those of the launch projects of
 two versions of RDi in one workspace. `Launches.find()` (`start_launch`) and
@@ -1261,11 +1290,14 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `UiThreadTest` | `UiThread.act()` and `read()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs; code, that is skipped after the deadline or ends after it and gives its result to the consumer; the text of a stack and its cut |
 | `KeyParserTest`, `ItemPathTest`, `WaitConditionTest`, `LpexLinesTest` | the keys, paths, conditions and the lines of `ui_lpex` |
 | `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, an action or a step, that does not return, with and without a dialog of its own, and one, that ends meanwhile, the number of the journal in the first line, calls of `ui_replay`, that are not recorded, the refusal while a native menu is open and the result after an action, that opened one; also `ui_wait` with a check and a snapshot of the test in place of the display |
-| `UiToolsTest` | single tools without a widget, among them the argument `instance` of every UI tool, the arguments of the launch tools, their rejection in a test instance, `nativeMenu` of `ui_menu` and `ui_key`, the error log of a file, the result of `ui_screenshot` without the image and the place of the report of `ui_bundles` in the result of `start_launch` and the report behind the line, that the forwarding puts before it |
+| `UiToolsTest` | single tools without a widget, among them the argument `instance` of every UI tool, the arguments of the launch tools, their rejection in a test instance, `nativeMenu` of `ui_menu` and `ui_key`, the error log of a file, the result of `ui_screenshot` without the image and the place of the report of `ui_bundles` in the result of `start_launch` and the report behind the line, that the forwarding puts before it, and the result of `check_launch` |
 | `ToolLocksTest` | which calls the tools wait for: a UI tool and `stop_launch` without `force` for those of their test instance, `start_launch` for the exclusive ones, and that its time starts after that |
 | `UiMessagesTest` | that both languages have the keys of `Messages` |
 | `BundleStatesTest` | the report of `ui_bundles`: reasons, order, versions, the system bundle, the states of a name and the names of the execution environments |
 | `ErrorLogTest` | the parser and the report of the error log: sessions, child entries, empty lines, continuation lines, severities, filters, cuts, a long stack trace |
+| `LaunchConfigurationRulesTest` | the rules L1 to L10 of `check_launch` with a catalog of bundles, also `automaticAdd`, `automaticIncludeRequirements`, features and the order |
+| `LaunchFactsTest` | the selection of a configuration: the defaults of PDE for missing attributes, `automaticIncludeRequirements` |
+| `JavaVersionsTest` | the versions of Java of JVMs, execution environments and filters of `osgi.ee` |
 | `LaunchRulesTest` | the checks before a start, also which instance belongs to the same plug-in, the lock of a workspace, the decisions of `stop_launch`, the texts for a name of several configurations or running launches and the result of `ui_close` |
 | `IdentityTest` | `Identity` against a real `McpHttpServer` |
 | `HotCodeReplaceTest` | the text of the results of hot code replace |

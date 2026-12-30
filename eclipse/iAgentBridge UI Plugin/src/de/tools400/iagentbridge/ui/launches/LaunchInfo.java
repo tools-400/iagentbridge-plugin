@@ -125,6 +125,16 @@ public final class LaunchInfo {
     }
 
     /**
+     * Returns, whether a variable gives the port of iAgentBridge, which is only
+     * known after the start.
+     *
+     * @return <code>true</code> for e.g. '-Diagentbridge.port=${env_var:PORT}'
+     */
+    public boolean hasPortVariable() {
+        return vmArguments.contains("-Diagentbridge.port=${"); //$NON-NLS-1$
+    }
+
+    /**
      * Describes the port of iAgentBridge, that the VM arguments set.
      *
      * @return e.g. 'port 39196', or why it is not known
@@ -135,6 +145,6 @@ public final class LaunchInfo {
             return "port " + port; //$NON-NLS-1$
         }
         // JDT resolves a variable only at the start.
-        return vmArguments.contains("-Diagentbridge.port=${") ? "port only known after the start" : "without a valid -Diagentbridge.port"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        return hasPortVariable() ? "port only known after the start" : "without a valid -Diagentbridge.port"; //$NON-NLS-1$ //$NON-NLS-2$
     }
 }

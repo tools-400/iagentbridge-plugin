@@ -1,7 +1,7 @@
-UI tools (ui_*, start_launch, stop_launch, list_launches): test a change of an Eclipse plug-in
-project of this RDi's workspace (see workspace_info) in a test instance of RDi, record and replay
-UI scripts, make images for the documentation. Never test in the RDi the developer works in. An
-Eclipse plug-in outside this workspace: do not test, say why.
+UI tools (ui_*, start_launch, stop_launch, list_launches, check_launch): test a change of an
+Eclipse plug-in project of this RDi's workspace (see workspace_info) in a test instance of RDi,
+record and replay UI scripts, make images for the documentation. Never test in the RDi the developer
+works in. An Eclipse plug-in outside this workspace: do not test, say why.
 Call ui_guide before the first of these calls in a session, and after a change of the UI of such a
 plug-in, also if nobody asked for a test: it has the workflow and the questions to the developer.
 Topics: test, scripts, images, lpex (before you open a local source in the LPEX editor).

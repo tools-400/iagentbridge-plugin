@@ -79,7 +79,7 @@ public class UiGuideTest {
             names.add((String)field.get(null));
         }
         for (String topic : TOPICS) {
-            Matcher matcher = Pattern.compile("\\b(?:ui|start|stop|list)_[a-z_]+").matcher(read(topic)); //$NON-NLS-1$
+            Matcher matcher = Pattern.compile("\\b(?:ui|start|stop|list|check)_[a-z_]+").matcher(read(topic)); //$NON-NLS-1$
             while (matcher.find()) {
                 assertTrue(topic + " names the unknown tool " + matcher.group(), names.contains(matcher.group())); //$NON-NLS-1$
             }
