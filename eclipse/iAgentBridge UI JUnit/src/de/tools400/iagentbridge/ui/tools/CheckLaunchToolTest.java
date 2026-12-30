@@ -33,6 +33,7 @@ import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.launches.BundleCatalog;
 import de.tools400.iagentbridge.ui.launches.LaunchConfigurationRules;
 import de.tools400.iagentbridge.ui.launches.LaunchInfo;
+import de.tools400.iagentbridge.ui.test.SignedPackages;
 
 /**
  * check_launch with launch configurations, as the launch manager returns them:
@@ -171,6 +172,7 @@ public class CheckLaunchToolTest {
     }
 
     private static <T> T proxy(Class<T> aType, Behavior aBehavior) {
+        SignedPackages.assumeCoreRuntimeLoadable();
         return aType.cast(Proxy.newProxyInstance(CheckLaunchToolTest.class.getClassLoader(), new Class<?>[] { aType },
             (aProxy, aMethod, anArguments) -> aBehavior.invoke(aMethod.getName(), anArguments)));
     }

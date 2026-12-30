@@ -342,6 +342,7 @@ public class LaunchStartTest {
     }
 
     private static <T> T proxy(Class<T> aType, Behavior aBehavior) {
+        SignedPackages.assumeCoreRuntimeLoadable();
         return aType.cast(Proxy.newProxyInstance(LaunchStartTest.class.getClassLoader(), new Class<?>[] { aType },
             (aProxy, aMethod, anArguments) -> aBehavior.invoke(aMethod.getName(), anArguments)));
     }

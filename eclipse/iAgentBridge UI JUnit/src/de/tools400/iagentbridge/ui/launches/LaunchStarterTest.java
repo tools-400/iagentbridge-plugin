@@ -30,6 +30,7 @@ import org.eclipse.debug.core.model.IProcess;
 import org.junit.Test;
 
 import de.tools400.iagentbridge.ui.model.Deadline;
+import de.tools400.iagentbridge.ui.test.SignedPackages;
 
 /**
  * The attributes, with which start_launch starts a working copy of a launch
@@ -177,6 +178,7 @@ public class LaunchStarterTest {
     }
 
     private static <T> T proxy(Class<T> aType, Behavior aBehavior) {
+        SignedPackages.assumeCoreRuntimeLoadable();
         return aType.cast(Proxy.newProxyInstance(LaunchStarterTest.class.getClassLoader(), new Class<?>[] { aType },
             (aProxy, aMethod, anArguments) -> aBehavior.invoke(aMethod.getName(), anArguments)));
     }

@@ -1226,9 +1226,14 @@ The tests in `eclipse/iAgentBridge JUnit` use no Eclipse types, except `Workspac
 `LaunchStartTest` with proxies in place of a project and a launch configuration; run them with *Run
 As > JUnit Test* or with the launch configuration `iAgentBridge JUnit` in
 `eclipse/iAgentBridge JUnit/launches`, also with `run_tests`; those of `eclipse/iAgentBridge UI JUnit`
-with `iAgentBridge UI JUnit` in its folder `launches`. In RDi 9.8 `LaunchStartTest` fails this way with a `SecurityException`, because
-`org.eclipse.core.runtime` and `org.eclipse.equinox.common` have classes of the same package, but
-different signers there: run it as *JUnit Plug-in Test* or with the jars of RDi 9.6 or 9.9.
+with `iAgentBridge UI JUnit` in its folder `launches`. Since its fix pack 9.8.0.5 RDi 9.8 has an
+`org.eclipse.core.runtime` (3.24.101), that IBM signed, while `org.eclipse.equinox.common`, which has
+classes of the same package, is signed by the Eclipse Foundation; Java refuses to load classes of one
+package with different signers, so a plain JUnit test, that loads `org.eclipse.core.runtime.Plugin`,
+e.g. through `DebugPlugin`, ends there with a `SecurityException`. `SignedPackages` (one copy in each
+test project) skips such tests with the reason: in RDi 9.8 the tests of `LaunchStartTest` and those of
+`LaunchStarterTest` and `CheckLaunchToolTest`, that use a proxy of a launch configuration, are
+ignored. They run in RDi 9.6 and 9.9, and in RDi 9.8 as *JUnit Plug-in Test*.
 
 | Test | Checks |
 |---|---|
