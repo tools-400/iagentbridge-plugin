@@ -37,6 +37,7 @@ import de.tools400.iagentbridge.ui.launches.StartChecks;
 import de.tools400.iagentbridge.ui.launches.StopDecision;
 import de.tools400.iagentbridge.ui.launches.StopDecision.Action;
 import de.tools400.iagentbridge.ui.launches.WorkspaceLock;
+import de.tools400.iagentbridge.ui.model.LaunchNames;
 
 /**
  * The decisions of start_launch and stop_launch, without Eclipse: which launch
@@ -73,8 +74,7 @@ public class LaunchRulesTest {
             "\"build\" is a launch configuration of the type org.eclipse.jdt.launching.localJavaApplication. start_launch starts only " //$NON-NLS-1$
                 + "Eclipse Applications and JUnit Plug-in Tests.", //$NON-NLS-1$
             StartChecks.check(new LaunchInfo("build", "org.eclipse.jdt.launching.localJavaApplication", null, "", "", null, false, false), none(), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-                null,
-                false));
+                null, false));
     }
 
     @Test
@@ -277,6 +277,31 @@ public class LaunchRulesTest {
                 + "other process.", //$NON-NLS-1$
             StartChecks.checkWorkspace(info, "C:\\w", true)); //$NON-NLS-1$
         assertNull(StartChecks.checkWorkspace(info, "C:\\w", false)); //$NON-NLS-1$
+    }
+
+    /**
+     * start_launch rejects a name, that several configurations have, e.g. those
+     * of the launch projects of two versions of RDi.
+     */
+    @Test
+    public void testStart_severalConfigurations() {
+        assertEquals(
+            "2 launch configurations are named \"iAgentBridge (de)\": /iAgentBridge Launches (RDi 9.6)/iAgentBridge (de).launch, " //$NON-NLS-1$
+                + "local. It is not clear, which one is meant. Ask the developer to close the projects of the ones, that are not needed, or to " //$NON-NLS-1$
+                + "rename one: the UI tools cannot reach the RDi, in which the developer works.", //$NON-NLS-1$
+            LaunchNames.severalConfigurations(DE, Arrays.asList("/" + PROJECT + "/" + DE + ".launch", LaunchNames.LOCAL))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * stop_launch rejects a name, that several running launches have; a second
+     * configuration, that does not run, does not count.
+     */
+    @Test
+    public void testStop_severalRunning() {
+        assertEquals(
+            "2 launches \"iAgentBridge (de)\" run, so it is not clear, which one is meant. Ask the developer to end the ones, that " //$NON-NLS-1$
+                + "are not needed, in the view Debug: the UI tools cannot reach the RDi, in which the developer works.", //$NON-NLS-1$
+            LaunchNames.severalRunning(DE, 2));
     }
 
     @Test

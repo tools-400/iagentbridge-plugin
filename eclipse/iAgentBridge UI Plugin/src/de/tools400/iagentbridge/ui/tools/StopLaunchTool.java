@@ -9,6 +9,8 @@
 package de.tools400.iagentbridge.ui.tools;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.eclipse.debug.core.DebugException;
 import org.eclipse.debug.core.ILaunch;
@@ -32,6 +34,7 @@ import de.tools400.iagentbridge.ui.launches.StopDecision;
 import de.tools400.iagentbridge.ui.launches.StopDecision.Action;
 import de.tools400.iagentbridge.ui.model.Deadline;
 import de.tools400.iagentbridge.ui.model.Hints;
+import de.tools400.iagentbridge.ui.model.LaunchNames;
 import de.tools400.iagentbridge.ui.model.UiToolNames;
 
 /**
@@ -108,11 +111,15 @@ public class StopLaunchTool implements IMcpTool {
      */
     private static McpToolResult stop(String aName, boolean aForce, int aTimeoutSeconds) throws Exception {
 
-        ILaunch launch = select(aName);
-        if (launch == null) {
+        List<ILaunch> launches = select(aName);
+        if (launches.isEmpty()) {
             return McpToolResult.error(notRunning(aName));
         }
+        if (launches.size() > 1) {
+            return McpToolResult.error(LaunchNames.severalRunning(aName, launches.size()));
+        }
 
+        ILaunch launch = launches.get(0);
         String quoted = LaunchToolSupport.quote(aName);
         RunningLaunch running = Launches.describe(launch);
         TestInstance instance = Launches.instance(launch);
@@ -183,13 +190,19 @@ public class StopLaunchTool implements IMcpTool {
         }
     }
 
-    private static ILaunch select(String aName) {
+    /**
+     * Returns the running launches of a name: a second configuration of the
+     * name, that does not run, does not count, so that a running instance can
+     * always be stopped.
+     */
+    private static List<ILaunch> select(String aName) {
+        List<ILaunch> launches = new ArrayList<>();
         for (ILaunch launch : Launches.running()) {
             if (aName.equals(launch.getLaunchConfiguration().getName())) {
-                return launch;
+                launches.add(launch);
             }
         }
-        return null;
+        return launches;
     }
 
     private static String notRunning(String aName) {

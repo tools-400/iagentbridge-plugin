@@ -18,6 +18,7 @@ import com.google.gson.JsonObject;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.Hints;
+import de.tools400.iagentbridge.ui.model.LaunchNames;
 
 /**
  * Forwards a call of a UI tool from the RDi, in which the developer works, to
@@ -68,12 +69,17 @@ public final class Forwarding {
             return McpToolResult.error(noTestInstance(aConfigurations));
         }
 
-        TestInstance instance = find(testInstances, anInstance);
-        if (instance == null) {
+        List<TestInstance> named = named(testInstances, anInstance);
+        if (named.isEmpty()) {
             return McpToolResult.error((anInstance == null ? "Argument 'instance' is missing: the test instance of the changed plug-in." //$NON-NLS-1$
                 : "The test instance \"" + anInstance + "\" with the UI tools does not run.") + " Running: " + describe(testInstances) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                 + ". Use only the one of the plug-in, that you test; start_launch starts it."); //$NON-NLS-1$
         }
+        if (named.size() > 1) {
+            return McpToolResult.error(LaunchNames.severalRunning(anInstance, named.size()));
+        }
+
+        TestInstance instance = named.get(0);
 
         if (instance.getPort() == null) {
             return McpToolResult.error("The test instance " + instance.describe() //$NON-NLS-1$
@@ -116,13 +122,14 @@ public final class Forwarding {
         return token != null ? token : TokenFile.read(aProperties);
     }
 
-    private static TestInstance find(List<TestInstance> anInstances, String aName) {
+    private static List<TestInstance> named(List<TestInstance> anInstances, String aName) {
+        List<TestInstance> named = new ArrayList<>();
         for (TestInstance instance : anInstances) {
             if (instance.getName().equals(aName)) {
-                return instance;
+                named.add(instance);
             }
         }
-        return null;
+        return named;
     }
 
     private static String describe(List<TestInstance> anInstances) {

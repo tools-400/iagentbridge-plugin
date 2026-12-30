@@ -10,6 +10,7 @@ package de.tools400.iagentbridge.ui.tools;
 
 import java.text.SimpleDateFormat;
 import java.util.List;
+import java.util.Set;
 
 import org.eclipse.debug.core.ILaunch;
 import org.eclipse.debug.core.ILaunchConfiguration;
@@ -37,6 +38,12 @@ public class ListLaunchesTool implements IMcpTool {
         + "stopped in the debugger and the last result of hot code replace, which may belong to an earlier build (to test a change, " //$NON-NLS-1$
         + "restart the test instance) -, a start, that still waits for a dialog of RDi, and the launch configurations, that start_launch " //$NON-NLS-1$
         + "can start."; //$NON-NLS-1$
+
+    /**
+     * Mark of a configuration, whose name another configuration has, too:
+     * start_launch rejects it
+     */
+    private static final String NAME_NOT_UNIQUE = ", name not unique: start_launch rejects it"; //$NON-NLS-1$
 
     @Override
     public String getName() {
@@ -100,11 +107,15 @@ public class ListLaunchesTool implements IMcpTool {
         }
 
         text.append("Launch configurations, that start_launch can start:\n"); //$NON-NLS-1$
+        Set<String> severalNames = Launches.severalNames();
         for (ILaunchConfiguration configuration : Launches.configurations()) {
             LaunchInfo info = Launches.info(configuration);
             text.append("  \"").append(info.getName()).append("\" ").append(typeLabel(info)); //$NON-NLS-1$ //$NON-NLS-2$
             if (info.getInstance().hasUiTools()) {
                 text.append(", test instance with the UI tools, ").append(info.describePort()); //$NON-NLS-1$
+            }
+            if (severalNames.contains(info.getName())) {
+                text.append(NAME_NOT_UNIQUE);
             }
             text.append('\n');
         }

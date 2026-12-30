@@ -54,6 +54,9 @@ public class RunTestsTool implements IMcpTool {
 
     private static final String CANCELED = "The test run was cancelled in RDi."; //$NON-NLS-1$
 
+    /** Place of a local launch configuration, which has no file in a project */
+    private static final String LOCAL = "local"; //$NON-NLS-1$
+
     private static final String DESCRIPTION = "Runs the tests of a JUnit or JUnit Plug-in Test launch configuration of RDi " //$NON-NLS-1$
         + "(Eclipse), like Run in RDi, waits for their end and returns the results: 'result' passed or failed, the number of " //$NON-NLS-1$
         + "tests run, of failures (failed assertions), errors (exceptions) and ignored tests, the duration and for each " //$NON-NLS-1$
@@ -121,24 +124,53 @@ public class RunTestsTool implements IMcpTool {
      * Returns the JUnit launch configuration of the given name.
      *
      * @throws IllegalArgumentException if there is no launch configuration of
-     *         that name or if it is no JUnit launch configuration
+     *         that name, if several have it, e.g. those of the launch projects
+     *         of two versions of RDi, or if it is no JUnit launch configuration
      */
     private static ILaunchConfiguration findConfiguration(String aName) throws CoreException {
 
         ILaunchConfiguration[] configurations = DebugPlugin.getDefault().getLaunchManager().getLaunchConfigurations();
         Map<String, Boolean> junitTypes = new HashMap<>();
+        List<ILaunchConfiguration> found = new ArrayList<>();
         for (ILaunchConfiguration configuration : configurations) {
             if (configuration.getName().equals(aName)) {
-                if (isJUnit(configuration.getType(), junitTypes)) {
-                    return configuration;
-                }
-                throw new IllegalArgumentException("Launch configuration '" + aName + "' is of type '" + configuration.getType().getName() //$NON-NLS-1$ //$NON-NLS-2$
-                    + "', not of type JUnit or JUnit Plug-in Test. " + listJUnitConfigurations(configurations, junitTypes)); //$NON-NLS-1$
+                found.add(configuration);
             }
         }
 
-        throw new IllegalArgumentException("Launch configuration '" + aName + "' not found. " //$NON-NLS-1$ //$NON-NLS-2$
-            + listJUnitConfigurations(configurations, junitTypes));
+        if (found.isEmpty()) {
+            throw new IllegalArgumentException("Launch configuration '" + aName + "' not found. " //$NON-NLS-1$ //$NON-NLS-2$
+                + listJUnitConfigurations(configurations, junitTypes));
+        }
+        if (found.size() > 1) {
+            List<String> places = new ArrayList<>();
+            for (ILaunchConfiguration configuration : found) {
+                places.add(configuration.getFile() == null ? LOCAL : configuration.getFile().getFullPath().toString());
+            }
+            throw new IllegalArgumentException(severalConfigurations(aName, places));
+        }
+
+        ILaunchConfiguration configuration = found.get(0);
+        if (!isJUnit(configuration.getType(), junitTypes)) {
+            throw new IllegalArgumentException("Launch configuration '" + aName + "' is of type '" + configuration.getType().getName() //$NON-NLS-1$ //$NON-NLS-2$
+                + "', not of type JUnit or JUnit Plug-in Test. " + listJUnitConfigurations(configurations, junitTypes)); //$NON-NLS-1$
+        }
+
+        return configuration;
+    }
+
+    /**
+     * Returns the text for a name, that several launch configurations have.
+     *
+     * @param aName - the name
+     * @param aPlaces - the places of the configurations: the path of the
+     *        .launch file in the workspace or 'local'
+     * @return text
+     */
+    static String severalConfigurations(String aName, List<String> aPlaces) {
+        return aPlaces.size() + " launch configurations are named '" + aName + "': " + String.join(", ", aPlaces) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + ". It is not clear, which one is meant. Ask the developer to close the projects of the ones, that are not needed, or to " //$NON-NLS-1$
+            + "rename one."; //$NON-NLS-1$
     }
 
     private static String listJUnitConfigurations(ILaunchConfiguration[] aConfigurations, Map<String, Boolean> aJUnitTypes) throws CoreException {

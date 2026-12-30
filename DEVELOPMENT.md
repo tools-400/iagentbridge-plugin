@@ -122,7 +122,7 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools),
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
 | `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ViewMenus` (the view menu of a view without its native menu), `NativeMenus` (the native popup menu, that is open on the screen), `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the names of the tools (`UiToolNames`), the files with a time in their name (`TimestampedFiles`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the names of the tools (`UiToolNames`), the texts for a name of several launch configurations or launches (`LaunchNames`), the files with a time in their name (`TimestampedFiles`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
 `UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
@@ -947,6 +947,15 @@ only in a new session, too.
 `start_launch`, `stop_launch` and `list_launches` implement `IMcpTool` directly, not
 `AbstractUiTool`: they run in the RDi, in which the developer works, and reject in a test instance.
 
+**Names.** A name may belong to several launch configurations, e.g. those of the launch projects of
+two versions of RDi in one workspace. `Launches.find()` (`start_launch`) and
+`RunTestsTool.findConfiguration()` (`run_tests`) reject such a name with the places of the
+configurations instead of taking the first one; `list_launches` marks it. `stop_launch` and the
+forwarding of the UI tools count only the running launches and instances of the name: a second
+configuration, that does not run, does not stop them, so that a running instance can always be
+ended. The texts are in `LaunchNames`, the one of `run_tests` in `RunTestsTool`, because the core
+plug-in does not know the UI plug-in.
+
 **Start without a dialog.** `ILaunchConfiguration.launch()` runs the checks of the delegates also
 without a build, and each of them asks in a dialog: errors in the projects of the launch (markers of
 `org.eclipse.jdt.core.problem` and, for an *Eclipse Application*, of
@@ -1158,7 +1167,9 @@ plug-in of its own and uses the extension point, see [EXTENDING.md](EXTENDING.md
 
 The tests in `eclipse/iAgentBridge JUnit` use no Eclipse types, except `WorkspaceInfoToolTest` and
 `LaunchStartTest` with proxies in place of a project and a launch configuration; run them with *Run
-As > JUnit Test*. In RDi 9.8 `LaunchStartTest` fails this way with a `SecurityException`, because
+As > JUnit Test* or with the launch configuration `iAgentBridge JUnit` in
+`eclipse/iAgentBridge JUnit/launches`, also with `run_tests`; those of `eclipse/iAgentBridge UI JUnit`
+with `iAgentBridge UI JUnit` in its folder `launches`. In RDi 9.8 `LaunchStartTest` fails this way with a `SecurityException`, because
 `org.eclipse.core.runtime` and `org.eclipse.equinox.common` have classes of the same package, but
 different signers there: run it as *JUnit Plug-in Test* or with the jars of RDi 9.6 or 9.9.
 
@@ -1178,6 +1189,7 @@ different signers there: run it as *JUnit Plug-in Test* or with the jars of RDi 
 | `TestRunReportTest` | the result of `run_tests`: counts, ends, cut, filter of the stack traces, ignored tests with a reason and JSON |
 | `WorkspaceInfoToolTest` | the kinds of projects of `workspace_info`, also of one, that opens or closes right now |
 | `RunTestsArgumentsTest` | the input schema of `run_tests`: what `maxFailures` limits |
+| `RunTestsToolTest` | the text of `run_tests` for a name of several launch configurations |
 | `LaunchStartTest` | the start of `run_tests` with a launch, that waits for a dialog: timeout, late answer, answer in time, cancellation, failures, also late ones for the error log; and the check of PDE, that is turned off |
 | `ProjectDirectoriesTest` | the search of `import_projects` in temporary directories |
 | `ImportReportTest` | the result of `import_projects` |
@@ -1222,7 +1234,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `WholeNumberTest` | the text of a spinner of the page *UI tools*: a whole number within the range, without trimming it |
 | `ImageLanguageTest`, `RenderingTest` | the language of the path of an image and the values, on which the look of an image depends |
 | `CommandLineTest` | the command line of a test instance |
-| `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding: `instance` missing or unknown, another instance alone, two with the same port |
+| `ForwardedResultTest`, `ForwardingTest` | the result and the decisions of the forwarding: `instance` missing or unknown, another instance alone, two with the same port, two running with the same name |
 | `InstanceCallsTest` | the calls for one test instance: a call behind a long one is not sent, the next one runs after it, one for another instance does not wait |
 | `ForwardingClientTest` | the forwarding against a real `McpHttpServer`: image, wrong token, closed port, timeout, a call to itself, a POST sent only once and the kinds of outcome |
 | `UiThreadTest` | `UiThread.act()` and `read()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs; code, that is skipped after the deadline or ends after it and gives its result to the consumer; the text of a stack and its cut |
@@ -1232,7 +1244,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `ToolLocksTest` | which calls the tools wait for: a UI tool and `stop_launch` without `force` for those of their test instance, `start_launch` for the exclusive ones, and that its time starts after that |
 | `UiMessagesTest` | that both languages have the keys of `Messages` |
 | `ErrorLogTest` | the parser and the report of the error log: sessions, child entries, empty lines, continuation lines, severities, filters, cuts, a long stack trace |
-| `LaunchRulesTest` | the checks before a start, also which instance belongs to the same plug-in, the lock of a workspace, the decisions of `stop_launch` and the result of `ui_close` |
+| `LaunchRulesTest` | the checks before a start, also which instance belongs to the same plug-in, the lock of a workspace, the decisions of `stop_launch`, the texts for a name of several configurations or running launches and the result of `ui_close` |
 | `IdentityTest` | `Identity` against a real `McpHttpServer` |
 | `HotCodeReplaceTest` | the text of the results of hot code replace |
 | `LaunchStarterTest` | the attributes and the program arguments of a start (`-nosplash`), and that a start waits for a dialog only after its deadline or after the end of the server |

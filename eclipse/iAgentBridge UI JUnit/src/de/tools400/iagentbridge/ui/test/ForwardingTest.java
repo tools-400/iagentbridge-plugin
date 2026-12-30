@@ -133,6 +133,20 @@ public class ForwardingTest {
             forward("b", withoutUiTools, instance("b", "39196")).getText());
     }
 
+    /**
+     * Two running test instances have the same name, e.g. those of the launch
+     * projects of two versions of RDi, started by hand.
+     */
+    @Test
+    public void testForward_sameNameRunsTwice() {
+
+        McpToolResult result = forward("a", instance("a", "39196"), instance("a", "39198"));
+
+        assertTrue(result.isError());
+        assertEquals("2 launches \"a\" run, so it is not clear, which one is meant. Ask the developer to end the ones, that are not needed, "
+            + "in the view Debug: the UI tools cannot reach the RDi, in which the developer works.", result.getText());
+    }
+
     @Test
     public void testForward_withoutUiTools() {
 

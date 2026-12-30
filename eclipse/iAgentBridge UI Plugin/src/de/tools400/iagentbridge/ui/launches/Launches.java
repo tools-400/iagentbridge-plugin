@@ -9,7 +9,9 @@
 package de.tools400.iagentbridge.ui.launches;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
@@ -24,6 +26,7 @@ import org.eclipse.debug.core.model.IProcess;
 import org.eclipse.debug.core.model.IThread;
 
 import de.tools400.iagentbridge.ui.forwarding.TestInstance;
+import de.tools400.iagentbridge.ui.model.LaunchNames;
 
 /**
  * The launch configurations and launches of the two types, that start_launch
@@ -52,16 +55,62 @@ public final class Launches {
      *
      * @param aName - name of the configuration
      * @return the configuration
-     * @throws IllegalArgumentException if there is none
+     * @throws IllegalArgumentException if there is none or if several have the
+     *         name, e.g. those of the launch projects of two versions of RDi
      * @throws CoreException if the configurations cannot be read
      */
     public static ILaunchConfiguration find(String aName) throws CoreException {
+
+        List<ILaunchConfiguration> found = new ArrayList<>();
         for (ILaunchConfiguration configuration : getManager().getLaunchConfigurations()) {
             if (configuration.getName().equals(aName)) {
-                return configuration;
+                found.add(configuration);
             }
         }
-        throw new IllegalArgumentException("There is no launch configuration \"" + aName + "\". list_launches lists them."); //$NON-NLS-1$ //$NON-NLS-2$
+
+        if (found.isEmpty()) {
+            throw new IllegalArgumentException("There is no launch configuration \"" + aName + "\". list_launches lists them."); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        if (found.size() > 1) {
+            List<String> places = new ArrayList<>();
+            for (ILaunchConfiguration configuration : found) {
+                places.add(place(configuration));
+            }
+            throw new IllegalArgumentException(LaunchNames.severalConfigurations(aName, places));
+        }
+
+        return found.get(0);
+    }
+
+    /**
+     * Returns the names, that several launch configurations of any type have.
+     *
+     * @return the names
+     * @throws CoreException if the configurations cannot be read
+     */
+    public static Set<String> severalNames() throws CoreException {
+
+        Set<String> names = new HashSet<>();
+        Set<String> several = new HashSet<>();
+        for (ILaunchConfiguration configuration : getManager().getLaunchConfigurations()) {
+            if (!names.add(configuration.getName())) {
+                several.add(configuration.getName());
+            }
+        }
+
+        return several;
+    }
+
+    /**
+     * Returns the place of a launch configuration.
+     *
+     * @param aConfiguration - the configuration
+     * @return the path of its .launch file in the workspace or
+     *         {@link LaunchNames#LOCAL}
+     */
+    private static String place(ILaunchConfiguration aConfiguration) {
+        IFile file = aConfiguration.getFile();
+        return file == null ? LaunchNames.LOCAL : file.getFullPath().toString();
     }
 
     /**

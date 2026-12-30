@@ -116,6 +116,10 @@ The <a href="ui_tools.html">UI tools</a> do not wait.</div>
    <tr><th>Message</th><th>Cause and remedy</th></tr>
    <tr><td><code>Launch configuration '...' not found. JUnit launch configurations of RDi:
       ...</code></td><td>there is no launch configuration of this name</td></tr>
+   <tr><td><code>2 launch configurations are named '...': ... It is not clear, which one is
+      meant. ...</code></td><td>several configurations have this name, e.g. those of the launch
+      projects of two versions of RDi in one workspace; close the projects of the ones that are not
+      needed, or rename one</td></tr>
    <tr><td><code>Launch configuration '...' is of type '...', not of type JUnit or JUnit Plug-in
       Test. ...</code></td><td>the launch configuration does not run JUnit tests</td></tr>
    <tr><td><code>The tests were not started, because RDi would ask in a dialog first.
