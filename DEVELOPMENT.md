@@ -57,8 +57,9 @@ use, see the [help](https://tools-400.github.io/iagentbridge/help/), for its ins
     `-Diagentbridge.port=39196`, `39198` or `39199` are added, so that a test instance does not take
     the port of the RDi it was started from. Every plug-in has ports of its own, so that test
     instances of different plug-ins run at the same time: iRPGFormatter `393xx`, iRPGUnit `394xx`,
-    IFS Projects `395xx`, iSphere `396xx`, JCRCMDS `397xx` and Rapid Fire `398xx`, `xx` being `96`,
-    `98` or `99` like the version of RDi. `392xx` stays free: the help uses `39298` for a second RDi.
+    IFS Projects `395xx`, iSphere `396xx`, JCRCMDS `397xx`, Rapid Fire `398xx`, Perspective
+    Transfer `399xx` and Markdown Editor `400xx`, `xx` being `96`, `98` or `99` like the version of
+    RDi. `392xx` stays free: the help uses `39298` for a second RDi.
     All three versions start the same plug-ins of the
     workspace, without JCRCMDS, Remove Color Codes, Open Closed Projects and the iSphere plug-ins
     Ant, Compare Filters, Development Tools, RCP and Standalone. *Add new workspace plug-ins to this
