@@ -14,8 +14,11 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.debug.core.DebugPlugin;
 import org.eclipse.debug.core.ILaunchConfiguration;
 
@@ -85,30 +88,56 @@ public class CheckLaunchTool implements IMcpTool {
         String name = UiArguments.getOptionalString(anArguments, "name"); //$NON-NLS-1$
 
         ILaunchConfiguration[] all = DebugPlugin.getDefault().getLaunchManager().getLaunchConfigurations();
+        String workspace = ResourcesPlugin.getWorkspace().getRoot().getLocation().toOSString();
+        Map<Integer, Boolean> ownPorts = new HashMap<>();
+        return check(all, name, LaunchFacts::catalog, LaunchFacts.knowsIncludeRequirements(),
+            anInstance -> isOwnPort(anInstance, workspace, ownPorts));
+    }
+
+    /**
+     * Checks launch configurations: {@link #execute(JsonObject)} without the
+     * workspace and the servers at the ports, so that a test runs the same code
+     * with configurations of its own.
+     *
+     * @param anAll - all launch configurations of the workspace
+     * @param aName - the name of the configuration to check, or
+     *        <code>null</code> for all
+     * @param aCatalog - creates the catalog of the bundles, if there is
+     *        something to check
+     * @param aKnowsIncludeRequirements - <code>true</code>, if PDE of this RDi
+     *        knows 'automaticIncludeRequirements'
+     * @param anOwnPort - tells, whether the port of an instance is the one of
+     *        the server of this RDi
+     * @return the report
+     * @throws CoreException if a configuration cannot be read
+     */
+    static McpToolResult check(ILaunchConfiguration[] anAll, String aName, Supplier<BundleCatalog> aCatalog, boolean aKnowsIncludeRequirements,
+        Predicate<TestInstance> anOwnPort) throws CoreException {
+
         Map<String, List<String>> placesByName = new HashMap<>();
         List<ILaunchConfiguration> checked = new ArrayList<>();
+        // L3 compares a configuration with these; they need their selection
+        // of plug-ins as much as the checked ones.
         List<CheckedLaunch> applications = new ArrayList<>();
-        for (ILaunchConfiguration configuration : all) {
-            placesByName.computeIfAbsent(configuration.getName(), aName -> new ArrayList<>()).add(Launches.place(configuration));
+        for (ILaunchConfiguration configuration : anAll) {
+            placesByName.computeIfAbsent(configuration.getName(), aConfigurationName -> new ArrayList<>()).add(Launches.place(configuration));
             LaunchInfo info = Launches.info(configuration);
             if (LaunchInfo.TYPE_ECLIPSE_APPLICATION.equals(info.getType())) {
-                applications.add(new CheckedLaunch(info, Launches.place(configuration)));
+                applications.add(LaunchFacts.read(configuration, aKnowsIncludeRequirements));
             }
-            if ((info.isAllowedType() || CheckedLaunch.TYPE_JUNIT.equals(info.getType())) && (name == null || name.equals(info.getName()))) {
+            if ((info.isAllowedType() || CheckedLaunch.TYPE_JUNIT.equals(info.getType())) && (aName == null || aName.equals(info.getName()))) {
                 checked.add(configuration);
             }
         }
         if (checked.isEmpty()) {
-            return McpToolResult.error(name == null ? "This RDi has no Eclipse Application, JUnit Plug-in Test or JUnit configuration." //$NON-NLS-1$
-                : "There is no Eclipse Application, JUnit Plug-in Test or JUnit configuration \"" + name + "\". list_launches lists them."); //$NON-NLS-1$ //$NON-NLS-2$
+            return McpToolResult.error(aName == null ? "This RDi has no Eclipse Application, JUnit Plug-in Test or JUnit configuration." //$NON-NLS-1$
+                : "There is no Eclipse Application, JUnit Plug-in Test or JUnit configuration \"" + aName + "\". list_launches lists them."); //$NON-NLS-1$ //$NON-NLS-2$
         }
 
-        BundleCatalog catalog = LaunchFacts.catalog();
-        String workspace = ResourcesPlugin.getWorkspace().getRoot().getLocation().toOSString();
-        Map<Integer, Boolean> ownPorts = new HashMap<>();
+        BundleCatalog catalog = aCatalog.get();
         List<CheckedLaunch> launches = new ArrayList<>();
         for (ILaunchConfiguration configuration : checked) {
-            launches.add(LaunchFacts.of(configuration, isOwnPort(Launches.info(configuration).getInstance(), workspace, ownPorts)));
+            launches.add(LaunchFacts.of(configuration, anOwnPort.test(Launches.info(configuration).getInstance()), aKnowsIncludeRequirements));
         }
         launches.sort(Comparator.comparing((CheckedLaunch aLaunch) -> aLaunch.getInfo().getName()).thenComparing(CheckedLaunch::getPlace));
 

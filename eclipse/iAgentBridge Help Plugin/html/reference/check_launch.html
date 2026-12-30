@@ -39,9 +39,13 @@ It only reads.</p>
    <tr><td>L2</td><td>error</td><td><code>-Diagentbridge.port</code> is the port of the server of
       the RDi you work in.</td></tr>
    <tr><td>L3</td><td>error</td><td>An <i>Eclipse Application</i> of another project has the same
-      port, so the two cannot run at the same time. Configurations of one project (e.g.
-      <i>(de)</i> and <i>(en)</i>) may share a port; local configurations count as one
-      project.</td></tr>
+      port and selects none of the plug-ins of the workspace of this one, so it belongs to another
+      plug-in, and the two cannot run at the same time. Configurations of one project (e.g.
+      <i>(de)</i> and <i>(en)</i>) may share a port, and so may those of one plug-in in different
+      projects, e.g. one for videos; local configurations count as one project. The plug-ins of
+      iAgentBridge and iAgentBridge UI do not count. Configurations, whose plug-ins are not known,
+      are not checked: those with features, and without PDE those with all plug-ins or with plug-ins
+      added automatically.</td></tr>
    <tr><td>L4</td><td>error</td><td><code>-Diagentbridge.uiTools=true</code> without a port, or the
       plug-ins of iAgentBridge and iAgentBridge UI are not selected. A port without the UI tools is
       allowed, and a port from a variable is only known after the start.</td></tr>

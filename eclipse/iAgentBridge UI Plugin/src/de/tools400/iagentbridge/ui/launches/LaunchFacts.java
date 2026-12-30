@@ -89,23 +89,44 @@ public final class LaunchFacts {
     }
 
     /**
-     * Reads a launch configuration.
+     * Reads what the rules need of every launch configuration, also of the
+     * other ones, with which L3 compares a configuration: its name, type,
+     * project, place and arguments and, for a configuration of PDE, its
+     * selection of plug-ins.
+     *
+     * @param aConfiguration - the configuration
+     * @param aKnowsIncludeRequirements - <code>true</code>, if PDE of this RDi
+     *        knows 'automaticIncludeRequirements'
+     * @return the facts
+     * @throws CoreException if its attributes cannot be read
+     */
+    public static CheckedLaunch read(ILaunchConfiguration aConfiguration, boolean aKnowsIncludeRequirements) throws CoreException {
+
+        CheckedLaunch launch = new CheckedLaunch(Launches.info(aConfiguration), Launches.place(aConfiguration));
+        if (launch.isPde()) {
+            readSelection(launch, aConfiguration.getAttributes(), aKnowsIncludeRequirements);
+        }
+        return launch;
+    }
+
+    /**
+     * Reads a launch configuration, that check_launch checks: what
+     * {@link #read(ILaunchConfiguration, boolean)} reads and its JRE.
      *
      * @param aConfiguration - the configuration
      * @param anOwnPort - <code>true</code>, if its port of iAgentBridge is the
      *        one of the server of this RDi
+     * @param aKnowsIncludeRequirements - <code>true</code>, if PDE of this RDi
+     *        knows 'automaticIncludeRequirements'
      * @return the facts
      * @throws CoreException if its attributes cannot be read
      */
-    public static CheckedLaunch of(ILaunchConfiguration aConfiguration, boolean anOwnPort) throws CoreException {
+    public static CheckedLaunch of(ILaunchConfiguration aConfiguration, boolean anOwnPort, boolean aKnowsIncludeRequirements) throws CoreException {
 
         Map<String, Object> attributes = aConfiguration.getAttributes();
-        CheckedLaunch launch = new CheckedLaunch(Launches.info(aConfiguration), Launches.place(aConfiguration)).withOwnPort(anOwnPort)
+        CheckedLaunch launch = read(aConfiguration, aKnowsIncludeRequirements).withOwnPort(anOwnPort)
             .withArgumentFile(isTrue(attributes.get(ATTR_USE_ARGUMENT_FILE), false)).withJreContainer(attributes.get(ATTR_JRE_CONTAINER) != null);
 
-        if (launch.isPde()) {
-            readSelection(launch, attributes, knowsIncludeRequirements());
-        }
         if (launch.hasJreContainer() || launch.isJUnit()) {
             launch.withJava(java(aConfiguration));
         }
@@ -177,7 +198,13 @@ public final class LaunchFacts {
         return Collections.emptyList();
     }
 
-    private static boolean knowsIncludeRequirements() {
+    /**
+     * Returns, whether PDE of this RDi knows 'automaticIncludeRequirements':
+     * that of RDi 9.9, not that of 9.6 and 9.8.
+     *
+     * @return <code>true</code>, if it knows it
+     */
+    public static boolean knowsIncludeRequirements() {
         Bundle launching = Platform.getBundle(PDE_LAUNCHING);
         return launching != null && launching.getVersion().compareTo(INCLUDE_REQUIREMENTS_SINCE) >= 0;
     }

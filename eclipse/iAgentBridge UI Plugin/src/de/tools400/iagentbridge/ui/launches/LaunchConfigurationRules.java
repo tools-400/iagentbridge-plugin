@@ -9,6 +9,7 @@
 package de.tools400.iagentbridge.ui.launches;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -65,9 +66,12 @@ public final class LaunchConfigurationRules {
      * Checks a launch configuration.
      *
      * @param aLaunch - the configuration
-     * @param anAll - the Eclipse Applications of the workspace, for the ports
-     *        of the others; those of the project of the configuration, for a
-     *        local one the local ones, do not count
+     * @param anAll - the Eclipse Applications of the workspace with their
+     *        selection of plug-ins ({@link LaunchFacts#read}), for the ports of
+     *        the others. Those do not count, that are of the project of the
+     *        configuration (for a local one the local ones), that share one of
+     *        its plug-ins of the workspace apart from those of the UI tools, or
+     *        whose plug-ins, or those of the configuration, are not known.
      * @param aPlacesByName - the places of all launch configurations of the
      *        workspace by name, of every type
      * @param aCatalog - the bundles of the workspace and the target platform
@@ -87,7 +91,7 @@ public final class LaunchConfigurationRules {
         }
 
         if (aLaunch.isEclipseApplication()) {
-            checkPort(aLaunch, anAll, instance, findings);
+            checkPort(aLaunch, anAll, instance, aCatalog, findings);
         }
 
         // L6
@@ -115,7 +119,8 @@ public final class LaunchConfigurationRules {
     /**
      * L2 to L5: the port and the arguments, that the UI tools need.
      */
-    private static void checkPort(CheckedLaunch aLaunch, List<CheckedLaunch> anAll, TestInstance anInstance, List<Finding> aFindings) {
+    private static void checkPort(CheckedLaunch aLaunch, List<CheckedLaunch> anAll, TestInstance anInstance, BundleCatalog aCatalog,
+        List<Finding> aFindings) {
 
         Integer port = anInstance.getPort();
         if (port != null && aLaunch.hasOwnPort()) {
@@ -124,17 +129,24 @@ public final class LaunchConfigurationRules {
         }
 
         if (port != null) {
+            Set<String> own = pluginsUnderTest(aLaunch, aCatalog);
             Set<String> others = new TreeSet<>();
             for (CheckedLaunch other : anAll) {
                 // The configuration itself is of its own project.
                 if (other.isEclipseApplication() && port.equals(other.getInfo().getInstance().getPort())
-                    && !Objects.equals(aLaunch.getInfo().getProject(), other.getInfo().getProject())) {
+                    && !Objects.equals(aLaunch.getInfo().getProject(), other.getInfo().getProject())
+                    && isOtherPlugIn(own, pluginsUnderTest(other, aCatalog))) {
                     others.add("\"" + other.getInfo().getName() + "\" (" + other.getPlace() + ")"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                 }
             }
             if (!others.isEmpty()) {
-                aFindings.add(new Finding(Severity.ERROR, "L3", "Port " + port + " is the port of " + names(new ArrayList<>(others)) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-                    + " too, which belongs to another plug-in, so they cannot run at the same time. Give every plug-in a port of its own.")); //$NON-NLS-1$
+                boolean one = others.size() == 1;
+                aFindings.add(new Finding(Severity.ERROR, "L3", //$NON-NLS-1$
+                    "Port " + port + " is the port of " + names(new ArrayList<>(others)) //$NON-NLS-1$ //$NON-NLS-2$
+                        + " too, which " + (one ? "selects" : "select") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                        + " none of the plug-ins of the workspace, that this configuration selects, apart from those of iAgentBridge and " //$NON-NLS-1$
+                        + "iAgentBridge UI, so " + (one ? "it belongs" : "they belong") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                        + " to another plug-in and cannot run at the same time as this one. Give every plug-in a port of its own.")); //$NON-NLS-1$
             }
         }
 
@@ -168,14 +180,12 @@ public final class LaunchConfigurationRules {
         Set<String> explicit = new LinkedHashSet<>();
         explicit.addAll(ids(effectiveList(aLaunch, TARGET_PLUGINS, TARGET_BUNDLES)));
         Set<String> selected = new LinkedHashSet<>(explicit);
-        if (aLaunch.isAutomaticAdd()) {
-            Set<String> workspace = new LinkedHashSet<>(aCatalog.workspaceBundles());
-            workspace.removeAll(ids(aLaunch.getDeselectedWorkspaceBundles()));
+        Set<String> workspace = workspacePlugins(aLaunch, aCatalog);
+        if (workspace != null) {
             selected.addAll(workspace);
-        } else {
-            List<String> workspace = ids(effectiveList(aLaunch, WORKSPACE_PLUGINS, WORKSPACE_BUNDLES));
-            explicit.addAll(workspace);
-            selected.addAll(workspace);
+            if (!aLaunch.isAutomaticAdd()) {
+                explicit.addAll(workspace);
+            }
         }
 
         if (anInstance.hasUiTools()) {
@@ -295,6 +305,61 @@ public final class LaunchConfigurationRules {
                     + ", so the tests can end with an UnsupportedClassVersionError. Choose a JRE of Java " + aLaunch.getClasspathJava() //$NON-NLS-1$
                     + " or newer on the tab JRE.")); //$NON-NLS-1$
         }
+    }
+
+    /**
+     * Returns the plug-ins of the workspace, that a configuration of PDE
+     * starts.
+     *
+     * @param aLaunch - the configuration
+     * @param aCatalog - the bundles of the workspace and the target platform
+     * @return their symbolic names, or <code>null</code>, if they are not
+     *         known: it selects features, or all plug-ins or with
+     *         'automaticAdd' those of the workspace, and PDE is not installed
+     */
+    private static Set<String> workspacePlugins(CheckedLaunch aLaunch, BundleCatalog aCatalog) {
+
+        if (aLaunch.getSelection() == Selection.FEATURES) {
+            return null;
+        }
+        if (aLaunch.getSelection() == Selection.ALL || aLaunch.isAutomaticAdd()) {
+            if (!aCatalog.isAvailable()) {
+                return null;
+            }
+            Set<String> workspace = new LinkedHashSet<>(aCatalog.workspaceBundles());
+            if (aLaunch.getSelection() == Selection.BUNDLES) {
+                workspace.removeAll(ids(aLaunch.getDeselectedWorkspaceBundles()));
+            }
+            return workspace;
+        }
+        return new LinkedHashSet<>(ids(effectiveList(aLaunch, WORKSPACE_PLUGINS, WORKSPACE_BUNDLES)));
+    }
+
+    /**
+     * Returns the plug-ins of the workspace, that a configuration tests: those,
+     * that it starts, without the plug-ins of the UI tools, which every test
+     * instance with the UI tools has.
+     *
+     * @return their symbolic names, or <code>null</code>, if they are not known
+     */
+    private static Set<String> pluginsUnderTest(CheckedLaunch aLaunch, BundleCatalog aCatalog) {
+        Set<String> plugins = workspacePlugins(aLaunch, aCatalog);
+        if (plugins != null) {
+            plugins.removeAll(Arrays.asList(UI_TOOLS_BUNDLES));
+        }
+        return plugins;
+    }
+
+    /**
+     * Returns, whether two configurations with the same port test different
+     * plug-ins: they share no plug-in of the workspace, e.g. a copy of the
+     * configuration of another plug-in, whose port was not changed. A
+     * configuration of the same plug-in in another project, e.g. for videos,
+     * shares its plug-ins. If the plug-ins of one are not known, it is not an
+     * error.
+     */
+    private static boolean isOtherPlugIn(Set<String> aPlugins, Set<String> anOtherPlugins) {
+        return aPlugins != null && anOtherPlugins != null && Collections.disjoint(aPlugins, anOtherPlugins);
     }
 
     /**

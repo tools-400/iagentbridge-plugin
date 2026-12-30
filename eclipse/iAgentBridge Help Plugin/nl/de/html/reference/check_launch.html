@@ -39,9 +39,13 @@ geändert hat. Es liest nur.</p>
    <tr><td>L2</td><td>Fehler</td><td><code>-Diagentbridge.port</code> ist der Port des Servers des
       RDi, in dem Sie arbeiten.</td></tr>
    <tr><td>L3</td><td>Fehler</td><td>Eine <i>Eclipse-Anwendung</i> eines anderen Projekts hat
-      denselben Port, sodass beide nicht gleichzeitig laufen können. Konfigurationen eines Projekts
-      (z. B. <i>(de)</i> und <i>(en)</i>) dürfen sich einen Port teilen; lokale Konfigurationen
-      zählen als ein Projekt.</td></tr>
+      denselben Port und wählt keines der Plug-ins des Workspaces dieser Konfiguration aus. Sie
+      gehört deshalb zu einem anderen Plug-in, und beide können nicht gleichzeitig laufen.
+      Konfigurationen eines Projekts (z. B. <i>(de)</i> und <i>(en)</i>) dürfen sich einen Port
+      teilen, ebenso die eines Plug-ins in verschiedenen Projekten, z. B. eine für Videos; lokale
+      Konfigurationen zählen als ein Projekt. Die Plug-ins von iAgentBridge und iAgentBridge UI
+      zählen nicht. Konfigurationen, deren Plug-ins nicht bekannt sind, werden nicht geprüft: die mit
+      Features und, ohne PDE, die mit allen Plug-ins oder mit automatisch hinzugefügten Plug-ins.</td></tr>
    <tr><td>L4</td><td>Fehler</td><td><code>-Diagentbridge.uiTools=true</code> ohne Port, oder die
       Plug-ins von iAgentBridge und iAgentBridge UI sind nicht ausgewählt. Ein Port ohne die UI-Tools
       ist erlaubt, und einen Port aus einer Variablen kennt erst der Start.</td></tr>

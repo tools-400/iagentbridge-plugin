@@ -62,7 +62,8 @@ public class LaunchConfigurationRulesTest {
 
     /**
      * Configurations of one project (de and en) may share a port, local ones
-     * count as one project; those of different projects may not.
+     * count as one project; those of different projects without a common
+     * plug-in of the workspace may not.
      */
     @Test
     public void testL3_samePort() {
@@ -77,7 +78,64 @@ public class LaunchConfigurationRulesTest {
         List<Finding> findings = check(de, Arrays.asList(de, en, other));
         assertEquals("[L3]", rules(findings).toString()); //$NON-NLS-1$
         assertTrue(findings.get(0).getText(),
-            findings.get(0).getText().startsWith("Port 39196 is the port of \"b (de)\" (/b Launches/b (de).launch) too")); //$NON-NLS-1$
+            findings.get(0).getText().startsWith("Port 39196 is the port of \"b (de)\" (/b Launches/b (de).launch) too, which selects none")); //$NON-NLS-1$
+    }
+
+    /**
+     * A configuration of the same plug-in in another project, e.g. for videos,
+     * shares a plug-in of the workspace with it and may have its port; the
+     * plug-ins of the UI tools do not count.
+     */
+    @Test
+    public void testL3_samePlugInInOtherProject() {
+        CheckedLaunch de = withWorkspace(app("a (de)", UI_TOOLS, PROJECT), LaunchConfigurationRules.WORKSPACE_PLUGINS, //$NON-NLS-1$
+            "biz.isphere.base", "de.tools400.iagentbridge.core.plugin"); //$NON-NLS-1$ //$NON-NLS-2$
+        CheckedLaunch video = withWorkspace(app("a Video (de)", UI_TOOLS, "a Video"), LaunchConfigurationRules.WORKSPACE_BUNDLES, //$NON-NLS-1$ //$NON-NLS-2$
+            "biz.isphere.base", "fragment"); //$NON-NLS-1$ //$NON-NLS-2$
+        CheckedLaunch other = withWorkspace(app("b (de)", UI_TOOLS, "b Launches"), LaunchConfigurationRules.WORKSPACE_PLUGINS, //$NON-NLS-1$ //$NON-NLS-2$
+            "fragment", "de.tools400.iagentbridge.core.plugin"); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertEquals("[]", rules(check(de, Arrays.asList(de, video))).toString()); //$NON-NLS-1$
+        assertEquals("[]", rules(check(video, Arrays.asList(de, video))).toString()); //$NON-NLS-1$
+        assertEquals("[L3]", rules(check(de, Arrays.asList(de, other))).toString()); //$NON-NLS-1$
+
+        // Features: its plug-ins are not known.
+        CheckedLaunch features = app("c (de)", UI_TOOLS, "c Launches").withSelection(Selection.FEATURES); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("[]", rules(check(de, Arrays.asList(de, features))).toString()); //$NON-NLS-1$
+
+        CheckedLaunch empty = app("d (de)", UI_TOOLS, "d Launches"); //$NON-NLS-1$ //$NON-NLS-2$
+        List<Finding> findings = check(de, Arrays.asList(de, other, empty));
+        assertEquals("[L3]", rules(findings).toString()); //$NON-NLS-1$
+        assertTrue(findings.get(0).getText(), findings.get(0).getText().startsWith(
+            "Port 39196 is the port of \"b (de)\" (/b Launches/b (de).launch), \"d (de)\" (/d Launches/d (de).launch) too, which select none")); //$NON-NLS-1$
+        // Both select de.tools400.iagentbridge.core.plugin, so the text names
+        // the exception.
+        assertTrue(findings.get(0).getText(),
+            findings.get(0).getText().contains(
+                "none of the plug-ins of the workspace, that this configuration selects, apart from those of iAgentBridge and iAgentBridge UI, " //$NON-NLS-1$
+                    + "so they belong to another plug-in")); //$NON-NLS-1$
+
+        // All plug-ins: it shares those of the workspace with every other one.
+        CheckedLaunch all = app("e (de)", UI_TOOLS, "e Launches").withSelection(Selection.ALL); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("[]", rules(check(de, Arrays.asList(de, all))).toString()); //$NON-NLS-1$
+    }
+
+    /**
+     * With 'automaticAdd' a configuration starts the plug-ins of the workspace,
+     * that it does not deselect; without PDE they are not known.
+     */
+    @Test
+    public void testL3_automaticAdd() {
+        CheckedLaunch automatic = app("a (de)", UI_TOOLS, PROJECT).withAutomaticAdd(true); //$NON-NLS-1$
+        CheckedLaunch same = withWorkspace(app("b (de)", UI_TOOLS, "b Launches"), LaunchConfigurationRules.WORKSPACE_PLUGINS, //$NON-NLS-1$ //$NON-NLS-2$
+            "biz.isphere.base"); //$NON-NLS-1$
+        CheckedLaunch deselected = app("c (de)", UI_TOOLS, "c Launches").withAutomaticAdd(true) //$NON-NLS-1$ //$NON-NLS-2$
+            .withDeselectedWorkspaceBundles(Arrays.asList("biz.isphere.base@default:default")); //$NON-NLS-1$
+
+        assertEquals("[]", rules(check(automatic, Arrays.asList(automatic, same))).toString()); //$NON-NLS-1$
+        assertEquals("[L3]", rules(check(automatic, Arrays.asList(automatic, deselected))).toString()); //$NON-NLS-1$
+        assertEquals("[]", rules(LaunchConfigurationRules.check(automatic, Arrays.asList(automatic, deselected), noPlaces(), BundleCatalog.NONE)) //$NON-NLS-1$
+            .toString());
     }
 
     @Test
@@ -252,6 +310,14 @@ public class LaunchConfigurationRulesTest {
         List<String> entries = new ArrayList<>(BASE);
         entries.addAll(Arrays.asList(anEntries));
         return app("a", UI_TOOLS, PROJECT).withList(LaunchConfigurationRules.TARGET_PLUGINS, entries); //$NON-NLS-1$
+    }
+
+    private static CheckedLaunch withWorkspace(CheckedLaunch aLaunch, String anAttribute, String... anIds) {
+        List<String> entries = new ArrayList<>();
+        for (String id : anIds) {
+            entries.add(id + "@default:default"); //$NON-NLS-1$
+        }
+        return aLaunch.withList(anAttribute, entries);
     }
 
     private static List<Finding> check(CheckedLaunch aLaunch, List<CheckedLaunch> anAll) {

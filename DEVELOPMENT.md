@@ -963,8 +963,15 @@ count `usefeatures`, which only the dialog reads (executed in the review with `B
 of RDi 9.6, 9.8 and 9.9). PDE of RDi 9.6 knows only `selected_*_plugins`, and PDE of 9.8 and 9.9
 copies them into `selected_*_bundles` at the start (tested during the review of the plan with
 `BundleLauncherHelper.migrateLaunchConfiguration`), so L7 reports lists, that differ. L2 asks the
-server at the port of a configuration with `Identity`, whether it has the workspace of this RDi. L10
-compares the JRE of `JavaRuntime.computeVMInstall()` with the Java, that the plug-ins require: for a
+server at the port of a configuration with `Identity`, whether it has the workspace of this RDi. L3
+takes a configuration of another project with the same port for another plug-in only, if it selects
+none of the plug-ins of the workspace of this one, apart from those of the UI tools: the
+configurations for videos of IFS Projects and iSphere are in projects of their own and share the
+port of their plug-in on purpose (seen in RDi 9.8 with 1.4.3.b001). So `CheckLaunchTool` reads the
+other Eclipse Applications with `LaunchFacts.read` like the checked ones; the first version of this
+fix read only the checked ones, and its tests of the rules alone did not show it. `CheckLaunchToolTest`
+runs `CheckLaunchTool.check` with configurations, as the launch manager returns them. L10 compares
+the JRE of `JavaRuntime.computeVMInstall()` with the Java, that the plug-ins require: for a
 configuration of PDE only with a JRE of its own (else PDE chooses one after the plug-ins), from the
 requirements of `osgi.ee` of the state of PDE, into which it turns
 `Bundle-RequiredExecutionEnvironment`, too; for a *JUnit* configuration from the manifests on its
@@ -1295,7 +1302,8 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `UiMessagesTest` | that both languages have the keys of `Messages` |
 | `BundleStatesTest` | the report of `ui_bundles`: reasons, order, versions, the system bundle, the states of a name and the names of the execution environments |
 | `ErrorLogTest` | the parser and the report of the error log: sessions, child entries, empty lines, continuation lines, severities, filters, cuts, a long stack trace |
-| `LaunchConfigurationRulesTest` | the rules L1 to L10 of `check_launch` with a catalog of bundles, also `automaticAdd`, `automaticIncludeRequirements`, features and the order |
+| `LaunchConfigurationRulesTest` | the rules L1 to L10 of `check_launch` with a catalog of bundles, also `automaticAdd`, `automaticIncludeRequirements`, features, the port of one plug-in in several projects and the order |
+| `CheckLaunchToolTest` | `check_launch` from the launch configurations, as the launch manager returns them, to the report: L3 with the selection of the other configurations |
 | `LaunchFactsTest` | the selection of a configuration: the defaults of PDE for missing attributes, `automaticIncludeRequirements` |
 | `JavaVersionsTest` | the versions of Java of JVMs, execution environments and filters of `osgi.ee` |
 | `LaunchRulesTest` | the checks before a start, also which instance belongs to the same plug-in, the lock of a workspace, the decisions of `stop_launch`, the texts for a name of several configurations or running launches and the result of `ui_close` |
