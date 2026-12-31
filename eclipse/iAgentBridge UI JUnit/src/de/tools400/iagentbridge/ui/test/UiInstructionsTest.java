@@ -66,7 +66,8 @@ public class UiInstructionsTest {
 
         String text = words();
         for (String rule : new String[] { "Never test in the RDi the developer works in", //$NON-NLS-1$
-            "The developer handles sign-on, native dialogs and passwords", "Never confirm \"New Token\"/\"Neues Token\"", //$NON-NLS-1$ //$NON-NLS-2$
+            "The developer handles sign-on, passwords and native dialogs", "ui_file_dialog answers them before the action", //$NON-NLS-1$ //$NON-NLS-2$
+            "Never confirm \"New Token\"/\"Neues Token\"", //$NON-NLS-1$
             "Ask before you delete or change data on the IBM i", "SWTBot tests take the focus: run them only when the developer says so", //$NON-NLS-1$ //$NON-NLS-2$
             "Leave test instances alone that you did not start" }) { //$NON-NLS-1$
             assertTrue("The instructions miss: " + rule, text.contains(rule)); //$NON-NLS-1$

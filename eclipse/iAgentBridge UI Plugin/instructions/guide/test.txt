@@ -33,6 +33,9 @@ Workflow
    the language of the instance). Use the references of the latest snapshot. In a chain of actions
    set snapshot to false, except for the last one. If a script is wanted, read the topic scripts
    before the first action: the script is made from the actions that you do now.
+   Before an action that opens a file or directory dialog of Windows, e.g. a click on Browse...,
+   prepare its answer with ui_file_dialog; without one the real dialog opens, and the developer
+   must operate it.
 4. Check the texts and states in the snapshot, and ui_error_log with severity error. No error only
    means that the code ran, not that the result is right.
 5. If the UI test project of the changed plug-in has a folder ui-scripts with scripts in the

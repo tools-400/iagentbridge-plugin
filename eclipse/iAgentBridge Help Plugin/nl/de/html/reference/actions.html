@@ -36,6 +36,8 @@ was für alle Aktionen gilt.</p>
    <tr><td><a href="ui_wait.html"><code>ui_wait</code></a></td><td>wartet auf eine Shell, einen Text, das Ende einer Shell oder
       eines Widgets oder das Ende aller Jobs</td></tr>
    <tr><td><a href="ui_lpex.html"><code>ui_lpex</code></a></td><td>liest Zeilen des LPEX-Editors oder fügt Text ein</td></tr>
+   <tr><td><a href="ui_file_dialog.html"><code>ui_file_dialog</code></a></td><td>bereitet die Antwort für den nächsten
+      Datei- oder Ordnerdialog von Windows vor, der dann nicht öffnet</td></tr>
 </table>
 
 <h2>Vor der Aktion</h2>
@@ -71,6 +73,12 @@ nennt die Nummer der Aktion im Journal, z. B. <code>journal #12</code>. Danach f
 aktiven Shell. Mit dem Argument <code>snapshot: false</code> entfällt er.
 <a href="ui_lpex.html"><code>ui_lpex</code></a> liefert ihn nur mit <code>snapshot: true</code> und
 nennt eine Nummer im Journal nur, wenn es die Schreibmarke setzt oder Text einfügt.</p>
+
+<p>Hat die Aktion einen Datei- oder Ordnerdialog von Windows geöffnet, der eine Antwort von
+<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> genommen hat, nennt eine Zeile nach dem
+Text der Aktion, was der Dialog gefragt hat, und die Antwort. Ohne Snapshot nennen Zeilen
+<code>prepared dialog answer: ...</code> die Antworten, die noch vorbereitet sind. Ein Dialog der
+anderen Art wird abgebrochen, und die Aktion scheitert.</p>
 
 <p><a href="ui_wait.html"><code>ui_wait</code></a> steht hier, weil es wie die Aktionen im Journal
 und in Skripten vorkommt. Es bedient aber nichts, sondern wartet auf eine Bedingung: Es hat kein
@@ -121,7 +129,9 @@ und <code>Ctrl+S</code>.</p>
       deaktiviert, z. B. bis ein Pflichtfeld ausgefüllt ist</td></tr>
    <tr><td><code>The native dialog "..." is open. It blocks the test instance, ...</code></td><td>ein
       nativer Dialog von Windows ist offen, z. B. <i>Datei öffnen</i>. Die UI-Tools können ihn nicht
-      bedienen; schließen Sie ihn von Hand.</td></tr>
+      bedienen; schließen Sie ihn von Hand. Bereiten Sie die Antwort des nächsten Datei- oder
+      Ordnerdialogs vor der Aktion mit <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>
+      vor.</td></tr>
    <tr><td><code>A native menu is open: ... Select an item with ui_menu and 'nativeMenu': true, or
       close it with ui_key ESC and 'nativeMenu': true.</code></td><td>eine Aktion hat ein natives
       Menü geöffnet, z. B. das Menü einer Registerkarte. Wählen Sie erst einen Eintrag, oder
@@ -137,6 +147,11 @@ und <code>Ctrl+S</code>.</p>
       Aktion läuft. Nehmen Sie später einen Snapshot, statt sie zu wiederholen.</td></tr>
    <tr><td><code>The earlier action ... failed: ...</code></td><td>eine Aktion, die einen Dialog
       geöffnet hatte, ist gescheitert, nachdem der Dialog geschlossen wurde</td></tr>
+   <tr><td><code>ui_file_dialog prepared the answer '...' for a ... dialog, but ... came. The dialog
+      was cancelled, ...</code></td><td>ein Datei- oder Ordnerdialog hat eine Antwort der anderen Art
+      oder zu viele Dateien bekommen, siehe <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>;
+      die Aktion, die ihn geöffnet hat, scheitert, oder, wenn er erst nach ihr geöffnet wurde, nennt das
+      nächste UI-Tool ihn</td></tr>
    <tr><td><code>A listener of the action failed: ...</code></td><td>Code der Testinstanz hat
       während der Aktion eine Ausnahme ausgelöst</td></tr>
 </table>

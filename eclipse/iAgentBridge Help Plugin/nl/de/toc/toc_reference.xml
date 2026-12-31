@@ -34,6 +34,7 @@
          <topic label="ui_command" href="html/reference/ui_command.html" />
          <topic label="ui_wait" href="html/reference/ui_wait.html" />
          <topic label="ui_lpex" href="html/reference/ui_lpex.html" />
+         <topic label="ui_file_dialog" href="html/reference/ui_file_dialog.html" />
       </topic>
       <topic label="Skripte" href="html/reference/scripts.html">
          <topic label="ui_expect" href="html/reference/ui_expect.html" />

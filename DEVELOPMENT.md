@@ -109,20 +109,22 @@ Packages of `iAgentBridge Core Plugin`:
 `ImportReport`, `ProjectReport`, `ProjectStateReport`, `TestRunReport`, `RunTestsArguments` and the
 package `mcp` except `ToolJobs` have no Eclipse dependencies, so that the tests run outside of
 RDi. Gson is imported with `Import-Package` from RDi (2.2.4 and 2.8.2 in RDi 9.6), so the code
-uses only the API of Gson 2.2.4, e.g. `new JsonParser().parse(...)`.
+uses only the API of Gson 2.2.4, e.g. `new JsonParser().parse(...)`. The UI plug-in imports
+`org.objectweb.asm` optionally (5.0.1 in RDi 9.6, 9.2 in 9.8, 9.9.1 in 9.9), so its code uses only
+the API of ASM 5, see *File and directory dialogs* in [UI tools](#ui-tools).
 
 Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools),
 [Launch tools](#launch-tools) and [Build tools](#build-tools):
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiBundlesTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); `UiGuideTool` (the topics of the guide, without a test instance); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool`, `CheckLaunchTool` and `LaunchToolSupport`, `RunAntTool`, `BuildSiteTool` and `BuildToolSupport` |
+| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiBundlesTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiFileDialogTool` (the answers for the next file and directory dialogs), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); `UiGuideTool` (the topics of the guide, without a test instance); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool`, `CheckLaunchTool` and `LaunchToolSupport`, `RunAntTool`, `BuildSiteTool` and `BuildToolSupport` |
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace`; for `check_launch`: `LaunchConfigurationRules` (the rules), `CheckedLaunch` (what they read), `JavaVersions` and `BundleCatalog` (without Eclipse types), `LaunchFacts` (reads a configuration) and `PdeBundleCatalog` (the bundles of PDE) |
 | `de.tools400.iagentbridge.ui.builds` | for `run_ant` and `build_site`: `AntConfigurations` (the Ant launch configurations), `AntRun` (a run and how it ended), `AntOutput` (the output in the result), `SiteContents` (the features of a `site.xml` and their plug-ins), `SiteUnit` (a feature or plug-in with its version), `SiteFolder` (the files, that a build wrote), `SiteBuild` (the job of *Build Site*), `CompileErrorTexts` (the texts of the compiler in a class with an error) |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ViewMenus` (the view menu of a view without its native menu), `NativeMenus` (the native popup menu, that is open on the screen), `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the names of the tools (`UiToolNames`), the texts for a name of several launch configurations or launches (`LaunchNames`), the bundles of a test instance, that did not resolve (`BundleStates`), the files with a time in their name (`TimestampedFiles`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ViewMenus` (the view menu of a view without its native menu), `NativeMenus` (the native popup menu, that is open on the screen), `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; for `ui_file_dialog` `DialogWeaver` (the weaving hook of `FileDialog` and `DirectoryDialog`), `DialogClassRewriter` (their change with ASM) and `DialogAnswerFunction` (the function, that answers a dialog); the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the answers of `ui_file_dialog` (`DialogAnswers`), the names of the tools (`UiToolNames`), the texts for a name of several launch configurations or launches (`LaunchNames`), the bundles of a test instance, that did not resolve (`BundleStates`), the files with a time in their name (`TimestampedFiles`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
 `UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
@@ -489,6 +491,46 @@ packages at compile time and reports no dialog, if the method is missing. `Shell
 not show, that Windows disabled the owner of a native dialog. While a native dialog is open, the UI
 thread still runs the code of `asyncExec`, so a snapshot answers at once.
 
+**File and directory dialogs.** `ui_file_dialog` prepares the answer for the next `FileDialog` or
+`DirectoryDialog`, which then does not open. In a test instance the first UI tool, that is created
+(`AbstractUiTool()` with `-Diagentbridge.uiTools=true`), and in the JUnit runner of the scripts the
+first `UiScriptPlayer.forThisInstance()` register `DialogWeaver`, a `WeavingHook` of OSGi, once per
+lifetime of the bundle (an `AtomicBoolean`: `restartServer()` creates the tools again); the
+registration ends with the bundle. The RDi, in which the developer works, never weaves.
+`DialogClassRewriter` renames `open()` of both classes with ASM to `open$native()`, unchanged, and
+adds an `open()`, that first calls the `java.util.function.Function` in the data
+`de.tools400.iagentbridge.dialogAnswers` of the display: it returns `null` for the real dialog, or
+an `Object[]` with the result of `open()` and, for a `FileDialog`, the file names for its field
+`fileNames`. So SWT depends on no class of iAgentBridge. The Java side of both classes is the same
+in the SWT of RDi 9.6, 9.8 and 9.9 (3.105.3, 3.119.201, 3.125.2), the native side differs. The
+`ClassWriter` does not compute the frames; the frame at the target of the jumps of the new method is
+written explicitly, because without it ASM writes the class and only the JVM rejects it, when it
+links it. Only `DialogClassRewriter` has ASM types; it is loaded after `DialogWeaver` found ASM.
+Right after the registration both classes are loaded and linked, so that the JVM verifies them then.
+`DialogWeaver.State` names, why a class does not ask for an answer: the hook is not registered, ASM
+is missing, the class was loaded before (the hook never sees it), or its change or its linking
+failed; then `ui_file_dialog` fails with the reason and prepares nothing. An exception of the hook
+would let the loading of the class fail, and Equinox would never call the hook again, so `weave()`
+catches every `Throwable`. A class, whose linking failed, stays unusable until the restart:
+`DialogWeaverTest` links the changed classes of the running RDi in a class loader, that defines only
+them and leaves all other classes to the class loader of SWT (a class loader, that loads the signed
+jars of SWT child first, fails with a `SecurityException`). In the test instances and the JUnit
+runner of RDi 9.6 and 9.9 neither class was loaded at the registration (spike of 2026-12-31).
+
+`DialogAnswers` (without SWT types) keeps the answers in their order; `ui_file_dialog` adds them in
+the thread of the server, and `DialogAnswerFunction` takes the first one in the UI thread. It reads,
+what the dialog asks, through the public getters and sets the filter path and the file name like
+the real `open()`; the filter index, and in RDi 9.6 the filter path of a `DirectoryDialog`, keep
+their values. An answer of the other kind, or several files for a dialog without `SWT.MULTI`,
+cancels the dialog and becomes a late failure. `AbstractActionTool` takes the late failures right
+after the action into its result, so it compares the number of such mismatches before and after the
+action and fails an action, that opened such a dialog; one, that opens later, fails the next step.
+The result of an action names the dialogs, that took an answer, and without a snapshot the answers,
+that are left; the snapshot names them, too (`prepared dialog answer: ...`). `ui_close` forgets
+them, `ReplayEnvironment` before every script (`beginScript()`) and after it (`endScript()`, which
+`ReplayRunner` calls after every script, also a failed one); an answer, that is left after a passed
+script, fails it.
+
 **Screenshots.** `ShellPainter` lets the controls draw themselves with `Control.print`, so the
 image is right, also when another window covers the test instance, and the test instance never gets
 the focus. `Control.print` on a shell itself returns a white image, so the image of a shell is
@@ -669,7 +711,8 @@ entries with the result `ok` and pending ones become steps, but not an action on
 locator, not an image with a mark of such a widget and not `gone` with a reference
 (`ReplayStep.isReference()`, also with blanks around it), which `ReplayStep` rejects. With `file`
 the path of an image is written relative to the folder of the script, if both lie on the same
-drive. `Expectation` compares the node, that `WidgetModelBuilder.describeTarget()` builds for a
+drive, and so are `path` and `paths` of `ui_file_dialog`; `ReplayStep.resolveFile()` resolves them
+against the folder of the script. `Expectation` compares the node, that `WidgetModelBuilder.describeTarget()` builds for a
 widget or an item, with the expected text, value, state words and weights.
 
 **SWTBot code.** `SwtBotCode` turns the same steps as a script (`JournalExport.steps()`, each step
@@ -1268,18 +1311,18 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 
 | Test | Checks |
 |---|---|
-| `SnapshotWriterTest`, `MnemonicsTest` | the text of a snapshot from a model, an open native menu included |
+| `SnapshotWriterTest`, `MnemonicsTest` | the text of a snapshot from a model, an open native menu and the prepared answers of `ui_file_dialog` included |
 | `LocatorBuilderTest` | the text of a snapshot, the locators by the rules of SWTBot, also of labels and groups and of the tool item `viewMenu()`, and their resolution |
 | `ScopeTest` | the scopes |
 | `WorkbenchScopeFinderTest` | the rule, that only the first of several parts with the same scope gets it |
 | `WorkbenchStateBuilderTest` | the name of a view in a snapshot: its ID, if its plug-in is not installed |
 | `JournalTest` | the journal and `PendingFailures` |
-| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the steps on a native menu without a locator, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, and the files of `ui_journal` |
-| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the view menu, the helper methods and imports, the comments for what SWTBot cannot do, native menus included |
+| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the steps on a native menu without a locator, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, the paths of `ui_file_dialog` relative to the script, and the files of `ui_journal` |
+| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the view menu, the helper methods and imports, the comments for what SWTBot cannot do, native menus and `ui_file_dialog` included |
 | `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect`, also of the weights of a sash |
 | `SashWeightsTest`, `UiResizeToolTest` | the weights of `ui_resize`: a movement in pixels as weights with two and three areas, the limit of 20 px, the argument `weights`, exactly one of `weights`, `position` and `by`, and the weights in place of pixels in the journal |
-| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step, the check of the language and the rendering of a script with images, the result of `screenshots: "check"` per image and in the line `Images`, and the isolation: the resets with the script, that left the state, the objects left behind, a reset, that fails, objects, that cannot be read, and a run without isolation; the native menu, that a failed script left open |
+| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step, the check of the language and the rendering of a script with images, the result of `screenshots: "check"` per image and in the line `Images`, and the isolation: the resets with the script, that left the state, the objects left behind, a reset, that fails, objects, that cannot be read, and a run without isolation; the native menu, that a failed script left open; a step of `ui_file_dialog` and its relative paths, and the answers of `ui_file_dialog`, that are forgotten after every script and fail a passed script, if one is left |
 | `ImageComparisonTest` | the comparison of an image with its file: the same pixels, transparent pixels, another size, the pixels, that differ, by widget - the last area, that contains them -, at most five widgets, areas outside of the image and the pixels outside of all areas |
 | `StableImageTest` | the stable image with a clock of the test: the wait for the jobs, at most 1 s, two pictures, that are the same, a picture, that changes once, the last picture after 2 s with its hint and a failed picture |
 | `WorkspaceObjectsTest` | the objects of the isolation: no difference, the new and the missing objects in their order and a kind, that one side does not have |
@@ -1301,7 +1344,10 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `ForwardingClientTest` | the forwarding against a real `McpHttpServer`: image, wrong token, closed port, timeout, a call to itself, a POST sent only once and the kinds of outcome |
 | `UiThreadTest` | `UiThread.act()` and `read()` with a thread of its own in place of the UI thread: an action, that ends, opens a dialog, runs too long, or never runs; code, that is skipped after the deadline or ends after it and gives its result to the consumer; the text of a stack and its cut |
 | `KeyParserTest`, `ItemPathTest`, `WaitConditionTest`, `LpexLinesTest` | the keys, paths, conditions and the lines of `ui_lpex` |
-| `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, an action or a step, that does not return, with and without a dialog of its own, and one, that ends meanwhile, the number of the journal in the first line, calls of `ui_replay`, that are not recorded, the refusal while a native menu is open and the result after an action, that opened one; also `ui_wait` with a check and a snapshot of the test in place of the display |
+| `AbstractActionToolTest` | the flow of an action without a display: failures of earlier actions, a failing snapshot, the guard for the foreground, an action or a wait, after which the display has ended, an action or a step, that does not return, with and without a dialog of its own, and one, that ends meanwhile, the number of the journal in the first line, calls of `ui_replay`, that are not recorded, the refusal while a native menu is open and the result after an action, that opened one; a dialog, that took an answer of `ui_file_dialog`, and one of the other kind, which fails the action; also `ui_wait` with a check and a snapshot of the test in place of the display |
+| `DialogAnswersTest` | the answers of `ui_file_dialog`: their order, the file names and the filter path, multiple selection, Cancel, a file to replace and a missing one, an answer of the other kind and several files without multiple selection, which cancel the dialog, `clear`, the checks of an answer and two threads |
+| `DialogWeaverTest` | the weaver: the changed `FileDialog` and `DirectoryDialog` of the running RDi link in a class loader, that defines only them, the checks of a class, the states after weaving and linking, a change, that fails, a `VerifyError` at the link, no ASM and the one registration |
+| `UiFileDialogToolTest` | the arguments of `ui_file_dialog`, the answers and what the journal records, `clear`, the error without the weaver and the lines about the dialogs in the result of an action |
 | `UiToolsTest` | single tools without a widget, among them the argument `instance` of every UI tool, the arguments of the launch tools, their rejection in a test instance, `nativeMenu` of `ui_menu` and `ui_key`, the error log of a file, the result of `ui_screenshot` without the image and the place of the report of `ui_bundles` in the result of `start_launch` and the report behind the line, that the forwarding puts before it, and the result of `check_launch` |
 | `ToolLocksTest` | which calls the tools wait for: a UI tool and `stop_launch` without `force` for those of their test instance, `start_launch` for the exclusive ones, and that its time starts after that |
 | `UiMessagesTest` | that both languages have the keys of `Messages` |
@@ -1326,19 +1372,22 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that call package visible
 methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,
 `UiToolsTest`, `ToolLocksTest`, `UiScriptPlayerTest` and the tests of the tools `ui_expect`,
-`ui_journal`, `ui_replay`, `ui_resize` and `ui_screenshot` in `de.tools400.iagentbridge.ui.tools`,
+`ui_file_dialog`, `ui_journal`, `ui_replay`, `ui_resize` and `ui_screenshot` in
+`de.tools400.iagentbridge.ui.tools`,
 `InstanceCallsTest` in `de.tools400.iagentbridge.ui.forwarding`, `HotCodeReplaceTest`,
 `LaunchStarterTest` and `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `AntRunTest`
 and `UpdateSiteTest` in `de.tools400.iagentbridge.ui.builds`, `OpenDialogsTest`,
-`SwtHintsTest`, `WindowPainterTest`, `WorkbenchScopeFinderTest` and `WorkbenchStateBuilderTest` in
-`de.tools400.iagentbridge.ui.swt`.
+`SwtHintsTest`, `WindowPainterTest`, `WorkbenchScopeFinderTest`, `WorkbenchStateBuilderTest` and
+`DialogWeaverTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
 the start and end of launches with hot code replace, two test instances of different plug-ins with
 two sessions, a `stop_launch`, that waits for a `start_launch` of the same instance, and `run_ant`
 and `build_site` with sample projects: a good and a failed build, a timeout, unsaved changes and
-compile errors. The JUnit runner runs with the launch configuration `iAgentBridge UI Tests (de)`,
+compile errors, and `ui_file_dialog` with the dialogs *Import > Archive File*, *Export > Archive
+File*, *Open File* and *Existing Projects* and once with the real dialog. The script
+`file-dialog-de.json` of `iAgentBridge UI Tests` checks, that the JUnit runner answers a dialog. The JUnit runner runs with the launch configuration `iAgentBridge UI Tests (de)`,
 the SWTBot tests with `iAgentBridge UI SWTBot Tests (de)`, in RDi 9.6, 9.8 and 9.9 with `run_tests`
 or *Run As* - the SWTBot tests only, when nobody works at the computer, see [SWTBot
 tests](https://tools-400.github.io/iagentbridge/help/html/tutorials/swtbot_test.html);

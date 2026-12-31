@@ -19,7 +19,8 @@
 <p>Die Testinstanz führt ein Journal der neuesten 1000 Aktionen, Wartezeiten
 (<a href="ui_wait.html"><code>ui_wait</code></a>), Prüfungen
 (<a href="ui_expect.html"><code>ui_expect</code></a>) und Bilder
-(<a href="ui_screenshot.html"><code>ui_screenshot</code></a> mit <code>file</code>) seit ihrem
+(<a href="ui_screenshot.html"><code>ui_screenshot</code></a> mit <code>file</code>) und Antworten
+für Datei- und Ordnerdialoge (<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>) seit ihrem
 Start, jeweils mit dem Scope und dem Locator ihres Widgets. Das Ergebnis jedes aufgenommenen
 Aufrufs nennt seine Nummer, z. B. <code>journal #12</code>, in der Zeile nach dem Namen der
 Testinstanz.</p>
@@ -48,7 +49,8 @@ Testinstanz.</p>
 
 <p>Ein Skript hat die Sprache der Testinstanz (Feld <code>language</code>), ein Skript mit Bildern
 auch das Feld <code>rendering</code>. Liegen Skript und Bild auf demselben Laufwerk, schreibt das Tool
-den Pfad des Bildes relativ zum Ordner des Skripts.</p>
+den Pfad des Bildes relativ zum Ordner des Skripts, ebenso die Pfade von
+<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>.</p>
 
 <p>Ist das Journal leer oder nennen <code>since</code> und <code>to</code> keinen Eintrag, meldet das
 Tool <code>The journal has no actions ...</code> und schreibt keine Datei.</p>
@@ -159,7 +161,7 @@ Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
       <code>assertArrayEquals()</code> der Gewichte; <code>shell</code> und
       <code>gone</code> <code>waitForShell()</code> mit 10 s, so lange, wie der JUnit-Runner auf ein
       Ziel wartet</td></tr>
-   <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code></td><td>ein Kommentar</td></tr>
+   <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code>, <code>ui_file_dialog</code></td><td>ein Kommentar</td></tr>
 </table>
 
 <p>Der Code hat nur die Hilfsmethoden, die er aufruft:</p>

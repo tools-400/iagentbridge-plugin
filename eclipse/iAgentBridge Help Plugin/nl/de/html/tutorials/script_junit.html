@@ -115,6 +115,11 @@ nimmt den Fokus.</p>
       Testinstanz ab. Die erste Zeile nennt den Grund.</td></tr>
 </table>
 
+<p>Der Runner beantwortet Datei- und Ordnerdialoge wie eine Testinstanz: Ein Schritt von
+<a href="../reference/ui_file_dialog.html"><code>ui_file_dialog</code></a> bereitet die Antwort vor,
+und der Dialog öffnet nicht. Eine Antwort, die kein Dialog genommen hat, lässt das Skript
+scheitern.</p>
+
 <p>Jedes Skript hat bis zu 600 Sekunden, jeder Schritt wartet bis zu 10 Sekunden auf sein Ziel.
 <code>run_tests</code> beendet den ganzen Lauf aber nach <code>timeoutSeconds</code>, Standard 600
 Sekunden: Bei vielen oder langen Skripten nennen Sie dem Agenten einen höheren Wert. Fehler einer

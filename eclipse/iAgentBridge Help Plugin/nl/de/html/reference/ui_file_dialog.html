@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_file_dialog</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_file_dialog<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz,</span></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Bereitet die Antwort für den nächsten Datei- oder Ordnerdialog von Windows vor,
+der dann nicht öffnet.</p>
+
+<p>Die Datei- und Ordnerdialoge von Windows, z. B. <i>Öffnen</i>, <i>Speichern unter</i> oder
+<i>Ordner suchen</i>, sind keine Widgets: Die anderen UI-Tools können sie weder lesen noch bedienen,
+und bisher mussten Sie sie während eines Tests von Hand beantworten. Mit <code>ui_file_dialog</code>
+bereitet der Agent die Antwort vor der Aktion vor, die den Dialog öffnet, z. B. vor dem Klick auf
+<i>Durchsuchen...</i>. Der Dialog liefert dann sofort diese Antwort, ohne Fenster. Ohne vorbereitete
+Antwort öffnet der echte Dialog wie bisher.</p>
+
+<p><code>ui_file_dialog</code> steht bei den <a href="actions.html">Aktionen</a>, bedient selbst aber
+nichts: Es hat kein <code>ref</code> und kein <code>snapshot</code>.</p>
+
+<h2>Argumente</h2>
+
+<p>Geben Sie genau eines von <code>path</code>, <code>paths</code> und <code>cancel</code> an, oder
+<code>clear</code> allein.</p>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>path</code></td><td>–</td><td>absoluter Pfad der Datei oder des Ordners, den der
+      nächste Dialog liefert</td></tr>
+   <tr><td><code>paths</code></td><td>–</td><td>absolute Pfade mehrerer Dateien eines Ordners, für
+      einen Dateidialog mit Mehrfachauswahl</td></tr>
+   <tr><td><code>cancel</code></td><td>–</td><td><code>true</code>: Der nächste Dialog wird
+      abgebrochen.</td></tr>
+   <tr><td><code>dialog</code></td><td><code>file</code></td><td>Art des nächsten Dialogs:
+      <code>file</code> (Öffnen, Speichern, Mehrfachauswahl) oder <code>directory</code></td></tr>
+   <tr><td><code>clear</code></td><td>–</td><td><code>true</code>: vergisst alle vorbereiteten
+      Antworten</td></tr>
+</table>
+
+<p>Mehrere Aufrufe beantworten die nächsten Dialoge in ihrer Reihenfolge. Ein Pfad von Git Bash wie
+<code>/c/data/a.zip</code> wird zu <code>C:\data\a.zip</code>. <code>paths</code> mit
+<code>dialog: "directory"</code> ist ein Fehler, ebenso Dateien aus verschiedenen Ordnern.</p>
+
+<h2>Ergebnis</h2>
+
+<p>Das Tool nennt die Antwort und alle Antworten, die noch vorbereitet sind:</p>
+
+<pre><code>Prepared the answer for the next file dialog: file C:\data\a.zip.
+prepared dialog answer: file C:\data\a.zip</code></pre>
+
+<p>Das Ergebnis der Aktion, die den Dialog geöffnet hat, nennt, was der Dialog gefragt hat, und die
+Antwort, z. B.</p>
+
+<pre><code>Clicked button "Durchsuchen..." [w195].
+File dialog "Aus Archivdatei importieren" (OPEN, filters *.jar;*.zip, *.*) answered with C:\data\a.zip</code></pre>
+
+<p>So kann ein Test den Titel, die Art (<code>OPEN</code>, <code>SAVE</code>, <code>MULTI</code>),
+die Filter, den Startordner und den Dateinamen prüfen, die der echte Dialog gezeigt hätte. Hätte ein
+Speichern-Dialog zuerst gefragt, ob eine vorhandene Datei ersetzt werden soll, sagt das Ergebnis es;
+die Antwort gilt trotzdem. Ein Öffnen-Dialog nimmt auch eine Datei, die es nicht gibt, mit einer
+Warnung, damit das getestete Plug-in seinen Fehler zeigen kann.</p>
+
+<p>Solange Antworten vorbereitet sind, nennen der Snapshot und die Ergebnisse der Aktionen ohne
+Snapshot sie in Zeilen <code>prepared dialog answer: ...</code>.
+<a href="ui_close.html"><code>ui_close</code></a> vergisst sie.</p>
+
+<h2>Eine Antwort, die nicht passt</h2>
+
+<p>Ist der nächste Dialog von der anderen Art - ein Ordnerdialog statt eines Dateidialogs oder
+umgekehrt - oder nennt <code>paths</code> mehrere Dateien für einen Dialog ohne Mehrfachauswahl,
+wird der Dialog abgebrochen, und die Antwort ist verbraucht. Die Aktion, die den Dialog geöffnet
+hat, scheitert dann mit dem Grund:</p>
+
+<pre><code>ui_file_dialog prepared the answer 'directory C:\data' for a directory dialog, but file dialog
+"Aus Archivdatei importieren" (OPEN, ...) came. The dialog was cancelled, and the answer is used up.
+Check the result of the action, that opened the dialog, in a snapshot, and prepare an answer, that
+fits the dialog, before you repeat that action.</code></pre>
+
+<p>Öffnet der Dialog erst nach dem Ende der Aktion, nennt das nächste UI-Tool denselben Text oben in
+seinem Ergebnis; in einem Skript scheitert der nächste Schritt.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<p>Ein Schritt von <code>ui_file_dialog</code> hat weder <code>scope</code> noch
+<code>locator</code>: Er beantwortet den nächsten Dialog, wo immer er öffnet.
+<a href="ui_journal.html"><code>ui_journal</code></a> schreibt seine Pfade relativ zum Ordner des
+Skripts, wenn beide auf demselben Laufwerk liegen, wie bei den Bildern;
+<a href="ui_replay.html"><code>ui_replay</code></a> löst sie gegen diesen Ordner auf.</p>
+
+<pre><code>{"tool":"ui_file_dialog","path":"data/a.zip"}
+{"tool":"ui_click","scope":"shell(\"Importieren\").bot()","locator":"button(\"Durchsuchen...\")"}</code></pre>
+
+<p><code>ui_replay</code> und der JUnit-Runner der Skripte vergessen die vorbereiteten Antworten vor
+und nach jedem Skript. Ein Skript, in dem kein Schritt gescheitert ist, scheitert, wenn eine Antwort
+übrig ist, die kein Dialog genommen hat: Der Dialog, den das Skript erwartet, ist nicht geöffnet
+worden. Der SWTBot-Code hat statt des Schritts einen Kommentar, weil SWTBot einen nativen Dialog nicht
+beantworten kann.</p>
+
+<h2>Grenzen</h2>
+
+<ul>
+   <li>Die Antwort ersetzt den echten Dialog von Windows; der Dialog selbst wird nicht getestet. Das
+      Ergebnis nennt, was er gefragt hat.</li>
+   <li>Nach einer vorbereiteten Antwort behält <code>getFilterIndex()</code> des Dateidialogs den Wert,
+      den das Plug-in gesetzt hat, auch wenn der Pfad zu einem anderen Filter passt. In RDi 9.6
+      behält auch ein Ordnerdialog seinen <code>getFilterPath()</code>; der echte Dialog setzt ihn
+      auf den gewählten Ordner.</li>
+   <li>Nur die Testinstanz und der JUnit-Runner der Skripte beantworten Dialoge, nie das RDi, in dem
+      Sie arbeiten. Das Tool braucht das Bundle <code>org.objectweb.asm</code> in der Testinstanz.
+      RDi hat es; eine Startkonfiguration, die nur ausgewählte Plug-ins startet, muss es
+      enthalten.</li>
+   <li>Die Meldungsfenster von Windows (<code>MessageBox</code>) und die Dialoge für Farbe, Schrift und
+      Drucken werden nicht beantwortet.</li>
+</ul>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
+   <tr><td><code>Give exactly one of 'path', 'paths' and 'cancel': true, or 'clear': true
+      alone.</code></td><td>keine oder mehrere Antworten in einem Aufruf</td></tr>
+   <tr><td><code>The path '...' is not absolute.</code></td><td>Geben Sie den vollständigen Pfad
+      an.</td></tr>
+   <tr><td><code>The files of a dialog with multiple selection lie in one folder, but
+      ...</code></td><td><code>paths</code> nennt Dateien verschiedener Ordner</td></tr>
+   <tr><td><code>'paths' is for a file dialog with multiple selection; give the directory with
+      'path'.</code></td><td><code>paths</code> mit <code>dialog: "directory"</code></td></tr>
+   <tr><td><code>ui_file_dialog cannot answer a file dialog here: ... was loaded, before iAgentBridge
+      could change it. ...</code></td><td>Ein Plug-in hat die Klasse des Dialogs beim Start von RDi
+      geladen, bevor iAgentBridge sie ändern konnte. Starten Sie die Testinstanz neu. Vorbereitet
+      wurde nichts; der echte Dialog öffnet.</td></tr>
+   <tr><td><code>ui_file_dialog cannot answer a file dialog here: the bundle org.objectweb.asm is
+      missing in the test instance. ...</code></td><td>Nehmen Sie <code>org.objectweb.asm</code> in
+      die Plug-ins der Startkonfiguration auf und starten Sie die Testinstanz neu.</td></tr>
+   <tr><td><code>ui_file_dialog cannot answer a file dialog here: changing ... failed: ...</code> oder
+      <code>... could not be loaded and linked: ...</code></td><td>Die Klasse des Dialogs konnte nicht
+      geändert werden. Sie bleibt bis zum Neustart der Testinstanz unbrauchbar; melden Sie den
+      Grund.</td></tr>
+   <tr><td><code>failed ...: no step failed, but no dialog took the answers of ui_file_dialog, that
+      the script prepared</code></td><td>(<code>ui_replay</code>, JUnit-Runner) Der Dialog, den das
+      Skript erwartet, ist nicht geöffnet worden.</td></tr>
+</table>
+
+<p>Fehler, die alle UI-Tools melden können, z. B. dass keine Testinstanz läuft, stehen unter
+<a href="../troubleshooting/ui_errors.html">Fehlermeldungen der UI-Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

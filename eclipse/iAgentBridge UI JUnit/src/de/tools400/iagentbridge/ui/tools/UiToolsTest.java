@@ -292,7 +292,8 @@ public class UiToolsTest {
     @Test
     public void testBusyNamesTheDebugger() {
         assertEquals("UI thread busy for 10 s - a long operation, a thread stopped in the debugger or a native dialog of Windows " //$NON-NLS-1$
-            + "(e.g. a file dialog) may block it. Try again later.", AbstractUiTool.busy(new UiThreadBusyException(10)).getText()); //$NON-NLS-1$
+            + "(e.g. a file dialog) may block it. Try again later. ui_file_dialog answers a file or directory dialog before the action, so that it " //$NON-NLS-1$
+            + "does not open.", AbstractUiTool.busy(new UiThreadBusyException(10)).getText()); //$NON-NLS-1$
     }
 
     @Test

@@ -71,7 +71,7 @@ public abstract class AbstractUiTool implements IMcpTool {
         + "with -Diagentbridge.uiTools=true; the RDi, in which the developer works, forwards the call to the one, that " //$NON-NLS-1$
         + "'instance' names. It never reads or changes " //$NON-NLS-1$
         + "the user interface of the RDi, in which the developer works. Password fields have no value. Native dialogs of Windows, e.g. " //$NON-NLS-1$
-        + "file dialogs, are no widgets and cannot be read."; //$NON-NLS-1$
+        + "file dialogs, are no widgets and cannot be read; ui_file_dialog answers file and directory dialogs before the action."; //$NON-NLS-1$
 
     /**
      * Creates the tool. In a test instance the first UI tool registers the
@@ -329,7 +329,8 @@ public abstract class AbstractUiTool implements IMcpTool {
      */
     protected static McpToolResult busy(UiThreadBusyException anException) {
         return McpToolResult.error(anException.getMessage()
-            + " - a long operation, a thread stopped in the debugger or a native dialog of Windows (e.g. a file dialog) may block it. Try again later."); //$NON-NLS-1$
+            + " - a long operation, a thread stopped in the debugger or a native dialog of Windows (e.g. a file dialog) may block it. Try again later. " //$NON-NLS-1$
+            + "ui_file_dialog answers a file or directory dialog before the action, so that it does not open."); //$NON-NLS-1$
     }
 
     /**

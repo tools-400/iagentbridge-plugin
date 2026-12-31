@@ -57,7 +57,8 @@ public final class ShellLock {
         Dialog nativeDialog = NativeDialogs.find(display);
         if (nativeDialog != null) {
             return "The native dialog \"" + nativeDialog.getText() + "\" is open. It blocks the test instance, and the UI tools " //$NON-NLS-1$ //$NON-NLS-2$
-                + "cannot operate it; it must be closed by hand."; //$NON-NLS-1$
+                + "cannot operate it; it must be closed by hand. ui_file_dialog answers a file or directory dialog before the action, " //$NON-NLS-1$
+                + "so that it does not open."; //$NON-NLS-1$
         }
 
         if (isFree(aControl)) {

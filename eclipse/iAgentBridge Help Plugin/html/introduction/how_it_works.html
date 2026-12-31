@@ -151,8 +151,10 @@ need no test instance. The badges in the title of a page of the reference show w
 UI</i>.</p>
 
 <p>The instructions of the server give the agent rules for this. It never tests in the RDi you
-work in. It leaves the sign-on to the IBM i, native dialogs and passwords to you. Before it
-deletes or changes data on the IBM i, it asks you.</p>
+work in. It leaves the sign-on to the IBM i, passwords and native dialogs to you; file and
+directory dialogs it answers itself before the action with
+<a href="../reference/ui_file_dialog.html"><code>ui_file_dialog</code></a>, so that they do not
+open. Before it deletes or changes data on the IBM i, it asks you.</p>
 
 <h2>Next</h2>
 

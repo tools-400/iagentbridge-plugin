@@ -117,8 +117,11 @@ all actions under <a href="../reference/actions.html">Actions</a>.</p>
    <tr><td><code>No shell of the test instance is visible. It may be starting or ending:
       ...</code></td><td>the test instance is still starting or is just ending</td></tr>
    <tr><td><code>UI thread busy for 10 s - a long operation, a thread stopped in the debugger or a
-      native dialog of Windows (e.g. a file dialog) may block it. Try again later.</code></td><td>the
-      UI thread of the test instance is busy; repeat the call later. The message comes, e.g.,
+      native dialog of Windows (e.g. a file dialog) may block it. Try again later. ui_file_dialog
+      answers a file or directory dialog before the action, so that it does not open.</code></td><td>the
+      UI thread of the test instance is busy; repeat the call later. Close an open file dialog by
+      hand; for the next one the agent prepares the answer with
+      <a href="../reference/ui_file_dialog.html"><code>ui_file_dialog</code></a>. The message comes, e.g.,
       from <a href="../reference/ui_snapshot.html"><code>ui_snapshot</code></a>,
       <a href="../reference/ui_screenshot.html"><code>ui_screenshot</code></a>,
       <a href="../reference/ui_expect.html"><code>ui_expect</code></a> and

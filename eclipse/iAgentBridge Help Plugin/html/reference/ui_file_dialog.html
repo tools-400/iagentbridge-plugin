@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_file_dialog</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_file_dialog<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Prepares the answer for the next file or directory dialog of Windows, which
+then does not open.</p>
+
+<p>The file and directory dialogs of Windows, e.g. <i>Open</i>, <i>Save</i> or <i>Browse for
+Folder</i>, are no widgets: the other UI tools cannot read or operate them, and until now you had to
+answer them by hand during a test. With <code>ui_file_dialog</code> the agent prepares the answer
+before the action that opens the dialog, e.g. the click on <i>Browse...</i>. The dialog then
+returns this answer at once, without a window. Without a prepared answer the real dialog opens as
+before.</p>
+
+<p><code>ui_file_dialog</code> is listed with the <a href="actions.html">actions</a>, but operates
+nothing itself: it has no <code>ref</code> and no <code>snapshot</code>.</p>
+
+<h2>Arguments</h2>
+
+<p>Give exactly one of <code>path</code>, <code>paths</code> and <code>cancel</code>, or
+<code>clear</code> alone.</p>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>path</code></td><td>–</td><td>absolute path of the file or directory that the
+      next dialog returns</td></tr>
+   <tr><td><code>paths</code></td><td>–</td><td>absolute paths of several files of one folder,
+      for a file dialog with multiple selection</td></tr>
+   <tr><td><code>cancel</code></td><td>–</td><td><code>true</code>: the next dialog is
+      cancelled</td></tr>
+   <tr><td><code>dialog</code></td><td><code>file</code></td><td>kind of the next dialog:
+      <code>file</code> (open, save, multiple selection) or <code>directory</code></td></tr>
+   <tr><td><code>clear</code></td><td>–</td><td><code>true</code>: forgets all prepared
+      answers</td></tr>
+</table>
+
+<p>Several calls answer the next dialogs in their order. A path of Git Bash like
+<code>/c/data/a.zip</code> becomes <code>C:\data\a.zip</code>. <code>paths</code> with
+<code>dialog: "directory"</code> is an error, and so are files from different folders.</p>
+
+<h2>Result</h2>
+
+<p>The tool names the answer and all answers that are still prepared:</p>
+
+<pre><code>Prepared the answer for the next file dialog: file C:\data\a.zip.
+prepared dialog answer: file C:\data\a.zip</code></pre>
+
+<p>The result of the action that opened the dialog names what the dialog asked and the answer, e.g.</p>
+
+<pre><code>Clicked button "Browse..." [w195].
+File dialog "Import from Archive File" (OPEN, filters *.jar;*.zip, *.*) answered with C:\data\a.zip</code></pre>
+
+<p>So a test can check the title, the kind (<code>OPEN</code>, <code>SAVE</code>,
+<code>MULTI</code>), the filters, the start folder and the file name, which the real dialog would
+have shown. If a save dialog would have asked first, whether to replace an existing file, the
+result says so; the answer counts all the same. An open dialog also takes a file that does not
+exist, with a warning, so that the plug-in under test can show its error.</p>
+
+<p>As long as answers are prepared, the snapshot and the results of the actions without snapshot
+name them in lines <code>prepared dialog answer: ...</code>.
+<a href="ui_close.html"><code>ui_close</code></a> forgets them.</p>
+
+<h2>An Answer That Does Not Fit</h2>
+
+<p>If the next dialog is of the other kind - a directory dialog instead of a file dialog or
+vice versa - or if <code>paths</code> names several files for a dialog without multiple
+selection, the dialog is cancelled and the answer is used up. The action that opened the dialog
+then fails with the reason:</p>
+
+<pre><code>ui_file_dialog prepared the answer 'directory C:\data' for a directory dialog, but file dialog
+"Import from Archive File" (OPEN, ...) came. The dialog was cancelled, and the answer is used up.
+Check the result of the action, that opened the dialog, in a snapshot, and prepare an answer, that
+fits the dialog, before you repeat that action.</code></pre>
+
+<p>If the dialog opens only after the end of the action, the next UI tool reports the same text at
+the top of its result; in a script the next step fails.</p>
+
+<h2>Script and SWTBot</h2>
+
+<p>A step of <code>ui_file_dialog</code> has neither <code>scope</code> nor <code>locator</code>:
+It answers the next dialog, wherever it opens. <a href="ui_journal.html"><code>ui_journal</code></a>
+writes its paths relative to the folder of the script, if both lie on the same drive, like the
+images; <a href="ui_replay.html"><code>ui_replay</code></a> resolves them against this folder.</p>
+
+<pre><code>{"tool":"ui_file_dialog","path":"data/a.zip"}
+{"tool":"ui_click","scope":"shell(\"Import\").bot()","locator":"button(\"Browse...\")"}</code></pre>
+
+<p><code>ui_replay</code> and the JUnit runner of the scripts forget the prepared answers before and
+after every script. A script, in which no step failed, fails, if an answer is left that no dialog
+took: the dialog that the script expects did not open. The SWTBot code has a comment instead of
+the step, because SWTBot cannot answer a native dialog.</p>
+
+<h2>Limits</h2>
+
+<ul>
+   <li>The answer replaces the real dialog of Windows; the dialog itself is not tested. The result
+      names what it asked.</li>
+   <li>After a prepared answer, <code>getFilterIndex()</code> of the file dialog keeps the value that
+      the plug-in set, also if the path matches another filter. In RDi 9.6 a directory dialog also
+      keeps its <code>getFilterPath()</code>; the real dialog sets it to the chosen
+      directory.</li>
+   <li>Only the test instance and the JUnit runner of the scripts answer dialogs, never the RDi you
+      work in. The tool needs the bundle <code>org.objectweb.asm</code> in the test instance. RDi
+      has it; a launch configuration that starts only selected plug-ins must contain it.</li>
+   <li>The message boxes of Windows (<code>MessageBox</code>) and the color, font and print dialogs
+      are not answered.</li>
+</ul>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>Give exactly one of 'path', 'paths' and 'cancel': true, or 'clear': true
+      alone.</code></td><td>no answer or several answers in one call</td></tr>
+   <tr><td><code>The path '...' is not absolute.</code></td><td>give the full path</td></tr>
+   <tr><td><code>The files of a dialog with multiple selection lie in one folder, but
+      ...</code></td><td><code>paths</code> names files of different folders</td></tr>
+   <tr><td><code>'paths' is for a file dialog with multiple selection; give the directory with
+      'path'.</code></td><td><code>paths</code> with <code>dialog: "directory"</code></td></tr>
+   <tr><td><code>ui_file_dialog cannot answer a file dialog here: ... was loaded, before iAgentBridge
+      could change it. ...</code></td><td>a plug-in loaded the dialog class at the start of RDi,
+      before iAgentBridge could change it. Restart the test instance. Nothing was prepared; the real
+      dialog opens.</td></tr>
+   <tr><td><code>ui_file_dialog cannot answer a file dialog here: the bundle org.objectweb.asm is
+      missing in the test instance. ...</code></td><td>add <code>org.objectweb.asm</code> to the
+      plug-ins of the launch configuration and restart the test instance</td></tr>
+   <tr><td><code>ui_file_dialog cannot answer a file dialog here: changing ... failed: ...</code> or
+      <code>... could not be loaded and linked: ...</code></td><td>the dialog class could not be
+      changed. It stays unusable until the test instance restarts; report the reason.</td></tr>
+   <tr><td><code>failed ...: no step failed, but no dialog took the answers of ui_file_dialog, that
+      the script prepared</code></td><td>(<code>ui_replay</code>, JUnit runner) the dialog, that the
+      script expects, did not open</td></tr>
+</table>
+
+<p>Errors that all UI tools can report, e.g. that no test instance runs, are listed under
+<a href="../troubleshooting/ui_errors.html">Error Messages of the UI Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

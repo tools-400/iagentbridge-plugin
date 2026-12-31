@@ -31,7 +31,11 @@ closed as with ESC. The result names the native menu and dialogs that stay open.
 
 <ul>
    <li>A script whose steps passed fails nevertheless if the error log has new
-      errors.</li>
+      errors, or if an answer of <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> is
+      left that no dialog took: the dialog that the script expects did not open.</li>
+   <li><code>ui_replay</code> forgets the answers of <code>ui_file_dialog</code> before and after
+      every script, also after a failed one, so that a script never answers a dialog with an
+      answer of another call. Their paths are relative to the folder of the script.</li>
    <li>A script is skipped if it was recorded in another language than the one of the
       test instance. The language counts, not the country: <code>de</code> matches
       <code>de_DE</code>.</li>
@@ -90,7 +94,8 @@ skipped C:\...\ui-scripts\c-german.json: written in the language 'de', the test 
       error log</td></tr>
    <tr><td><code>failed</code></td><td>a step has failed, with step, reason and
       snapshot, e.g. because it did not find its target within <code>waitSeconds</code>; or all
-      steps passed, but the error log has new errors</td></tr>
+      steps passed, but the error log has new errors or an answer of
+      <code>ui_file_dialog</code> is left</td></tr>
    <tr><td><code>stopped</code></td><td>the time of all scripts (<code>timeoutSeconds</code>) was
       over before a step found its target or <a href="ui_wait.html"><code>ui_wait</code></a>
       saw its condition, or the run was cancelled; when the time was over, with the new

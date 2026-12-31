@@ -117,8 +117,11 @@ aller Aktionen unter <a href="../reference/actions.html">Aktionen</a>.</p>
    <tr><td><code>No shell of the test instance is visible. It may be starting or ending:
       ...</code></td><td>die Testinstanz startet noch oder endet gerade</td></tr>
    <tr><td><code>UI thread busy for 10 s - a long operation, a thread stopped in the debugger or a
-      native dialog of Windows (e.g. a file dialog) may block it. Try again later.</code></td><td>der
-      UI-Thread der Testinstanz ist belegt; wiederholen Sie den Aufruf später. Die Meldung kommt z. B.
+      native dialog of Windows (e.g. a file dialog) may block it. Try again later. ui_file_dialog
+      answers a file or directory dialog before the action, so that it does not open.</code></td><td>der
+      UI-Thread der Testinstanz ist belegt; wiederholen Sie den Aufruf später. Schließen Sie einen offenen
+      Dateidialog von Hand; für den nächsten bereitet der Agent die Antwort mit
+      <a href="../reference/ui_file_dialog.html"><code>ui_file_dialog</code></a> vor. Die Meldung kommt z. B.
       von <a href="../reference/ui_snapshot.html"><code>ui_snapshot</code></a>,
       <a href="../reference/ui_screenshot.html"><code>ui_screenshot</code></a>,
       <a href="../reference/ui_expect.html"><code>ui_expect</code></a> und

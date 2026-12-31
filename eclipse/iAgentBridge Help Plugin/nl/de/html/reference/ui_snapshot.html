@@ -19,7 +19,9 @@ nur und schickt keine Ereignisse.</p>
 <h2>Inhalt</h2>
 
 <p><b>Workbench:</b> aktive Shell, Fokus, Perspektive, Ansichten, Editoren (mit <i>dirty</i>), Shells,
-ein offener nativer Dialog und ein offenes natives Menü mit seinen Einträgen.</p>
+ein offener nativer Dialog, ein offenes natives Menü mit seinen Einträgen und die Antworten, die
+<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> für die nächsten Dialoge vorbereitet hat
+(<code>prepared dialog answer: ...</code>).</p>
 
 <p><b>Widget-Baum:</b> je Widget Typ, Text, Referenz wie <code>[w17]</code>, Beschriftung, Wert,
 Zustand (<code>disabled</code>, <code>selected</code>, <code>focus</code>, <code>default</code>, ...),
@@ -78,7 +80,9 @@ shell "Benutzervorgaben" [w59] modal active
 <h2>Grenzen</h2>
 
 <p>Native Dialoge von Windows, z. B. <i>Datei öffnen</i>, sind keine Widgets: Der Snapshot meldet
-nur <code>native dialog open</code>. Auch ein natives Menü, das eine Aktion geöffnet hat, z. B. das
+nur <code>native dialog open</code>. <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>
+beantwortet einen Datei- oder Ordnerdialog vor der Aktion, so dass er nicht öffnet. Auch ein natives
+Menü, das eine Aktion geöffnet hat, z. B. das
 Menü einer Registerkarte, ist kein Widget: Der Snapshot nennt es mit seinen Einträgen
 (<code>native menu open: ...</code>), und <a href="ui_menu.html"><code>ui_menu</code></a> und
 <a href="ui_key.html"><code>ui_key</code></a> bedienen es mit <code>nativeMenu</code>; eines, das

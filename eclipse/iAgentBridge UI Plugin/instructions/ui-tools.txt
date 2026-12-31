@@ -6,7 +6,8 @@ Call ui_guide before the first of these calls in a session, and after a change o
 plug-in, also if nobody asked for a test: it has the workflow and the questions to the developer.
 Topics: test, scripts, images, lpex (before you open a local source in the LPEX editor).
 Rules, also without the guide:
-- The developer handles sign-on, native dialogs and passwords: say what to do and wait.
+- The developer handles sign-on, passwords and native dialogs: say what to do and wait.
+  File and directory dialogs: ui_file_dialog answers them before the action.
 - Never confirm "New Token"/"Neues Token" (no Yes, no ENTER).
 - Ask before you delete or change data on the IBM i.
 - SWTBot tests take the focus: run them only when the developer says so.
