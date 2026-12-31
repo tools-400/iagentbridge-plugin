@@ -22,6 +22,7 @@ import org.eclipse.swt.widgets.MenuItem;
 import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.TreeItem;
 
+import de.tools400.iagentbridge.ui.model.Hints;
 import de.tools400.iagentbridge.ui.model.ItemPath;
 
 /**
@@ -158,8 +159,7 @@ public final class MenuWalker {
      * @return text
      */
     static String disabledItem(String aPart) {
-        return "The menu item '" + aPart + "' is disabled. It may depend on the selection or the active part: select the right element " //$NON-NLS-1$ //$NON-NLS-2$
-            + "first, then repeat."; //$NON-NLS-1$
+        return "The menu item '" + aPart + "' is disabled. " + Hints.SELECT_OR_ACTIVATE; //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**

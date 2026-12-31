@@ -116,6 +116,14 @@ wird nicht erkannt.</p>
 die Testinstanz im Hintergrund liegt. Speichern Sie im LPEX-Editor deshalb mit <a href="ui_key.html"><code>ui_key</code></a>
 und <code>Ctrl+S</code>.</p>
 
+<p>Ein Menüeintrag oder ein Werkzeugleistenelement kann aktiviert sein, obwohl sein Befehl deaktiviert
+ist, z. B. <i>Datei &gt; Exportieren...</i>, während die Ansicht <i>Objekttabelle</i> der aktive Teil
+ist. RDi schreibt dann nur den Fehler in sein Fehlerprotokoll und tut sonst nichts. Die Aktion meldet
+es: <code>The command of the action did not run: ...</code>. Scheitert der Befehl eines Eintrags,
+meldet die Aktion <code>The command of the action failed: ...</code>. RDi 9.6 gibt das Scheitern
+eines Handlers nicht weiter, dort meldet die Aktion deshalb Erfolg; prüfen Sie dann das
+Fehlerprotokoll mit <a href="ui_error_log.html"><code>ui_error_log</code></a>.</p>
+
 <h2>Fehlermeldungen aller Aktionen</h2>
 
 <table>
@@ -155,6 +163,15 @@ und <code>Ctrl+S</code>.</p>
       nächste UI-Tool ihn</td></tr>
    <tr><td><code>A listener of the action failed: ...</code></td><td>Code der Testinstanz hat
       während der Aktion eine Ausnahme ausgelöst</td></tr>
+   <tr><td><code>The command of the action did not run: ...</code></td><td>der Menüeintrag oder das
+      Werkzeugleistenelement ist aktiviert, sein Befehl aber gerade deaktiviert oder ohne Handler.
+      Wählen Sie das passende Element aus oder aktivieren Sie den Teil, der den Befehl behandelt, z. B.
+      mit <a href="ui_click.html"><code>ui_click</code></a> hinein, und wiederholen Sie dann die
+      Aktion.</td></tr>
+   <tr><td><code>The command of the action failed: ...</code></td><td>der Befehl des Menüeintrags
+      oder des Werkzeugleistenelements hat eine Ausnahme ausgelöst;
+      <a href="ui_error_log.html"><code>ui_error_log</code></a> zeigt sie mit ihrem
+      Stack-Trace</td></tr>
 </table>
 
 <p>Fehler, die alle UI-Tools melden können, z. B. dass keine Testinstanz läuft, stehen unter

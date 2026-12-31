@@ -10,6 +10,9 @@ package de.tools400.iagentbridge.ui.swt;
 
 import static org.junit.Assert.assertEquals;
 
+import org.eclipse.core.commands.ExecutionException;
+import org.eclipse.core.commands.NotEnabledException;
+import org.eclipse.core.commands.NotHandledException;
 import org.junit.Test;
 
 /**
@@ -39,8 +42,8 @@ public class SwtHintsTest {
             MenuWalker.vetoed("tree item \"src\" [w6]", true)); //$NON-NLS-1$
         assertEquals("tree [w5] has no context menu. Use the menu bar (ui_menu without 'ref') or ui_command.", //$NON-NLS-1$
             MenuWalker.noContextMenu("tree [w5]")); //$NON-NLS-1$
-        assertEquals("The menu item 'Delete' is disabled. It may depend on the selection or the active part: select the right element " //$NON-NLS-1$
-            + "first, then repeat.", MenuWalker.disabledItem("Delete")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("The menu item 'Delete' is disabled. It may depend on the selection or the active part: select the right element, or " //$NON-NLS-1$
+            + "activate the part, that handles it, e.g. with ui_click into it, then repeat.", MenuWalker.disabledItem("Delete")); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     @Test
@@ -85,5 +88,25 @@ public class SwtHintsTest {
             "A listener of the action failed: java.lang.IllegalStateException: listener failed. The action may have run in part: " //$NON-NLS-1$
                 + "check its result in a snapshot before you repeat it.", //$NON-NLS-1$
             new ListenerFailedException(new IllegalStateException("listener failed.")).getMessage()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testCommandFailed() {
+        assertEquals(
+            "The command of the action did not run: org.eclipse.core.commands.NotEnabledException: Trying to execute the " //$NON-NLS-1$
+                + "disabled command org.eclipse.ui.file.export. It may depend on the selection or the active part: select the right element, " //$NON-NLS-1$
+                + "or activate the part, that handles it, e.g. with ui_click into it, then repeat.", //$NON-NLS-1$
+            ListenerFailedException.ofCommand(new NotEnabledException("Trying to execute the disabled command org.eclipse.ui.file.export")) //$NON-NLS-1$
+                .getMessage());
+        assertEquals(
+            "The command of the action did not run: org.eclipse.core.commands.NotHandledException: There is no handler to " //$NON-NLS-1$
+                + "execute for command org.eclipse.ui.file.export. It may depend on the selection or the active part: select the right element, " //$NON-NLS-1$
+                + "or activate the part, that handles it, e.g. with ui_click into it, then repeat.", //$NON-NLS-1$
+            ListenerFailedException.ofCommand(new NotHandledException("There is no handler to execute for command org.eclipse.ui.file.export")) //$NON-NLS-1$
+                .getMessage());
+        assertEquals(
+            "The command of the action failed: org.eclipse.core.commands.ExecutionException: handler failed. The action may " //$NON-NLS-1$
+                + "have run in part: check its result in a snapshot before you repeat it.", //$NON-NLS-1$
+            ListenerFailedException.ofCommand(new ExecutionException("handler failed")).getMessage()); //$NON-NLS-1$
     }
 }

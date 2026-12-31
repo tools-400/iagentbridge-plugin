@@ -116,6 +116,14 @@ recognized.</p>
 the test instance is in the background. That is why you save in the LPEX editor with
 <a href="ui_key.html"><code>ui_key</code></a> and <code>Ctrl+S</code>.</p>
 
+<p>A menu entry or a tool item can be enabled, although its command is disabled, e.g.
+<i>File &gt; Export...</i>, while the view <i>Object Table</i> is the active part. RDi then only writes
+the error into its error log and does nothing else. The action reports it: <code>The command of the
+action did not run: ...</code>. If the command of an entry fails, the action reports <code>The
+command of the action failed: ...</code>. RDi 9.6 does not pass the failure of a handler on, so
+there the action reports success; check the error log with
+<a href="ui_error_log.html"><code>ui_error_log</code></a>.</p>
+
 <h2>Error Messages of All Actions</h2>
 
 <table>
@@ -152,6 +160,13 @@ the test instance is in the background. That is why you save in the LPEX editor 
       that opened it fails, or, if it opened after its action, the next UI tool names it</td></tr>
    <tr><td><code>A listener of the action failed: ...</code></td><td>code of the test instance has
       thrown an exception during the action</td></tr>
+   <tr><td><code>The command of the action did not run: ...</code></td><td>the menu entry or the
+      tool item is enabled, but its command is disabled or has no handler at the moment. Select the
+      right element or activate the part that handles the command, e.g. with
+      <a href="ui_click.html"><code>ui_click</code></a> into it, then repeat the action.</td></tr>
+   <tr><td><code>The command of the action failed: ...</code></td><td>the command of the menu entry
+      or the tool item has thrown an exception; <a href="ui_error_log.html"><code>ui_error_log</code></a>
+      shows it with its stack trace</td></tr>
 </table>
 
 <p>Errors that all UI tools can report, e.g. that no test instance runs, are listed under

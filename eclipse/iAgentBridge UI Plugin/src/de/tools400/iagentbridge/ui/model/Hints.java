@@ -26,6 +26,10 @@ public final class Hints {
     /** After an action, that failed, while it ran */
     public static final String RAN_IN_PART = "The action may have run in part: " + CHECK_RESULT; //$NON-NLS-1$
 
+    /** After a menu item, that is disabled, or a command, that did not run */
+    public static final String SELECT_OR_ACTIVATE = "It may depend on the selection or the active part: select the right element, or " //$NON-NLS-1$
+        + "activate the part, that handles it, e.g. with ui_click into it, then repeat."; //$NON-NLS-1$
+
     /** After the end of the workbench or the display of the test instance */
     public static final String INSTANCE_RUNS = "list_launches shows, whether the test instance runs; start_launch starts it again."; //$NON-NLS-1$
 

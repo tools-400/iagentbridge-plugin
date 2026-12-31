@@ -948,6 +948,29 @@ reports a changed setting. The frame of the action is found by the depth of the 
 not by the name of a method, because all actions run the same code. The SWT of RDi 9.6 has no such
 handlers: there the exception reaches the action.
 
+A listener may also catch the exception of a command and only log it: `CommandAction` and
+`CommandContributionItem` of the workbench do so, e.g. when *File > Export...* is enabled, but its
+command not, because the view *Object Table* is the active part (RDi 9.9), and the action would
+report success. The log does not show it reliably: the workbench of RDi 9.6 logs the cause of an
+`ExecutionException` instead of the exception, and `CommandContributionItem` goes through the
+`StatusManager`. So for the time of an action `ListenerFailures` adds an
+`IExecutionListenerWithChecks` to the command service of the workbench
+(`ICommandService.addExecutionListener`): `Command.executeWithChecks` reports to it a command, that
+is not defined, not enabled or not handled, and the `ExecutionException` of a handler, in the
+thread, that executes the command, before it throws the exception (run against
+`org.eclipse.core.commands` of RDi 9.6 and 9.9). In RDi 9.6 the `ExecutionException` of a handler
+does not reach it: the dependency injection of E4 wraps it in an `InjectionException`, which
+`HandlerServiceHandler` of `org.eclipse.e4.core.commands` 0.11 does not unwrap, so
+`executeWithChecks` reports nothing after `preExecute`; there an action, whose handler failed,
+reports success, and only the error log shows the failure (run with the classes of RDi 9.6). It
+holds those, that the UI thread executes in the own calls of the action, by the same rules as
+above, also when the caller handles the exception itself; the exception of the action comes first,
+e.g. the one, with which `ui_command` reports a command, that is not enabled.
+`ListenerFailedException.ofCommand()` words them: `NotEnabledException` and `NotHandledException`
+as a command, that did not run, with the hint `Hints.SELECT_OR_ACTIVATE`, which a disabled menu
+item has, too, the others as a command, that failed. A test gives a `CommandManager` of its own
+(`ListenerFailures.CommandListeners`).
+
 **Commands.** `ui_command` executes a command with the handler service of the workbench window.
 Handlers, that depend on the active part, e.g. *Save*, may be disabled, while the test instance is
 in the background.
@@ -1382,6 +1405,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `AntRunTest` | the arguments of Ant, the list of the launch configurations for an unknown name, the launch configurations that cannot run, and the output: the line about `-noinput`, a long output with its end and its warnings |
 | `UpdateSiteTest` | the contents of an update site from files of the test: versions, a feature in a feature, missing projects, several projects of a plug-in, broken files; the files of a build: missing jars, classes with compile errors in English and German, the logs of an earlier build |
 | `OpenDialogsTest` | which dialogs count as opened by an action, with shells outside of the screen: a new one, one, that was open before, a popup, a native dialog and a noted file dialog with `SWT.SHEET` |
+| `ListenerFailuresTest` | the failures of an action with the commands of a `CommandManager` of the test, executed like a menu item of the workbench: a command, that is not enabled, has no handler, is not defined or whose handler failed with a cause, the first of two, a command, that runs, commands of another thread, of a nested event loop and while a native dialog is open, the exception of the action, which comes first, no display, and the exception of a listener with and without the handlers of RDi 9.8 |
 | `HintsTest` | `Hints.after()` |
 | `SwtHintsTest`, `LaunchHintsTest` | the error texts with their hints, that are built in code with widgets or launches |
 | `UiInstructionsTest` | the file of the instructions: at most 1400 characters, the rules, `ui_guide` and all of its topics, lines of at most 100 characters, no plug-in name and no port, ASCII only |
@@ -1396,8 +1420,8 @@ methods and classes, lie in the package of the plug-in, that they test: `Abstrac
 `LaunchStarterTest` and `LaunchHintsTest` in `de.tools400.iagentbridge.ui.launches`, `AntRunTest`
 and `UpdateSiteTest` in `de.tools400.iagentbridge.ui.builds`, `OpenDialogsTest`,
 `NativeDialogsTest`, `ShellLockTest`, `SwtHintsTest`, `WindowPainterTest`,
-`WorkbenchScopeFinderTest`, `WorkbenchStateBuilderTest` and `DialogWeaverTest` with
-`WovenOpenProbe` in `de.tools400.iagentbridge.ui.swt`.
+`WorkbenchScopeFinderTest`, `WorkbenchStateBuilderTest`, `DialogWeaverTest` with `WovenOpenProbe`
+and `ListenerFailuresTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
