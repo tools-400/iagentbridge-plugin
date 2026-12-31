@@ -21,6 +21,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 /**
  * A step of a script, as ui_replay plays it: its tool, the scope and the
@@ -61,6 +62,8 @@ public final class ReplayStep {
     private static final String FIELD_REF = "ref"; //$NON-NLS-1$
     private static final String FIELD_SNAPSHOT = "snapshot"; //$NON-NLS-1$
     private static final String FIELD_FILE = "file"; //$NON-NLS-1$
+    private static final String FIELD_PATH = "path"; //$NON-NLS-1$
+    private static final String FIELD_PATHS = "paths"; //$NON-NLS-1$
     private static final String FIELD_RETURN_IMAGE = "returnImage"; //$NON-NLS-1$
     private static final String FIELD_TIMEOUT_SECONDS = "timeoutSeconds"; //$NON-NLS-1$
     private static final String FIELD_MARK = "mark"; //$NON-NLS-1$
@@ -97,6 +100,7 @@ public final class ReplayStep {
         Set<String> tools = new HashSet<>(ACTIONS);
         tools.addAll(CHECKS);
         tools.add(UiToolNames.SCREENSHOT);
+        tools.add(UiToolNames.FILE_DIALOG);
 
         return Collections.unmodifiableSet(tools);
     }
@@ -126,6 +130,10 @@ public final class ReplayStep {
         if (UiToolNames.WAIT.equals(tool) && (aStep.has(JournalExport.FIELD_SCOPE) || aStep.has(JournalExport.FIELD_LOCATOR))) {
             throw new IllegalArgumentException(
                 "A step of ui_wait names its condition with 'shell', 'text', 'gone' or 'jobsIdle', not with 'scope' or 'locator'."); //$NON-NLS-1$
+        }
+        // ui_file_dialog answers the next dialog, wherever it opens.
+        if (UiToolNames.FILE_DIALOG.equals(tool) && (aStep.has(JournalExport.FIELD_SCOPE) || aStep.has(JournalExport.FIELD_LOCATOR))) {
+            throw new IllegalArgumentException("A step of ui_file_dialog has no 'scope' and no 'locator': it answers the next dialog."); //$NON-NLS-1$
         }
 
         String scopeText = string(aStep, JournalExport.FIELD_SCOPE);
@@ -278,8 +286,8 @@ public final class ReplayStep {
 
     /**
      * Returns whether the step is one of ui_screenshot, which ui_replay runs
-     * only on request ('screenshots'); an image for the documentation it
-     * writes only with 'file' ({@link #isImage()}).
+     * only on request ('screenshots'); an image for the documentation it writes
+     * only with 'file' ({@link #isImage()}).
      *
      * @return <code>true</code> for ui_screenshot
      */
@@ -288,23 +296,67 @@ public final class ReplayStep {
     }
 
     /**
-     * Resolves the path of the image of a step of ui_screenshot, that is
-     * relative to the script, against the folder of the script.
+     * Resolves the paths, that are relative to the script, against the folder
+     * of the script: the image of a step of ui_screenshot, and 'path' and
+     * 'paths' of a step of ui_file_dialog.
      *
      * @param aFolder - folder of the script, or <code>null</code>
-     * @return the step with an absolute path, or this step
+     * @return the step with absolute paths, or this step
      */
     public ReplayStep resolveFile(File aFolder) {
 
-        JsonElement file = arguments.get(FIELD_FILE);
-        if (!isScreenshot() || aFolder == null || file == null || !file.isJsonPrimitive() || new File(file.getAsString()).isAbsolute()) {
+        if (aFolder == null) {
             return this;
         }
 
         JsonObject resolved = copy(arguments);
-        resolved.addProperty(FIELD_FILE, new File(aFolder, file.getAsString()).getPath());
+        boolean changed;
+        if (isScreenshot()) {
+            changed = resolve(resolved, FIELD_FILE, aFolder);
+        } else if (UiToolNames.FILE_DIALOG.equals(tool)) {
+            changed = resolve(resolved, FIELD_PATH, aFolder);
+            JsonElement paths = resolved.get(FIELD_PATHS);
+            if (paths != null && paths.isJsonArray()) {
+                JsonArray absolute = new JsonArray();
+                for (JsonElement path : paths.getAsJsonArray()) {
+                    JsonElement resolvedPath = resolve(path, aFolder);
+                    changed |= resolvedPath != path;
+                    absolute.add(resolvedPath);
+                }
+                resolved.add(FIELD_PATHS, absolute);
+            }
+        } else {
+            changed = false;
+        }
 
-        return new ReplayStep(step, tool, scope, locator, item, row, marks, resolved);
+        return changed ? new ReplayStep(step, tool, scope, locator, item, row, marks, resolved) : this;
+    }
+
+    /**
+     * Resolves a path of the arguments, that is relative to the script.
+     *
+     * @return <code>true</code>, if the path was relative
+     */
+    private static boolean resolve(JsonObject anArguments, String aName, File aFolder) {
+        JsonElement path = anArguments.get(aName);
+        if (path == null) {
+            return false;
+        }
+        JsonElement resolved = resolve(path, aFolder);
+        anArguments.add(aName, resolved);
+        return resolved != path;
+    }
+
+    /**
+     * Resolves a path, that is relative to the script.
+     *
+     * @return the absolute path, or the element, if it is no string or absolute
+     */
+    private static JsonElement resolve(JsonElement aPath, File aFolder) {
+        if (!aPath.isJsonPrimitive() || !((JsonPrimitive)aPath).isString() || new File(aPath.getAsString()).isAbsolute()) {
+            return aPath;
+        }
+        return new JsonPrimitive(new File(aFolder, aPath.getAsString()).getPath());
     }
 
     /**

@@ -14,8 +14,9 @@ import java.util.List;
 
 /**
  * State of the workbench at the top of a snapshot: active shell, focus,
- * perspective, views, editors, shells and an open native dialog. It has no SWT
- * types, so that the text of the snapshot can be tested outside of RDi.
+ * perspective, views, editors, shells, an open native dialog, an open native
+ * menu and the answers, that ui_file_dialog prepared. It has no SWT types, so
+ * that the text of the snapshot can be tested outside of RDi.
  */
 public final class WorkbenchState {
 
@@ -30,6 +31,7 @@ public final class WorkbenchState {
     private String nativeDialog;
     private boolean nativeDialogOpen;
     private String nativeMenu;
+    private List<DialogAnswers.Answer> preparedDialogAnswers = Collections.emptyList();
 
     /**
      * Sets the title of the shell, that the operating system shows as active,
@@ -120,6 +122,20 @@ public final class WorkbenchState {
 
     public String getNativeDialog() {
         return nativeDialog;
+    }
+
+    /**
+     * Records the answers, that ui_file_dialog prepared for the next file and
+     * directory dialogs.
+     *
+     * @param anAnswers - the answers in their order
+     */
+    public void setPreparedDialogAnswers(List<DialogAnswers.Answer> anAnswers) {
+        preparedDialogAnswers = Collections.unmodifiableList(new ArrayList<>(anAnswers));
+    }
+
+    public List<DialogAnswers.Answer> getPreparedDialogAnswers() {
+        return preparedDialogAnswers;
     }
 
     /**

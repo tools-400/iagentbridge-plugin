@@ -355,6 +355,11 @@ public class UiJournalToolTest {
         }
 
         @Override
+        public List<String> endScript() {
+            return Collections.emptyList();
+        }
+
+        @Override
         public String runStep(ReplayStep aStep, long aWaitMillis) {
             return null;
         }

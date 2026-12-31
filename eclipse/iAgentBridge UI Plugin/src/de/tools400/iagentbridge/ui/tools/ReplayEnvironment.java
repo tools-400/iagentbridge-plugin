@@ -44,6 +44,7 @@ import com.google.gson.JsonObject;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.ClosedDialogs;
+import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.ErrorLogEntry;
 import de.tools400.iagentbridge.ui.model.ErrorLogParser;
 import de.tools400.iagentbridge.ui.model.LocatorBuilder;
@@ -108,7 +109,8 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         log = aLog;
         language = aLanguage;
         for (AbstractUiTool tool : Arrays.asList(new UiClickTool(), new UiTypeTool(), new UiSelectTool(), new UiCheckTool(), new UiKeyTool(),
-            new UiMenuTool(), new UiLpexTool(), new UiCommandTool(), new UiResizeTool(), new UiWaitTool(), new UiExpectTool(), screenshotTool)) {
+            new UiMenuTool(), new UiLpexTool(), new UiCommandTool(), new UiResizeTool(), new UiWaitTool(), new UiExpectTool(), new UiFileDialogTool(),
+            screenshotTool)) {
             tools.put(tool.getName(), tool);
         }
     }
@@ -149,6 +151,16 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         // The late failures stay: the runner names those, that ended after the
         // script before, under that script, and a step of this script those,
         // that end, while it runs.
+        AbstractUiTool.getDialogAnswers().clear();
+    }
+
+    @Override
+    public List<String> endScript() {
+        List<String> unused = new ArrayList<>();
+        for (DialogAnswers.Answer answer : AbstractUiTool.getDialogAnswers().clear()) {
+            unused.add(answer.describe());
+        }
+        return unused;
     }
 
     @Override

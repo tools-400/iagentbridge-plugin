@@ -80,6 +80,10 @@
             class="de.tools400.iagentbridge.ui.tools.UiExpectTool">
       </tool>
       <tool
+            id="de.tools400.iagentbridge.ui.fileDialog"
+            class="de.tools400.iagentbridge.ui.tools.UiFileDialogTool">
+      </tool>
+      <tool
             id="de.tools400.iagentbridge.ui.replay"
             class="de.tools400.iagentbridge.ui.tools.UiReplayTool">
       </tool>

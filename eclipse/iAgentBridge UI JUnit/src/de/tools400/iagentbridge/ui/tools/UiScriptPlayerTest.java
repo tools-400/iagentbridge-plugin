@@ -407,6 +407,11 @@ public class UiScriptPlayerTest {
         }
 
         @Override
+        public List<String> endScript() {
+            return Collections.emptyList();
+        }
+
+        @Override
         public String runStep(ReplayStep aStep, long aWaitMillis) {
             steps.add(aStep);
             waits.add(Long.valueOf(aWaitMillis));

@@ -22,6 +22,7 @@ public final class UiToolNames {
     public static final String COMMAND = "ui_command"; //$NON-NLS-1$
     public static final String ERROR_LOG = "ui_error_log"; //$NON-NLS-1$
     public static final String EXPECT = "ui_expect"; //$NON-NLS-1$
+    public static final String FILE_DIALOG = "ui_file_dialog"; //$NON-NLS-1$
     public static final String GUIDE = "ui_guide"; //$NON-NLS-1$
     public static final String JOURNAL = "ui_journal"; //$NON-NLS-1$
     public static final String KEY = "ui_key"; //$NON-NLS-1$

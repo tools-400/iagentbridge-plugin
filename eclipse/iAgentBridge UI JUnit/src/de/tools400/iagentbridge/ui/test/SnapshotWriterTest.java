@@ -17,6 +17,7 @@ import java.util.Collections;
 
 import org.junit.Test;
 
+import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.SnapshotWriter;
 import de.tools400.iagentbridge.ui.model.WidgetNode;
 import de.tools400.iagentbridge.ui.model.WorkbenchState;
@@ -106,6 +107,24 @@ public class SnapshotWriterTest {
         String text = new SnapshotWriter(400, false).write(new WorkbenchState(), Collections.singletonList(password));
 
         assertTrue(text, text.contains("text [w8] label=\"Password:\" password\n"));
+    }
+
+    /**
+     * The snapshot names the answers, that ui_file_dialog prepared, in their
+     * order.
+     */
+    @Test
+    public void testWrite_preparedDialogAnswers() {
+
+        WorkbenchState state = new WorkbenchState();
+        state.setPreparedDialogAnswers(Arrays.asList(DialogAnswers.Answer.of(DialogAnswers.Kind.FILE, Arrays.asList("C:\\x\\a.dmp")), //$NON-NLS-1$
+            DialogAnswers.Answer.cancel(DialogAnswers.Kind.DIRECTORY)));
+
+        String text = new SnapshotWriter(400, false).write(state, Collections.<WidgetNode> emptyList());
+        String none = new SnapshotWriter(400, false).write(new WorkbenchState(), Collections.<WidgetNode> emptyList());
+
+        assertTrue(text, text.contains("\nprepared dialog answer: file C:\\x\\a.dmp\nprepared dialog answer: cancel the directory dialog\n")); //$NON-NLS-1$
+        assertFalse(none, none.contains("prepared")); //$NON-NLS-1$
     }
 
     @Test

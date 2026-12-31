@@ -376,9 +376,23 @@ public final class ReplayRunner {
 
     /**
      * Plays the steps of a script, that was read and checked, until the first
-     * failing step, and checks the error log after the last step.
+     * failing step, and checks the error log and the answers of ui_file_dialog
+     * after the last step. Whether it passes, fails or stops, the answers, that
+     * no dialog took, are forgotten at its end.
      */
     private ScriptResult playSteps(String aName, List<ReplayStep> aSteps, long aDeadline) {
+        try {
+            return playStepsAndCheck(aName, aSteps, aDeadline);
+        } finally {
+            environment.endScript();
+        }
+    }
+
+    /**
+     * Plays the steps of a script and checks the error log and the answers of
+     * ui_file_dialog after the last step.
+     */
+    private ScriptResult playStepsAndCheck(String aName, List<ReplayStep> aSteps, long aDeadline) {
 
         try {
             environment.beginScript();
@@ -459,6 +473,18 @@ public final class ReplayRunner {
             StringBuilder text = new StringBuilder("failed " + aName + ": no step failed, but the error log has new errors:\n"); //$NON-NLS-1$ //$NON-NLS-2$
             for (String error : errors) {
                 text.append("  - ").append(error).append('\n'); //$NON-NLS-1$
+            }
+            return new ScriptResult(aName, ScriptResult.Kind.FAILED, text.toString());
+        }
+
+        // An answer, that no dialog took: the dialog, that the script expects,
+        // did not open.
+        List<String> unused = environment.endScript();
+        if (!unused.isEmpty()) {
+            StringBuilder text = new StringBuilder("failed " + aName //$NON-NLS-1$
+                + ": no step failed, but no dialog took the answers of ui_file_dialog, that the script prepared:\n"); //$NON-NLS-1$
+            for (String answer : unused) {
+                text.append("  - ").append(answer).append('\n'); //$NON-NLS-1$
             }
             return new ScriptResult(aName, ScriptResult.Kind.FAILED, text.toString());
         }
@@ -1027,9 +1053,20 @@ public final class ReplayRunner {
         /**
          * Notes the state before a script: its open shells and the time, from
          * which errors of the error log count. It leaves the failures of
-         * earlier actions to the runner and to the steps.
+         * earlier actions to the runner and to the steps, and forgets the
+         * answers, that ui_file_dialog prepared before the script.
          */
         void beginScript();
+
+        /**
+         * Ends a script, whether it passed, failed or stopped: forgets the
+         * answers, that ui_file_dialog prepared and no dialog took. A second
+         * call returns nothing.
+         *
+         * @return the answers, that no dialog took, e.g. 'file C:\x\a.dmp';
+         *         empty, if every one was taken
+         */
+        List<String> endScript();
 
         /**
          * Resets the state, that the test instance remembers across dialogs,

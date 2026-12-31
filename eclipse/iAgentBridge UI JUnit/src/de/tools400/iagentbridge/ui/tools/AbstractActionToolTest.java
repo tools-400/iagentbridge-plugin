@@ -13,6 +13,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
@@ -30,6 +31,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
+import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
@@ -45,6 +47,14 @@ public class AbstractActionToolTest {
 
     private static final String EARLIER = "The earlier action ui_click w17 failed: java.lang.IllegalStateException: listener failed. The action may " //$NON-NLS-1$
         + "have run in part: check its result in a snapshot before you repeat it.\n"; //$NON-NLS-1$
+
+    /**
+     * The late failure of a file dialog "Import", that got an answer for a
+     * directory
+     */
+    private static final String MISMATCH = "ui_file_dialog prepared the answer 'directory C:\\x' for a directory dialog, but file dialog " //$NON-NLS-1$
+        + "\"Import\" (OPEN) came. The dialog was cancelled, and the answer is used up. Check the result of the action, that opened the dialog, " //$NON-NLS-1$
+        + "in a snapshot, and prepare an answer, that fits the dialog, before you repeat that action."; //$NON-NLS-1$
 
     /** A snapshot of a wait, without regular expression characters */
     private static final String SNAPSHOT = "shell Preferences w1 modal active"; //$NON-NLS-1$
@@ -64,6 +74,80 @@ public class AbstractActionToolTest {
     @Before
     public void setUp() {
         AbstractUiTool.takePendingFailures();
+        AbstractUiTool.getDialogAnswers().clear();
+        AbstractUiTool.getDialogAnswers().takeReports();
+    }
+
+    /**
+     * The result of an action names the dialog, that took a prepared answer,
+     * and without a snapshot the answers, that are still prepared.
+     */
+    @Test
+    public void testAnsweredDialog() throws Exception {
+
+        DialogAnswers answers = AbstractUiTool.getDialogAnswers();
+        answers.add(DialogAnswers.Answer.of(DialogAnswers.Kind.FILE, Arrays.asList("C:\\x\\a.dmp"))); //$NON-NLS-1$
+        answers.add(DialogAnswers.Answer.cancel(DialogAnswers.Kind.DIRECTORY));
+        TestTool tool = new TestTool(aContext -> {
+            openDialog(DialogAnswers.Request.file("Import", false, false, "C:\\y", null, new String[] { "*.dmp" }, false)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            return "Clicked button \"Browse...\" [w20]."; //$NON-NLS-1$
+        });
+        McpToolResult result = tool.execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+
+        assertFalse(result.getText(), result.isError());
+        assertEquals("Clicked button \"Browse...\" [w20].\n" //$NON-NLS-1$
+            + "File dialog \"Import\" (OPEN, filters *.dmp, path C:\\y) answered with C:\\x\\a.dmp - warning: C:\\x\\a.dmp does not exist\n" //$NON-NLS-1$
+            + "prepared dialog answer: cancel the directory dialog", result.getText()); //$NON-NLS-1$
+    }
+
+    /**
+     * A dialog of the other kind, that the action opened, is cancelled and
+     * fails the action, so that a step of a script fails; the late failure,
+     * that the function adds, says why, without calling the action an earlier
+     * one. A dialog, that opens after its action, the next action reports at
+     * the top of its result, but it does not fail.
+     */
+    @Test
+    public void testDialogOfTheOtherKindFailsTheAction() throws Exception {
+
+        AbstractUiTool.getDialogAnswers().add(DialogAnswers.Answer.of(DialogAnswers.Kind.DIRECTORY, Arrays.asList("C:\\x"))); //$NON-NLS-1$
+        TestTool tool = new TestTool(aContext -> {
+            openDialog(DialogAnswers.Request.file("Import", false, false, null, null, null, false)); //$NON-NLS-1$
+            return "Clicked button \"Browse...\" [w20]."; //$NON-NLS-1$
+        });
+        McpToolResult result = tool.execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+
+        assertTrue(result.getText(), result.isError());
+        assertEquals(MISMATCH + "\n" //$NON-NLS-1$
+            + "Clicked button \"Browse...\" [w20].\n" //$NON-NLS-1$
+            + "File dialog \"Import\" (OPEN) cancelled: the prepared answer 'directory C:\\x' does not fit", result.getText()); //$NON-NLS-1$
+        assertTrue(AbstractUiTool.getDialogAnswers().getPrepared().isEmpty());
+
+        // The next action, that opens no dialog, passes.
+        result = new TestTool(aContext -> "Clicked").execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, //$NON-NLS-1$ //$NON-NLS-2$
+            () -> null);
+        assertFalse(result.getText(), result.isError());
+        assertEquals("Clicked", result.getText()); //$NON-NLS-1$
+
+        // A dialog, that an earlier action opened after its end.
+        AbstractUiTool.getDialogAnswers().add(DialogAnswers.Answer.of(DialogAnswers.Kind.DIRECTORY, Arrays.asList("C:\\x"))); //$NON-NLS-1$
+        openDialog(DialogAnswers.Request.file("Import", false, false, null, null, null, false)); //$NON-NLS-1$
+        result = new TestTool(aContext -> "Clicked").execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, //$NON-NLS-1$ //$NON-NLS-2$
+            () -> null);
+        assertFalse(result.getText(), result.isError());
+        assertEquals(MISMATCH + "\nClicked\n" //$NON-NLS-1$
+            + "File dialog \"Import\" (OPEN) cancelled: the prepared answer 'directory C:\\x' does not fit", result.getText()); //$NON-NLS-1$
+    }
+
+    /**
+     * Opens a dialog in an action like the woven open() and the function: the
+     * answer is taken, an answer, that does not fit, becomes a late failure.
+     */
+    private static void openDialog(DialogAnswers.Request aRequest) {
+        DialogAnswers.Outcome outcome = AbstractUiTool.getDialogAnswers().answer(aRequest, aPath -> false);
+        if (outcome != null && outcome.getFailure() != null) {
+            AbstractUiTool.getPendingFailures().addText(outcome.getFailure());
+        }
     }
 
     @Test

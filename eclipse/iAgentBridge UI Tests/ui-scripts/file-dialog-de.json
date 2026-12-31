@@ -1,0 +1,15 @@
+{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Dateidialog ohne Fenster: ui_file_dialog bereitet data/file-dialog.zip vor, Importieren > Archivdatei > Durchsuchen... übernimmt die Datei, deren Ordner im Baum erscheint; ESC schließt den Assistenten",
+  "language": "de",
+  "steps": [
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.file.import"},
+    {"tool":"ui_select","scope":"shell(\"Importieren\").bot()","locator":"tree()","values":["Allgemein > Archivdatei"]},
+    {"tool":"ui_click","scope":"shell(\"Importieren\").bot()","locator":"button(\"Weiter >\")"},
+    {"tool":"ui_file_dialog","path":"data/file-dialog.zip"},
+    {"tool":"ui_click","scope":"shell(\"Importieren\").bot()","locator":"button(\"Durchsuchen...\")"},
+    {"tool":"ui_expect","scope":"shell(\"Importieren\").bot()","locator":"tree()","item":["/"],"state":["checked"]},
+    {"tool":"ui_key","scope":"shell(\"Importieren\").bot()","keys":"ESC"},
+    {"tool":"ui_expect","gone":"Importieren"}
+  ]
+}

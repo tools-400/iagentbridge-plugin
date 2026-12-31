@@ -133,6 +133,52 @@ public class ReplayRunnerTest {
         assertTrue(report, report.contains("\n  Still open, the next script starts with it: the native menu 'Close', 'Maximize'.\n")); //$NON-NLS-1$
     }
 
+    /**
+     * An answer of ui_file_dialog, that no dialog took, fails a script, in
+     * which no step failed: the dialog, that the script expects, did not open.
+     * The next script starts without it.
+     */
+    @Test
+    public void testUnusedDialogAnswer() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.unusedAnswers.add("file C:\\x\\a.dmp"); //$NON-NLS-1$
+        String report = new ReplayRunner(environment, 50, 10).run(Arrays.asList(script("a.json", "de", COMMAND), //$NON-NLS-1$ //$NON-NLS-2$
+            script("b.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertEquals("Scripts: 1 passed, 1 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "failed a.json: no step failed, but no dialog took the answers of ui_file_dialog, that the script prepared:\n" //$NON-NLS-1$
+            + "  - file C:\\x\\a.dmp\n" //$NON-NLS-1$
+            + "passed b.json: 1 step in 0.1 s.\n", report); //$NON-NLS-1$
+    }
+
+    /**
+     * The answers of ui_file_dialog are forgotten at the end of every script,
+     * also of one, that failed or stopped, and without the isolation: the
+     * failure of the step is the reason, not the answer, that is left.
+     */
+    @Test
+    public void testDialogAnswersEndWithEveryScript() {
+        TestEnvironment environment = new TestEnvironment();
+        environment.failures.put(Integer.valueOf(1), NOT_FOUND);
+        environment.unusedAnswers.add("directory C:\\x"); //$NON-NLS-1$
+        String report = new ReplayRunner(environment, 50, 10).run(Arrays.asList(script("a.json", "de", CLICK))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertTrue(report, report.startsWith("Scripts: 0 passed, 1 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
+            + "failed a.json: step 1 of 1 " + CLICK + ": " + NOT_FOUND + "\n")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertTrue(report, !report.contains("ui_file_dialog")); //$NON-NLS-1$
+        assertEquals(1, environment.endScriptCalls);
+        assertTrue(environment.unusedAnswers.isEmpty());
+
+        environment = new TestEnvironment();
+        environment.stepMillis = 2000;
+        environment.unusedAnswers.add("directory C:\\x"); //$NON-NLS-1$
+        report = new ReplayRunner(environment, 1, 10).run(Arrays.asList(script("a.json", "de", COMMAND, COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
+
+        assertTrue(report, report.contains("stopped a.json")); //$NON-NLS-1$
+        assertEquals(1, environment.endScriptCalls);
+        assertTrue(environment.unusedAnswers.isEmpty());
+    }
+
     @Test
     public void testSkipped() {
         TestEnvironment environment = new TestEnvironment();
@@ -1071,6 +1117,11 @@ public class ReplayRunnerTest {
         Error closeError;
         RuntimeException beginException;
         boolean interruptBegin;
+        /**
+         * The answers of ui_file_dialog, that the next end of a script finds
+         */
+        final List<String> unusedAnswers = new ArrayList<>();
+        int endScriptCalls;
         RuntimeException errorsException;
         int interruptAtStep;
         long stepMillis = 100;
@@ -1124,6 +1175,14 @@ public class ReplayRunnerTest {
                 }
                 throw failure;
             }
+        }
+
+        @Override
+        public List<String> endScript() {
+            endScriptCalls++;
+            List<String> unused = new ArrayList<>(unusedAnswers);
+            unusedAnswers.clear();
+            return unused;
         }
 
         @Override

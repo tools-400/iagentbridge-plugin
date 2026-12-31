@@ -23,6 +23,7 @@ import com.google.gson.JsonObject;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.Deadline;
+import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.Scope;
@@ -75,6 +76,12 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      * Text for ui_menu and ui_key with 'nativeMenu', if no native menu is open
      */
     protected static final String NO_NATIVE_MENU = "No native menu is open. Take a snapshot."; //$NON-NLS-1$
+
+    /**
+     * Result of the entry of an action, that opened a dialog, whose prepared
+     * answer did not fit
+     */
+    static final String DIALOG_DID_NOT_FIT = "The action opened a dialog, that did not fit the answer of ui_file_dialog."; //$NON-NLS-1$
 
     /** The two ways to operate an open native menu */
     private static final String NATIVE_MENU_WAYS = "Select an item with ui_menu and 'nativeMenu': true, or close it with ui_key ESC and " //$NON-NLS-1$
@@ -224,7 +231,10 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      * next tool, not as an earlier one by this tool. While a native menu is
      * open, an action, that is not for the menu, is refused, before it does
      * anything; a native menu, that is open after the action, is named in the
-     * result and marks the entry of the action.
+     * result and marks the entry of the action. The result names the file and
+     * directory dialogs, that took a prepared answer, and without a snapshot
+     * the answers, that are still prepared; a dialog, that the action opened
+     * and whose answer did not fit, fails it.
      */
     private static McpToolResult act(Action anAction, ActionContext aContext, GuardSlot aGuard, boolean aSnapshot, ActionEnvironment anEnvironment)
         throws Exception {
@@ -233,6 +243,8 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         Executor ui = anEnvironment.getUi();
         Deadline deadline = anEnvironment.getDeadline();
         ActionWatch watch = new ActionWatch();
+        DialogAnswers dialogs = getDialogAnswers();
+        int mismatches = dialogs.getMismatches();
         Outcome<String> outcome;
         try {
             outcome = UiThread.act(ui, deadline, ACTION_WAIT_MILLIS, () -> watch.run(anEnvironment, () -> {
@@ -284,10 +296,31 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         }
 
         String pending = takePendingFailures();
+        // After the failures: the function counts an answer, that did not fit,
+        // before it adds the failure.
+        boolean dialogDidNotFit = returned != null && dialogs.getMismatches() != mismatches;
         StringBuilder snapshot = new StringBuilder();
         String nativeMenu = readAfterAction(snapshot, aSnapshot, anEnvironment, watch);
+        String text = aContext.journalLine() + pending + resultText(anAction, aContext, returned, nativeMenu, watch)
+            + dialogLines(dialogs.takeReports() + (aSnapshot ? "" : DialogAnswers.describe(dialogs.getPrepared()))) + snapshot; //$NON-NLS-1$
 
-        return McpToolResult.success(aContext.journalLine() + pending + resultText(anAction, aContext, returned, nativeMenu, watch) + snapshot);
+        if (dialogDidNotFit) {
+            aContext.failed(new IllegalStateException(DIALOG_DID_NOT_FIT));
+            return McpToolResult.error(text);
+        }
+
+        return McpToolResult.success(text);
+    }
+
+    /**
+     * Returns the lines about the dialogs for the result of an action.
+     *
+     * @param aLines - the reports of the dialogs and the prepared answers, each
+     *        line ending with a line feed, or an empty text
+     * @return the lines, each after a line feed, or an empty text
+     */
+    static String dialogLines(String aLines) {
+        return aLines.isEmpty() ? "" : "\n" + aLines.substring(0, aLines.length() - 1); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**

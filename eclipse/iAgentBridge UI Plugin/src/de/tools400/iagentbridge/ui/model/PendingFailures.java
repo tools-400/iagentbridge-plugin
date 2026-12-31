@@ -32,6 +32,17 @@ public final class PendingFailures {
     }
 
     /**
+     * Adds a failure, that is a text of its own, not the exception of an
+     * action: a dialog, whose prepared answer did not fit. Its text says so,
+     * whether the action of this result or an earlier one opened the dialog.
+     *
+     * @param aText - the text, one or more sentences
+     */
+    public synchronized void addText(String aText) {
+        messages.add(aText);
+    }
+
+    /**
      * Returns the failures and forgets them.
      *
      * @return one line per failure, each ending with a line feed, or an empty

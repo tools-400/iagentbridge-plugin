@@ -126,6 +126,41 @@ public class ReplayStepTest {
     }
 
     /**
+     * A step of ui_file_dialog has no target: it answers the next dialog. Its
+     * paths, that are relative to the script, are resolved against the folder
+     * of the script.
+     */
+    @Test
+    public void testFileDialog() {
+        ReplayStep step = ReplayStep.of(json("{\"tool\":\"ui_file_dialog\",\"path\":\"data/a.dmp\"}")); //$NON-NLS-1$
+        assertEquals(null, step.getScope());
+        assertEquals(null, step.getLocator());
+        assertFalse(step.isActing());
+        assertEquals("not an action: no 'snapshot'", "{\"path\":\"data/a.dmp\",\"replay\":true}", step.toArguments(null).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+
+        java.io.File folder = new java.io.File("C:/w/ui-scripts"); //$NON-NLS-1$
+        assertEquals(new java.io.File(folder, "data/a.dmp").getPath(), step.resolveFile(folder).toArguments(null).get("path").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$
+
+        ReplayStep paths = ReplayStep.of(json("{\"tool\":\"ui_file_dialog\",\"paths\":[\"data/a.txt\",\"C:/x/b.txt\"]}")); //$NON-NLS-1$
+        com.google.gson.JsonArray resolved = paths.resolveFile(folder).toArguments(null).get("paths").getAsJsonArray(); //$NON-NLS-1$
+        assertEquals(new java.io.File(folder, "data/a.txt").getPath(), resolved.get(0).getAsString()); //$NON-NLS-1$
+        assertEquals("an absolute path stays", "C:/x/b.txt", resolved.get(1).getAsString()); //$NON-NLS-1$ //$NON-NLS-2$
+
+        ReplayStep absolute = ReplayStep.of(json("{\"tool\":\"ui_file_dialog\",\"path\":\"C:/x\",\"dialog\":\"directory\"}")); //$NON-NLS-1$
+        assertTrue("nothing to resolve", absolute.resolveFile(folder) == absolute); //$NON-NLS-1$
+        ReplayStep cancel = ReplayStep.of(json("{\"tool\":\"ui_file_dialog\",\"cancel\":true}")); //$NON-NLS-1$
+        assertTrue(cancel.resolveFile(folder) == cancel);
+
+        try {
+            ReplayStep.of(json("{\"tool\":\"ui_file_dialog\",\"scope\":\"workbench()\",\"cancel\":true}")); //$NON-NLS-1$
+            fail("A step of ui_file_dialog with a scope is expected to fail."); //$NON-NLS-1$
+        } catch (IllegalArgumentException e) {
+            assertEquals("A step of ui_file_dialog has no 'scope' and no 'locator': it answers the next dialog.", e.getMessage()); //$NON-NLS-1$
+        }
+        assertTrue(ReplayStep.getTools().contains("ui_file_dialog")); //$NON-NLS-1$
+    }
+
+    /**
      * ui_resize acts on a sash, which its locator names; the script has its
      * weights.
      */

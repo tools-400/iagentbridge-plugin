@@ -151,6 +151,29 @@ public class JournalExportTest {
     }
 
     /**
+     * A step of ui_file_dialog has no scope; its paths are written relative to
+     * the folder of the script, like the images, a path on another drive stays.
+     */
+    @Test
+    public void testScript_fileDialogRelativeToTheScript() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        ok(journal.add("ui_file_dialog", "{\"path\":\"C:\\\\w\\\\ui-scripts\\\\data\\\\a.dmp\"}",
+            JournalTarget.of("dialog", "file C:\\w\\ui-scripts\\data\\a.dmp")));
+        ok(journal.add("ui_file_dialog", "{\"paths\":[\"C:\\\\w\\\\a.txt\",\"C:\\\\w\\\\b.txt\"]}",
+            JournalTarget.of("dialog", "file C:\\w\\a.txt, C:\\w\\b.txt")));
+        ok(journal.add("ui_file_dialog", "{\"path\":\"D:\\\\x\",\"dialog\":\"directory\"}", JournalTarget.of("dialog", "directory D:\\x")));
+        ok(journal.add("ui_file_dialog", "{\"cancel\":true}", JournalTarget.of("dialog", "cancel the file dialog")));
+
+        JournalExport.Script export = JournalExport.toScript(journal.getEntries(), null, "de", new java.io.File("C:/w/ui-scripts"));
+        assertEquals(
+            Arrays.asList( //
+                "{\"tool\":\"ui_file_dialog\",\"path\":\"data/a.dmp\"}", "{\"tool\":\"ui_file_dialog\",\"paths\":[\"../a.txt\",\"../b.txt\"]}",
+                "{\"tool\":\"ui_file_dialog\",\"path\":\"D:\\\\x\",\"dialog\":\"directory\"}", "{\"tool\":\"ui_file_dialog\",\"cancel\":true}"),
+            steps(export));
+        assertTrue(export.getNotes().isEmpty());
+    }
+
+    /**
      * A path of an image, that is no valid path, stays as it is: the other
      * steps of the script are written.
      */

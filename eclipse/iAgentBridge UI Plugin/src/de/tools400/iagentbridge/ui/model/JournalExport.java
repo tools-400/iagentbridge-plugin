@@ -50,6 +50,8 @@ public final class JournalExport {
     private static final String ARGUMENT_VALUES = "values"; //$NON-NLS-1$
     private static final String ARGUMENT_GONE = "gone"; //$NON-NLS-1$
     private static final String ARGUMENT_FILE = "file"; //$NON-NLS-1$
+    private static final String ARGUMENT_PATH = "path"; //$NON-NLS-1$
+    private static final String ARGUMENT_PATHS = "paths"; //$NON-NLS-1$
     private static final String ARGUMENT_MARK = "mark"; //$NON-NLS-1$
     private static final String MARK_TARGET = "target"; //$NON-NLS-1$
 
@@ -93,9 +95,10 @@ public final class JournalExport {
     }
 
     /**
-     * Turns entries into a script. The paths of the images of ui_screenshot
-     * become relative to the folder of the script, so that the folder with the
-     * script and its images can be moved; a path on another drive stays.
+     * Turns entries into a script. The paths of the images of ui_screenshot and
+     * of the answers of ui_file_dialog become relative to the folder of the
+     * script, so that the folder with the script and its files can be moved; a
+     * path on another drive stays.
      *
      * @param anEntries - the entries
      * @param aDescription - description of the script, or <code>null</code>
@@ -162,7 +165,11 @@ public final class JournalExport {
             }
             addOtherArguments(step, arguments);
             if (UiToolNames.SCREENSHOT.equals(entry.getTool()) && aScriptFolder != null) {
-                relativizeFile(step, aScriptFolder);
+                relativizeFile(step, ARGUMENT_FILE, aScriptFolder);
+            }
+            if (UiToolNames.FILE_DIALOG.equals(entry.getTool()) && aScriptFolder != null) {
+                relativizeFile(step, ARGUMENT_PATH, aScriptFolder);
+                relativizeFiles(step, ARGUMENT_PATHS, aScriptFolder);
             }
             steps.entries.add(entry);
             steps.steps.add(step);
@@ -222,30 +229,57 @@ public final class JournalExport {
     }
 
     /**
-     * Writes the path of the image of a step relative to the folder of the
-     * script, with '/', if both lie on the same drive. Both paths are
-     * normalized, because Java 8 counts '..' as a folder in relativize(). A
-     * path, that is no valid path, stays.
+     * Writes a path of a step relative to the folder of the script, e.g. the
+     * image of ui_screenshot.
      */
-    private static void relativizeFile(JsonObject aStep, File aScriptFolder) {
+    private static void relativizeFile(JsonObject aStep, String anArgument, File aScriptFolder) {
+        JsonElement file = aStep.get(anArgument);
+        if (file != null) {
+            aStep.add(anArgument, relativize(file, aScriptFolder));
+        }
+    }
 
-        JsonElement file = aStep.get(ARGUMENT_FILE);
-        if (file == null || !file.isJsonPrimitive()) {
+    /**
+     * Writes the paths of an array of a step relative to the folder of the
+     * script, e.g. 'paths' of ui_file_dialog.
+     */
+    private static void relativizeFiles(JsonObject aStep, String anArgument, File aScriptFolder) {
+
+        JsonElement files = aStep.get(anArgument);
+        if (files == null || !files.isJsonArray()) {
             return;
         }
 
-        Path image;
+        JsonArray relative = new JsonArray();
+        for (JsonElement file : files.getAsJsonArray()) {
+            relative.add(relativize(file, aScriptFolder));
+        }
+        aStep.add(anArgument, relative);
+    }
+
+    /**
+     * Returns a path relative to the folder of the script, with '/', if both
+     * lie on the same drive. Both paths are normalized, because Java 8 counts
+     * '..' as a folder in relativize(). A path, that is no valid path, stays.
+     */
+    private static JsonElement relativize(JsonElement aFile, File aScriptFolder) {
+
+        if (!aFile.isJsonPrimitive()) {
+            return aFile;
+        }
+
+        Path file;
         try {
-            image = Paths.get(file.getAsString()).normalize();
+            file = Paths.get(aFile.getAsString()).normalize();
         } catch (InvalidPathException e) {
-            return;
+            return aFile;
         }
         Path folder = aScriptFolder.toPath().normalize();
-        if (!image.isAbsolute() || !folder.isAbsolute() || !folder.getRoot().equals(image.getRoot())) {
-            return;
+        if (!file.isAbsolute() || !folder.isAbsolute() || !folder.getRoot().equals(file.getRoot())) {
+            return aFile;
         }
 
-        aStep.addProperty(ARGUMENT_FILE, folder.relativize(image).toString().replace('\\', '/'));
+        return new JsonPrimitive(folder.relativize(file).toString().replace('\\', '/'));
     }
 
     /**

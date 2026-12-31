@@ -29,11 +29,13 @@ import de.tools400.iagentbridge.ui.forwarding.ForwardingClient;
 import de.tools400.iagentbridge.ui.forwarding.InstanceCalls;
 import de.tools400.iagentbridge.ui.forwarding.TestInstance;
 import de.tools400.iagentbridge.ui.forwarding.TestInstanceFinder;
+import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.Hints;
 import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.PendingFailures;
 import de.tools400.iagentbridge.ui.preferences.UiPreferences;
+import de.tools400.iagentbridge.ui.swt.DialogWeaver;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 
 /**
@@ -62,12 +64,25 @@ public abstract class AbstractUiTool implements IMcpTool {
 
     private static final Journal JOURNAL = new Journal(Journal.DEFAULT_CAPACITY);
 
+    private static final DialogAnswers DIALOG_ANSWERS = new DialogAnswers();
+
     /** End of the description of every UI tool */
     protected static final String DESCRIPTION_SUFFIX = " Works on a test instance of RDi, that the developer started from the workspace " //$NON-NLS-1$
         + "with -Diagentbridge.uiTools=true; the RDi, in which the developer works, forwards the call to the one, that " //$NON-NLS-1$
         + "'instance' names. It never reads or changes " //$NON-NLS-1$
         + "the user interface of the RDi, in which the developer works. Password fields have no value. Native dialogs of Windows, e.g. " //$NON-NLS-1$
         + "file dialogs, are no widgets and cannot be read."; //$NON-NLS-1$
+
+    /**
+     * Creates the tool. In a test instance the first UI tool registers the
+     * weaver, that lets ui_file_dialog answer the file and directory dialogs,
+     * before a plug-in under test loads them.
+     */
+    protected AbstractUiTool() {
+        if (isTestInstance()) {
+            DialogWeaver.get().register();
+        }
+    }
 
     /**
      * Returns the input schema: the one of the tool, and in the RDi, that
@@ -221,6 +236,16 @@ public abstract class AbstractUiTool implements IMcpTool {
      */
     protected static PendingFailures getPendingFailures() {
         return PENDING_FAILURES;
+    }
+
+    /**
+     * Returns the answers, that ui_file_dialog prepared for the next file and
+     * directory dialogs of this test instance.
+     *
+     * @return the answers
+     */
+    static DialogAnswers getDialogAnswers() {
+        return DIALOG_ANSWERS;
     }
 
     /**

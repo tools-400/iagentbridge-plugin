@@ -29,6 +29,7 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.FrameworkUtil;
 
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
+import de.tools400.iagentbridge.ui.swt.DialogWeaver;
 
 /**
  * Plays the scripts of ui_journal for the JUnit runner of the scripts (bundle
@@ -113,6 +114,9 @@ public final class UiScriptPlayer {
             throw new IllegalStateException("The scripts cannot run in the UI thread: clear 'Run in UI thread' on the tab Test of the launch " //$NON-NLS-1$
                 + "configuration."); //$NON-NLS-1$
         }
+
+        // So that ui_file_dialog can answer the file and directory dialogs.
+        DialogWeaver.get().register();
 
         ReplayEnvironment instance = new ReplayEnvironment(AbstractUiTool.getDisplay(), Platform.getLogFileLocation().toFile(), Platform.getNL());
         boolean screenshots = isScreenshots(System.getProperty(PROPERTY_SCREENSHOTS));
