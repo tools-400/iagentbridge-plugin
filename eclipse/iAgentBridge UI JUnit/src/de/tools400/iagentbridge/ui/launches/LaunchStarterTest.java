@@ -22,7 +22,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
+import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.debug.core.ILaunch;
 import org.eclipse.debug.core.ILaunchConfiguration;
 import org.eclipse.debug.core.ILaunchConfigurationWorkingCopy;
@@ -117,7 +119,10 @@ public class LaunchStarterTest {
 
     /**
      * The server stops during a start, e.g. after 'New Token': RDi goes on with
-     * the start, so the next server must know it.
+     * the start, so the next server must know it. The server stops, while the
+     * start waits for its job: the job may already run, while the start is
+     * still in Job.schedule(), and there the core.jobs of RDi 9.9
+     * (JobListeners.waitAndSendEvents) loses an interrupt.
      */
     @Test
     public void testGetWaiting_afterTheEndOfTheServer() throws Exception {
@@ -125,10 +130,15 @@ public class LaunchStarterTest {
         CountDownLatch launching = new CountDownLatch(1);
         CountDownLatch answered = new CountDownLatch(1);
         ILaunchConfiguration configuration = configuration(launching, answered);
+        AtomicReference<Thread> starter = new AtomicReference<>();
         ExecutorService thread = Executors.newSingleThreadExecutor();
         try {
-            Future<ILaunch> start = thread.submit(() -> LaunchStarter.launch(configuration, "run", Deadline.inSeconds(30))); //$NON-NLS-1$
+            Future<ILaunch> start = thread.submit(() -> {
+                starter.set(Thread.currentThread());
+                return LaunchStarter.launch(configuration, "run", Deadline.inSeconds(30)); //$NON-NLS-1$
+            });
             assertTrue(launching.await(5, TimeUnit.SECONDS));
+            assertTrue("the start waits for the job", waitsForTheJob(starter.get())); //$NON-NLS-1$
 
             thread.shutdownNow();
             try {
@@ -145,6 +155,25 @@ public class LaunchStarterTest {
             answered.countDown();
             thread.shutdownNow();
         }
+    }
+
+    /**
+     * Waits, until a thread waits in Job.join(): then it has left
+     * Job.schedule().
+     *
+     * @return <code>false</code>, if it does not within 5 s
+     */
+    private static boolean waitsForTheJob(Thread aThread) throws InterruptedException {
+        Deadline end = Deadline.inSeconds(5);
+        while (!end.isExpired()) {
+            for (StackTraceElement frame : aThread.getStackTrace()) {
+                if (Job.class.getName().equals(frame.getClassName()) && "join".equals(frame.getMethodName())) { //$NON-NLS-1$
+                    return true;
+                }
+            }
+            Thread.sleep(1);
+        }
+        return false;
     }
 
     /**
