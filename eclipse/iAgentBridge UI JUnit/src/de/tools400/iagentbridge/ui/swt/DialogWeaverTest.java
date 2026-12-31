@@ -14,17 +14,20 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -36,12 +39,16 @@ import org.osgi.framework.hooks.weaving.WovenClass;
 
 /**
  * The weaver of FileDialog and DirectoryDialog: the rebuild of the real classes
- * of the SWT of this RDi, which the JVM must verify, a class, that cannot be
- * changed, a class, whose linking fails, the check for ASM and the one
- * registration. The test lies in the package of the weaver, because it calls
- * its package visible methods.
+ * of the SWT of this RDi, which the JVM must verify, the answers of the changed
+ * open() and its note of an open dialog, a class, that cannot be changed, a
+ * class, whose linking fails, the check for ASM and the one registration. The
+ * test lies in the package of the weaver, because it calls its package visible
+ * methods.
  */
 public class DialogWeaverTest {
+
+    /** A note in OPEN_KEY before an open() */
+    private static final Object MARKER = new Object();
 
     /**
      * The changed classes of the SWT, with which the test runs, link: the JVM
@@ -73,11 +80,13 @@ public class DialogWeaverTest {
     /**
      * The changed open() asks the function in the data of the display: it gets
      * the dialog itself, and its answer is what open() returns, for a file
-     * dialog with the file names. The dialogs are made without their
-     * constructors, which need a shell, and the function always answers, so
-     * that open$native() never runs; if a broken open() called it, it would
-     * fail at once: the SWT of RDi 9.6, 9.8 and 9.9 reads the parent shell,
-     * which is null here, before it shows a window (javap).
+     * dialog with the file names. A dialog, that is answered, is not noted as
+     * open: the note in OPEN_KEY stays as it was. The dialogs are made without
+     * their constructors, which need a shell, and the function always answers,
+     * so that open$native() never runs; if a broken open() called it, it would
+     * fail at once: in the class loader of the test its first access to a
+     * package visible field of Dialog throws an IllegalAccessError, before a
+     * window is shown (plan review of the note, round 1).
      */
     @Test
     public void testChangedOpenAnswers() throws Exception {
@@ -89,25 +98,89 @@ public class DialogWeaverTest {
         }
         try {
             List<Object> asked = new ArrayList<>();
+            List<Object> notes = new ArrayList<>();
+            display.setData(DialogWeaver.OPEN_KEY, MARKER);
             Object file = allocate(
                 defineChanged(DialogWeaver.FILE_DIALOG, DialogClassRewriter.rewrite(DialogWeaver.FILE_DIALOG, bytesOf(DialogWeaver.FILE_DIALOG))));
-            display.setData(DialogWeaver.KEY, answer(asked, "C:\\x\\a.txt", new String[] { "a.txt", "b.txt" })); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            display.setData(DialogWeaver.KEY, answer(asked, notes, "C:\\x\\a.txt", new String[] { "a.txt", "b.txt" })); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             assertEquals("C:\\x\\a.txt", open(file)); //$NON-NLS-1$
             assertArrayEquals(new String[] { "a.txt", "b.txt" }, fileNames(file)); //$NON-NLS-1$ //$NON-NLS-2$
 
-            display.setData(DialogWeaver.KEY, answer(asked, null, new String[0]));
+            display.setData(DialogWeaver.KEY, answer(asked, notes, null, new String[0]));
             assertNull("Cancel", open(file)); //$NON-NLS-1$
             assertArrayEquals(new String[0], fileNames(file));
 
             Object directory = allocate(defineChanged(DialogWeaver.DIRECTORY_DIALOG,
                 DialogClassRewriter.rewrite(DialogWeaver.DIRECTORY_DIALOG, bytesOf(DialogWeaver.DIRECTORY_DIALOG))));
-            display.setData(DialogWeaver.KEY, answer(asked, "C:\\x", null)); //$NON-NLS-1$
+            display.setData(DialogWeaver.KEY, answer(asked, notes, "C:\\x", null)); //$NON-NLS-1$
             assertEquals("C:\\x", open(directory)); //$NON-NLS-1$
 
             assertEquals(3, asked.size());
             assertTrue("the function gets the dialog", asked.get(0) == file && asked.get(1) == file && asked.get(2) == directory); //$NON-NLS-1$
+            assertEquals(Arrays.asList(MARKER, MARKER, MARKER), notes);
+            assertTrue("the note after", display.getData(DialogWeaver.OPEN_KEY) == MARKER); //$NON-NLS-1$
         } finally {
             display.setData(DialogWeaver.KEY, null);
+            display.setData(DialogWeaver.OPEN_KEY, null);
+            if (ownDisplay) {
+                display.dispose();
+            }
+        }
+    }
+
+    /**
+     * Without an answer - no function, or a function, that answers
+     * <code>null</code> - the changed open() notes the dialog in the data
+     * OPEN_KEY of the display, while open$native() runs, and sets the value
+     * before back afterwards, also when open$native() throws; the exception
+     * comes out as it is. A real dialog would show a window, so a probe with a
+     * method open() is changed like the dialogs; it remembers the note, when
+     * its own open() runs as open$native().
+     */
+    @Test
+    public void testChangedOpenNotesTheDialog() throws Exception {
+
+        Display display = Display.getCurrent();
+        boolean ownDisplay = display == null;
+        if (ownDisplay) {
+            display = new Display();
+        }
+        try {
+            String name = WovenOpenProbe.class.getName();
+            Class<?> probe = defineChanged(name, DialogClassRewriter.rewrite(name, bytesOf(WovenOpenProbe.class.getClassLoader(), name)));
+            Field noted = probe.getField("noted"); //$NON-NLS-1$
+            Field failing = probe.getField("failing"); //$NON-NLS-1$
+            Object dialog = probe.getConstructor().newInstance();
+            Function<Object, Object> noAnswer = aDialog -> null;
+
+            for (Object function : new Object[] { null, noAnswer }) {
+                for (Object before : new Object[] { MARKER, null }) {
+                    String text = (function == null ? "no function" : "no answer") + ", note before " + before; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                    display.setData(DialogWeaver.KEY, function);
+                    display.setData(DialogWeaver.OPEN_KEY, before);
+
+                    failing.setBoolean(null, false);
+                    noted.set(null, null);
+                    assertEquals(text, "native", open(dialog)); //$NON-NLS-1$
+                    assertTrue(text + ": noted while open$native() runs", noted.get(null) == dialog); //$NON-NLS-1$
+                    assertTrue(text + ": the note after", display.getData(DialogWeaver.OPEN_KEY) == before); //$NON-NLS-1$
+
+                    failing.setBoolean(null, true);
+                    noted.set(null, null);
+                    try {
+                        open(dialog);
+                        fail(text + ": open$native() throws"); //$NON-NLS-1$
+                    } catch (InvocationTargetException e) {
+                        assertEquals(text, IllegalStateException.class, e.getCause().getClass());
+                        assertEquals(text, "open$native() failed", e.getCause().getMessage()); //$NON-NLS-1$
+                    }
+                    assertTrue(text + ": noted while open$native() runs, when it throws", noted.get(null) == dialog); //$NON-NLS-1$
+                    assertTrue(text + ": the note after the exception", display.getData(DialogWeaver.OPEN_KEY) == before); //$NON-NLS-1$
+                }
+            }
+        } finally {
+            display.setData(DialogWeaver.KEY, null);
+            display.setData(DialogWeaver.OPEN_KEY, null);
             if (ownDisplay) {
                 display.dispose();
             }
@@ -261,12 +334,13 @@ public class DialogWeaverTest {
     }
 
     /**
-     * Returns a function, that remembers the dialog, that asks it, and gives
-     * the same answer every time.
+     * Returns a function, that remembers the dialog, that asks it, and the note
+     * in OPEN_KEY at that moment, and gives the same answer every time.
      */
-    private static Function<Object, Object> answer(List<Object> anAsked, String aResult, String[] aFileNames) {
+    private static Function<Object, Object> answer(List<Object> anAsked, List<Object> aNotes, String aResult, String[] aFileNames) {
         return aDialog -> {
             anAsked.add(aDialog);
+            aNotes.add(Display.getCurrent().getData(DialogWeaver.OPEN_KEY));
             return new Object[] { aResult, aFileNames };
         };
     }
@@ -334,8 +408,15 @@ public class DialogWeaverTest {
      * Returns the bytes of a class of SWT, through the class loader of SWT.
      */
     private static byte[] bytesOf(String aName) throws IOException {
+        return bytesOf(Dialog.class.getClassLoader(), aName);
+    }
 
-        try (InputStream in = Dialog.class.getClassLoader().getResourceAsStream(aName.replace('.', '/') + ".class")) { //$NON-NLS-1$
+    /**
+     * Returns the bytes of a class through a class loader.
+     */
+    private static byte[] bytesOf(ClassLoader aLoader, String aName) throws IOException {
+
+        try (InputStream in = aLoader.getResourceAsStream(aName.replace('.', '/') + ".class")) { //$NON-NLS-1$
             assertNotNull(aName, in);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];

@@ -25,8 +25,10 @@ import org.osgi.framework.hooks.weaving.WovenClass;
  * and directory dialogs of SWT without showing them: a weaving hook of OSGi,
  * with which {@link DialogClassRewriter} renames open() of FileDialog and
  * DirectoryDialog to open$native() and adds a new open(), that first asks the
- * function in the data {@link #KEY} of the display for a prepared answer. The
- * Java side of both classes is the same in the SWT of RDi 9.6, 9.8 and 9.9.
+ * function in the data {@link #KEY} of the display for a prepared answer;
+ * without one it notes the dialog in the data {@link #OPEN_KEY}, while the
+ * native dialog is open, so that NativeDialogs finds it. The Java side of both
+ * classes is the same in the SWT of RDi 9.6, 9.8 and 9.9.
  * <p>
  * The hook is registered once per lifetime of the bundle, and the registration
  * ends with the bundle. Right after it, both classes are loaded and linked, so
@@ -54,6 +56,16 @@ public final class DialogWeaver implements WeavingHook {
      * dialog or an Object[] {what open() returns, the file names}.
      */
     public static final String KEY = "de.tools400.iagentbridge.dialogAnswers"; //$NON-NLS-1$
+
+    /**
+     * Key of the data of the display, whose value is the FileDialog or
+     * DirectoryDialog, that is open as a native dialog: the changed open() sets
+     * it, while open$native() runs, and sets the value before back afterwards.
+     * SWT registers a primary modal dialog, e.g. one with SWT.SHEET, not with
+     * Display.setModalDialog(), and a DirectoryDialog of the SWT of RDi 9.8 and
+     * 9.9 never.
+     */
+    public static final String OPEN_KEY = "de.tools400.iagentbridge.openDialog"; //$NON-NLS-1$
 
     private static final String ASM_CLASS = "org.objectweb.asm.ClassReader"; //$NON-NLS-1$
 

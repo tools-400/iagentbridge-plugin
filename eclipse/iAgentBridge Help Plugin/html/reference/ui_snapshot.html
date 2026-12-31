@@ -81,7 +81,11 @@ shell "Preferences" [w59] modal active
 
 <p>Native dialogs of Windows, e.g. <i>Open File</i>, are no widgets: The snapshot reports
 only <code>native dialog open</code>. <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>
-answers a file or directory dialog before the action, so that it does not open. A native menu, that an action opened, e.g. the menu of a tab,
+answers a file or directory dialog before the action, so that it does not open. The snapshot also
+recognizes a file or directory dialog that a plug-in opens over its own window only
+(<code>SWT.SHEET</code>), e.g. behind <i>Browse...</i> of the import and export wizards, where
+<code>ui_file_dialog</code> can answer dialogs; a message box (<code>MessageBox</code>) or a dialog
+for color, font or printing of this kind it does not recognize. A native menu, that an action opened, e.g. the menu of a tab,
 is no widget either: The snapshot names it with its entries (<code>native menu open: ...</code>),
 and <a href="ui_menu.html"><code>ui_menu</code></a> and <a href="ui_key.html"><code>ui_key</code></a>
 operate it with <code>nativeMenu</code>; one that opened before the first UI tool of the test

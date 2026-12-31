@@ -80,7 +80,7 @@ public final class WorkbenchStateBuilder {
 
         Dialog nativeDialog = NativeDialogs.find(aDisplay);
         if (nativeDialog != null) {
-            state.setNativeDialog(nativeDialog.getText());
+            state.setNativeDialog(NativeDialogs.titleOf(nativeDialog));
         }
 
         state.setNativeMenu(NativeMenus.describe(aDisplay));

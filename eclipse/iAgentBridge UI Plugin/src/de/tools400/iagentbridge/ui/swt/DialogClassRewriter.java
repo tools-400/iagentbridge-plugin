@@ -34,15 +34,25 @@ import org.objectweb.asm.Opcodes;
  *                 return (String)values[0];
  *             }
  *         }
+ *         Object before = display.getData(OPEN_KEY);
+ *         display.setData(OPEN_KEY, this);
+ *         try {
+ *             return open$native();
+ *         } finally {
+ *             display.setData(OPEN_KEY, before);
+ *         }
  *     }
  *     return open$native();
  * }
  * </pre>
  *
  * So SWT depends on no package of iAgentBridge, only on the JDK and on itself.
- * The ClassWriter does not compute the frames; the frame at the target of the
- * jumps of the new method is written explicitly. The API of ASM 5 is used, the
- * version of RDi 9.6; RDi 9.8 and 9.9 have ASM 9.2 and 9.9.1. Loaded only after
+ * The note in OPEN_KEY lets NativeDialogs find a native dialog, that SWT does
+ * not register; a dialog, that opens in the event loop of another one, ends
+ * before it, so the value before is set back. The ClassWriter does not compute
+ * the frames; the frames at the targets of the jumps and at the handler of the
+ * new method are written explicitly. The API of ASM 5 is used, the version of
+ * RDi 9.6; RDi 9.8 and 9.9 have ASM 9.2 and 9.9.1. Loaded only after
  * DialogWeaver found ASM.
  */
 final class DialogClassRewriter {
@@ -54,6 +64,10 @@ final class DialogClassRewriter {
     private static final String STRINGS = "[Ljava/lang/String;"; //$NON-NLS-1$
     private static final String DISPLAY = "org/eclipse/swt/widgets/Display"; //$NON-NLS-1$
     private static final String FUNCTION = "java/util/function/Function"; //$NON-NLS-1$
+    private static final String OBJECT = "java/lang/Object"; //$NON-NLS-1$
+    private static final String THROWABLE = "java/lang/Throwable"; //$NON-NLS-1$
+    private static final String GET_DATA = "getData"; //$NON-NLS-1$
+    private static final String GET_DATA_DESCRIPTOR = "(Ljava/lang/String;)Ljava/lang/Object;"; //$NON-NLS-1$
 
     private DialogClassRewriter() {
     }
@@ -137,30 +151,37 @@ final class DialogClassRewriter {
 
         /**
          * Writes the new open(): locals 0 this, 1 display, 2 function, 3
-         * answer, 4 values.
+         * answer, 4 values, 5 the note before, 6 the result or the exception of
+         * open$native().
          */
         private void writeOpen(MethodVisitor aMethod) {
 
-            Label nativeOpen = new Label();
+            Label noDisplay = new Label();
+            Label noAnswer = new Label();
+            Label nativeStart = new Label();
+            Label nativeEnd = new Label();
+            Label nativeFailed = new Label();
             aMethod.visitCode();
+            // ASM 5 wants the block before its labels are visited.
+            aMethod.visitTryCatchBlock(nativeStart, nativeEnd, nativeFailed, null);
             aMethod.visitMethodInsn(Opcodes.INVOKESTATIC, DISPLAY, "getCurrent", "()L" + DISPLAY + ";", false); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             aMethod.visitVarInsn(Opcodes.ASTORE, 1);
             aMethod.visitVarInsn(Opcodes.ALOAD, 1);
-            aMethod.visitJumpInsn(Opcodes.IFNULL, nativeOpen);
+            aMethod.visitJumpInsn(Opcodes.IFNULL, noDisplay);
             aMethod.visitVarInsn(Opcodes.ALOAD, 1);
             aMethod.visitLdcInsn(DialogWeaver.KEY);
-            aMethod.visitMethodInsn(Opcodes.INVOKEVIRTUAL, DISPLAY, "getData", "(Ljava/lang/String;)Ljava/lang/Object;", false); //$NON-NLS-1$ //$NON-NLS-2$
+            aMethod.visitMethodInsn(Opcodes.INVOKEVIRTUAL, DISPLAY, GET_DATA, GET_DATA_DESCRIPTOR, false);
             aMethod.visitVarInsn(Opcodes.ASTORE, 2);
             aMethod.visitVarInsn(Opcodes.ALOAD, 2);
             aMethod.visitTypeInsn(Opcodes.INSTANCEOF, FUNCTION);
-            aMethod.visitJumpInsn(Opcodes.IFEQ, nativeOpen);
+            aMethod.visitJumpInsn(Opcodes.IFEQ, noAnswer);
             aMethod.visitVarInsn(Opcodes.ALOAD, 2);
             aMethod.visitTypeInsn(Opcodes.CHECKCAST, FUNCTION);
             aMethod.visitVarInsn(Opcodes.ALOAD, 0);
             aMethod.visitMethodInsn(Opcodes.INVOKEINTERFACE, FUNCTION, "apply", "(Ljava/lang/Object;)Ljava/lang/Object;", true); //$NON-NLS-1$ //$NON-NLS-2$
             aMethod.visitVarInsn(Opcodes.ASTORE, 3);
             aMethod.visitVarInsn(Opcodes.ALOAD, 3);
-            aMethod.visitJumpInsn(Opcodes.IFNULL, nativeOpen);
+            aMethod.visitJumpInsn(Opcodes.IFNULL, noAnswer);
             aMethod.visitVarInsn(Opcodes.ALOAD, 3);
             aMethod.visitTypeInsn(Opcodes.CHECKCAST, "[Ljava/lang/Object;"); //$NON-NLS-1$
             aMethod.visitVarInsn(Opcodes.ASTORE, 4);
@@ -177,15 +198,56 @@ final class DialogClassRewriter {
             aMethod.visitInsn(Opcodes.AALOAD);
             aMethod.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String"); //$NON-NLS-1$
             aMethod.visitInsn(Opcodes.ARETURN);
-            aMethod.visitLabel(nativeOpen);
-            // The target of the jumps: only 'this' is a local, whose type all
-            // three ways share.
-            aMethod.visitFrame(Opcodes.F_FULL, 1, new Object[] { owner }, 0, new Object[0]);
+
+            // No function or no answer: the real dialog, noted while it is
+            // open. 'this' and the display are the locals, whose types both
+            // ways share.
+            aMethod.visitLabel(noAnswer);
+            aMethod.visitFrame(Opcodes.F_FULL, 2, new Object[] { owner, DISPLAY }, 0, new Object[0]);
+            aMethod.visitVarInsn(Opcodes.ALOAD, 1);
+            aMethod.visitLdcInsn(DialogWeaver.OPEN_KEY);
+            aMethod.visitMethodInsn(Opcodes.INVOKEVIRTUAL, DISPLAY, GET_DATA, GET_DATA_DESCRIPTOR, false);
+            aMethod.visitVarInsn(Opcodes.ASTORE, 5);
+            writeNote(aMethod, 0);
+            aMethod.visitLabel(nativeStart);
+            aMethod.visitVarInsn(Opcodes.ALOAD, 0);
+            aMethod.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, OPEN_NATIVE, STRING_RESULT, false);
+            aMethod.visitVarInsn(Opcodes.ASTORE, 6);
+            aMethod.visitLabel(nativeEnd);
+            writeNote(aMethod, 5);
+            aMethod.visitVarInsn(Opcodes.ALOAD, 6);
+            aMethod.visitInsn(Opcodes.ARETURN);
+
+            // open$native() failed: the note before is set back, and the
+            // exception is thrown again. The locals 2 to 4 are not set on
+            // every way to it.
+            aMethod.visitLabel(nativeFailed);
+            aMethod.visitFrame(Opcodes.F_FULL, 6, new Object[] { owner, DISPLAY, Opcodes.TOP, Opcodes.TOP, Opcodes.TOP, OBJECT }, 1,
+                new Object[] { THROWABLE });
+            aMethod.visitVarInsn(Opcodes.ASTORE, 6);
+            writeNote(aMethod, 5);
+            aMethod.visitVarInsn(Opcodes.ALOAD, 6);
+            aMethod.visitInsn(Opcodes.ATHROW);
+
+            // No display: the real dialog without a note.
+            aMethod.visitLabel(noDisplay);
+            aMethod.visitFrame(Opcodes.F_FULL, 2, new Object[] { owner, DISPLAY }, 0, new Object[0]);
             aMethod.visitVarInsn(Opcodes.ALOAD, 0);
             aMethod.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, OPEN_NATIVE, STRING_RESULT, false);
             aMethod.visitInsn(Opcodes.ARETURN);
-            aMethod.visitMaxs(3, 5);
+            aMethod.visitMaxs(3, 7);
             aMethod.visitEnd();
+        }
+
+        /**
+         * Writes display.setData(OPEN_KEY, local): with the local 0 the dialog
+         * itself, with 5 the note before.
+         */
+        private void writeNote(MethodVisitor aMethod, int aLocal) {
+            aMethod.visitVarInsn(Opcodes.ALOAD, 1);
+            aMethod.visitLdcInsn(DialogWeaver.OPEN_KEY);
+            aMethod.visitVarInsn(Opcodes.ALOAD, aLocal);
+            aMethod.visitMethodInsn(Opcodes.INVOKEVIRTUAL, DISPLAY, "setData", "(Ljava/lang/String;Ljava/lang/Object;)V", false); //$NON-NLS-1$ //$NON-NLS-2$
         }
     }
 }

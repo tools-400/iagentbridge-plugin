@@ -17,6 +17,7 @@ import java.util.function.BooleanSupplier;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Dialog;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.FileDialog;
 import org.eclipse.swt.widgets.MessageBox;
 import org.eclipse.swt.widgets.Shell;
 import org.junit.After;
@@ -26,7 +27,8 @@ import org.junit.Test;
 /**
  * Which dialogs count as opened by an action. The shells lie outside of the
  * screen; a native dialog is only registered in the display, like SWT does it
- * in open(), and not shown.
+ * in open(), or noted, like the open() of a FileDialog, that iAgentBridge
+ * changed, does it, and not shown.
  */
 public class OpenDialogsTest {
 
@@ -47,6 +49,7 @@ public class OpenDialogsTest {
     @After
     public void tearDown() throws Exception {
         setNativeDialog(null);
+        display.setData(DialogWeaver.OPEN_KEY, null);
         main.dispose();
         if (ownDisplay) {
             display.dispose();
@@ -96,6 +99,20 @@ public class OpenDialogsTest {
 
         setNativeDialog(new MessageBox(main));
         assertTrue(watch.getAsBoolean());
+    }
+
+    /**
+     * A file dialog, that SWT does not register, e.g. one with SWT.SHEET,
+     * counts, when the changed open() noted it, unless it was noted before.
+     */
+    @Test
+    public void testNewSheetDialog() {
+
+        BooleanSupplier watch = OpenDialogs.watch(display);
+        display.setData(DialogWeaver.OPEN_KEY, new FileDialog(main, SWT.SAVE | SWT.SHEET));
+        assertTrue(watch.getAsBoolean());
+
+        assertFalse("noted before", OpenDialogs.watch(display).getAsBoolean()); //$NON-NLS-1$
     }
 
     private void setNativeDialog(Dialog aDialog) throws Exception {

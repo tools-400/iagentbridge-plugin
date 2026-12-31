@@ -25,7 +25,10 @@ import org.eclipse.swt.widgets.Shell;
  * <ul>
  * <li>A native dialog of the operating system, e.g. a FileDialog, blocks all
  * shells. The internal method Control.isActive() of SWT does not see this for
- * the parent shell of the native dialog.</li>
+ * the parent shell of the native dialog. A primary modal file or directory
+ * dialog, that SWT does not register and NativeDialogs finds by its note,
+ * blocks all shells, too: whether Windows disables only its parent shell, is
+ * not tested.</li>
  * <li>Otherwise SWT decides with Control.isActive(), called by reflection: it
  * covers the styles APPLICATION_MODAL, SYSTEM_MODAL and PRIMARY_MODAL.
  * Shell.isEnabled() does not show the block.</li>
@@ -56,9 +59,7 @@ public final class ShellLock {
         Display display = aControl.getDisplay();
         Dialog nativeDialog = NativeDialogs.find(display);
         if (nativeDialog != null) {
-            return "The native dialog \"" + nativeDialog.getText() + "\" is open. It blocks the test instance, and the UI tools " //$NON-NLS-1$ //$NON-NLS-2$
-                + "cannot operate it; it must be closed by hand. ui_file_dialog answers a file or directory dialog before the action, " //$NON-NLS-1$
-                + "so that it does not open."; //$NON-NLS-1$
+            return nativeDialogIsOpen(NativeDialogs.titleOf(nativeDialog));
         }
 
         if (isFree(aControl)) {
@@ -69,6 +70,19 @@ public final class ShellLock {
         return "The shell \"" + aControl.getShell().getText() + "\" is blocked by the modal dialog " //$NON-NLS-1$ //$NON-NLS-2$
             + (blocking == null ? "" : "\"" + blocking.getText() + "\" ") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + "[" + (blocking == null ? "?" : WidgetRefs.of(blocking)) + "]. Operate or close the dialog first."; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
+
+    /**
+     * Returns the reason, why an open native dialog blocks the test instance.
+     *
+     * @param aTitle - the title of the dialog or <code>null</code>, if it has
+     *        none
+     * @return reason
+     */
+    static String nativeDialogIsOpen(String aTitle) {
+        return "The native dialog " + (aTitle == null ? "" : "\"" + aTitle + "\" ") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            + "is open. It blocks the test instance, and the UI tools cannot operate it; it must be closed by hand. ui_file_dialog " //$NON-NLS-1$
+            + "answers a file or directory dialog before the action, so that it does not open."; //$NON-NLS-1$
     }
 
     /**
