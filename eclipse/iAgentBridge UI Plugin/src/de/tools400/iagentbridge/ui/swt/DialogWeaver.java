@@ -22,21 +22,24 @@ import org.osgi.framework.hooks.weaving.WovenClass;
 
 /**
  * Lets the test instance and the JUnit runner of the scripts answer the file
- * and directory dialogs of SWT without showing them: a weaving hook of OSGi,
- * with which {@link DialogClassRewriter} renames open() of FileDialog and
- * DirectoryDialog to open$native() and adds a new open(), that first asks the
- * function in the data {@link #KEY} of the display for a prepared answer;
- * without one it notes the dialog in the data {@link #OPEN_KEY}, while the
- * native dialog is open, so that NativeDialogs finds it. The Java side of both
- * classes is the same in the SWT of RDi 9.6, 9.8 and 9.9.
+ * and directory dialogs and the message boxes of SWT without showing them: a
+ * weaving hook of OSGi, with which {@link DialogClassRewriter} renames open()
+ * of FileDialog, DirectoryDialog and MessageBox to open$native() and adds a new
+ * open(), that first asks the function in the data {@link #KEY} of the display
+ * for a prepared answer; without one it notes the dialog in the data
+ * {@link #OPEN_KEY}, while the native dialog is open, so that NativeDialogs
+ * finds it. The Java side of the three classes is the same in the SWT of RDi
+ * 9.6, 9.8 and 9.9. Each class has a state of its own: e.g. a MessageBox, that
+ * was loaded before, does not stop ui_file_dialog.
  * <p>
  * The hook is registered once per lifetime of the bundle, and the registration
- * ends with the bundle. Right after it, both classes are loaded and linked, so
- * that the JVM verifies them now and a failure has a reason. A class, that was
- * loaded before, the hook never sees. An exception of the hook would let the
- * loading of the class fail, and Equinox would never call the hook again: so
- * {@link #weave(WovenClass)} catches every Throwable and leaves the class as it
- * is. A class, whose linking fails, stays unusable until the restart.
+ * ends with the bundle. Right after it, the three classes are loaded and
+ * linked, so that the JVM verifies them now and a failure has a reason. A
+ * class, that was loaded before, the hook never sees. An exception of the hook
+ * would let the loading of the class fail, and Equinox would never call the
+ * hook again: so {@link #weave(WovenClass)} catches every Throwable and leaves
+ * the class as it is. A class, whose linking fails, stays unusable until the
+ * restart.
  * <p>
  * This class has no types of ASM in its fields and signatures:
  * org.objectweb.asm is imported optionally, and DialogClassRewriter is loaded
@@ -50,20 +53,27 @@ public final class DialogWeaver implements WeavingHook {
 
     public static final String DIRECTORY_DIALOG = "org.eclipse.swt.widgets.DirectoryDialog"; //$NON-NLS-1$
 
+    public static final String MESSAGE_BOX = "org.eclipse.swt.widgets.MessageBox"; //$NON-NLS-1$
+
+    /** The classes, that the hook changes */
+    private static final String[] CLASSES = { FILE_DIALOG, DIRECTORY_DIALOG, MESSAGE_BOX };
+
     /**
      * Key of the data of the display, whose value, a Function, answers the
      * dialogs: it gets the dialog and returns <code>null</code> for the real
-     * dialog or an Object[] {what open() returns, the file names}.
+     * dialog, for a FileDialog or a DirectoryDialog an Object[] {what open()
+     * returns, the file names}, for a MessageBox an Integer, the button, that
+     * open() returns.
      */
     public static final String KEY = "de.tools400.iagentbridge.dialogAnswers"; //$NON-NLS-1$
 
     /**
-     * Key of the data of the display, whose value is the FileDialog or
-     * DirectoryDialog, that is open as a native dialog: the changed open() sets
-     * it, while open$native() runs, and sets the value before back afterwards.
-     * SWT registers a primary modal dialog, e.g. one with SWT.SHEET, not with
-     * Display.setModalDialog(), and a DirectoryDialog of the SWT of RDi 9.8 and
-     * 9.9 never.
+     * Key of the data of the display, whose value is the FileDialog,
+     * DirectoryDialog or MessageBox, that is open as a native dialog: the
+     * changed open() sets it, while open$native() runs, and sets the value
+     * before back afterwards. SWT registers a primary modal dialog, e.g. one
+     * with SWT.SHEET, not with Display.setModalDialog(), and a DirectoryDialog
+     * of the SWT of RDi 9.8 and 9.9 never.
      */
     public static final String OPEN_KEY = "de.tools400.iagentbridge.openDialog"; //$NON-NLS-1$
 
@@ -95,10 +105,10 @@ public final class DialogWeaver implements WeavingHook {
 
     /**
      * Registers the hook for the bundle of the UI plug-in, unless it is
-     * registered already, and loads and links FileDialog and DirectoryDialog.
-     * The test instance calls it, when it creates the UI tools, the JUnit
-     * runner of the scripts with its first player. Outside of OSGi, e.g. in a
-     * unit test, nothing is registered.
+     * registered already, and loads and links FileDialog, DirectoryDialog and
+     * MessageBox. The test instance calls it, when it creates the UI tools, the
+     * JUnit runner of the scripts with its first player. Outside of OSGi, e.g.
+     * in a unit test, nothing is registered.
      *
      * @return <code>true</code>, if this call registered the hook
      */
@@ -121,8 +131,8 @@ public final class DialogWeaver implements WeavingHook {
     }
 
     /**
-     * Registers the hook once, unless ASM is missing, and loads and links both
-     * classes through the class loader of SWT.
+     * Registers the hook once, unless ASM is missing, and loads and links the
+     * three classes through the class loader of SWT.
      *
      * @param aRegistration - registers the hook
      * @param aSwtLoader - the class loader of SWT
@@ -136,14 +146,16 @@ public final class DialogWeaver implements WeavingHook {
         }
 
         if (!hasAsm()) {
-            states.put(FILE_DIALOG, State.NO_ASM);
-            states.put(DIRECTORY_DIALOG, State.NO_ASM);
+            for (String name : CLASSES) {
+                states.put(name, State.NO_ASM);
+            }
             return true;
         }
 
         aRegistration.accept(this);
-        link(FILE_DIALOG, aSwtLoader);
-        link(DIRECTORY_DIALOG, aSwtLoader);
+        for (String name : CLASSES) {
+            link(name, aSwtLoader);
+        }
 
         return true;
     }
@@ -191,7 +203,7 @@ public final class DialogWeaver implements WeavingHook {
     public void weave(WovenClass aClass) {
 
         String name = aClass.getClassName();
-        if (!FILE_DIALOG.equals(name) && !DIRECTORY_DIALOG.equals(name)) {
+        if (!FILE_DIALOG.equals(name) && !DIRECTORY_DIALOG.equals(name) && !MESSAGE_BOX.equals(name)) {
             return;
         }
 
@@ -218,7 +230,8 @@ public final class DialogWeaver implements WeavingHook {
     /**
      * Returns the state of a class.
      *
-     * @param aName - {@link #FILE_DIALOG} or {@link #DIRECTORY_DIALOG}
+     * @param aName - {@link #FILE_DIALOG}, {@link #DIRECTORY_DIALOG} or
+     *        {@link #MESSAGE_BOX}
      * @return the state; {@link State#NOT_REGISTERED}, before the hook was
      *         registered
      */

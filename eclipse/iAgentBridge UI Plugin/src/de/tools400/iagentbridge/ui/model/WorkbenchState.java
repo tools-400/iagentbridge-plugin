@@ -15,8 +15,8 @@ import java.util.List;
 /**
  * State of the workbench at the top of a snapshot: active shell, focus,
  * perspective, views, editors, shells, an open native dialog, an open native
- * menu and the answers, that ui_file_dialog prepared. It has no SWT types, so
- * that the text of the snapshot can be tested outside of RDi.
+ * menu and the answers, that ui_file_dialog and ui_message_box prepared. It has
+ * no SWT types, so that the text of the snapshot can be tested outside of RDi.
  */
 public final class WorkbenchState {
 
@@ -30,8 +30,10 @@ public final class WorkbenchState {
     private final List<WidgetNode> shells = new ArrayList<>();
     private String nativeDialog;
     private boolean nativeDialogOpen;
+    private String nativeMessageBox;
     private String nativeMenu;
     private List<DialogAnswers.Answer> preparedDialogAnswers = Collections.emptyList();
+    private List<MessageBoxAnswers.Answer> preparedMessageBoxAnswers = Collections.emptyList();
 
     /**
      * Sets the title of the shell, that the operating system shows as active,
@@ -84,6 +86,18 @@ public final class WorkbenchState {
         nativeDialog = aTitle;
     }
 
+    /**
+     * Records an open native message box, which the snapshot reads by the
+     * object of SWT.
+     *
+     * @param aDescription - the description of the box, e.g. 'message box
+     *        "Error" (ICON_ERROR; OK): "..."'
+     */
+    public void setNativeMessageBox(String aDescription) {
+        nativeDialogOpen = true;
+        nativeMessageBox = aDescription;
+    }
+
     public String getActiveShell() {
         return activeShell;
     }
@@ -125,6 +139,16 @@ public final class WorkbenchState {
     }
 
     /**
+     * Returns the description of the open native message box.
+     *
+     * @return text or <code>null</code>, if the open native dialog, if any, is
+     *         no message box
+     */
+    public String getNativeMessageBox() {
+        return nativeMessageBox;
+    }
+
+    /**
      * Records the answers, that ui_file_dialog prepared for the next file and
      * directory dialogs.
      *
@@ -136,6 +160,20 @@ public final class WorkbenchState {
 
     public List<DialogAnswers.Answer> getPreparedDialogAnswers() {
         return preparedDialogAnswers;
+    }
+
+    /**
+     * Records the answers, that ui_message_box prepared for the next message
+     * boxes.
+     *
+     * @param anAnswers - the answers in their order
+     */
+    public void setPreparedMessageBoxAnswers(List<MessageBoxAnswers.Answer> anAnswers) {
+        preparedMessageBoxAnswers = Collections.unmodifiableList(new ArrayList<>(anAnswers));
+    }
+
+    public List<MessageBoxAnswers.Answer> getPreparedMessageBoxAnswers() {
+        return preparedMessageBoxAnswers;
     }
 
     /**

@@ -48,6 +48,7 @@ import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.ErrorLogEntry;
 import de.tools400.iagentbridge.ui.model.ErrorLogParser;
 import de.tools400.iagentbridge.ui.model.LocatorBuilder;
+import de.tools400.iagentbridge.ui.model.MessageBoxAnswers;
 import de.tools400.iagentbridge.ui.model.Rendering;
 import de.tools400.iagentbridge.ui.model.ReplayRunner;
 import de.tools400.iagentbridge.ui.model.ReplayStep;
@@ -110,7 +111,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         language = aLanguage;
         for (AbstractUiTool tool : Arrays.asList(new UiClickTool(), new UiTypeTool(), new UiSelectTool(), new UiCheckTool(), new UiKeyTool(),
             new UiMenuTool(), new UiLpexTool(), new UiCommandTool(), new UiResizeTool(), new UiWaitTool(), new UiExpectTool(), new UiFileDialogTool(),
-            screenshotTool)) {
+            new UiMessageBoxTool(), screenshotTool)) {
             tools.put(tool.getName(), tool);
         }
     }
@@ -152,6 +153,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         // script before, under that script, and a step of this script those,
         // that end, while it runs.
         AbstractUiTool.getDialogAnswers().clear();
+        AbstractUiTool.getMessageBoxAnswers().clear();
     }
 
     @Override
@@ -159,6 +161,9 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         List<String> unused = new ArrayList<>();
         for (DialogAnswers.Answer answer : AbstractUiTool.getDialogAnswers().clear()) {
             unused.add(answer.describe());
+        }
+        for (MessageBoxAnswers.Answer answer : AbstractUiTool.getMessageBoxAnswers().clear()) {
+            unused.add("message box " + answer.describe()); //$NON-NLS-1$
         }
         return unused;
     }

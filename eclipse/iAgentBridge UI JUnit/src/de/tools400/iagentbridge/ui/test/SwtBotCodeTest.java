@@ -440,6 +440,23 @@ public class SwtBotCodeTest {
     }
 
     /**
+     * SWTBot cannot answer a native message box: a step of ui_message_box
+     * becomes a comment.
+     */
+    @Test
+    public void testMessageBox() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        ok(journal, "ui_message_box", "{\"button\":\"NO\",\"text\":\"Aktion\"}", JournalTarget.of("message box", "NO, if it shows \"Aktion\""));
+
+        SwtBotCode.Code code = SwtBotCode.of(journal.getEntries(), null);
+        assertEquals(Arrays.asList( //
+            "// not in SWTBot: the answer of a native message box - SWTBot cannot answer it: {\"tool\":\"ui_message_box\",\"button\":\"NO\","
+                + "\"text\":\"Aktion\"}"),
+            statements(code));
+        assertEquals(1, code.getStepCount());
+    }
+
+    /**
      * The scope of the workbench is the helper workbench(); a locator withId()
      * becomes the method of the type of the widget, e.g. textWithId().
      */

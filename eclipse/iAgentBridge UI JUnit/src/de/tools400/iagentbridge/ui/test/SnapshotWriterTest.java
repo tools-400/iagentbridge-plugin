@@ -18,6 +18,7 @@ import java.util.Collections;
 import org.junit.Test;
 
 import de.tools400.iagentbridge.ui.model.DialogAnswers;
+import de.tools400.iagentbridge.ui.model.MessageBoxAnswers;
 import de.tools400.iagentbridge.ui.model.SnapshotWriter;
 import de.tools400.iagentbridge.ui.model.WidgetNode;
 import de.tools400.iagentbridge.ui.model.WorkbenchState;
@@ -125,6 +126,41 @@ public class SnapshotWriterTest {
 
         assertTrue(text, text.contains("\nprepared dialog answer: file C:\\x\\a.dmp\nprepared dialog answer: cancel the directory dialog\n")); //$NON-NLS-1$
         assertFalse(none, none.contains("prepared")); //$NON-NLS-1$
+    }
+
+    /**
+     * The snapshot names the answers, that ui_message_box prepared, in their
+     * order, after those of ui_file_dialog.
+     */
+    @Test
+    public void testWrite_preparedMessageBoxAnswers() {
+
+        WorkbenchState state = new WorkbenchState();
+        state.setPreparedDialogAnswers(Arrays.asList(DialogAnswers.Answer.cancel(DialogAnswers.Kind.FILE)));
+        state.setPreparedMessageBoxAnswers(Arrays.asList(MessageBoxAnswers.Answer.of("NO", "Aktion"), MessageBoxAnswers.Answer.of("OK", null))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+        String text = new SnapshotWriter(400, false).write(state, Collections.<WidgetNode> emptyList());
+
+        assertTrue(text, text.contains("\nprepared dialog answer: cancel the file dialog\nprepared message box answer: NO, if it shows \"Aktion\"\n" //$NON-NLS-1$
+            + "prepared message box answer: OK\n")); //$NON-NLS-1$
+    }
+
+    /**
+     * An open message box is named with its text and the advice, not as not
+     * readable.
+     */
+    @Test
+    public void testWrite_nativeMessageBox() {
+
+        WorkbenchState state = new WorkbenchState();
+        state.setNativeMessageBox("message box \"E R R O R\" (ICON_ERROR; OK): \"Library ISPHERETST not found.\""); //$NON-NLS-1$
+
+        String text = new SnapshotWriter(400, false).write(state, Collections.<WidgetNode> emptyList());
+
+        assertTrue(state.isNativeDialogOpen());
+        assertTrue(text, text.contains("\nnative dialog open: message box \"E R R O R\" (ICON_ERROR; OK): \"Library ISPHERETST not found.\" - " //$NON-NLS-1$
+            + "close it by hand; prepare the answer with ui_message_box before the action, that opens it\n")); //$NON-NLS-1$
+        assertFalse(text, text.contains("not readable")); //$NON-NLS-1$
     }
 
     @Test

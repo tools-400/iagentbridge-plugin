@@ -1,0 +1,17 @@
+{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Meldungsbox ohne Fenster: Perspektive anpassen in der Perspektive Ressource, Menüsichtbarkeit, Navigieren > Typ öffnen... ankreuzen öffnet die Ja/Nein-Box zum nicht verfügbaren Aktionsset; ui_message_box beantwortet sie vorher mit NO, das Element bleibt nicht angekreuzt und die Registerkarte ausgewählt; ESC schließt den Dialog",
+  "language": "de",
+  "steps": [
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.perspectives.showPerspective","parameters":{"org.eclipse.ui.perspectives.showPerspective.perspectiveId":"org.eclipse.ui.resourcePerspective"}},
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.window.customizePerspective"},
+    {"tool":"ui_click","scope":"shell(\"Perspektive anpassen - Ressource\").bot()","locator":"tabItem(\"Menüsichtbarkeit\")"},
+    {"tool":"ui_select","scope":"shell(\"Perspektive anpassen - Ressource\").bot()","locator":"treeWithLabel(\"Menüstruktur:\")","values":["Navigieren > Typ öffnen..."]},
+    {"tool":"ui_message_box","button":"NO","text":"Aktionsset"},
+    {"tool":"ui_check","scope":"shell(\"Perspektive anpassen - Ressource\").bot()","locator":"treeWithLabel(\"Menüstruktur:\")","item":["Navigieren","Typ öffnen..."],"checked":true},
+    {"tool":"ui_expect","scope":"shell(\"Perspektive anpassen - Ressource\").bot()","locator":"treeWithLabel(\"Menüstruktur:\")","item":["Navigieren","Typ öffnen..."],"state":["not checked"]},
+    {"tool":"ui_expect","scope":"shell(\"Perspektive anpassen - Ressource\").bot()","locator":"tabItem(\"Menüsichtbarkeit\")","state":["selected"]},
+    {"tool":"ui_key","scope":"shell(\"Perspektive anpassen - Ressource\").bot()","keys":"ESC"},
+    {"tool":"ui_expect","gone":"Perspektive anpassen - Ressource"}
+  ]
+}

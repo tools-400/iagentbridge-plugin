@@ -17,6 +17,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Dialog;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.MessageBox;
 import org.eclipse.swt.widgets.Shell;
 
 /**
@@ -26,9 +27,9 @@ import org.eclipse.swt.widgets.Shell;
  * <li>A native dialog of the operating system, e.g. a FileDialog, blocks all
  * shells. The internal method Control.isActive() of SWT does not see this for
  * the parent shell of the native dialog. A primary modal file or directory
- * dialog, that SWT does not register and NativeDialogs finds by its note,
- * blocks all shells, too: whether Windows disables only its parent shell, is
- * not tested.</li>
+ * dialog or message box, that SWT does not register and NativeDialogs finds by
+ * its note, blocks all shells, too: whether Windows disables only its parent
+ * shell, is not tested. The reason names a message box with its text.</li>
  * <li>Otherwise SWT decides with Control.isActive(), called by reflection: it
  * covers the styles APPLICATION_MODAL, SYSTEM_MODAL and PRIMARY_MODAL.
  * Shell.isEnabled() does not show the block.</li>
@@ -58,6 +59,9 @@ public final class ShellLock {
 
         Display display = aControl.getDisplay();
         Dialog nativeDialog = NativeDialogs.find(display);
+        if (nativeDialog instanceof MessageBox) {
+            return messageBoxIsOpen(NativeDialogs.describe(nativeDialog));
+        }
         if (nativeDialog != null) {
             return nativeDialogIsOpen(NativeDialogs.titleOf(nativeDialog));
         }
@@ -83,6 +87,19 @@ public final class ShellLock {
         return "The native dialog " + (aTitle == null ? "" : "\"" + aTitle + "\" ") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             + "is open. It blocks the test instance, and the UI tools cannot operate it; it must be closed by hand. ui_file_dialog " //$NON-NLS-1$
             + "answers a file or directory dialog before the action, so that it does not open."; //$NON-NLS-1$
+    }
+
+    /**
+     * Returns the reason, why an open native message box blocks the test
+     * instance.
+     *
+     * @param aDescription - the description of the box, e.g. 'message box
+     *        "Error" (ICON_ERROR; OK): "..."'
+     * @return reason
+     */
+    static String messageBoxIsOpen(String aDescription) {
+        return "The native " + aDescription + " is open. It blocks the test instance, and the UI tools cannot operate it; it must be closed " //$NON-NLS-1$ //$NON-NLS-2$
+            + "by hand. ui_message_box answers a message box before the action, so that it does not open."; //$NON-NLS-1$
     }
 
     /**

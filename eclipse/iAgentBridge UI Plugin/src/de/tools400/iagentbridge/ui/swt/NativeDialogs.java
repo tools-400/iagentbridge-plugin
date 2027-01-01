@@ -12,10 +12,15 @@ import java.lang.reflect.Method;
 
 import org.eclipse.swt.widgets.Dialog;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.MessageBox;
+
+import de.tools400.iagentbridge.ui.model.SnapshotWriter;
 
 /**
  * Detects an open native dialog of the operating system, e.g. a FileDialog or a
- * MessageBox. Such a dialog is no SWT widget; a snapshot cannot read it.
+ * MessageBox. Such a dialog is no SWT widget; a snapshot cannot read its
+ * window, but the object of SWT tells its title, and that of a MessageBox its
+ * message, its icon and its buttons.
  * <p>
  * SWT has no public API for it. The native dialogs of SWT, that are application
  * or system modal, register themselves in open() with the internal method
@@ -23,9 +28,9 @@ import org.eclipse.swt.widgets.Display;
  * by reflection and finds none, if the method is missing. A primary modal
  * dialog, e.g. one with SWT.SHEET, which SWT makes primary modal, does not
  * register, and a DirectoryDialog of the SWT of RDi 9.8 and 9.9 never: for a
- * FileDialog and a DirectoryDialog, that iAgentBridge changed, the changed
- * open() notes the dialog in the data {@link DialogWeaver#OPEN_KEY} of the
- * display, while it is open. Used in the UI thread only.
+ * FileDialog, a DirectoryDialog and a MessageBox, that iAgentBridge changed,
+ * the changed open() notes the dialog in the data {@link DialogWeaver#OPEN_KEY}
+ * of the display, while it is open. Used in the UI thread only.
  */
 public final class NativeDialogs {
 
@@ -49,6 +54,25 @@ public final class NativeDialogs {
 
         Object noted = aDisplay.getData(DialogWeaver.OPEN_KEY);
         return noted instanceof Dialog ? (Dialog)noted : null;
+    }
+
+    /**
+     * Describes a native dialog: a message box with its title, icon, buttons
+     * and message, e.g. 'message box "Error" (ICON_ERROR; OK): "..."', another
+     * dialog with its title in quotes.
+     *
+     * @param aDialog - the dialog
+     * @return the description, or <code>null</code> for a dialog, that is no
+     *         message box and has no title
+     */
+    public static String describe(Dialog aDialog) {
+
+        if (aDialog instanceof MessageBox) {
+            return MessageBoxes.request((MessageBox)aDialog).describe();
+        }
+
+        String title = titleOf(aDialog);
+        return title == null ? null : SnapshotWriter.quote(title);
     }
 
     /**

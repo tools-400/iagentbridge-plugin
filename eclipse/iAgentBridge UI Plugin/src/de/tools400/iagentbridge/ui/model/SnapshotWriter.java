@@ -122,7 +122,10 @@ public final class SnapshotWriter {
             out.append('\n');
         }
 
-        if (aState.isNativeDialogOpen()) {
+        if (aState.getNativeMessageBox() != null) {
+            out.append("native dialog open: ").append(aState.getNativeMessageBox()) //$NON-NLS-1$
+                .append(" - close it by hand; prepare the answer with ui_message_box before the action, that opens it\n"); //$NON-NLS-1$
+        } else if (aState.isNativeDialogOpen()) {
             out.append("native dialog open"); //$NON-NLS-1$
             if (aState.getNativeDialog() != null) {
                 out.append(": ").append(quote(aState.getNativeDialog())); //$NON-NLS-1$
@@ -131,6 +134,7 @@ public final class SnapshotWriter {
         }
 
         out.append(DialogAnswers.describe(aState.getPreparedDialogAnswers()));
+        out.append(MessageBoxAnswers.describe(aState.getPreparedMessageBoxAnswers()));
 
         if (aState.getNativeMenu() != null) {
             out.append("native menu open: ").append(aState.getNativeMenu()) //$NON-NLS-1$
@@ -215,12 +219,25 @@ public final class SnapshotWriter {
      * @return the text in quotes
      */
     public static String quote(String aText) {
+        return quote(aText, MAX_TEXT);
+    }
+
+    /**
+     * Returns a text in quotes, with '"', '\', line breaks and tabs escaped,
+     * cut after a number of characters.
+     *
+     * @param aText - the text or <code>null</code>
+     * @param aMaxLength - the number of characters, after which the text is cut
+     *        and '...' follows
+     * @return the text in quotes
+     */
+    public static String quote(String aText, int aMaxLength) {
 
         if (aText == null) {
             return "\"\""; //$NON-NLS-1$
         }
 
-        String text = aText.length() > MAX_TEXT ? aText.substring(0, MAX_TEXT) + "..." : aText; //$NON-NLS-1$
+        String text = aText.length() > aMaxLength ? aText.substring(0, aMaxLength) + "..." : aText; //$NON-NLS-1$
         StringBuilder quoted = new StringBuilder(text.length() + 2).append('"');
         for (char c : text.toCharArray()) {
             switch (c) {

@@ -21,7 +21,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import org.junit.Before;
@@ -34,8 +33,10 @@ import de.tools400.iagentbridge.mcp.McpToolResult;
 import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.model.MessageBoxAnswers;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
 import de.tools400.iagentbridge.ui.swt.ListenerFailedException;
+import de.tools400.iagentbridge.ui.swt.OpenDialogs;
 
 /**
  * The flow of an action without RDi: failures of earlier actions, a failing
@@ -55,6 +56,10 @@ public class AbstractActionToolTest {
     private static final String MISMATCH = "ui_file_dialog prepared the answer 'directory C:\\x' for a directory dialog, but file dialog " //$NON-NLS-1$
         + "\"Import\" (OPEN) came. The dialog was cancelled, and the answer is used up. Check the result of the action, that opened the dialog, " //$NON-NLS-1$
         + "in a snapshot, and prepare an answer, that fits the dialog, before you repeat that action."; //$NON-NLS-1$
+
+    /** A message box with the buttons YES and NO */
+    private static final MessageBoxAnswers.Request YES_NO = new MessageBoxAnswers.Request("Perspektive anpassen", //$NON-NLS-1$
+        "Die Aktionsgruppe ist nicht verfuegbar.", "ICON_WARNING", Arrays.asList("YES", "NO")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 
     /** A snapshot of a wait, without regular expression characters */
     private static final String SNAPSHOT = "shell Preferences w1 modal active"; //$NON-NLS-1$
@@ -76,6 +81,8 @@ public class AbstractActionToolTest {
         AbstractUiTool.takePendingFailures();
         AbstractUiTool.getDialogAnswers().clear();
         AbstractUiTool.getDialogAnswers().takeReports();
+        AbstractUiTool.getMessageBoxAnswers().clear();
+        AbstractUiTool.getMessageBoxAnswers().takeReports();
     }
 
     /**
@@ -137,6 +144,135 @@ public class AbstractActionToolTest {
         assertFalse(result.getText(), result.isError());
         assertEquals(MISMATCH + "\nClicked\n" //$NON-NLS-1$
             + "File dialog \"Import\" (OPEN) cancelled: the prepared answer 'directory C:\\x' does not fit", result.getText()); //$NON-NLS-1$
+    }
+
+    /**
+     * The result of an action names the file dialog and the message box, that
+     * took a prepared answer, each from its own queue, and without a snapshot
+     * the answers of both, that are still prepared.
+     */
+    @Test
+    public void testAnsweredMessageBox() throws Exception {
+
+        AbstractUiTool.getDialogAnswers().add(DialogAnswers.Answer.cancel(DialogAnswers.Kind.FILE));
+        AbstractUiTool.getDialogAnswers().add(DialogAnswers.Answer.cancel(DialogAnswers.Kind.DIRECTORY));
+        MessageBoxAnswers boxes = AbstractUiTool.getMessageBoxAnswers();
+        boxes.add(MessageBoxAnswers.Answer.of("NO", "Aktion")); //$NON-NLS-1$ //$NON-NLS-2$
+        boxes.add(MessageBoxAnswers.Answer.of("OK", null)); //$NON-NLS-1$
+        TestTool tool = new TestTool(aContext -> {
+            openMessageBox(YES_NO);
+            openDialog(DialogAnswers.Request.file("Import", false, false, null, null, null, false)); //$NON-NLS-1$
+            return "Clicked"; //$NON-NLS-1$
+        });
+        McpToolResult result = tool.execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+
+        assertFalse(result.getText(), result.isError());
+        assertEquals("Clicked\n" //$NON-NLS-1$
+            + "File dialog \"Import\" (OPEN) cancelled\n" //$NON-NLS-1$
+            + "Message box \"Perspektive anpassen\" (ICON_WARNING; YES, NO): \"Die Aktionsgruppe ist nicht verfuegbar.\" answered with NO\n" //$NON-NLS-1$
+            + "prepared dialog answer: cancel the directory dialog\n" //$NON-NLS-1$
+            + "prepared message box answer: OK", result.getText()); //$NON-NLS-1$
+    }
+
+    /**
+     * A message box, that the action opened and whose answer does not fit,
+     * returns the button, that does nothing, and fails the action; the entry of
+     * the action in the journal says why. The answers of ui_file_dialog stay.
+     */
+    @Test
+    public void testMessageBoxThatDoesNotFitFailsTheAction() throws Exception {
+
+        AbstractUiTool.getDialogAnswers().add(DialogAnswers.Answer.cancel(DialogAnswers.Kind.FILE));
+        AbstractUiTool.getMessageBoxAnswers().add(MessageBoxAnswers.Answer.of("OK", null)); //$NON-NLS-1$
+        TestTool tool = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("button", "Apply")); //$NON-NLS-1$ //$NON-NLS-2$
+            openMessageBox(YES_NO);
+            return "Clicked"; //$NON-NLS-1$
+        });
+        McpToolResult result = tool.execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+
+        assertTrue(result.getText(), result.isError());
+        assertTrue(result.getText(),
+            result.getText()
+                .matches("journal #\\d+\n" //$NON-NLS-1$
+                    + "ui_message_box prepared the answer 'OK' for the next message box, but message box \"Perspektive anpassen\" .* came, which has " //$NON-NLS-1$
+                    + "no button OK\\. The box returned NO, .*\n" //$NON-NLS-1$
+                    + "Clicked\n" //$NON-NLS-1$
+                    + "Message box \"Perspektive anpassen\" .* returned NO: the prepared answer 'OK' does not fit\n" //$NON-NLS-1$
+                    + "prepared dialog answer: cancel the file dialog")); //$NON-NLS-1$
+        assertEquals("java.lang.IllegalStateException: " + AbstractActionTool.MESSAGE_BOX_DID_NOT_FIT, lastEntry().getResult()); //$NON-NLS-1$
+        assertEquals(1, AbstractUiTool.getDialogAnswers().getPrepared().size());
+    }
+
+    /**
+     * An action, that opened a file dialog and a message box, whose answers
+     * both do not fit, names both in its entry of the journal.
+     */
+    @Test
+    public void testDialogAndMessageBoxThatDoNotFit() throws Exception {
+
+        AbstractUiTool.getDialogAnswers().add(DialogAnswers.Answer.of(DialogAnswers.Kind.DIRECTORY, Arrays.asList("C:\\x"))); //$NON-NLS-1$
+        AbstractUiTool.getMessageBoxAnswers().add(MessageBoxAnswers.Answer.of("OK", null)); //$NON-NLS-1$
+        TestTool tool = new TestTool(aContext -> {
+            aContext.record(JournalTarget.of("button", "Apply")); //$NON-NLS-1$ //$NON-NLS-2$
+            openDialog(DialogAnswers.Request.file("Import", false, false, null, null, null, false)); //$NON-NLS-1$
+            openMessageBox(YES_NO);
+            return "Clicked"; //$NON-NLS-1$
+        });
+        McpToolResult result = tool.execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, Runnable::run, () -> null); //$NON-NLS-1$
+
+        assertTrue(result.getText(), result.isError());
+        String entry = lastEntry().getResult();
+        assertTrue(entry, entry.contains(AbstractActionTool.DIALOG_DID_NOT_FIT));
+        assertTrue(entry, entry.contains(AbstractActionTool.MESSAGE_BOX_DID_NOT_FIT));
+    }
+
+    /**
+     * An action, that opened a native message box and does not return: the
+     * result names the box with its text, as the check in the UI thread
+     * describes it.
+     */
+    @Test
+    public void testNotReturnedNamesTheNativeDialog() throws Exception {
+
+        CountDownLatch end = new CountDownLatch(1);
+        Executor threads = aRunnable -> new Thread(aRunnable).start();
+        OpenDialogs.Check box = new OpenDialogs.Check() {
+
+            @Override
+            public boolean getAsBoolean() {
+                return true;
+            }
+
+            @Override
+            public String describeNativeDialog() {
+                return "message box \"E\" (ICON_ERROR; OK): \"x\""; //$NON-NLS-1$
+            }
+        };
+        McpToolResult result;
+        try {
+            result = new TestTool(aContext -> {
+                await(end);
+                return "Clicked"; //$NON-NLS-1$
+            }).execute(arguments("{\"snapshot\":false,\"keepDialogsBehind\":false}"), null, threads, () -> null, () -> null, () -> box); //$NON-NLS-1$
+        } finally {
+            end.countDown();
+        }
+
+        assertEquals("The action has not returned yet - the native dialog message box \"E\" (ICON_ERROR; OK): \"x\" is open. Operate or close " //$NON-NLS-1$
+            + "the dialog; the next UI tool reports a later failure of the action.", result.getText()); //$NON-NLS-1$
+    }
+
+    /**
+     * Opens a message box in an action like the woven open() and the function:
+     * the answer is taken, an answer, that does not fit, becomes a late
+     * failure.
+     */
+    private static void openMessageBox(MessageBoxAnswers.Request aRequest) {
+        MessageBoxAnswers.Outcome outcome = AbstractUiTool.getMessageBoxAnswers().answer(aRequest);
+        if (outcome != null && outcome.getFailure() != null) {
+            AbstractUiTool.getPendingFailures().addText(outcome.getFailure());
+        }
     }
 
     /**
@@ -331,7 +467,7 @@ public class AbstractActionToolTest {
 
         CountDownLatch end = new CountDownLatch(1);
         AtomicInteger open = new AtomicInteger(1);
-        Supplier<BooleanSupplier> dialogs = () -> {
+        Supplier<OpenDialogs.Check> dialogs = () -> {
             int before = open.get();
             return () -> open.get() > before;
         };

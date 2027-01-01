@@ -61,20 +61,37 @@ public final class OpenDialogs {
      * @param aDisplay - the display
      * @return the check, whether a dialog is open, that was not open before: a
      *         modal shell or one with a title bar - not a popup, e.g. of
-     *         content assist -, or a native dialog
+     *         content assist -, or a native dialog, which it also describes
      */
-    public static BooleanSupplier watch(Display aDisplay) {
+    public static Check watch(Display aDisplay) {
 
         List<Shell> before = ShellPicker.visibleShells(aDisplay);
         Dialog nativeBefore = NativeDialogs.find(aDisplay);
-        return () -> {
-            for (Shell shell : ShellPicker.visibleShells(aDisplay)) {
-                if (!before.contains(shell) && (shell.getStyle() & (MODAL | SWT.TITLE)) != 0) {
+        return new Check() {
+
+            @Override
+            public boolean getAsBoolean() {
+                if (findNewNativeDialog() != null) {
                     return true;
                 }
+                for (Shell shell : ShellPicker.visibleShells(aDisplay)) {
+                    if (!before.contains(shell) && (shell.getStyle() & (MODAL | SWT.TITLE)) != 0) {
+                        return true;
+                    }
+                }
+                return false;
             }
-            Dialog nativeDialog = NativeDialogs.find(aDisplay);
-            return nativeDialog != null && nativeDialog != nativeBefore;
+
+            @Override
+            public String describeNativeDialog() {
+                Dialog nativeDialog = findNewNativeDialog();
+                return nativeDialog == null ? null : NativeDialogs.describe(nativeDialog);
+            }
+
+            private Dialog findNewNativeDialog() {
+                Dialog nativeDialog = NativeDialogs.find(aDisplay);
+                return nativeDialog == nativeBefore ? null : nativeDialog;
+            }
         };
     }
 
@@ -191,6 +208,35 @@ public final class OpenDialogs {
 
         if (!aShell.isDisposed() && isModal(aShell)) {
             aShell.close();
+        }
+    }
+
+    /**
+     * The check after an action, whether it opened a dialog. Runs in the UI
+     * thread.
+     */
+    @FunctionalInterface
+    public interface Check extends BooleanSupplier {
+
+        /**
+         * Returns whether a dialog is open, that was not open before the
+         * action.
+         *
+         * @return <code>true</code>, if one is open
+         */
+        @Override
+        boolean getAsBoolean();
+
+        /**
+         * Describes the native dialog, that is open and was not before the
+         * action, e.g. a message box with its text: as
+         * {@link NativeDialogs#describe}. By default none.
+         *
+         * @return the description, or <code>null</code>, if no new native
+         *         dialog is open or it has no title
+         */
+        default String describeNativeDialog() {
+            return null;
         }
     }
 

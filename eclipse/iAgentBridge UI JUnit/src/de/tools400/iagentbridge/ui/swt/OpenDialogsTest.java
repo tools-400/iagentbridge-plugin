@@ -8,7 +8,9 @@
 
 package de.tools400.iagentbridge.ui.swt;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.lang.reflect.Method;
@@ -84,6 +86,28 @@ public class OpenDialogsTest {
         BooleanSupplier watch = OpenDialogs.watch(display);
         setNativeDialog(new MessageBox(main));
         assertTrue(watch.getAsBoolean());
+    }
+
+    /**
+     * The check describes a new native dialog, e.g. a message box with its
+     * text, in the UI thread; a new shell, a native dialog, that was open
+     * before, and no dialog it does not describe.
+     */
+    @Test
+    public void testDescribeNewNativeDialog() throws Exception {
+
+        OpenDialogs.Check watch = OpenDialogs.watch(display);
+        assertNull(watch.describeNativeDialog());
+        show(new Shell(main, SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL));
+        assertTrue(watch.getAsBoolean());
+        assertNull("a shell", watch.describeNativeDialog()); //$NON-NLS-1$
+
+        MessageBox box = new MessageBox(main, SWT.ICON_ERROR);
+        box.setText("E R R O R"); //$NON-NLS-1$
+        box.setMessage("Library ISPHERETST not found."); //$NON-NLS-1$
+        setNativeDialog(box);
+        assertEquals("message box \"E R R O R\" (ICON_ERROR; OK): \"Library ISPHERETST not found.\"", watch.describeNativeDialog()); //$NON-NLS-1$
+        assertNull("open before", OpenDialogs.watch(display).describeNativeDialog()); //$NON-NLS-1$
     }
 
     /**

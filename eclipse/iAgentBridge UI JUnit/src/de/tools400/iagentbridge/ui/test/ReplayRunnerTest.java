@@ -134,20 +134,22 @@ public class ReplayRunnerTest {
     }
 
     /**
-     * An answer of ui_file_dialog, that no dialog took, fails a script, in
-     * which no step failed: the dialog, that the script expects, did not open.
-     * The next script starts without it.
+     * An answer of ui_file_dialog or ui_message_box, that no dialog took, fails
+     * a script, in which no step failed: the dialog, that the script expects,
+     * did not open. The next script starts without it.
      */
     @Test
     public void testUnusedDialogAnswer() {
         TestEnvironment environment = new TestEnvironment();
         environment.unusedAnswers.add("file C:\\x\\a.dmp"); //$NON-NLS-1$
+        environment.unusedAnswers.add("message box NO, if it shows \"Aktion\""); //$NON-NLS-1$
         String report = new ReplayRunner(environment, 50, 10).run(Arrays.asList(script("a.json", "de", COMMAND), //$NON-NLS-1$ //$NON-NLS-2$
             script("b.json", "de", COMMAND))); //$NON-NLS-1$ //$NON-NLS-2$
 
         assertEquals("Scripts: 1 passed, 1 failed, 0 stopped, 0 skipped, 0 not run.\n" //$NON-NLS-1$
-            + "failed a.json: no step failed, but no dialog took the answers of ui_file_dialog, that the script prepared:\n" //$NON-NLS-1$
+            + "failed a.json: no step failed, but no dialog took the answers of ui_file_dialog or ui_message_box, that the script prepared:\n" //$NON-NLS-1$
             + "  - file C:\\x\\a.dmp\n" //$NON-NLS-1$
+            + "  - message box NO, if it shows \"Aktion\"\n" //$NON-NLS-1$
             + "passed b.json: 1 step in 0.1 s.\n", report); //$NON-NLS-1$
     }
 

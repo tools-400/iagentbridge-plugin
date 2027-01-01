@@ -12,7 +12,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import org.eclipse.swt.widgets.Display;
@@ -26,6 +25,7 @@ import de.tools400.iagentbridge.ui.model.Deadline;
 import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
+import de.tools400.iagentbridge.ui.model.MessageBoxAnswers;
 import de.tools400.iagentbridge.ui.model.Scope;
 import de.tools400.iagentbridge.ui.preferences.UiPreferences;
 import de.tools400.iagentbridge.ui.swt.ActionRejectedException;
@@ -82,6 +82,12 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      * answer did not fit
      */
     static final String DIALOG_DID_NOT_FIT = "The action opened a dialog, that did not fit the answer of ui_file_dialog."; //$NON-NLS-1$
+
+    /**
+     * Result of the entry of an action, that opened a message box, whose
+     * prepared answer did not fit
+     */
+    static final String MESSAGE_BOX_DID_NOT_FIT = "The action opened a message box, that did not fit the answer of ui_message_box."; //$NON-NLS-1$
 
     /** The two ways to operate an open native menu */
     private static final String NATIVE_MENU_WAYS = "Select an item with ui_menu and 'nativeMenu': true, or close it with ui_key ESC and " //$NON-NLS-1$
@@ -166,13 +172,13 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      *        menu, that is open on the screen, or <code>null</code>
      * @param aDialogs - notes in the UI thread the open dialogs before the
      *        action and returns the check, that tells in the UI thread, whether
-     *        another one is open
+     *        another one is open, and describes a new native dialog
      * @return result of the tool
      * @throws Exception if an action, that is not recorded, fails unexpectedly,
      *         or the thread is interrupted
      */
     McpToolResult execute(JsonObject anArguments, Display aDisplay, Executor anUi, Supplier<Runnable> aGuard, Supplier<String> aNativeMenu,
-        Supplier<BooleanSupplier> aDialogs) throws Exception {
+        Supplier<OpenDialogs.Check> aDialogs) throws Exception {
 
         Action action;
         boolean snapshot;
@@ -232,9 +238,10 @@ public abstract class AbstractActionTool extends AbstractUiTool {
      * open, an action, that is not for the menu, is refused, before it does
      * anything; a native menu, that is open after the action, is named in the
      * result and marks the entry of the action. The result names the file and
-     * directory dialogs, that took a prepared answer, and without a snapshot
-     * the answers, that are still prepared; a dialog, that the action opened
-     * and whose answer did not fit, fails it.
+     * directory dialogs and the message boxes, that took a prepared answer, and
+     * without a snapshot the answers, that are still prepared; a dialog or a
+     * message box, that the action opened and whose answer did not fit, fails
+     * it.
      */
     private static McpToolResult act(Action anAction, ActionContext aContext, GuardSlot aGuard, boolean aSnapshot, ActionEnvironment anEnvironment)
         throws Exception {
@@ -244,7 +251,9 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         Deadline deadline = anEnvironment.getDeadline();
         ActionWatch watch = new ActionWatch();
         DialogAnswers dialogs = getDialogAnswers();
+        MessageBoxAnswers messageBoxes = getMessageBoxAnswers();
         int mismatches = dialogs.getMismatches();
+        int messageBoxMismatches = messageBoxes.getMismatches();
         Outcome<String> outcome;
         try {
             outcome = UiThread.act(ui, deadline, ACTION_WAIT_MILLIS, () -> watch.run(anEnvironment, () -> {
@@ -299,13 +308,19 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         // After the failures: the function counts an answer, that did not fit,
         // before it adds the failure.
         boolean dialogDidNotFit = returned != null && dialogs.getMismatches() != mismatches;
+        boolean messageBoxDidNotFit = returned != null && messageBoxes.getMismatches() != messageBoxMismatches;
         StringBuilder snapshot = new StringBuilder();
         String nativeMenu = readAfterAction(snapshot, aSnapshot, anEnvironment, watch);
+        String prepared = aSnapshot ? "" : DialogAnswers.describe(dialogs.getPrepared()) + MessageBoxAnswers.describe(messageBoxes.getPrepared()); //$NON-NLS-1$
         String text = aContext.journalLine() + pending + resultText(anAction, aContext, returned, nativeMenu, watch)
-            + dialogLines(dialogs.takeReports() + (aSnapshot ? "" : DialogAnswers.describe(dialogs.getPrepared()))) + snapshot; //$NON-NLS-1$
+            + dialogLines(dialogs.takeReports() + messageBoxes.takeReports() + prepared) + snapshot;
 
-        if (dialogDidNotFit) {
-            aContext.failed(new IllegalStateException(DIALOG_DID_NOT_FIT));
+        if (dialogDidNotFit || messageBoxDidNotFit) {
+            String reason = dialogDidNotFit ? DIALOG_DID_NOT_FIT : MESSAGE_BOX_DID_NOT_FIT;
+            if (dialogDidNotFit && messageBoxDidNotFit) {
+                reason += " " + MESSAGE_BOX_DID_NOT_FIT; //$NON-NLS-1$
+            }
+            aContext.failed(new IllegalStateException(reason));
             return McpToolResult.error(text);
         }
 
@@ -552,10 +567,12 @@ public abstract class AbstractActionTool extends AbstractUiTool {
     private static final class ActionWatch {
 
         private volatile Thread thread;
-        private volatile BooleanSupplier dialogs;
+        private volatile OpenDialogs.Check dialogs;
         private volatile boolean ended;
         /** <code>null</code>, as long as nobody looked for a dialog */
         private volatile Boolean dialogOpen;
+        /** The description of the native dialog, that the action opened */
+        private volatile String nativeDialog;
 
         /**
          * Runs the action. Runs in the UI thread.
@@ -571,12 +588,15 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         }
 
         /**
-         * Looks for a dialog, that the action opened, if it has not returned.
-         * Runs in the UI thread.
+         * Looks for a dialog, that the action opened, if it has not returned,
+         * and describes a native one, e.g. a message box with its text: the
+         * objects of SWT are read in the UI thread only. Runs in the UI thread.
          */
         void lookForDialog() {
             if (!ended && dialogs != null) {
-                dialogOpen = Boolean.valueOf(dialogs.getAsBoolean());
+                boolean open = dialogs.getAsBoolean();
+                nativeDialog = open ? dialogs.describeNativeDialog() : null;
+                dialogOpen = Boolean.valueOf(open);
             }
         }
 
@@ -634,7 +654,9 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         private String describe(String aSubject, String aDialogHint, String anEndedHint, String aWaitHint) {
 
             if (Boolean.TRUE.equals(dialogOpen)) {
-                return aSubject + " has not returned yet - a dialog is open. " + aDialogHint; //$NON-NLS-1$
+                String description = nativeDialog;
+                return aSubject + " has not returned yet - " + (description == null ? "a dialog" : "the native dialog " + description) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                    + " is open. " + aDialogHint; //$NON-NLS-1$
             }
 
             // First the stack, then the end: an action, that has not ended
@@ -758,10 +780,10 @@ public abstract class AbstractActionTool extends AbstractUiTool {
         private final Deadline deadline;
         private final Supplier<Runnable> guard;
         private final Supplier<String> nativeMenu;
-        private final Supplier<BooleanSupplier> dialogs;
+        private final Supplier<OpenDialogs.Check> dialogs;
 
         ActionEnvironment(Display aDisplay, Executor anUi, Deadline aDeadline, Supplier<Runnable> aGuard, Supplier<String> aNativeMenu,
-            Supplier<BooleanSupplier> aDialogs) {
+            Supplier<OpenDialogs.Check> aDialogs) {
             display = aDisplay;
             ui = anUi;
             deadline = aDeadline;
@@ -813,9 +835,9 @@ public abstract class AbstractActionTool extends AbstractUiTool {
          * Notes the open dialogs before an action. Runs in the UI thread.
          *
          * @return the check, that tells in the UI thread, whether another
-         *         dialog is open
+         *         dialog is open, and describes a new native dialog
          */
-        BooleanSupplier watchDialogs() {
+        OpenDialogs.Check watchDialogs() {
             return dialogs.get();
         }
     }

@@ -115,7 +115,8 @@ public final class UiScriptPlayer {
                 + "configuration."); //$NON-NLS-1$
         }
 
-        // So that ui_file_dialog can answer the file and directory dialogs.
+        // So that ui_file_dialog can answer the file and directory dialogs and
+        // ui_message_box the message boxes.
         DialogWeaver.get().register();
 
         ReplayEnvironment instance = new ReplayEnvironment(AbstractUiTool.getDisplay(), Platform.getLogFileLocation().toFile(), Platform.getNL());

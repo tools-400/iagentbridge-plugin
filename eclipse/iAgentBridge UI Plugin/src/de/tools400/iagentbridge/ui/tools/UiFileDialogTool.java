@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.function.Function;
 
 import org.eclipse.swt.SWTException;
-import org.eclipse.swt.widgets.Display;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -30,7 +29,6 @@ import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.model.JournalTarget;
 import de.tools400.iagentbridge.ui.model.UiToolNames;
-import de.tools400.iagentbridge.ui.swt.DialogAnswerFunction;
 import de.tools400.iagentbridge.ui.swt.DialogWeaver;
 
 /**
@@ -66,9 +64,6 @@ public class UiFileDialogTool extends AbstractUiTool {
         + "\"dialog\":{\"type\":\"string\",\"enum\":[\"file\",\"directory\"],\"description\":\"Kind of the next dialog. Default: file.\"}," //$NON-NLS-1$
         + "\"clear\":{\"type\":\"boolean\",\"description\":\"true: forget all prepared answers. Not with the other arguments.\"}}}"; //$NON-NLS-1$
 
-    /** The function, that the woven dialogs call; created at the first call */
-    private static volatile DialogAnswerFunction function;
-
     @Override
     public String getName() {
         return UiToolNames.FILE_DIALOG;
@@ -87,7 +82,7 @@ public class UiFileDialogTool extends AbstractUiTool {
     @Override
     protected McpToolResult executeInTestInstance(JsonObject anArguments) throws Exception {
         DialogWeaver weaver = DialogWeaver.get();
-        return execute(anArguments, weaver::getState, this::setFunction);
+        return execute(anArguments, weaver::getState, AbstractUiTool::setAnswerFunction);
     }
 
     /**
@@ -124,7 +119,7 @@ public class UiFileDialogTool extends AbstractUiTool {
         String dialogClass = answer.getKind() == DialogAnswers.Kind.FILE ? DialogWeaver.FILE_DIALOG : DialogWeaver.DIRECTORY_DIALOG;
         DialogWeaver.State state = aStates.apply(dialogClass);
         if (!state.isWoven()) {
-            String text = notWoven(answer.getKind(), state.getReason(dialogClass), state.getKind());
+            String text = notWoven(getName(), answer.getKind().getText() + " dialog", state.getReason(dialogClass), state.getKind()); //$NON-NLS-1$
             setResult(entry, text);
             return McpToolResult.error(journal + takePendingFailures() + text);
         }
@@ -140,23 +135,6 @@ public class UiFileDialogTool extends AbstractUiTool {
 
         return McpToolResult.success(journal + takePendingFailures() + "Prepared the answer for the next " + answer.getKind().getText() + " dialog: " //$NON-NLS-1$ //$NON-NLS-2$
             + answer.describe() + ".\n" + DialogAnswers.describe(answers.getPrepared())); //$NON-NLS-1$
-    }
-
-    /**
-     * Puts the function, that answers the dialogs, into the data of the
-     * display, in the UI thread. An action, that follows, runs after it.
-     */
-    private void setFunction() {
-
-        DialogAnswerFunction answering = function;
-        if (answering == null) {
-            answering = new DialogAnswerFunction(getDialogAnswers(), getPendingFailures()::addText);
-            function = answering;
-        }
-
-        Display display = getDisplay();
-        DialogAnswerFunction set = answering;
-        display.asyncExec(() -> display.setData(DialogWeaver.KEY, set));
     }
 
     /**
@@ -177,30 +155,6 @@ public class UiFileDialogTool extends AbstractUiTool {
         }
 
         return text.toString();
-    }
-
-    /**
-     * Returns the text, when a dialog of a kind cannot be answered.
-     *
-     * @param aKind - the kind of the dialog
-     * @param aReason - why its class does not ask for a prepared answer
-     * @param aState - the kind of its state
-     * @return text
-     */
-    static String notWoven(DialogAnswers.Kind aKind, String aReason, DialogWeaver.State.Kind aState) {
-
-        String text = "ui_file_dialog cannot answer a " + aKind.getText() + " dialog here: " + aReason //$NON-NLS-1$ //$NON-NLS-2$
-            + ". Nothing was prepared; the real dialog opens, which the developer operates."; //$NON-NLS-1$
-        switch (aState) {
-        case NO_ASM:
-            return text + " Add org.objectweb.asm to the plug-ins of the launch configuration (check_launch) and restart the test instance."; //$NON-NLS-1$
-        case ALREADY_LOADED:
-            return text + " Restart the test instance; if it stays so, ask the developer, which plug-in loads it, when RDi starts."; //$NON-NLS-1$
-        case FAILED:
-            return text + " The class stays unusable, until the test instance restarts; tell the developer the reason."; //$NON-NLS-1$
-        default:
-            return text;
-        }
     }
 
     /**

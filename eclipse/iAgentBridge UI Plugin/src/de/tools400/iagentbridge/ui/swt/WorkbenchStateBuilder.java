@@ -13,6 +13,7 @@ import java.util.List;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Dialog;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.MessageBox;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.IEditorReference;
 import org.eclipse.ui.IPerspectiveDescriptor;
@@ -79,7 +80,9 @@ public final class WorkbenchStateBuilder {
         }
 
         Dialog nativeDialog = NativeDialogs.find(aDisplay);
-        if (nativeDialog != null) {
+        if (nativeDialog instanceof MessageBox) {
+            state.setNativeMessageBox(NativeDialogs.describe(nativeDialog));
+        } else if (nativeDialog != null) {
             state.setNativeDialog(NativeDialogs.titleOf(nativeDialog));
         }
 

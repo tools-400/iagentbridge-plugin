@@ -71,6 +71,7 @@ public class UiCloseTool extends AbstractUiTool {
 
         if (unsaved.isEmpty()) {
             getDialogAnswers().clear();
+            getMessageBoxAnswers().clear();
             display.asyncExec(() -> {
                 // IWorkbench.close() would wait in an event loop for the
                 // operation of an open dialog, e.g. a sign-on, which waits for

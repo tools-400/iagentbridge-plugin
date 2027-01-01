@@ -27,7 +27,8 @@ import org.junit.Test;
 /**
  * Which native dialog counts as open: the one, that is registered in the
  * display, like SWT does it in open(), before the one, that the changed open()
- * of a FileDialog noted. The dialogs are made, but not shown.
+ * of a FileDialog or a MessageBox noted; and how it is described. The dialogs
+ * are made, but not shown.
  */
 public class NativeDialogsTest {
 
@@ -102,6 +103,33 @@ public class NativeDialogsTest {
 
         dialog.setText("Save As"); //$NON-NLS-1$
         assertEquals("Save As", NativeDialogs.titleOf(dialog)); //$NON-NLS-1$
+    }
+
+    /**
+     * A message box is described with its title, icon, buttons and message, a
+     * registered one and one with SWT.SHEET, that the changed open() noted;
+     * another dialog with its title.
+     */
+    @Test
+    public void testDescribe() throws Exception {
+
+        MessageBox registered = new MessageBox(main, SWT.ICON_ERROR);
+        registered.setText("E R R O R"); //$NON-NLS-1$
+        registered.setMessage("Library ISPHERETST not found."); //$NON-NLS-1$
+        register(registered);
+        assertEquals("message box \"E R R O R\" (ICON_ERROR; OK): \"Library ISPHERETST not found.\"", //$NON-NLS-1$
+            NativeDialogs.describe(NativeDialogs.find(display)));
+
+        register(null);
+        MessageBox sheet = new MessageBox(main, SWT.SHEET | SWT.YES | SWT.NO | SWT.ICON_WARNING);
+        sheet.setText("Customize Perspective"); //$NON-NLS-1$
+        display.setData(DialogWeaver.OPEN_KEY, sheet);
+        assertEquals("message box \"Customize Perspective\" (ICON_WARNING; YES, NO)", NativeDialogs.describe(NativeDialogs.find(display))); //$NON-NLS-1$
+
+        FileDialog dialog = new FileDialog(main, SWT.SAVE | SWT.SHEET);
+        assertNull("no title", NativeDialogs.describe(dialog)); //$NON-NLS-1$
+        dialog.setText("Save \"a\""); //$NON-NLS-1$
+        assertEquals("\"Save \\\"a\\\"\"", NativeDialogs.describe(dialog)); //$NON-NLS-1$
     }
 
     private void register(Dialog aDialog) throws Exception {

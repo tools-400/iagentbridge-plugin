@@ -377,8 +377,8 @@ public final class ReplayRunner {
     /**
      * Plays the steps of a script, that was read and checked, until the first
      * failing step, and checks the error log and the answers of ui_file_dialog
-     * after the last step. Whether it passes, fails or stops, the answers, that
-     * no dialog took, are forgotten at its end.
+     * and ui_message_box after the last step. Whether it passes, fails or
+     * stops, the answers, that no dialog took, are forgotten at its end.
      */
     private ScriptResult playSteps(String aName, List<ReplayStep> aSteps, long aDeadline) {
         try {
@@ -390,7 +390,7 @@ public final class ReplayRunner {
 
     /**
      * Plays the steps of a script and checks the error log and the answers of
-     * ui_file_dialog after the last step.
+     * ui_file_dialog and ui_message_box after the last step.
      */
     private ScriptResult playStepsAndCheck(String aName, List<ReplayStep> aSteps, long aDeadline) {
 
@@ -482,7 +482,7 @@ public final class ReplayRunner {
         List<String> unused = environment.endScript();
         if (!unused.isEmpty()) {
             StringBuilder text = new StringBuilder("failed " + aName //$NON-NLS-1$
-                + ": no step failed, but no dialog took the answers of ui_file_dialog, that the script prepared:\n"); //$NON-NLS-1$
+                + ": no step failed, but no dialog took the answers of ui_file_dialog or ui_message_box, that the script prepared:\n"); //$NON-NLS-1$
             for (String answer : unused) {
                 text.append("  - ").append(answer).append('\n'); //$NON-NLS-1$
             }
@@ -1054,17 +1054,18 @@ public final class ReplayRunner {
          * Notes the state before a script: its open shells and the time, from
          * which errors of the error log count. It leaves the failures of
          * earlier actions to the runner and to the steps, and forgets the
-         * answers, that ui_file_dialog prepared before the script.
+         * answers, that ui_file_dialog and ui_message_box prepared before the
+         * script.
          */
         void beginScript();
 
         /**
          * Ends a script, whether it passed, failed or stopped: forgets the
-         * answers, that ui_file_dialog prepared and no dialog took. A second
-         * call returns nothing.
+         * answers, that ui_file_dialog and ui_message_box prepared and no
+         * dialog took. A second call returns nothing.
          *
-         * @return the answers, that no dialog took, e.g. 'file C:\x\a.dmp';
-         *         empty, if every one was taken
+         * @return the answers, that no dialog took, e.g. 'file C:\x\a.dmp' or
+         *         'message box NO'; empty, if every one was taken
          */
         List<String> endScript();
 

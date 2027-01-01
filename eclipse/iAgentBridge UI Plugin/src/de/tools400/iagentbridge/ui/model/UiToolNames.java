@@ -28,6 +28,7 @@ public final class UiToolNames {
     public static final String KEY = "ui_key"; //$NON-NLS-1$
     public static final String LPEX = "ui_lpex"; //$NON-NLS-1$
     public static final String MENU = "ui_menu"; //$NON-NLS-1$
+    public static final String MESSAGE_BOX = "ui_message_box"; //$NON-NLS-1$
     public static final String REPLAY = "ui_replay"; //$NON-NLS-1$
     public static final String RESIZE = "ui_resize"; //$NON-NLS-1$
     public static final String SCREENSHOT = "ui_screenshot"; //$NON-NLS-1$

@@ -147,6 +147,8 @@ public final class SwtBotCode {
                 comment("an image for the documentation", aStep); //$NON-NLS-1$
             } else if (UiToolNames.FILE_DIALOG.equals(tool)) {
                 comment("the answer of a native file or directory dialog - SWTBot cannot answer it", aStep); //$NON-NLS-1$
+            } else if (UiToolNames.MESSAGE_BOX.equals(tool)) {
+                comment("the answer of a native message box - SWTBot cannot answer it", aStep); //$NON-NLS-1$
             } else if (!aStep.has(JournalExport.FIELD_LOCATOR)) {
                 addWithoutTarget(tool, aStep);
             } else {

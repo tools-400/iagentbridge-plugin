@@ -52,6 +52,7 @@ public final class Snapshots {
         WidgetRefs.purge();
         WorkbenchState state = WorkbenchStateBuilder.build(aDisplay);
         state.setPreparedDialogAnswers(AbstractUiTool.getDialogAnswers().getPrepared());
+        state.setPreparedMessageBoxAnswers(AbstractUiTool.getMessageBoxAnswers().getPrepared());
         WidgetModelBuilder builder = new WidgetModelBuilder(aDisplay.getFocusControl(), new WorkbenchScopeFinder());
 
         List<WidgetNode> roots = new ArrayList<>();

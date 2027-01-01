@@ -32,18 +32,19 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
+import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Dialog;
 import org.eclipse.swt.widgets.Display;
 import org.junit.Test;
 import org.osgi.framework.hooks.weaving.WovenClass;
 
 /**
- * The weaver of FileDialog and DirectoryDialog: the rebuild of the real classes
- * of the SWT of this RDi, which the JVM must verify, the answers of the changed
- * open() and its note of an open dialog, a class, that cannot be changed, a
- * class, whose linking fails, the check for ASM and the one registration. The
- * test lies in the package of the weaver, because it calls its package visible
- * methods.
+ * The weaver of FileDialog, DirectoryDialog and MessageBox: the rebuild of the
+ * real classes of the SWT of this RDi, which the JVM must verify, the answers
+ * of the changed open() and its note of an open dialog, a class, that cannot be
+ * changed, a class, whose linking fails, the check for ASM and the one
+ * registration. The test lies in the package of the weaver, because it calls
+ * its package visible methods.
  */
 public class DialogWeaverTest {
 
@@ -60,13 +61,14 @@ public class DialogWeaverTest {
      */
     @Test
     public void testChangedClassesLink() throws Exception {
-        for (String name : new String[] { DialogWeaver.FILE_DIALOG, DialogWeaver.DIRECTORY_DIALOG }) {
+        for (String name : new String[] { DialogWeaver.FILE_DIALOG, DialogWeaver.DIRECTORY_DIALOG, DialogWeaver.MESSAGE_BOX }) {
             Class<?> changed = defineChanged(name, DialogClassRewriter.rewrite(name, bytesOf(name)));
 
             Method open = changed.getDeclaredMethod("open"); //$NON-NLS-1$
             Method openNative = changed.getDeclaredMethod("open$native"); //$NON-NLS-1$
-            assertEquals(name, String.class, open.getReturnType());
-            assertEquals(name, String.class, openNative.getReturnType());
+            Class<?> result = DialogWeaver.MESSAGE_BOX.equals(name) ? int.class : String.class;
+            assertEquals(name, result, open.getReturnType());
+            assertEquals(name, result, openNative.getReturnType());
             assertTrue(name, Modifier.isPublic(open.getModifiers()));
             assertTrue(name, Modifier.isPublic(openNative.getModifiers()));
             assertTrue(name, Dialog.class.isAssignableFrom(changed));
@@ -129,13 +131,55 @@ public class DialogWeaverTest {
     }
 
     /**
+     * The changed open() of a MessageBox asks the function like a dialog: it
+     * gets the box itself, and its answer, an Integer, is the button, that
+     * open() returns as an int. The note in OPEN_KEY stays as it was. The box
+     * is made without its constructor, like the dialogs above.
+     */
+    @Test
+    public void testChangedMessageBoxAnswers() throws Exception {
+
+        Display display = Display.getCurrent();
+        boolean ownDisplay = display == null;
+        if (ownDisplay) {
+            display = new Display();
+        }
+        try {
+            List<Object> asked = new ArrayList<>();
+            List<Object> notes = new ArrayList<>();
+            display.setData(DialogWeaver.OPEN_KEY, MARKER);
+            Object box = allocate(
+                defineChanged(DialogWeaver.MESSAGE_BOX, DialogClassRewriter.rewrite(DialogWeaver.MESSAGE_BOX, bytesOf(DialogWeaver.MESSAGE_BOX))));
+            for (int button : new int[] { SWT.NO, SWT.YES, SWT.CANCEL }) {
+                display.setData(DialogWeaver.KEY, (Function<Object, Object>)aDialog -> {
+                    asked.add(aDialog);
+                    notes.add(Display.getCurrent().getData(DialogWeaver.OPEN_KEY));
+                    return Integer.valueOf(button);
+                });
+                assertEquals(Integer.valueOf(button), open(box));
+            }
+
+            assertEquals(Arrays.asList(box, box, box), asked);
+            assertEquals(Arrays.asList(MARKER, MARKER, MARKER), notes);
+            assertTrue("the note after", display.getData(DialogWeaver.OPEN_KEY) == MARKER); //$NON-NLS-1$
+        } finally {
+            display.setData(DialogWeaver.KEY, null);
+            display.setData(DialogWeaver.OPEN_KEY, null);
+            if (ownDisplay) {
+                display.dispose();
+            }
+        }
+    }
+
+    /**
      * Without an answer - no function, or a function, that answers
      * <code>null</code> - the changed open() notes the dialog in the data
      * OPEN_KEY of the display, while open$native() runs, and sets the value
      * before back afterwards, also when open$native() throws; the exception
      * comes out as it is. A real dialog would show a window, so a probe with a
      * method open() is changed like the dialogs; it remembers the note, when
-     * its own open() runs as open$native().
+     * its own open() runs as open$native(). The same for an open(), that
+     * returns an int like that of a MessageBox.
      */
     @Test
     public void testChangedOpenNotesTheDialog() throws Exception {
@@ -147,37 +191,13 @@ public class DialogWeaverTest {
         }
         try {
             String name = WovenOpenProbe.class.getName();
-            Class<?> probe = defineChanged(name, DialogClassRewriter.rewrite(name, bytesOf(WovenOpenProbe.class.getClassLoader(), name)));
-            Field noted = probe.getField("noted"); //$NON-NLS-1$
-            Field failing = probe.getField("failing"); //$NON-NLS-1$
-            Object dialog = probe.getConstructor().newInstance();
-            Function<Object, Object> noAnswer = aDialog -> null;
+            assertNotes(display, defineChanged(name, DialogClassRewriter.rewrite(name, bytesOf(WovenOpenProbe.class.getClassLoader(), name))),
+                "native"); //$NON-NLS-1$
 
-            for (Object function : new Object[] { null, noAnswer }) {
-                for (Object before : new Object[] { MARKER, null }) {
-                    String text = (function == null ? "no function" : "no answer") + ", note before " + before; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-                    display.setData(DialogWeaver.KEY, function);
-                    display.setData(DialogWeaver.OPEN_KEY, before);
-
-                    failing.setBoolean(null, false);
-                    noted.set(null, null);
-                    assertEquals(text, "native", open(dialog)); //$NON-NLS-1$
-                    assertTrue(text + ": noted while open$native() runs", noted.get(null) == dialog); //$NON-NLS-1$
-                    assertTrue(text + ": the note after", display.getData(DialogWeaver.OPEN_KEY) == before); //$NON-NLS-1$
-
-                    failing.setBoolean(null, true);
-                    noted.set(null, null);
-                    try {
-                        open(dialog);
-                        fail(text + ": open$native() throws"); //$NON-NLS-1$
-                    } catch (InvocationTargetException e) {
-                        assertEquals(text, IllegalStateException.class, e.getCause().getClass());
-                        assertEquals(text, "open$native() failed", e.getCause().getMessage()); //$NON-NLS-1$
-                    }
-                    assertTrue(text + ": noted while open$native() runs, when it throws", noted.get(null) == dialog); //$NON-NLS-1$
-                    assertTrue(text + ": the note after the exception", display.getData(DialogWeaver.OPEN_KEY) == before); //$NON-NLS-1$
-                }
-            }
+            name = WovenIntOpenProbe.class.getName();
+            assertNotes(display,
+                defineChanged(name, DialogClassRewriter.rewrite(name, bytesOf(WovenIntOpenProbe.class.getClassLoader(), name), true)),
+                Integer.valueOf(WovenIntOpenProbe.NATIVE));
         } finally {
             display.setData(DialogWeaver.KEY, null);
             display.setData(DialogWeaver.OPEN_KEY, null);
@@ -188,8 +208,49 @@ public class DialogWeaverTest {
     }
 
     /**
+     * Calls open() of a changed probe without an answer and with a function,
+     * that answers <code>null</code>, with and without a note before, and
+     * checks the note while open$native() runs and afterwards, also when it
+     * throws.
+     */
+    private static void assertNotes(Display aDisplay, Class<?> aProbe, Object aNative) throws Exception {
+
+        Field noted = aProbe.getField("noted"); //$NON-NLS-1$
+        Field failing = aProbe.getField("failing"); //$NON-NLS-1$
+        Object dialog = aProbe.getConstructor().newInstance();
+        Function<Object, Object> noAnswer = aDialog -> null;
+
+        for (Object function : new Object[] { null, noAnswer }) {
+            for (Object before : new Object[] { MARKER, null }) {
+                String text = aProbe.getSimpleName() + ", " + (function == null ? "no function" : "no answer") + ", note before " + before; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                aDisplay.setData(DialogWeaver.KEY, function);
+                aDisplay.setData(DialogWeaver.OPEN_KEY, before);
+
+                failing.setBoolean(null, false);
+                noted.set(null, null);
+                assertEquals(text, aNative, open(dialog));
+                assertTrue(text + ": noted while open$native() runs", noted.get(null) == dialog); //$NON-NLS-1$
+                assertTrue(text + ": the note after", aDisplay.getData(DialogWeaver.OPEN_KEY) == before); //$NON-NLS-1$
+
+                failing.setBoolean(null, true);
+                noted.set(null, null);
+                try {
+                    open(dialog);
+                    fail(text + ": open$native() throws"); //$NON-NLS-1$
+                } catch (InvocationTargetException e) {
+                    assertEquals(text, IllegalStateException.class, e.getCause().getClass());
+                    assertEquals(text, "open$native() failed", e.getCause().getMessage()); //$NON-NLS-1$
+                }
+                assertTrue(text + ": noted while open$native() runs, when it throws", noted.get(null) == dialog); //$NON-NLS-1$
+                assertTrue(text + ": the note after the exception", aDisplay.getData(DialogWeaver.OPEN_KEY) == before); //$NON-NLS-1$
+            }
+        }
+    }
+
+    /**
      * A class, that was changed already, or one without open(), stays as it is:
-     * the rebuild fails with a reason.
+     * the rebuild fails with a reason. A MessageBox needs an open(), that
+     * returns an int.
      */
     @Test
     public void testRewriteChecksTheClass() throws Exception {
@@ -203,6 +264,13 @@ public class DialogWeaverTest {
         // DirectoryDialog has no field fileNames, as FileDialog needs it.
         reason = rewriteFailure(DialogWeaver.FILE_DIALOG, bytesOf(DialogWeaver.DIRECTORY_DIALOG));
         assertEquals("org.eclipse.swt.widgets.FileDialog has no field String[] fileNames", reason); //$NON-NLS-1$
+
+        reason = rewriteFailure(DialogWeaver.MESSAGE_BOX, DialogClassRewriter.rewrite(DialogWeaver.MESSAGE_BOX, bytesOf(DialogWeaver.MESSAGE_BOX)));
+        assertEquals("org.eclipse.swt.widgets.MessageBox has a method open$native already", reason); //$NON-NLS-1$
+
+        // The open() of a DirectoryDialog returns a String.
+        reason = rewriteFailure(DialogWeaver.MESSAGE_BOX, bytesOf(DialogWeaver.DIRECTORY_DIALOG));
+        assertEquals("org.eclipse.swt.widgets.MessageBox has no method int open()", reason); //$NON-NLS-1$
     }
 
     /**
@@ -228,6 +296,10 @@ public class DialogWeaverTest {
         assertEquals(DialogWeaver.State.ALREADY_LOADED, weaver.getState(DialogWeaver.DIRECTORY_DIALOG));
         assertEquals("DirectoryDialog was loaded, before iAgentBridge could change it", //$NON-NLS-1$
             weaver.getState(DialogWeaver.DIRECTORY_DIALOG).getReason(DialogWeaver.DIRECTORY_DIALOG));
+
+        weaver.weave(woven(DialogWeaver.MESSAGE_BOX, bytesOf(DialogWeaver.MESSAGE_BOX), set));
+        assertEquals(DialogWeaver.State.Kind.CHANGED, weaver.getState(DialogWeaver.MESSAGE_BOX).getKind());
+        assertTrue("each class has a state of its own", weaver.getState(DialogWeaver.FILE_DIALOG).isWoven()); //$NON-NLS-1$
 
         set.set(null);
         weaver.weave(woven(Dialog.class.getName(), bytesOf(Dialog.class.getName()), set));
@@ -298,6 +370,7 @@ public class DialogWeaverTest {
         assertTrue(registered.isEmpty());
         assertEquals(DialogWeaver.State.NO_ASM, weaver.getState(DialogWeaver.FILE_DIALOG));
         assertEquals(DialogWeaver.State.NO_ASM, weaver.getState(DialogWeaver.DIRECTORY_DIALOG));
+        assertEquals(DialogWeaver.State.NO_ASM, weaver.getState(DialogWeaver.MESSAGE_BOX));
         assertEquals("the bundle org.objectweb.asm is missing in the test instance", //$NON-NLS-1$
             weaver.getState(DialogWeaver.FILE_DIALOG).getReason(DialogWeaver.FILE_DIALOG));
     }
@@ -321,6 +394,9 @@ public class DialogWeaverTest {
         assertTrue(registered.get(0) == weaver);
         assertEquals(DialogWeaver.State.ALREADY_LOADED, weaver.getState(DialogWeaver.FILE_DIALOG));
         assertEquals(DialogWeaver.State.ALREADY_LOADED, weaver.getState(DialogWeaver.DIRECTORY_DIALOG));
+        assertEquals(DialogWeaver.State.ALREADY_LOADED, weaver.getState(DialogWeaver.MESSAGE_BOX));
+        assertEquals("MessageBox was loaded, before iAgentBridge could change it", //$NON-NLS-1$
+            weaver.getState(DialogWeaver.MESSAGE_BOX).getReason(DialogWeaver.MESSAGE_BOX));
     }
 
     /**

@@ -33,8 +33,10 @@ import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.Hints;
 import de.tools400.iagentbridge.ui.model.Journal;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
+import de.tools400.iagentbridge.ui.model.MessageBoxAnswers;
 import de.tools400.iagentbridge.ui.model.PendingFailures;
 import de.tools400.iagentbridge.ui.preferences.UiPreferences;
+import de.tools400.iagentbridge.ui.swt.DialogAnswerFunction;
 import de.tools400.iagentbridge.ui.swt.DialogWeaver;
 import de.tools400.iagentbridge.ui.swt.UiThreadBusyException;
 
@@ -66,17 +68,27 @@ public abstract class AbstractUiTool implements IMcpTool {
 
     private static final DialogAnswers DIALOG_ANSWERS = new DialogAnswers();
 
+    private static final MessageBoxAnswers MESSAGE_BOX_ANSWERS = new MessageBoxAnswers();
+
+    /**
+     * The function, that the woven dialogs and message boxes call; created at
+     * the first call of ui_file_dialog or ui_message_box
+     */
+    private static volatile DialogAnswerFunction answerFunction;
+
     /** End of the description of every UI tool */
     protected static final String DESCRIPTION_SUFFIX = " Works on a test instance of RDi, that the developer started from the workspace " //$NON-NLS-1$
         + "with -Diagentbridge.uiTools=true; the RDi, in which the developer works, forwards the call to the one, that " //$NON-NLS-1$
         + "'instance' names. It never reads or changes " //$NON-NLS-1$
         + "the user interface of the RDi, in which the developer works. Password fields have no value. Native dialogs of Windows, e.g. " //$NON-NLS-1$
-        + "file dialogs, are no widgets and cannot be read; ui_file_dialog answers file and directory dialogs before the action."; //$NON-NLS-1$
+        + "file dialogs and message boxes, are no widgets: the snapshot names an open one, a message box with its text; ui_file_dialog " //$NON-NLS-1$
+        + "and ui_message_box answer them before the action."; //$NON-NLS-1$
 
     /**
      * Creates the tool. In a test instance the first UI tool registers the
-     * weaver, that lets ui_file_dialog answer the file and directory dialogs,
-     * before a plug-in under test loads them.
+     * weaver, that lets ui_file_dialog answer the file and directory dialogs
+     * and ui_message_box the message boxes, before a plug-in under test loads
+     * them.
      */
     protected AbstractUiTool() {
         if (isTestInstance()) {
@@ -249,6 +261,62 @@ public abstract class AbstractUiTool implements IMcpTool {
     }
 
     /**
+     * Returns the answers, that ui_message_box prepared for the next message
+     * boxes of this test instance.
+     *
+     * @return the answers
+     */
+    static MessageBoxAnswers getMessageBoxAnswers() {
+        return MESSAGE_BOX_ANSWERS;
+    }
+
+    /**
+     * Puts the function, that answers the woven dialogs and message boxes, into
+     * the data of the display, in the UI thread. An action, that follows, runs
+     * after it.
+     *
+     * @throws org.eclipse.swt.SWTException if the display is disposed
+     */
+    static void setAnswerFunction() {
+
+        DialogAnswerFunction function = answerFunction;
+        if (function == null) {
+            function = new DialogAnswerFunction(getDialogAnswers(), getMessageBoxAnswers(), getPendingFailures()::addText);
+            answerFunction = function;
+        }
+
+        Display display = getDisplay();
+        DialogAnswerFunction set = function;
+        display.asyncExec(() -> display.setData(DialogWeaver.KEY, set));
+    }
+
+    /**
+     * Returns the text, when ui_file_dialog or ui_message_box cannot answer a
+     * dialog, because its class was not woven.
+     *
+     * @param aTool - the name of the tool
+     * @param aDialog - the dialog, e.g. 'file dialog' or 'message box'
+     * @param aReason - why its class does not ask for a prepared answer
+     * @param aState - the kind of its state
+     * @return text
+     */
+    static String notWoven(String aTool, String aDialog, String aReason, DialogWeaver.State.Kind aState) {
+
+        String text = aTool + " cannot answer a " + aDialog + " here: " + aReason //$NON-NLS-1$ //$NON-NLS-2$
+            + ". Nothing was prepared; the real dialog opens, which the developer operates."; //$NON-NLS-1$
+        switch (aState) {
+        case NO_ASM:
+            return text + " Add org.objectweb.asm to the plug-ins of the launch configuration (check_launch) and restart the test instance."; //$NON-NLS-1$
+        case ALREADY_LOADED:
+            return text + " Restart the test instance; if it stays so, ask the developer, which plug-in loads it, when RDi starts."; //$NON-NLS-1$
+        case FAILED:
+            return text + " The class stays unusable, until the test instance restarts; tell the developer the reason."; //$NON-NLS-1$
+        default:
+            return text;
+        }
+    }
+
+    /**
      * Returns the journal of the actions, waits, checks and images of this test
      * instance.
      *
@@ -329,8 +397,9 @@ public abstract class AbstractUiTool implements IMcpTool {
      */
     protected static McpToolResult busy(UiThreadBusyException anException) {
         return McpToolResult.error(anException.getMessage()
-            + " - a long operation, a thread stopped in the debugger or a native dialog of Windows (e.g. a file dialog) may block it. Try again later. " //$NON-NLS-1$
-            + "ui_file_dialog answers a file or directory dialog before the action, so that it does not open."); //$NON-NLS-1$
+            + " - a long operation, a thread stopped in the debugger or a native dialog of Windows (e.g. a file dialog or a message box) may block " //$NON-NLS-1$
+            + "it. Try again later. ui_file_dialog answers a file or directory dialog, ui_message_box a message box before the action, so that " //$NON-NLS-1$
+            + "it does not open."); //$NON-NLS-1$
     }
 
     /**

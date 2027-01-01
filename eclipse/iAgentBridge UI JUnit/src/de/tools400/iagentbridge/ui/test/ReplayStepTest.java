@@ -161,6 +161,31 @@ public class ReplayStepTest {
     }
 
     /**
+     * A step of ui_message_box has no target: it answers the next message box.
+     * It has no file to resolve.
+     */
+    @Test
+    public void testMessageBox() {
+        ReplayStep step = ReplayStep.of(json("{\"tool\":\"ui_message_box\",\"button\":\"NO\",\"text\":\"Aktion\"}")); //$NON-NLS-1$
+        assertEquals(null, step.getScope());
+        assertEquals(null, step.getLocator());
+        assertFalse(step.isActing());
+        assertEquals("not an action: no 'snapshot'", "{\"button\":\"NO\",\"text\":\"Aktion\",\"replay\":true}", //$NON-NLS-1$ //$NON-NLS-2$
+            step.toArguments(null).toString());
+        assertTrue("nothing to resolve", step.resolveFile(new java.io.File("C:/w/ui-scripts")) == step); //$NON-NLS-1$ //$NON-NLS-2$
+
+        for (String field : new String[] { "\"scope\":\"workbench()\"", "\"locator\":\"button(\\\"OK\\\")\"" }) { //$NON-NLS-1$ //$NON-NLS-2$
+            try {
+                ReplayStep.of(json("{\"tool\":\"ui_message_box\"," + field + ",\"button\":\"OK\"}")); //$NON-NLS-1$ //$NON-NLS-2$
+                fail("A step of ui_message_box with " + field + " is expected to fail."); //$NON-NLS-1$ //$NON-NLS-2$
+            } catch (IllegalArgumentException e) {
+                assertEquals("A step of ui_message_box has no 'scope' and no 'locator': it answers the next message box.", e.getMessage()); //$NON-NLS-1$
+            }
+        }
+        assertTrue(ReplayStep.getTools().contains("ui_message_box")); //$NON-NLS-1$
+    }
+
+    /**
      * ui_resize acts on a sash, which its locator names; the script has its
      * weights.
      */

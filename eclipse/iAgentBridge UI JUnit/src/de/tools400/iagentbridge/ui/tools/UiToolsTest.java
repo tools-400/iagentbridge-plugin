@@ -291,9 +291,29 @@ public class UiToolsTest {
 
     @Test
     public void testBusyNamesTheDebugger() {
-        assertEquals("UI thread busy for 10 s - a long operation, a thread stopped in the debugger or a native dialog of Windows " //$NON-NLS-1$
-            + "(e.g. a file dialog) may block it. Try again later. ui_file_dialog answers a file or directory dialog before the action, so that it " //$NON-NLS-1$
-            + "does not open.", AbstractUiTool.busy(new UiThreadBusyException(10)).getText()); //$NON-NLS-1$
+        assertEquals(
+            "UI thread busy for 10 s - a long operation, a thread stopped in the debugger or a native dialog of Windows " //$NON-NLS-1$
+                + "(e.g. a file dialog or a message box) may block it. Try again later. ui_file_dialog answers a file or directory dialog, " //$NON-NLS-1$
+                + "ui_message_box a message box before the action, so that it does not open.", //$NON-NLS-1$
+            AbstractUiTool.busy(new UiThreadBusyException(10)).getText());
+    }
+
+    /**
+     * Every UI tool says, that the snapshot names a native dialog, and which
+     * tools answer them; ui_snapshot names the message box and the prepared
+     * answers of both tools.
+     */
+    @Test
+    public void testNativeDialogsInTheDescriptions() {
+        for (AbstractUiTool tool : new AbstractUiTool[] { new UiSnapshotTool(), new UiFileDialogTool(), new UiMessageBoxTool(), new UiCloseTool() }) {
+            assertTrue(tool.getName(),
+                tool.getDescription().contains("Native dialogs of Windows, e.g. file dialogs and message boxes, are no " //$NON-NLS-1$
+                    + "widgets: the snapshot names an open one, a message box with its text; ui_file_dialog and ui_message_box answer them before " //$NON-NLS-1$
+                    + "the action.")); //$NON-NLS-1$
+        }
+        String snapshot = new UiSnapshotTool().getDescription();
+        assertTrue(snapshot, snapshot.contains("an open native dialog - a message box with its title, icon, buttons and message -")); //$NON-NLS-1$
+        assertTrue(snapshot, snapshot.contains("the answers, that ui_file_dialog and ui_message_box prepared for the next dialogs")); //$NON-NLS-1$
     }
 
     @Test

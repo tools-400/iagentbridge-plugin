@@ -101,6 +101,7 @@ public final class ReplayStep {
         tools.addAll(CHECKS);
         tools.add(UiToolNames.SCREENSHOT);
         tools.add(UiToolNames.FILE_DIALOG);
+        tools.add(UiToolNames.MESSAGE_BOX);
 
         return Collections.unmodifiableSet(tools);
     }
@@ -131,9 +132,13 @@ public final class ReplayStep {
             throw new IllegalArgumentException(
                 "A step of ui_wait names its condition with 'shell', 'text', 'gone' or 'jobsIdle', not with 'scope' or 'locator'."); //$NON-NLS-1$
         }
-        // ui_file_dialog answers the next dialog, wherever it opens.
+        // ui_file_dialog answers the next dialog, wherever it opens, and
+        // ui_message_box the next message box.
         if (UiToolNames.FILE_DIALOG.equals(tool) && (aStep.has(JournalExport.FIELD_SCOPE) || aStep.has(JournalExport.FIELD_LOCATOR))) {
             throw new IllegalArgumentException("A step of ui_file_dialog has no 'scope' and no 'locator': it answers the next dialog."); //$NON-NLS-1$
+        }
+        if (UiToolNames.MESSAGE_BOX.equals(tool) && (aStep.has(JournalExport.FIELD_SCOPE) || aStep.has(JournalExport.FIELD_LOCATOR))) {
+            throw new IllegalArgumentException("A step of ui_message_box has no 'scope' and no 'locator': it answers the next message box."); //$NON-NLS-1$
         }
 
         String scopeText = string(aStep, JournalExport.FIELD_SCOPE);

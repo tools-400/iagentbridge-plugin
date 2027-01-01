@@ -24,7 +24,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.tools400.iagentbridge.mcp.McpToolResult;
-import de.tools400.iagentbridge.ui.model.DialogAnswers;
 import de.tools400.iagentbridge.ui.model.JournalEntry;
 import de.tools400.iagentbridge.ui.swt.DialogWeaver;
 
@@ -167,12 +166,21 @@ public class UiFileDialogToolTest {
         assertFalse("a failed call is no step of a script", JournalEntry.OK.equals(entries.get(entries.size() - 1).getResult())); //$NON-NLS-1$
     }
 
+    /**
+     * The texts, that ui_file_dialog and ui_message_box share.
+     */
     @Test
     public void testNotWovenTexts() {
-        assertTrue(UiFileDialogTool.notWoven(DialogAnswers.Kind.FILE, "r", DialogWeaver.State.Kind.NO_ASM) //$NON-NLS-1$
-            .endsWith(" Add org.objectweb.asm to the plug-ins of the launch configuration (check_launch) and restart the test instance.")); //$NON-NLS-1$
-        assertTrue(UiFileDialogTool.notWoven(DialogAnswers.Kind.FILE, "r", DialogWeaver.State.Kind.FAILED) //$NON-NLS-1$
-            .endsWith(" The class stays unusable, until the test instance restarts; tell the developer the reason.")); //$NON-NLS-1$
+        assertEquals(
+            "ui_file_dialog cannot answer a file dialog here: r. Nothing was prepared; the real dialog opens, which the developer " //$NON-NLS-1$
+                + "operates. Add org.objectweb.asm to the plug-ins of the launch configuration (check_launch) and restart the test instance.", //$NON-NLS-1$
+            AbstractUiTool.notWoven("ui_file_dialog", "file dialog", "r", DialogWeaver.State.Kind.NO_ASM)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals(
+            "ui_message_box cannot answer a message box here: r. Nothing was prepared; the real dialog opens, which the developer " //$NON-NLS-1$
+                + "operates. The class stays unusable, until the test instance restarts; tell the developer the reason.", //$NON-NLS-1$
+            AbstractUiTool.notWoven("ui_message_box", "message box", "r", DialogWeaver.State.Kind.FAILED)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals("ui_file_dialog cannot answer a directory dialog here: r. Nothing was prepared; the real dialog opens, which the developer " //$NON-NLS-1$
+            + "operates.", AbstractUiTool.notWoven("ui_file_dialog", "directory dialog", "r", DialogWeaver.State.Kind.NOT_REGISTERED)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 
     /**
