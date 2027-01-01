@@ -134,6 +134,23 @@ all actions under <a href="../reference/actions.html">Actions</a>.</p>
 <p>If a tool reports that an action may have run, the agent checks its result in a
 <a href="../reference/ui_snapshot.html">snapshot</a> before it repeats it.</p>
 
+<h2>Drag and Drop</h2>
+
+<p>A drop that does nothing under Windows shows nothing either. With
+<a href="../reference/ui_drop.html"><code>ui_drop</code></a> the agent learns why; all messages are
+on its page.</p>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>... has no drop target, nor has any of its parents up to the shell: a drop there
+      does nothing. ...</code></td><td>no control under the point takes drops. The message names the
+      drop targets of the shell; the agent drops onto one of them.</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... refused the drop in ...</code>,
+      <code>... accepts none of the transfer types ...</code></td><td>the control takes drops, but
+      not this one: the target refused it, or it knows none of the transfer types of the source,
+      e.g. a composite, whose drop target only vetoes drops</td></tr>
+</table>
+
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
 
 </body>

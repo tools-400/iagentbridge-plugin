@@ -20,7 +20,8 @@ kommen nicht ins Journal.</p>
 <h2>Arbeitsweise</h2>
 
 <p>Ein Schritt wartet bis zu <code>waitSeconds</code> auf sein Ziel: Sein Scope und sein Widget sind
-da und sichtbar, bei einer Aktion auch aktiviert. Ein Schritt ohne Widget, z. B. ESC oder ein Befehl,
+da und sichtbar, bei einer Aktion auch aktiviert. Ein Schritt von <a href="ui_drop.html"><code>ui_drop</code></a>
+wartet auf sein Ziel wie auf seine Quelle. Ein Schritt ohne Widget, z. B. ESC oder ein Befehl,
 wartet, bis die Shell seines Scopes aktiv ist.</p>
 
 <p>Ein Skript endet bei seinem ersten fehlgeschlagenen Schritt. Dann schließt

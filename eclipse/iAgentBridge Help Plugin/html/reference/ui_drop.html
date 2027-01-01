@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_drop</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_drop<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Drags a tree item, a table row or a control of the test instance onto a
+control, a tree item or a table row and drops it there. The result says what was dropped, or
+exactly why nothing was dropped.</p>
+
+<p><code>ui_drop</code> is an action of the UI tools. What applies to all actions is described
+under <a href="actions.html">Actions</a>.</p>
+
+<div class="important"><b>Important:</b> A drop into <i>Remote Systems</i> copies or moves objects
+on the IBM i. Ask the developer before such a drop.</div>
+
+<h2>Arguments</h2>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>ref</code></td><td>required</td><td>reference of the source from the last
+      snapshot: a tree item, a table row or a control with a drag source, e.g.
+      <code>w31</code></td></tr>
+   <tr><td><code>target</code></td><td>required</td><td>reference of the target from the last
+      snapshot: a control, a tree item or a table row, e.g. <code>w46</code></td></tr>
+   <tr><td><code>x</code>, <code>y</code></td><td>the middle</td><td>point of the drop in pixels
+      from the top left corner of the bounds of the target, like <code>dragAndDrop(target,
+      Point)</code> of SWTBot; give both or none. The point must lie in the visible part of the
+      target.</td></tr>
+   <tr><td><code>operation</code></td><td><code>default</code></td><td>the keys that are held
+      while dropping: <code>default</code> (none), <code>move</code> (Shift), <code>copy</code>
+      (Ctrl), <code>link</code> (Ctrl+Shift). The drop target decides which operation it
+      takes.</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> returns
+      no snapshot afterwards</td></tr>
+</table>
+
+<h2>Effect</h2>
+
+<p>The tool calls the listeners of the drag source (<code>dragStart</code>,
+<code>dragSetData</code>, <code>dragFinished</code>) and of the drop target
+(<code>dragEnter</code>, <code>dragOver</code>, <code>dragLeave</code>, <code>dropAccept</code>,
+<code>drop</code>) with the events that SWT sends under Windows, in the same order and with the
+same fields. It does not use the mouse of Windows, and it never starts the drag loop of Windows,
+which would drop where the real mouse is.</p>
+
+<ul>
+   <li><b>The source:</b> A tree item or a table row is pressed like with the left mouse button.
+      If it is not selected, it is selected first. If it is selected, the selection stays, so that
+      several items that you selected before with <a href="ui_select.html"><code>ui_select</code></a>
+      are dragged together. A control as source gets no press, because a StyledText would then start
+      the drag of Windows with the real mouse; it is grabbed in its middle.</li>
+   <li><b>The target:</b> Like Windows, the tool finds the topmost visible and enabled control under
+      the point. If it has no drop target, the drop goes to its next parent with one, up to the
+      shell. So a drop on a label, whose composite takes drops, reaches the composite.</li>
+   <li><b>The operation:</b> The source and the drop target must allow it. Without keys
+      (<code>default</code>) the drop target gets <code>DROP_DEFAULT</code>, if it asks for it in its
+      style, else <code>DROP_MOVE</code>. Its listeners may change the operation in each
+      event.</li>
+   <li><b>The data:</b> As in RDi, the transfer of the drop target reads the data through the data
+      object of the source, whose <code>dragSetData</code> gives it: <code>drop</code> gets a copy,
+      converted by the transfer type, and a listener that reads the data itself gets it, too. If the
+      source gives no data, <code>drop</code> gets <code>DROP_NONE</code>; if the conversion fails,
+      e.g. for data of another type, there is no <code>drop</code>, as in RDi.</li>
+</ul>
+
+<h2>Result</h2>
+
+<p>The number in the journal and what was dropped, with the operation and the transfer type,
+e.g.</p>
+
+<pre><code>Dropped item "Alpha" [w31] of tree [w30] onto label "Drop here" [w46]: its parent composite
+[w44] took it as COPY with TextTransfer.</code></pre>
+
+<p>A drop on a row or a tree item, or on a table or a tree, whose effect finds an item under the
+point, ends with <code>at row "R2" [w41]</code>. What the drop does afterwards, e.g. a job that
+loads data, the snapshot shows only if it has ended: then wait for it with
+<a href="ui_wait.html"><code>ui_wait</code></a>.</p>
+
+<p>If nothing was dragged or dropped, the action fails after its entry in the journal, like
+<a href="ui_menu.html"><code>ui_menu</code></a> with a disabled command: so a step of a script
+fails in <a href="ui_replay.html"><code>ui_replay</code></a> and in the JUnit runner. The message
+says why:</p>
+
+<pre><code>Nothing dropped: the drop target of shell "RDi 9.6 - Resource - ..." [w2] (parent of label
+"No consoles to display at this time." [w53]) accepts none of the transfer types of the drag source
+of tree [w1] (source: PluginTransfer, LocalSelectionTransfer, ResourceTransfer, FileTransfer;
+target: URLTransfer).</code></pre>
+
+<p>Here a file of the <i>Project Explorer</i> was dropped on the label of the view
+<i>Console</i>: the label has no drop target, the drop goes up to the shell, and its drop target
+takes URLs only. Under Windows such a drop does nothing and shows nothing; with
+<code>ui_drop</code> you see why. The same holds for a composite, whose drop target only vetoes
+drops: it has no transfer type.</p>
+
+<h2>Script and SWTBot</h2>
+
+<p>The journal records the step on the source, like a click. The target becomes an object with
+its scope and locator, and a tree item or a row like a step; <code>x</code>, <code>y</code> and
+<code>operation</code> stay:</p>
+
+<pre><code>{"tool":"ui_drop","scope":"viewById(\"org.eclipse.ui.navigator.ProjectExplorer\").bot()","locator":"tree()",
+ "item":["MyProject","a.txt"],
+ "target":{"scope":"viewById(\"org.eclipse.ui.navigator.ProjectExplorer\").bot()","locator":"tree()",
+ "item":["MyProject","folder"]},"operation":"copy"}</code></pre>
+
+<p>A target without a locator, e.g. a composite, the journal names with its reference; the step
+is then left out of the script. <a href="ui_replay.html"><code>ui_replay</code></a> finds the target
+like the source and waits until both are there and enabled. Like for every step on a tree item,
+the item must be visible: a script that <a href="ui_journal.html"><code>ui_journal</code></a>
+writes has the step of <code>ui_select</code> that expanded the tree. A drop on a label, whose composite
+takes the drop, can go into a script: the replay passes it on to the composite again.</p>
+
+<p>The SWTBot code has a comment instead of the step: SWTBot's <code>dragAndDrop()</code> drops
+only on a widget with its own drop target - on the label above it would silently do nothing -,
+sends fixed operations and goes on after a refusal in <code>dragOver</code>.</p>
+
+<h2>Limits</h2>
+
+<ul>
+   <li>The feedback of Windows while dragging - cursor, drag image, highlighting, scrolling and
+      expanding under the mouse - is not tested. The effects of the widgets run, but nobody sees
+      them.</li>
+   <li>A listener that reads <code>Display.getCursorLocation()</code> instead of the coordinates of
+      the event sees the real mouse.</li>
+   <li>If the data object gets no data, SWT asks the source again, up to twelve times in about
+      0.7 seconds, as in RDi: <code>dragSetData</code> may then run several times.</li>
+   <li>Windows, that cover the target, are not checked.</li>
+   <li>A control as source is grabbed in its middle. A <code>dragStart</code> that checks the start
+      point may refuse then: the text editor of Eclipse drags marked text only, if the selection
+      covers the middle of the editor.</li>
+   <li><code>dragFinished</code> gets <code>doit</code> <code>false</code> and
+      <code>DROP_NONE</code>, if the drop was refused, else <code>true</code> and the operation of the
+      drop. After a failed conversion of the data it gets <code>DROP_NONE</code>, too; whether RDi
+      sends <code>dragFinished</code> then, is not measured.</li>
+   <li>If a listener of the drop target disposes the source during the drop, the target gets
+      <code>drop</code> with <code>DROP_NONE</code>. RDi 9.6 fails instead with a
+      <code>NullPointerException</code>, if the source was disposed in <code>dragEnter</code> or
+      <code>dragOver</code>; <code>ui_drop</code> does not copy that.</li>
+   <li>An exception of a listener: in RDi 9.6 it ends the drop; the result names it after the
+      number in the journal, and the error log has its stack trace. An exception in
+      <code>dragSetData</code> the result names as a failed reading of the data. In RDi 9.8 and 9.9 the drop goes
+      on, as in RDi itself, and may be done, e.g. a copy on the IBM i; only then the result reports
+      <code>A listener of the action failed: ...</code>.</li>
+   <li>A drop that opens a modal dialog, e.g. a question of <i>Remote Systems</i>, returns only when
+      the dialog is closed, see <a href="actions.html">Actions</a>. A message box of Windows that the
+      drop opens you answer before the drop with
+      <a href="ui_message_box.html"><code>ui_message_box</code></a>.</li>
+   <li>Drags between programs, e.g. from the Windows Explorer, tabs, views and sashes are no drags
+      with a drag source; <code>ui_drop</code> does not do them.</li>
+</ul>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>... cannot be dragged: tree [w30] has no drag source. Nothing was
+      done.</code></td><td>the control of the source takes no drags; another widget may</td></tr>
+   <tr><td><code>... has no drop target, nor has any of its parents up to the shell: a drop there
+      does nothing. Drop targets in this shell: ...</code></td><td>no control under the point takes
+      drops; the message lists those of the shell with their transfer types</td></tr>
+   <tr><td><code>The point of the drop on ... lies outside of the visible area of ...</code>,
+      <code>The point x, y lies outside of ...</code></td><td>make the item visible first, e.g. with
+      <a href="ui_select.html"><code>ui_select</code></a>, or give a point inside the target</td></tr>
+   <tr><td><code>Nothing dragged: the drag source of ... did not start the drag (doit false in
+      dragStart).</code></td><td>the source refused the drag, e.g. because nothing draggable is
+      selected</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... accepts none of the transfer types of the
+      drag source ...</code></td><td>source and target have no common transfer type</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... allows none of the operations of the drag
+      source ...</code></td><td>source and target have no common operation</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... refused the drop in dragOver (detail
+      DROP_NONE) for COPY with ...</code></td><td>the target refused in <code>dragEnter</code> and
+      <code>dragOver</code>, <code>dropAccept</code> or <code>drop</code>; try another
+      <code>operation</code> or another target</td></tr>
+   <tr><td><code>Nothing dropped: operation 'copy' (Ctrl) asks for COPY, but the drag source of ...
+      and the drop target of ... allow only MOVE together, ... Try operation 'move'.</code></td><td>the
+      keys give an operation, that source and target do not allow together, and the target chose no
+      other one; try the <code>operation</code> that the message names</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... got no data for ... from the drag source of
+      ..., and drop with DROP_NONE.</code></td><td>the source gave no data in
+      <code>dragSetData</code>, or none that the transfer could convert; with
+      <code>LocalSelectionTransfer</code> the source set no selection</td></tr>
+   <tr><td><code>Nothing dropped: reading the data of the drag source of ... for ... failed with ...;
+      like in SWT, the drop target of ... got no drop.</code></td><td>the conversion of the data
+      failed, e.g. because the source gave data of another type than the transfer expects; in RDi
+      9.6 also an exception of a listener of <code>dragSetData</code></td></tr>
+   <tr><td><code>Give both 'x' and 'y' or none.</code>, <code>Argument 'operation' must be
+      ...</code>, <code>Argument 'target' is missing.</code></td><td>wrong arguments</td></tr>
+</table>
+
+<p>In addition, there are the errors of all <a href="actions.html">actions</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -23,7 +23,9 @@ use, see the [help](https://tools-400.github.io/iagentbridge/help/), for its ins
     runner of the scripts of the UI tools, part of the feature `iAgentBridge UI`.
   * `eclipse/iAgentBridge UI Tests` (`de.tools400.iagentbridge.ui.tests`, not shipped) is the UI
     test project of iAgentBridge: the folder `ui-scripts` holds its scripts, `UiScriptsTest` plays
-    them with the runner.
+    them with the runner. Its view `DragDropFixtureView` (*Drag and Drop Fixture*) is the target of
+    the script `drag-drop-de.json` of `ui_drop`; the launch configurations of the test instances do
+    not have this bundle.
   * `eclipse/iAgentBridge UI SWTBot Tests` (`de.tools400.iagentbridge.ui.swtbot.tests`, not
     shipped) holds the SWTBot tests: `PreferencesUiToolsTest`, the flow of the script of
     `iAgentBridge UI Tests` as code of `ui_journal` with `format: swtbot`, and `PartScopesTest`,
@@ -118,13 +120,13 @@ Packages of `iAgentBridge UI Plugin`, see [UI tools](#ui-tools),
 
 | Package | Content |
 |---|---|
-| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiBundlesTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiFileDialogTool` (the answers for the next file and directory dialogs), `UiMessageBoxTool` (the answers for the next message boxes), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); `UiGuideTool` (the topics of the guide, without a test instance); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool`, `CheckLaunchTool` and `LaunchToolSupport`, `RunAntTool`, `BuildSiteTool` and `BuildToolSupport` |
+| `de.tools400.iagentbridge.ui.tools` | `AbstractUiTool` (executes in a test instance or forwards), `UiSnapshotTool`, `UiScreenshotTool`, `Snapshots`, `AbstractActionTool` (the flow of an action), `UiClickTool`, `UiTypeTool`, `UiSelectTool`, `UiCheckTool`, `UiResizeTool`, `UiDropTool`, `UiMenuTool`, `UiKeyTool`, `UiCommandTool`, `UiWaitTool`, `UiLpexTool`, `UiErrorLogTool`, `UiBundlesTool`, `UiCloseTool`, `UiExpectTool`, `UiJournalTool`, `UiReplayTool` and `ReplayEnvironment` (a step of a script in the test instance), `UiFileDialogTool` (the answers for the next file and directory dialogs), `UiMessageBoxTool` (the answers for the next message boxes), `UiScriptPlayer` (the scripts for the JUnit runner; the package is exported to the runner only, `x-friends`), `UiArguments`, `ScreenshotFiles`, `ImageDataScaler` and `ImageScaler` (scale a screenshot down), `RseConnections` (the connections for the isolation of `ui_replay`); `UiGuideTool` (the topics of the guide, without a test instance); the tools of the RDi, in which the developer works: `StartLaunchTool`, `StopLaunchTool`, `ListLaunchesTool`, `CheckLaunchTool` and `LaunchToolSupport`, `RunAntTool`, `BuildSiteTool` and `BuildToolSupport` |
 | `de.tools400.iagentbridge.ui.launches` | for these tools: `Launches` (launch configurations and launches), `LaunchInfo` and `RunningLaunch` (without Eclipse types), `StartChecks` and `LaunchProblems` (checks before the start), `LaunchStarter` (the start in a job), `PortProbe`, `Identity` (who answers at a port), `WorkspaceLock`, `StopDecision` (how to end a launch), `CloseResult` (the result of `ui_close`), `HotCodeReplace`; for `check_launch`: `LaunchConfigurationRules` (the rules), `CheckedLaunch` (what they read), `JavaVersions` and `BundleCatalog` (without Eclipse types), `LaunchFacts` (reads a configuration) and `PdeBundleCatalog` (the bundles of PDE) |
 | `de.tools400.iagentbridge.ui.builds` | for `run_ant` and `build_site`: `AntConfigurations` (the Ant launch configurations), `AntRun` (a run and how it ended), `AntOutput` (the output in the result), `SiteContents` (the features of a `site.xml` and their plug-ins), `SiteUnit` (a feature or plug-in with its version), `SiteFolder` (the files, that a build wrote), `SiteBuild` (the job of *Build Site*), `CompileErrorTexts` (the texts of the compiler in a class with an error) |
 | `de.tools400.iagentbridge.ui.preferences` | `UiPreferences`, `UiToolsPreferencePage` (page *iAgentBridge > UI tools*), `SpinnerFieldEditor` (a field editor with a spinner, which JFace does not have); its texts in `de.tools400.iagentbridge.ui.Messages` |
 | `de.tools400.iagentbridge.ui.forwarding` | `TestInstanceFinder` (the test instance among the launches), `Forwarding` (which test instance, which token), `ForwardingClient` (HTTP), `ForwardedResult` (JSON-RPC response to `McpToolResult`), `TestInstance`, `CommandLine`, `TokenFile` |
-| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ViewMenus` (the view menu of a view without its native menu), `NativeMenus` (the native popup menu, that is open on the screen), `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; for `ui_file_dialog` and `ui_message_box` `DialogWeaver` (the weaving hook of `FileDialog`, `DirectoryDialog` and `MessageBox`), `DialogClassRewriter` (their change with ASM), `DialogAnswerFunction` (the function, that answers a dialog or a message box) and `MessageBoxes` (the buttons and the icon of a message box from its style, as its `open()` shows them); the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
-| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the answers of `ui_file_dialog` (`DialogAnswers`) and of `ui_message_box` (`MessageBoxAnswers`), the names of the tools (`UiToolNames`), the texts for a name of several launch configurations or launches (`LaunchNames`), the bundles of a test instance, that did not resolve (`BundleStates`), the files with a time in their name (`TimestampedFiles`), and `Hints`, that several error texts share |
+| `de.tools400.iagentbridge.ui.swt` | `UiThread` (code in the UI thread with a timeout), `WidgetRefs`, `ShellPicker`, `NativeDialogs`, `WidgetModelBuilder` (widgets to the model), `WorkbenchStateBuilder`, `ShellPainter` (image of a shell); for the images `WindowPainter` (image of a window with its title bar), `ImagePixels`, `ComboArea`, `MarkTarget` (the widget and the area of a mark), `MarkPainter` (the frames of the marks), `MarkPreview` (the preview of the marks on the page *UI tools*), `RenderingReader` (what the look of an image depends on) and `ImageWidgets` (the areas of the widgets of an image); for the actions `ActionTarget` (the widget and its checks), `ShellLock`, `WidgetEvents`, `KeyEvents`, `MenuWalker`, `ViewMenus` (the view menu of a view without its native menu), `NativeMenus` (the native popup menu, that is open on the screen), `ItemFinder`, `ForegroundGuard`, `ListenerFailures`, `LpexEdits`, `SashMover` (the weights of a `SashForm`), `DragAndDrop` (a drag and drop in process with the events of SWT under Windows), `DndEvents` (the package private `DNDEvent` by reflection) and `DndData` (the data of a drop through the `IDataObject` of the source, like `DropTarget.Drop`); for the locators `ScopeScanner` (the widgets of a scope like SWTBot) and `AbstractScopeFinder` with `WorkbenchScopeFinder` (views, editors, the workbench) and `ShellScopeFinder` (the shell only); for `ui_close` and `ui_replay` `OpenDialogs`, for the isolation of `ui_replay` `RememberedDialogState`; for `ui_file_dialog` and `ui_message_box` `DialogWeaver` (the weaving hook of `FileDialog`, `DirectoryDialog` and `MessageBox`), `DialogClassRewriter` (their change with ASM), `DialogAnswerFunction` (the function, that answers a dialog or a message box) and `MessageBoxes` (the buttons and the icon of a message box from its style, as its `open()` shows them); the exceptions `ActionRejectedException` (an action is not possible, nothing was done), `ListenerFailedException` (a listener of an action failed) and `UiThreadBusyException` (the UI thread did not run a request in time) |
+| `de.tools400.iagentbridge.ui.model` | without SWT types: the snapshot (`WidgetNode`, `WorkbenchState`, `SnapshotWriter`, `Mnemonics`), the locators (`LocatorBuilder`, `ScopeEntry`, `Scope`), the actions (`Deadline`, `Journal`, `JournalEntry`, `JournalTarget`, `PendingFailures`, `KeyParser`, `KeyStroke`, `ItemPath`, `WaitCondition`, `LpexLines`), the checks (`Expectation`), the weights of a `SashForm` (`SashWeights`), the operations of a drag and drop (`DropOperations`), the scripts (`UiScript`, `JournalExport`, `ReplayStep`, `ReplayRunner`, `ClosedDialogs`, `WorkspaceObjects`), the SWTBot code (`SwtBotCode`), the images (`WindowImage`, `MarkArea`, `MarkStyle`, `PixelRect`, `ImageLanguage`, `Rendering`, `ImageComparison`, `StableImage`), the fields of numbers (`WholeNumber`) and the error log (`ErrorLogEntry`, `ErrorLogParser`, `ErrorLogReport`), the answers of `ui_file_dialog` (`DialogAnswers`) and of `ui_message_box` (`MessageBoxAnswers`), the names of the tools (`UiToolNames`), the texts for a name of several launch configurations or launches (`LaunchNames`), the bundles of a test instance, that did not resolve (`BundleStates`), the files with a time in their name (`TimestampedFiles`), and `Hints`, that several error texts share |
 
 The package `de.tools400.iagentbridge.ui.testrunner` of `iAgentBridge UI Test Runner` holds
 `UiScriptRunner` (a `ParentRunner` of JUnit 4) and the annotation `UiScriptFolder`. The UI plug-in
@@ -752,11 +754,15 @@ turns entries into a script (`UiScript`, JSON with one step per line, written an
 into text: a step has the arguments of its tool with `scope` and `locator` instead of `ref`, and
 `item` or `row` for a tree item or a row - not `path`, which is an argument of `ui_menu`. Only
 entries with the result `ok` and pending ones become steps, but not an action on a widget without a
-locator, not an image with a mark of such a widget and not `gone` with a reference
+locator, not an image with a mark of such a widget, not a drop of `ui_drop` on such a target and not
+`gone` with a reference
 (`ReplayStep.isReference()`, also with blanks around it), which `ReplayStep` rejects. With `file`
 the path of an image is written relative to the folder of the script, if both lie on the same
 drive, and so are `path` and `paths` of `ui_file_dialog`; `ReplayStep.resolveFile()` resolves them
-against the folder of the script. `Expectation` compares the node, that `WidgetModelBuilder.describeTarget()` builds for a
+against the folder of the script. The target of `ui_drop` and a mark of `ui_screenshot` are objects
+with the same fields (`ActionTarget.locationOf()`; without a locator `ref` and `target`, so that
+`JournalExport` leaves the step out); `ReplayStep.Location` reads them, `ReplayEnvironment` finds a
+target of a drop like the target of the step, acting, and passes its reference as `target`. `Expectation` compares the node, that `WidgetModelBuilder.describeTarget()` builds for a
 widget or an item, with the expected text, value, state words and weights.
 
 **SWTBot code.** `SwtBotCode` turns the same steps as a script (`JournalExport.steps()`, each step
@@ -767,7 +773,9 @@ number and tool, then `bot.`, the scope, the locator and the call of SWTBot for 
 `ui_resize` and `ui_expect` with `weights` on a sash become the helpers `setWeights()` and
 `weights()`, which find the sash by the scope and the index of `sash()`. `viewMenu()` of SWTBot is
 the menu, not the tool item: `ui_menu` becomes `viewMenu().menu(...).click()`, any other step on the
-tool item a comment.
+tool item a comment. `ui_drop` becomes a comment: `dragAndDrop()` of SWTBot drops only on a widget
+with its own `DropTarget` - on a label of a composite, that takes drops, it would do nothing -, sends
+fixed operations and goes on after a refusal in `dragOver`.
 The helper methods (`Helper`) carry their imports; the code has only the helpers, that it calls,
 and the imports, that they and the body need. It never writes keys, `typeText()` or `activate()`;
 what SWTBot cannot do becomes a comment with the step. The calls and their signatures are read in
@@ -928,6 +936,82 @@ after the step then gives the same pixels at every size of the window before it.
 orientation and the weights of its `SashForm` (`getWeights()`, per mille of their sum), which
 `ui_expect` with `weights` compares as they are. *Run Configurations* stores its weights, when it
 closes (`persistSashWeights()`): a script, that moves its sash, sets it back at its end.
+
+**Drag and drop.** `ui_drop` drops in process: `DragAndDrop` sends the events of a drag and drop with
+`notifyListeners` to the `DragSource` (`control.getData(DND.DRAG_SOURCE_KEY)`) and to the
+`DropTarget` (`DND.DROP_TARGET_KEY`), all in the one runnable of the action, as Windows sends them in
+the loop of `DoDragDrop`. The rules are those of `DropTarget.DragEnter`, `DragOver`, `Drop` and
+`setEventData` and of `DragSource.drag` and `GetData` of SWT win32, the same in 3.105.3, 3.119.201
+and 3.125.2 (javap, S0 of the plan of 2027-01-01); `DropOperations` holds those of the operations
+without SWT types.
+
+* Never `SWT.DragDetect`: the `DragSource` would start `COM.DoDragDrop`, the modal loop of Windows,
+  which drops, where the real mouse is. SWTBot sends it, after it removed the listener of the
+  `DragSource` by its class name. For the same reason a control source gets no event before
+  `DragStart`: `StyledText.handleMouseDown` calls `forceFocus()` and, on a point in the selection,
+  the native drag detection (all three SWT). A tree item or a row is pressed like
+  `SWTBotTreeItem.dragStart()` without `setFocus()` and without `MouseUp`
+  (`WidgetEvents.pressForDrag()`): one, that is not selected, is selected, a selected one keeps the
+  selection, so that several items are dragged.
+* The flow: `DragStart` (`doit` false: the end without `DragEnd`, like SWT); the operations, that
+  source and target allow, the operation of the keys (`operation` of the tool) with the rule of
+  `DROP_DEFAULT`, and the data types of the source, that a transfer of the target supports - none:
+  no event of the target; `DragEnter` and always `DragOver` at the same point (never
+  `DragOperationChanged`), with the selection of the type (`TransferData.sameType`) and of the
+  operation after each, one operation of the detail after `DragEnter`, all after the others;
+  refused in `dragOver`: `DragLeave` instead of `Drop`, like OLE; else `DragLeave` with the item,
+  `DropAccept`, refused: no `Drop`; the data (see below), without data `Drop`
+  with `DROP_NONE`; `Drop` with the same event as
+  `DropAccept`, like SWT; then exactly one `DragEnd` with the operation at the end and `doit`, if it
+  is not `DROP_NONE` (SWTBot sets it the same way; Wine's OLE would say `true`). The item of the
+  events is `getDropTargetEffect().getItem(x, y)` at the point in points of the display.
+* The control under the point, like `WindowFromPoint`: from the control of the target downwards the
+  topmost child (`getChildren()` starts with it), that is visible (the test of `ActionTarget`) and
+  enabled and contains the point; then upwards the first control with a `DropTarget` up to the shell.
+  The drops of the developer on a label of the iSphere designer reached its composite, so Windows
+  passes the drop on (finding F1 of the iSphere tests: the hint label lies in a composite, whose
+  `DropTarget` vetoes without a transfer). Without a `DropTarget` up to the shell the action is
+  refused with the drop targets of the shell.
+* `DndEvents` creates `DNDEvent` and sets `dataType`, `dataTypes`, `operations` and `feedback` by
+  reflection and calls `TransferData.sameType()`: the listeners cast to `DNDEvent`, whose class is
+  package private, like SWTBot does it. It checks the reflection once; if a later SWT changes it,
+  `ui_drop` is refused with the reason before it does anything.
+* The data (decision E5 of the plan, version 3.2): like `DropTarget.Drop` the transfer of the target
+  reads them with `nativeToJava` through the `IDataObject` of the source (`TransferData.pIDataObject`),
+  whose `GetData` sends `DragSetData` - up to 12 times with pauses, when it fails, like in RDi - and
+  converts the data with `javaToNative`: the target gets a copy and the failures of the conversion like
+  from SWT, for every transfer. An exception of the conversion - in the SWT of RDi 9.6 also of a
+  listener of `DragSetData` - ends the drop without `Drop` and with a result, that names it, then one
+  `DragEnd` with `DROP_NONE`; whether SWT sends it after a real `DoDragDrop`, is not measured. From
+  `DragEnter` to `Drop` the common data types carry the `IDataObject`, like `setEventData` sets it, so
+  that a listener, that calls `nativeToJava` itself, gets the data, and the drop holds a reference of
+  its own to it (`AddRef` and `Release` of the internal wrapper `IDataObject`), like the `DropTarget`,
+  so that it lives on, when a listener disposes the source; the target gets `Drop` with `DROP_NONE`
+  then. After such a dispose in `dragEnter` or `dragOver` the `DropTarget` of RDi 9.6 fails instead with
+  a `NullPointerException` in `DragSource.EnumFormatEtc` at its next `DragOver` or `Drop`; `ui_drop`
+  does not copy that. `DndData` reaches `DragSource.iDataObject`, `createCOMInterfaces` and
+  `releaseCOMInterfaces`, the address of the COM object, `TransferData.pIDataObject` (Windows only),
+  `Transfer.nativeToJava` and the wrapper by reflection and checks them before the drop. RDi 9.6
+  creates the COM objects of a `DragSource` in its constructor, RDi 9.8 and 9.9 only in `drag()`: if
+  the source has none, the drop creates them and frees them afterwards. Measured against the real
+  `DropTarget` with its COM callbacks and the real `IDataObject` (`DragAndDropLikeSwtTest`,
+  `DragAndDropDisposedSourceTest`).
+* An exception of a listener leaves `notifyListeners()` in the SWT of RDi 9.6: after `dragStart`
+  nothing follows, like in `DragSource.drag()`, whose `DragStart` lies outside of its `try`; after a
+  later listener the target gets `DragLeave`, if it was entered and not left, and the source
+  `DragEnd`, their own failures dropped, and the exception ends the action like every action in 9.6.
+  Since RDi 9.8 `ListenerFailures` holds it, `notifyListeners()` returns, the `DNDListener` skips
+  `updateEvent`, so the fields stay as before the listener, and the drop goes on like in RDi.
+  `UiDropTool` runs the drop in a `ListenerFailures.run()` of its own, so that a listener, that
+  failed, comes before a refusal in the result.
+* In RDi 9.6 the effects of a `DragSource` run before `dragStart` of the listener (3.105
+  `DNDListener`): after a refusal or an exception in `dragStart` the `TreeDragSourceEffect` of a tree
+  with `SWT.MULTI` and the `TableDragSourceEffect` keep their drag image until the next `DragEnd`,
+  like in the real RDi 9.6. Since 3.119 the effect runs after the listener, only with `doit`.
+* A refused drop - not dragged, no common operation or type, refused in a listener, no data, a failed
+  conversion - throws
+  an `ActionRejectedException` after the journal, like `ui_menu` with a disabled command, so that the
+  step fails in `ui_replay` and in the JUnit runner.
 
 **Checks.** `ActionTarget` checks, that the control of the widget is visible and enabled. Before the
 events it activates the view or the editor of the widget like a click into the part, because the
@@ -1345,7 +1429,10 @@ package with different signers, so a plain JUnit test, that loads `org.eclipse.c
 e.g. through `DebugPlugin`, ends there with a `SecurityException`. `SignedPackages` (one copy in each
 test project) skips such tests with the reason: in RDi 9.8 the tests of `LaunchStartTest` and those of
 `LaunchStarterTest` and `CheckLaunchToolTest`, that use a proxy of a launch configuration, are
-ignored. They run in RDi 9.6 and 9.9, and in RDi 9.8 as *JUnit Plug-in Test*.
+ignored. They run in RDi 9.6 and 9.9, and in RDi 9.8 as *JUnit Plug-in Test*. The fragment
+`iAgentBridge UI JUnit` requires `org.eclipse.e4.core.di` and imports `org.osgi.service.event`: without
+them `PlatformUI` cannot load in the plain JUnit launch of RDi 9.8 and 9.6, which `UiDropToolTest` needs
+for the journal of an action.
 
 | Test | Checks |
 |---|---|
@@ -1386,12 +1473,14 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 | `WorkbenchScopeFinderTest` | the rule, that only the first of several parts with the same scope gets it |
 | `WorkbenchStateBuilderTest` | the name of a view in a snapshot: its ID, if its plug-in is not installed |
 | `JournalTest` | the journal and `PendingFailures` |
-| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the steps on a native menu without a locator, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, the paths of `ui_file_dialog` relative to the script, and the files of `ui_journal` |
-| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the view menu, the helper methods and imports, the comments for what SWTBot cannot do, native menus, `ui_file_dialog` and `ui_message_box` included |
+| `JournalExportTest`, `UiScriptTest`, `UiJournalToolTest` | the journal as a script and as text, the steps on a native menu without a locator, the field `rendering` only in a script with images, the style of a mark unchanged in the script, an image with a mark of a widget without a locator, the target of `ui_drop` as an object and a drop on a target without a locator, the paths of `ui_file_dialog` relative to the script, and the files of `ui_journal` |
+| `SwtBotCodeTest` | the journal as SWTBot code: the code of every tool, scopes, `withId`, labels and groups, the view menu, the helper methods and imports, the comments for what SWTBot cannot do, native menus, `ui_file_dialog`, `ui_message_box` and `ui_drop` included |
 | `SwtBotHelperCopiesTest` | that the helper methods in `PreferencesUiToolsTest` of the SWTBot test project, which RDi compiles, are the code of `SwtBotCode`, apart from line breaks and blanks |
 | `ExpectationTest`, `UiExpectToolTest` | the checks of `ui_expect`, also of the weights of a sash |
 | `SashWeightsTest`, `UiResizeToolTest` | the weights of `ui_resize`: a movement in pixels as weights with two and three areas, the limit of 20 px, the argument `weights`, exactly one of `weights`, `position` and `by`, and the weights in place of pixels in the journal |
-| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step, the check of the language and the rendering of a script with images, the result of `screenshots: "check"` per image and in the line `Images`, and the isolation: the resets with the script, that left the state, the objects left behind, a reset, that fails, objects, that cannot be read, and a run without isolation; the native menu, that a failed script left open; a step of `ui_file_dialog` and its relative paths, a step of `ui_message_box`, and the answers of both, that are forgotten after every script and fail a passed script, if one is left |
+| `DropOperationsTest`, `DragAndDropTest`, `UiDropToolTest` | the drag and drop of `ui_drop` with a `DragSource` and `DropTarget`s of SWT in a shell outside of the screen, that is never shown: the rules of the operations against `DND.DROP_*`, the order and the fields of every event, a drop on a label without `DropTarget` (its parent takes it), on a child with one, on a disabled child, on a row, a tree item and a table, the location before, on and after of a `ViewerDropAdapter`, no `DragSource`, no `DropTarget` up to the shell, a point outside, the veto target without transfer of finding F1, no common operation, `dragEnter` refuses and `dragOver` accepts, the refusals in `dragOver`, `dropAccept` and `drop`, no start, keys, whose operation source and target do not allow together, a source, that refuses or gives no data, `LocalSelectionTransfer` and `EditorInputTransfer`, the COM objects of the source as before the drop, a source disposed during the drop, the selection of the source, no `SWT.DragDetect` and no `MouseDown` of a `StyledText` source, the drag image, that is released, except in RDi 9.6 after no start, and the exception of a listener without and with the handler of RDi 9.8; the arguments of the tool, the target in the journal and its results, also for a listener, that failed |
+| `DragAndDropLikeSwtTest`, `DragAndDropDisposedSourceTest` | the data and the events of a drop like from the real `DropTarget` of SWT, whose package private COM callbacks `DragEnter`, `DragOver`, `Drop` and `DragLeave` get the real `IDataObject` of the `DragSource` (without `DoDragDrop`): 13 transfers, that RDi uses, each with `doit` false, data `null`, valid data, data of another type and a listener, that reads the data itself with `nativeToJava` in `dragOver`, skipped with the reason, where the test cannot create the transfer; a listener of the target, that disposes the source in `dragEnter`, `dragOver`, `dropAccept` or `drop` and reads in the same or a later event or not, in RDi 9.6 skipped after a dispose in `dragEnter` or `dragOver`, where the `DropTarget` itself fails |
+| `ReplayStepTest`, `ReplayRunnerTest` | the steps and the flow of `ui_replay` with an environment of the test, the result per script, the scripts, that the JUnit runner skips, the marks of a step, the check of the language and the rendering of a script with images, the result of `screenshots: "check"` per image and in the line `Images`, and the isolation: the resets with the script, that left the state, the objects left behind, a reset, that fails, objects, that cannot be read, and a run without isolation; the native menu, that a failed script left open; a step of `ui_file_dialog` and its relative paths, a step of `ui_message_box`, and the answers of both, that are forgotten after every script and fail a passed script, if one is left; a step of `ui_drop` with its target and the arguments of its tool |
 | `ImageComparisonTest` | the comparison of an image with its file: the same pixels, transparent pixels, another size, the pixels, that differ, by widget - the last area, that contains them -, at most five widgets, areas outside of the image and the pixels outside of all areas |
 | `StableImageTest` | the stable image with a clock of the test: the wait for the jobs, at most 1 s, two pictures, that are the same, a picture, that changes once, the last picture after 2 s with its hint and a failed picture |
 | `WorkspaceObjectsTest` | the objects of the isolation: no difference, the new and the missing objects in their order and a kind, that one side does not have |
@@ -1445,7 +1534,7 @@ The tests in `eclipse/iAgentBridge UI JUnit` use no Eclipse types either.
 
 Most of them lie in the package `de.tools400.iagentbridge.ui.test`. Those, that call package visible
 methods and classes, lie in the package of the plug-in, that they test: `AbstractActionToolTest`,
-`UiToolsTest`, `ToolLocksTest`, `UiScriptPlayerTest` and the tests of the tools `ui_expect`,
+`UiToolsTest`, `ToolLocksTest`, `UiScriptPlayerTest` and the tests of the tools `ui_drop`, `ui_expect`,
 `ui_file_dialog`, `ui_journal`, `ui_message_box`, `ui_replay`, `ui_resize` and `ui_screenshot` in
 `de.tools400.iagentbridge.ui.tools`,
 `InstanceCallsTest` in `de.tools400.iagentbridge.ui.forwarding`, `HotCodeReplaceTest`,
@@ -1453,8 +1542,8 @@ methods and classes, lie in the package of the plug-in, that they test: `Abstrac
 and `UpdateSiteTest` in `de.tools400.iagentbridge.ui.builds`, `OpenDialogsTest`,
 `NativeDialogsTest`, `ShellLockTest`, `SwtHintsTest`, `WindowPainterTest`,
 `WorkbenchScopeFinderTest`, `WorkbenchStateBuilderTest`, `DialogWeaverTest` with `WovenOpenProbe`
-and `WovenIntOpenProbe`, `MessageBoxesTest` and `ListenerFailuresTest` in
-`de.tools400.iagentbridge.ui.swt`.
+and `WovenIntOpenProbe`, `MessageBoxesTest`, `DragAndDropTest`, `DragAndDropLikeSwtTest`,
+`DragAndDropDisposedSourceTest` and `ListenerFailuresTest` in `de.tools400.iagentbridge.ui.swt`.
 
 Tested by hand with a test instance: the widgets themselves, the events of the actions, the scopes
 of views and editors, the replay, the forwarding from the RDi, in which you work, the screenshots,
@@ -1467,7 +1556,11 @@ File*, *Open File* and *Existing Projects* and once with the real dialog, and th
 snapshot, the refusal of an action and "a dialog is open"; `ui_message_box` with the Yes/No box of
 *Customize Perspective* for an item of an unavailable action set in RDi 9.6 (de, en) and 9.9 (de):
 `NO`, `YES`, answers that do not fit (a missing button, a missing `text`), a file answer beside it,
-and the real box with `SWT.SHEET` without an answer. The scripts `file-dialog-de.json` and
+and the real box with `SWT.SHEET` without an answer; `ui_drop` in RDi 9.6 (de, en), 9.8 and 9.9
+(de) with `ui_replay` and scripts written by hand, because the installed version does not know the
+tool: a file of the *Project Explorer* onto a folder and back (`MOVE`) and onto a label without a
+drop target (the error with the drop targets of the shell); `ResourceTransfer` is not measured, the
+*Project Explorer* chooses `LocalSelectionTransfer`. The scripts `file-dialog-de.json` and
 `message-box-de.json` of `iAgentBridge UI Tests` check, that the JUnit runner answers a file dialog
 and a message box. The JUnit runner runs with the launch configuration `iAgentBridge UI Tests (de)`,
 the SWTBot tests with `iAgentBridge UI SWTBot Tests (de)`, in RDi 9.6, 9.8 and 9.9 with `run_tests`

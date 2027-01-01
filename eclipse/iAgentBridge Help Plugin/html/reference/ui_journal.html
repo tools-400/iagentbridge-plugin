@@ -72,8 +72,10 @@ reports <code>The journal has no actions ...</code> and writes no file.</p>
 
 <p><b>Not in a script</b> are actions, waits, checks and images that have failed,
 actions on a widget without a locator, e.g. <i>Minimize</i> of a part stack, which
-SWTBot does not see either, images with a mark of such a widget and <code>gone</code> with a
-reference. The result names them and open actions.</p>
+SWTBot does not see either, images with a mark of such a widget, drops of
+<a href="ui_drop.html"><code>ui_drop</code></a> on such a target and <code>gone</code> with a
+reference. The result names them and open actions. The target of <code>ui_drop</code> is an object
+with its scope and locator, like a mark of an image.</p>
 
 <h2 id="locators">Locators and Scopes</h2>
 
@@ -159,6 +161,8 @@ The code uses no keyboard and never activates a shell:</p>
       <code>assertArrayEquals()</code> of the weights; <code>shell</code> and
       <code>gone</code> <code>waitForShell()</code> with 10 s, as long as the JUnit runner waits for
       a target</td></tr>
+   <tr><td><code>ui_drop</code></td><td>a comment: SWTBot's <code>dragAndDrop()</code> drops only on
+      a widget with its own drop target, with fixed operations</td></tr>
    <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code>, <code>ui_file_dialog</code>,
       <code>ui_message_box</code></td><td>a comment</td></tr>
 </table>

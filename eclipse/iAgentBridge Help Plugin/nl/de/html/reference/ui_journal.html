@@ -72,8 +72,10 @@ Tool <code>The journal has no actions ...</code> und schreibt keine Datei.</p>
 
 <p><b>Nicht in ein Skript</b> kommen Aktionen, Wartezeiten, Prüfungen und Bilder, die gescheitert
 sind, Aktionen auf einem Widget ohne Locator, z. B. <i>Minimieren</i> eines Part-Stacks, das auch
-SWTBot nicht sieht, Bilder mit einer Markierung eines solchen Widgets und <code>gone</code> mit einer
-Referenz. Das Ergebnis nennt sie und offene Aktionen.</p>
+SWTBot nicht sieht, Bilder mit einer Markierung eines solchen Widgets, Drops von
+<a href="ui_drop.html"><code>ui_drop</code></a> auf ein solches Ziel und <code>gone</code> mit einer
+Referenz. Das Ergebnis nennt sie und offene Aktionen. Das Ziel von <code>ui_drop</code> ist ein
+Objekt mit seinem Scope und Locator, wie eine Markierung eines Bildes.</p>
 
 <h2 id="locators">Locators und Scopes</h2>
 
@@ -162,6 +164,8 @@ Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
       <code>assertArrayEquals()</code> der Gewichte; <code>shell</code> und
       <code>gone</code> <code>waitForShell()</code> mit 10 s, so lange, wie der JUnit-Runner auf ein
       Ziel wartet</td></tr>
+   <tr><td><code>ui_drop</code></td><td>ein Kommentar: <code>dragAndDrop()</code> von SWTBot lässt
+      nur auf einem Widget mit eigenem Drop-Ziel fallen, mit festen Operationen</td></tr>
    <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code>, <code>ui_file_dialog</code>,
       <code>ui_message_box</code></td><td>ein Kommentar</td></tr>
 </table>

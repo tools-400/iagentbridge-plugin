@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_drop</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_drop<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz,</span></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Zieht einen Baumeintrag, eine Tabellenzeile oder ein Control der Testinstanz auf
+ein Control, einen Baumeintrag oder eine Tabellenzeile und lässt es dort fallen. Das Ergebnis sagt,
+was abgelegt wurde, oder genau, warum nichts abgelegt wurde.</p>
+
+<p><code>ui_drop</code> ist eine Aktion der UI-Tools. Was für alle Aktionen gilt, steht unter
+<a href="actions.html">Aktionen</a>.</p>
+
+<div class="important"><b>Wichtig:</b> Ein Drop in <i>Remote Systems</i> kopiert oder verschiebt
+Objekte auf der IBM i. Fragen Sie vor einem solchen Drop den Entwickler.</div>
+
+<h2>Argumente</h2>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>ref</code></td><td>Pflicht</td><td>Referenz der Quelle aus dem letzten Snapshot:
+      ein Baumeintrag, eine Tabellenzeile oder ein Control mit Drag-Quelle, z. B.
+      <code>w31</code></td></tr>
+   <tr><td><code>target</code></td><td>Pflicht</td><td>Referenz des Ziels aus dem letzten
+      Snapshot: ein Control, ein Baumeintrag oder eine Tabellenzeile, z. B.
+      <code>w46</code></td></tr>
+   <tr><td><code>x</code>, <code>y</code></td><td>die Mitte</td><td>Punkt des Drops in Pixeln von
+      der linken oberen Ecke der Grenzen des Ziels, wie <code>dragAndDrop(target, Point)</code> von
+      SWTBot; beide oder keins. Der Punkt muss im sichtbaren Teil des Ziels liegen.</td></tr>
+   <tr><td><code>operation</code></td><td><code>default</code></td><td>die Tasten, die beim
+      Loslassen gedrückt sind: <code>default</code> (keine), <code>move</code> (Umschalt),
+      <code>copy</code> (Strg), <code>link</code> (Strg+Umschalt). Welche Operation es nimmt,
+      entscheidet das Drop-Ziel.</td></tr>
+   <tr><td><code>snapshot</code></td><td><code>true</code></td><td><code>false</code> liefert
+      danach keinen Snapshot</td></tr>
+</table>
+
+<h2>Wirkung</h2>
+
+<p>Das Tool ruft die Listener der Drag-Quelle (<code>dragStart</code>, <code>dragSetData</code>,
+<code>dragFinished</code>) und des Drop-Ziels (<code>dragEnter</code>, <code>dragOver</code>,
+<code>dragLeave</code>, <code>dropAccept</code>, <code>drop</code>) mit den Ereignissen auf, die SWT
+unter Windows schickt, in derselben Reihenfolge und mit denselben Feldern. Es benutzt die Maus von
+Windows nicht, und es startet nie die Ziehschleife von Windows, die dort fallen ließe, wo die echte
+Maus steht.</p>
+
+<ul>
+   <li><b>Die Quelle:</b> Ein Baumeintrag oder eine Tabellenzeile wird wie mit der linken Maustaste
+      gedrückt. Ist er nicht selektiert, wird er zuerst selektiert. Ist er selektiert, bleibt die
+      Selektion, so dass mehrere Einträge, die Sie vorher mit
+      <a href="ui_select.html"><code>ui_select</code></a> gewählt haben, zusammen gezogen werden. Ein
+      Control als Quelle wird nicht gedrückt, weil ein StyledText sonst das Ziehen von Windows mit der
+      echten Maus startete; es wird in seiner Mitte gegriffen.</li>
+   <li><b>Das Ziel:</b> Wie Windows sucht das Tool das oberste sichtbare und aktive Control unter dem
+      Punkt. Hat es kein Drop-Ziel, geht der Drop an sein nächstes Eltern-Control mit einem, bis zur
+      Shell. Ein Drop auf ein Label, dessen Composite Drops annimmt, erreicht also das
+      Composite.</li>
+   <li><b>Die Operation:</b> Quelle und Drop-Ziel müssen sie erlauben. Ohne Tasten
+      (<code>default</code>) bekommt das Drop-Ziel <code>DROP_DEFAULT</code>, wenn es das in seinem
+      Stil verlangt, sonst <code>DROP_MOVE</code>. Seine Listener dürfen die Operation in jedem
+      Ereignis ändern.</li>
+   <li><b>Die Daten:</b> Wie im RDi liest der Transfer des Drop-Ziels die Daten über das
+      Datenobjekt der Quelle, deren <code>dragSetData</code> sie liefert: <code>drop</code> bekommt
+      eine Kopie, umgewandelt durch den Transfer-Typ, und ein Listener, der die Daten selbst liest,
+      bekommt sie auch. Liefert die Quelle keine Daten, bekommt <code>drop</code>
+      <code>DROP_NONE</code>; scheitert die Umwandlung, z. B. bei Daten eines anderen Typs, kommt kein
+      <code>drop</code>, wie im RDi.</li>
+</ul>
+
+<h2>Ergebnis</h2>
+
+<p>Die Nummer im Journal und was abgelegt wurde, mit der Operation und dem Transfer-Typ, z. B.</p>
+
+<pre><code>Dropped item "Alpha" [w31] of tree [w30] onto label "Drop here" [w46]: its parent composite
+[w44] took it as COPY with TextTransfer.</code></pre>
+
+<p>Ein Drop auf eine Zeile oder einen Baumeintrag, oder auf eine Tabelle oder einen Baum, deren
+Effekt einen Eintrag unter dem Punkt findet, endet mit <code>at row "R2" [w41]</code>. Was der Drop
+danach tut, z. B. ein Job, der Daten lädt, zeigt der Snapshot nur, wenn es schon fertig ist: Warten
+Sie dann mit <a href="ui_wait.html"><code>ui_wait</code></a> darauf.</p>
+
+<p>Wurde nichts gezogen oder abgelegt, scheitert die Aktion nach ihrem Eintrag im Journal, wie
+<a href="ui_menu.html"><code>ui_menu</code></a> mit einem gesperrten Befehl: So scheitert ein Schritt
+eines Skripts in <a href="ui_replay.html"><code>ui_replay</code></a> und im JUnit-Runner. Die Meldung
+sagt, warum:</p>
+
+<pre><code>Nothing dropped: the drop target of shell "RDi 9.6 - Ressource - ..." [w2] (parent of label
+"Momentan können keine Konsolen angezeigt werden." [w118]) accepts none of the transfer types of the
+drag source of tree [w8] (source: PluginTransfer, LocalSelectionTransfer, ResourceTransfer,
+FileTransfer; target: URLTransfer).</code></pre>
+
+<p>Hier wurde eine Datei des <i>Projektexplorers</i> auf das Label der Ansicht <i>Konsole</i>
+gezogen: Das Label hat kein Drop-Ziel, der Drop geht hinauf zur Shell, und deren Drop-Ziel nimmt nur
+URLs. Unter Windows tut so ein Drop nichts und zeigt nichts; mit <code>ui_drop</code> sehen Sie,
+warum. Dasselbe gilt für ein Composite, dessen Drop-Ziel Drops nur abweist: Es hat keinen
+Transfer-Typ.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<p>Das Journal verzeichnet den Schritt auf der Quelle, wie einen Klick. Das Ziel wird ein Objekt
+mit seinem Scope und Locator, und einem Baumeintrag oder einer Zeile wie ein Schritt;
+<code>x</code>, <code>y</code> und <code>operation</code> bleiben:</p>
+
+<pre><code>{"tool":"ui_drop","scope":"viewById(\"org.eclipse.ui.navigator.ProjectExplorer\").bot()","locator":"tree()",
+ "item":["MeinProjekt","a.txt"],
+ "target":{"scope":"viewById(\"org.eclipse.ui.navigator.ProjectExplorer\").bot()","locator":"tree()",
+ "item":["MeinProjekt","ordner"]},"operation":"copy"}</code></pre>
+
+<p>Ein Ziel ohne Locator, z. B. ein Composite, nennt das Journal mit seiner Referenz; der Schritt
+fehlt dann im Skript. <a href="ui_replay.html"><code>ui_replay</code></a> findet das Ziel wie die
+Quelle und wartet, bis beide da und aktiv sind. Wie bei jedem Schritt auf einem Baumeintrag muss
+der Eintrag sichtbar sein: Ein Skript, das <a href="ui_journal.html"><code>ui_journal</code></a>
+schreibt, enthält den Schritt von <code>ui_select</code>, der den Baum aufgeklappt hat. Ein Drop auf ein Label, dessen Composite den Drop
+nimmt, kann ins Skript: Das Abspielen gibt ihn wieder an das Composite weiter.</p>
+
+<p>Der SWTBot-Code hat statt des Schritts einen Kommentar: <code>dragAndDrop()</code> von SWTBot
+lässt nur auf einem Widget mit eigenem Drop-Ziel fallen - auf dem Label oben täte es stumm nichts -,
+schickt feste Operationen und macht nach einer Ablehnung in <code>dragOver</code> weiter.</p>
+
+<h2>Grenzen</h2>
+
+<ul>
+   <li>Die Rückmeldung von Windows beim Ziehen - Cursor, Drag-Bild, Hervorhebung, Scrollen und
+      Aufklappen unter der Maus - wird nicht getestet. Die Effekte der Widgets laufen, aber niemand
+      sieht sie.</li>
+   <li>Ein Listener, der <code>Display.getCursorLocation()</code> statt der Koordinaten des
+      Ereignisses liest, sieht die echte Maus.</li>
+   <li>Bekommt das Datenobjekt keine Daten, fragt SWT die Quelle erneut, bis zu zwölfmal in etwa
+      0,7 Sekunden, wie im RDi: <code>dragSetData</code> kann dann mehrmals laufen.</li>
+   <li>Fenster, die das Ziel verdecken, werden nicht geprüft.</li>
+   <li>Ein Control als Quelle wird in seiner Mitte gegriffen. Ein <code>dragStart</code>, der den
+      Startpunkt prüft, kann dann ablehnen: Der Texteditor von Eclipse zieht markierten Text nur, wenn
+      die Selektion die Mitte des Editors deckt.</li>
+   <li><code>dragFinished</code> bekommt <code>doit</code> <code>false</code> und
+      <code>DROP_NONE</code>, wenn der Drop abgelehnt wurde, sonst <code>true</code> und die Operation
+      des Drops. Nach einer gescheiterten Umwandlung der Daten bekommt er ebenfalls
+      <code>DROP_NONE</code>; ob das RDi <code>dragFinished</code> dann schickt, ist nicht
+      gemessen.</li>
+   <li>Verwirft ein Listener des Drop-Ziels die Quelle während des Drops, bekommt das Ziel
+      <code>drop</code> mit <code>DROP_NONE</code>. RDi 9.6 scheitert stattdessen mit einer
+      <code>NullPointerException</code>, wenn die Quelle in <code>dragEnter</code> oder
+      <code>dragOver</code> verworfen wurde; das bildet <code>ui_drop</code> nicht nach.</li>
+   <li>Eine Ausnahme eines Listeners: In RDi 9.6 beendet sie den Drop; das Ergebnis nennt sie nach
+      der Nummer im Journal, und das Error Log hat ihren Stacktrace. Eine Ausnahme in
+      <code>dragSetData</code> nennt das Ergebnis als gescheitertes Lesen der Daten. In RDi 9.8 und 9.9 geht der Drop
+      weiter, wie im RDi selbst, und kann geschehen, z. B. ein Kopieren auf der IBM i; erst danach
+      meldet das Ergebnis <code>A listener of the action failed: ...</code>.</li>
+   <li>Ein Drop, der einen modalen Dialog öffnet, z. B. eine Rückfrage von <i>Remote Systems</i>,
+      kehrt erst zurück, wenn der Dialog zu ist, siehe <a href="actions.html">Aktionen</a>. Eine
+      Nachrichtenbox von Windows, die der Drop öffnet, beantworten Sie vor dem Drop mit
+      <a href="ui_message_box.html"><code>ui_message_box</code></a>.</li>
+   <li>Ziehen zwischen Programmen, z. B. aus dem Windows-Explorer, und das Ziehen von Reitern, Ansichten
+      und Trennern sind kein Ziehen mit einer Drag-Quelle; das tut <code>ui_drop</code> nicht.</li>
+</ul>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
+   <tr><td><code>... cannot be dragged: tree [w30] has no drag source. Nothing was
+      done.</code></td><td>das Control der Quelle lässt sich nicht ziehen; ein anderes Widget
+      vielleicht</td></tr>
+   <tr><td><code>... has no drop target, nor has any of its parents up to the shell: a drop there
+      does nothing. Drop targets in this shell: ...</code></td><td>kein Control unter dem Punkt nimmt
+      Drops an; die Meldung nennt die der Shell mit ihren Transfer-Typen</td></tr>
+   <tr><td><code>The point of the drop on ... lies outside of the visible area of ...</code>,
+      <code>The point x, y lies outside of ...</code></td><td>machen Sie den Eintrag zuerst sichtbar,
+      z. B. mit <a href="ui_select.html"><code>ui_select</code></a>, oder geben Sie einen Punkt im Ziel
+      an</td></tr>
+   <tr><td><code>Nothing dragged: the drag source of ... did not start the drag (doit false in
+      dragStart).</code></td><td>die Quelle hat das Ziehen abgelehnt, z. B. weil nichts Ziehbares
+      selektiert ist</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... accepts none of the transfer types of the
+      drag source ...</code></td><td>Quelle und Ziel haben keinen gemeinsamen Transfer-Typ</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... allows none of the operations of the drag
+      source ...</code></td><td>Quelle und Ziel haben keine gemeinsame Operation</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... refused the drop in dragOver (detail
+      DROP_NONE) for COPY with ...</code></td><td>das Ziel hat in <code>dragEnter</code> und
+      <code>dragOver</code>, <code>dropAccept</code> oder <code>drop</code> abgelehnt; versuchen Sie
+      eine andere <code>operation</code> oder ein anderes Ziel</td></tr>
+   <tr><td><code>Nothing dropped: operation 'copy' (Ctrl) asks for COPY, but the drag source of ...
+      and the drop target of ... allow only MOVE together, ... Try operation 'move'.</code></td><td>die
+      Tasten ergeben eine Operation, die Quelle und Ziel zusammen nicht erlauben, und das Ziel hat
+      keine andere gewählt; versuchen Sie die <code>operation</code>, die die Meldung nennt</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... got no data for ... from the drag source of
+      ..., and drop with DROP_NONE.</code></td><td>die Quelle hat in <code>dragSetData</code> keine
+      Daten geliefert oder keine, die der Transfer umwandeln konnte; bei
+      <code>LocalSelectionTransfer</code> hat die Quelle keine Auswahl gesetzt</td></tr>
+   <tr><td><code>Nothing dropped: reading the data of the drag source of ... for ... failed with ...;
+      like in SWT, the drop target of ... got no drop.</code></td><td>die Umwandlung der Daten ist
+      gescheitert, z. B. weil die Quelle Daten eines anderen Typs geliefert hat, als der Transfer
+      erwartet; in RDi 9.6 auch eine Ausnahme eines Listeners von <code>dragSetData</code></td></tr>
+   <tr><td><code>Give both 'x' and 'y' or none.</code>, <code>Argument 'operation' must be
+      ...</code>, <code>Argument 'target' is missing.</code></td><td>falsche Argumente</td></tr>
+</table>
+
+<p>Dazu kommen die Fehler aller <a href="actions.html">Aktionen</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

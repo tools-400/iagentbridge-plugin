@@ -20,7 +20,8 @@ do not go into the journal.</p>
 <h2>How It Works</h2>
 
 <p>A step waits up to <code>waitSeconds</code> for its target: Its scope and its widget are
-there and visible, for an action also enabled. A step without a widget, e.g. ESC or a command,
+there and visible, for an action also enabled. A step of <a href="ui_drop.html"><code>ui_drop</code></a>
+waits for its target like for its source. A step without a widget, e.g. ESC or a command,
 waits until the shell of its scope is active.</p>
 
 <p>A script ends at its first failed step. Then

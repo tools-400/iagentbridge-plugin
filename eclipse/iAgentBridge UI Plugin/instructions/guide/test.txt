@@ -38,6 +38,7 @@ Workflow
    must operate it. The same for a native message box with ui_message_box; the snapshot names an
    open one ("native dialog open: message box ..."), the developer closes it. A JFace dialog is a
    shell, operate it with ui_click; an answer that no box took fails a script at its end.
+   Drag and drop: ui_drop; a drop into Remote Systems changes the IBM i: ask first.
 4. Check the texts and states in the snapshot, and ui_error_log with severity error. No error only
    means that the code ran, not that the result is right.
 5. If the UI test project of the changed plug-in has a folder ui-scripts with scripts in the

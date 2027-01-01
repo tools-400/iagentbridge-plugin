@@ -134,6 +134,23 @@ aller Aktionen unter <a href="../reference/actions.html">Aktionen</a>.</p>
 <p>Meldet ein Tool, dass eine Aktion gelaufen sein kann, prüft der Agent ihr Ergebnis in einem
 <a href="../reference/ui_snapshot.html">Snapshot</a>, bevor er sie wiederholt.</p>
 
+<h2>Drag &amp; Drop</h2>
+
+<p>Ein Drop, der unter Windows nichts tut, zeigt auch nichts. Mit
+<a href="../reference/ui_drop.html"><code>ui_drop</code></a> erfährt der Agent, warum; alle Meldungen
+stehen auf seiner Seite.</p>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
+   <tr><td><code>... has no drop target, nor has any of its parents up to the shell: a drop there
+      does nothing. ...</code></td><td>kein Control unter dem Punkt nimmt Drops an. Die Meldung nennt
+      die Drop-Ziele der Shell; der Agent lässt auf eines davon fallen.</td></tr>
+   <tr><td><code>Nothing dropped: the drop target of ... refused the drop in ...</code>,
+      <code>... accepts none of the transfer types ...</code></td><td>das Control nimmt Drops an, aber
+      nicht diesen: Das Ziel hat ihn abgelehnt, oder es kennt keinen der Transfer-Typen der Quelle,
+      z. B. ein Composite, dessen Drop-Ziel Drops nur abweist</td></tr>
+</table>
+
 <include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
 
 </body>
