@@ -1,9 +1,11 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: iAgentBridge UI Tests
-Bundle-SymbolicName: de.tools400.iagentbridge.ui.tests
+Bundle-SymbolicName: de.tools400.iagentbridge.ui.tests;singleton:=true
 Bundle-Version: 1.0.0.qualifier
 Bundle-Vendor: Tools/400
 Bundle-RequiredExecutionEnvironment: JavaSE-1.8
 Require-Bundle: org.junit,
+ org.eclipse.core.runtime,
+ org.eclipse.ui,
  de.tools400.iagentbridge.ui.testrunner

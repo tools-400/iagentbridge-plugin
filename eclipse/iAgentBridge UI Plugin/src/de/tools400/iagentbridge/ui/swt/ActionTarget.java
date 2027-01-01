@@ -49,7 +49,9 @@ public final class ActionTarget {
      */
     private static final String PART_OF_TAB = "modelElement"; //$NON-NLS-1$
 
-    /** Fields of a mark of an image in the journal */
+    /**
+     * Fields of a mark of an image and of the target of a drop in the journal
+     */
     private static final String MARK_REF = "ref"; //$NON-NLS-1$
     private static final String MARK_TARGET = "target"; //$NON-NLS-1$
     private static final String MARK_AREA = "area"; //$NON-NLS-1$
@@ -73,6 +75,17 @@ public final class ActionTarget {
      */
     public static void setVisibilityTest(Predicate<Control> aVisibility) {
         visibility = aVisibility;
+    }
+
+    /**
+     * Tells, whether a control is visible, with the test of
+     * {@link #setVisibilityTest(Predicate)}.
+     *
+     * @param aControl - the control
+     * @return <code>true</code>, if it is visible
+     */
+    static boolean isVisible(Control aControl) {
+        return visibility.test(aControl);
     }
 
     /**
@@ -306,34 +319,51 @@ public final class ActionTarget {
      */
     public JsonObject markOf(AbstractScopeFinder aScopes, String anArea, MarkStyle aStyle) {
 
-        Widget located = widget instanceof TreeItem || widget instanceof TableItem ? control : widget;
-        ScopeScanner scanner = aScopes.scannerOf(located);
-        ScopeEntry entry = scanner == null ? null : scanner.entryOf(located);
-        String locator = entry == null ? null : entry.getLocator();
-
-        JsonObject mark = new JsonObject();
-        if (locator == null) {
-            mark.addProperty(MARK_REF, WidgetRefs.of(widget));
-            mark.addProperty(MARK_TARGET, getType());
-        } else {
-            mark.addProperty(JournalExport.FIELD_SCOPE, scanner.getScope().getText());
-            mark.addProperty(JournalExport.FIELD_LOCATOR, locator);
-            if (widget instanceof TreeItem) {
-                JsonArray item = new JsonArray();
-                for (String text : getPath()) {
-                    item.add(new JsonPrimitive(text));
-                }
-                mark.add(JournalExport.FIELD_ITEM, item);
-            } else if (widget instanceof TableItem) {
-                mark.addProperty(JournalExport.FIELD_ROW, getText());
-            }
-        }
+        JsonObject mark = locationOf(aScopes);
         if (anArea != null) {
             mark.addProperty(MARK_AREA, anArea);
         }
         aStyle.addTo(mark);
 
         return mark;
+    }
+
+    /**
+     * Returns this target for the journal, like the target of a step: its scope
+     * and locator, and the texts of a tree item ('item') or a row ('row');
+     * without a locator its reference and its type ('ref', 'target'), so that
+     * ui_journal leaves the step out of a script. The mark of an image of
+     * ui_screenshot and the target of a drop of ui_drop have this form.
+     *
+     * @param aScopes - finds the scope of the widget
+     * @return the location
+     */
+    public JsonObject locationOf(AbstractScopeFinder aScopes) {
+
+        Widget located = widget instanceof TreeItem || widget instanceof TableItem ? control : widget;
+        ScopeScanner scanner = aScopes.scannerOf(located);
+        ScopeEntry entry = scanner == null ? null : scanner.entryOf(located);
+        String locator = entry == null ? null : entry.getLocator();
+
+        JsonObject location = new JsonObject();
+        if (locator == null) {
+            location.addProperty(MARK_REF, WidgetRefs.of(widget));
+            location.addProperty(MARK_TARGET, getType());
+        } else {
+            location.addProperty(JournalExport.FIELD_SCOPE, scanner.getScope().getText());
+            location.addProperty(JournalExport.FIELD_LOCATOR, locator);
+            if (widget instanceof TreeItem) {
+                JsonArray item = new JsonArray();
+                for (String text : getPath()) {
+                    item.add(new JsonPrimitive(text));
+                }
+                location.add(JournalExport.FIELD_ITEM, item);
+            } else if (widget instanceof TableItem) {
+                location.addProperty(JournalExport.FIELD_ROW, getText());
+            }
+        }
+
+        return location;
     }
 
     /**

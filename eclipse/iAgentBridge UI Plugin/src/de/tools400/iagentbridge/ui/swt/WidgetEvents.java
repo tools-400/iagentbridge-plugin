@@ -8,6 +8,7 @@
 
 package de.tools400.iagentbridge.ui.swt;
 
+import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -127,6 +128,44 @@ public final class WidgetEvents {
         }
         notify(tree, SWT.Selection, itemEvent(anItem, stateMask | SWT.BUTTON1));
         notify(tree, SWT.MouseUp, itemMouseEvent(anItem, 1, stateMask | SWT.BUTTON1, 1));
+    }
+
+    /**
+     * Presses the left mouse button on a tree item or a table row, on which a
+     * drag starts, like SWTBotTreeItem.dragStart(), but without setFocus():
+     * Activate, FocusIn and MouseDown; an item, that is not selected, is
+     * selected then and gets Selection, a selected one keeps the selection, so
+     * that several selected items are dragged, like in Windows. No MouseUp and
+     * never SWT.DragDetect, which would start the drag loop of Windows.
+     *
+     * @param anItem - a TreeItem or a TableItem
+     */
+    public static void pressForDrag(Item anItem) {
+
+        Control control;
+        boolean selected;
+        if (anItem instanceof TreeItem) {
+            Tree tree = ((TreeItem)anItem).getParent();
+            control = tree;
+            selected = Arrays.asList(tree.getSelection()).contains(anItem);
+        } else {
+            Table table = ((TableItem)anItem).getParent();
+            control = table;
+            selected = table.isSelected(table.indexOf((TableItem)anItem));
+        }
+
+        notify(control, SWT.Activate, event(control));
+        notify(control, SWT.FocusIn, event(control));
+        notify(control, SWT.MouseDown, itemMouseEvent(anItem, 1, SWT.NONE, 1));
+        if (selected || anItem.isDisposed() || control.isDisposed()) {
+            return;
+        }
+        if (anItem instanceof TreeItem) {
+            ((Tree)control).setSelection((TreeItem)anItem);
+        } else {
+            ((Table)control).setSelection((TableItem)anItem);
+        }
+        notify(control, SWT.Selection, itemEvent(anItem, SWT.BUTTON1));
     }
 
     /**

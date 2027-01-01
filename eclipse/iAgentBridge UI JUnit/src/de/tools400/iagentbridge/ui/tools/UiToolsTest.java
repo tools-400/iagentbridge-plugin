@@ -670,9 +670,9 @@ public class UiToolsTest {
     }
 
     private static List<AbstractUiTool> uiTools() {
-        return Arrays.asList(new UiCheckTool(), new UiClickTool(), new UiCloseTool(), new UiCommandTool(), new UiErrorLogTool(), new UiExpectTool(),
-            new UiJournalTool(), new UiKeyTool(), new UiBundlesTool(), new UiLpexTool(), new UiMenuTool(), new UiReplayTool(), new UiResizeTool(),
-            new UiScreenshotTool(), new UiSelectTool(), new UiSnapshotTool(), new UiTypeTool(), new UiWaitTool());
+        return Arrays.asList(new UiCheckTool(), new UiClickTool(), new UiCloseTool(), new UiCommandTool(), new UiDropTool(), new UiErrorLogTool(),
+            new UiExpectTool(), new UiJournalTool(), new UiKeyTool(), new UiBundlesTool(), new UiLpexTool(), new UiMenuTool(), new UiReplayTool(),
+            new UiResizeTool(), new UiScreenshotTool(), new UiSelectTool(), new UiSnapshotTool(), new UiTypeTool(), new UiWaitTool());
     }
 
     /**

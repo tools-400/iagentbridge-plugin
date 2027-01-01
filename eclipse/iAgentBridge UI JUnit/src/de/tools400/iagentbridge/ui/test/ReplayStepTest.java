@@ -206,6 +206,54 @@ public class ReplayStepTest {
                 .toArguments("w9").get("weights").toString()); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
+    /**
+     * A step of ui_drop names its source with scope and locator and its target
+     * as an object like a mark. It is an action: ui_replay waits, until the
+     * source is enabled, and calls the tool with 'snapshot': false and the
+     * references of source and target.
+     */
+    @Test
+    public void testDrop() {
+        ReplayStep step = ReplayStep.of(json("{\"tool\":\"ui_drop\",\"scope\":\"viewById(\\\"v\\\").bot()\",\"locator\":\"tree()\"," //$NON-NLS-1$
+            + "\"item\":[\"gfd400\",\"DSG001\"],\"target\":{\"scope\":\"editorByTitle(\\\"DSG001\\\").bot()\",\"locator\":\"table()\",\"row\":\"R1\"}," //$NON-NLS-1$
+            + "\"operation\":\"copy\",\"x\":3,\"y\":4}")); //$NON-NLS-1$
+
+        assertTrue(ReplayStep.getTools().contains("ui_drop")); //$NON-NLS-1$
+        assertTrue(step.isActing());
+        assertEquals(Arrays.asList("gfd400", "DSG001"), step.getItem()); //$NON-NLS-1$ //$NON-NLS-2$
+        ReplayStep.Location target = step.getDropTarget();
+        assertEquals("editorByTitle(\"DSG001\").bot()", target.getScope().getText()); //$NON-NLS-1$
+        assertEquals("table()", target.getLocator()); //$NON-NLS-1$
+        assertEquals("R1", target.getRow()); //$NON-NLS-1$
+        assertNull(target.getItem());
+        assertEquals("{\"operation\":\"copy\",\"x\":3,\"y\":4,\"ref\":\"w7\",\"target\":\"w9\",\"snapshot\":false,\"replay\":true}", //$NON-NLS-1$
+            step.toArguments("w7", null, "w9").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+        assertNull("no target of a drop in another step", //$NON-NLS-1$
+            ReplayStep.of(json("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"button(\\\"OK\\\")\"}")).getDropTarget()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testDrop_invalid() {
+        String source = "{\"tool\":\"ui_drop\",\"scope\":\"viewById(\\\"v\\\").bot()\",\"locator\":\"tree()\","; //$NON-NLS-1$
+        String[][] cases = { { source + "\"target\":\"w44\"}", "The target of a step of ui_drop must be an object with 'scope' and 'locator'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { source + "\"operation\":\"copy\"}", "The target of a step of ui_drop must be an object with 'scope' and 'locator'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { source + "\"target\":{\"ref\":\"w44\",\"target\":\"composite\"}}", //$NON-NLS-1$
+                "The target of a step of ui_drop names its widget with 'scope' and 'locator', not with 'ref'." }, //$NON-NLS-1$
+            { source + "\"target\":{\"locator\":\"label(\\\"A\\\")\"}}", "The target of a step of ui_drop needs 'scope' and 'locator'." }, //$NON-NLS-1$ //$NON-NLS-2$
+            { source + "\"target\":{\"scope\":\"workbench()\",\"locator\":\"table()\",\"item\":[\"A\"],\"row\":\"B\"}}", //$NON-NLS-1$
+                "Give 'item' or 'row', not both." }, //$NON-NLS-1$
+            { "{\"tool\":\"ui_drop\",\"target\":{\"scope\":\"workbench()\",\"locator\":\"table()\"}}", //$NON-NLS-1$
+                "A step of ui_drop needs a 'scope' and a 'locator' of its source." } }; //$NON-NLS-1$
+        for (String[] invalid : cases) {
+            try {
+                ReplayStep.of(json(invalid[0]));
+                fail("accepted: " + invalid[0]); //$NON-NLS-1$
+            } catch (IllegalArgumentException e) {
+                assertEquals(invalid[0], invalid[1], e.getMessage());
+            }
+        }
+    }
+
     @Test
     public void testDescribe() {
         assertEquals("{\"tool\":\"ui_click\",\"scope\":\"workbench()\",\"locator\":\"tree()\",\"item\":[\"A\"]}", //$NON-NLS-1$

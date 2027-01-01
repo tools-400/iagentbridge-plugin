@@ -20,6 +20,7 @@ public final class UiToolNames {
     public static final String CLICK = "ui_click"; //$NON-NLS-1$
     public static final String CLOSE = "ui_close"; //$NON-NLS-1$
     public static final String COMMAND = "ui_command"; //$NON-NLS-1$
+    public static final String DROP = "ui_drop"; //$NON-NLS-1$
     public static final String ERROR_LOG = "ui_error_log"; //$NON-NLS-1$
     public static final String EXPECT = "ui_expect"; //$NON-NLS-1$
     public static final String FILE_DIALOG = "ui_file_dialog"; //$NON-NLS-1$

@@ -110,8 +110,8 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
         log = aLog;
         language = aLanguage;
         for (AbstractUiTool tool : Arrays.asList(new UiClickTool(), new UiTypeTool(), new UiSelectTool(), new UiCheckTool(), new UiKeyTool(),
-            new UiMenuTool(), new UiLpexTool(), new UiCommandTool(), new UiResizeTool(), new UiWaitTool(), new UiExpectTool(), new UiFileDialogTool(),
-            new UiMessageBoxTool(), screenshotTool)) {
+            new UiMenuTool(), new UiLpexTool(), new UiCommandTool(), new UiResizeTool(), new UiDropTool(), new UiWaitTool(), new UiExpectTool(),
+            new UiFileDialogTool(), new UiMessageBoxTool(), screenshotTool)) {
             tools.put(tool.getName(), tool);
         }
     }
@@ -254,6 +254,18 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
             shellMissing = !poll(deadline, () -> shellCondition(aStep)).found;
         }
 
+        // The target of a drop, like the target of the step.
+        String dropTargetRef = null;
+        ReplayStep.Location dropTarget = aStep.getDropTarget();
+        if (dropTarget != null) {
+            Look look = poll(deadline, () -> locate(dropTarget.getScope(), dropTarget.getLocator(), dropTarget.getItem(), dropTarget.getRow(), true));
+            if (!look.found) {
+                waitFailure = !look.fatal;
+                return "target: " + look.reason + (look.fatal ? "" : " after " + seconds(aWaitMillis) + " s."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            }
+            dropTargetRef = look.ref;
+        }
+
         // The widgets of the marks of an image, like targets.
         List<String> markRefs = null;
         if (!aStep.getMarks().isEmpty()) {
@@ -274,7 +286,7 @@ final class ReplayEnvironment implements ReplayRunner.Environment {
             return earlier.trim();
         }
 
-        JsonObject arguments = aStep.toArguments(ref, markRefs);
+        JsonObject arguments = aStep.toArguments(ref, markRefs, dropTargetRef);
         McpToolResult result;
         if (aStep.isScreenshot()) {
             // E.g. that the screen limits the size of the shell: no failure,

@@ -1,0 +1,13 @@
+{
+  "format": "iagentbridge-ui-script/1",
+  "description": "Drag & Drop mit ui_drop in der Testansicht des Bundles: Eintrag Alpha auf das Label ohne eigenes Drop-Ziel, dessen Composite ihn als Kopie nimmt; Eintrag Beta mit Umschalt (move) auf die Tabellenzeile Row 2",
+  "language": "de",
+  "steps": [
+    {"tool":"ui_command","scope":"workbench()","id":"org.eclipse.ui.views.showView","parameters":{"org.eclipse.ui.views.showView.viewId":"de.tools400.iagentbridge.ui.tests.dragDropFixture"}},
+    {"tool":"ui_expect","scope":"workbench()","locator":"cTabItem(\"Drag and Drop Fixture\")","state":["selected"]},
+    {"tool":"ui_drop","scope":"viewById(\"de.tools400.iagentbridge.ui.tests.dragDropFixture\").bot()","locator":"tree()","item":["Alpha"],"target":{"scope":"viewById(\"de.tools400.iagentbridge.ui.tests.dragDropFixture\").bot()","locator":"label(\"Drop here\")"}},
+    {"tool":"ui_expect","scope":"viewById(\"de.tools400.iagentbridge.ui.tests.dragDropFixture\").bot()","locator":"textWithLabel(\"Result:\")","text":"COPY Alpha onto the drop area"},
+    {"tool":"ui_drop","scope":"viewById(\"de.tools400.iagentbridge.ui.tests.dragDropFixture\").bot()","locator":"tree()","item":["Beta"],"target":{"scope":"viewById(\"de.tools400.iagentbridge.ui.tests.dragDropFixture\").bot()","locator":"table()","row":"Row 2"},"operation":"move"},
+    {"tool":"ui_expect","scope":"viewById(\"de.tools400.iagentbridge.ui.tests.dragDropFixture\").bot()","locator":"textWithLabel(\"Result:\")","text":"MOVE Beta onto Row 2"}
+  ]
+}

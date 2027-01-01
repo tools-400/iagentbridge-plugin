@@ -149,6 +149,10 @@ public final class SwtBotCode {
                 comment("the answer of a native file or directory dialog - SWTBot cannot answer it", aStep); //$NON-NLS-1$
             } else if (UiToolNames.MESSAGE_BOX.equals(tool)) {
                 comment("the answer of a native message box - SWTBot cannot answer it", aStep); //$NON-NLS-1$
+            } else if (UiToolNames.DROP.equals(tool)) {
+                // SWTBot's dragAndDrop() would do nothing on a control without
+                // DropTarget, e.g. a label of a composite, that takes drops.
+                comment("a drag and drop - SWTBot's dragAndDrop() drops only on a widget with its own DropTarget, with fixed operations", aStep); //$NON-NLS-1$
             } else if (!aStep.has(JournalExport.FIELD_LOCATOR)) {
                 addWithoutTarget(tool, aStep);
             } else {

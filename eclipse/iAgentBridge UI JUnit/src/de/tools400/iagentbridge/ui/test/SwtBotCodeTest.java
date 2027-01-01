@@ -457,6 +457,27 @@ public class SwtBotCodeTest {
     }
 
     /**
+     * A drop of ui_drop becomes a comment: SWTBot's dragAndDrop() would drop
+     * nothing on a control without its own DropTarget, e.g. a label of a
+     * composite, that takes drops (decision D6 of the plan of ui_drop).
+     */
+    @Test
+    public void testDrop() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        ok(journal, "ui_drop", "{\"ref\":\"w31\",\"target\":{\"scope\":\"workbench()\",\"locator\":\"label(\\\"Text A\\\")\"}}", //$NON-NLS-1$ //$NON-NLS-2$
+            JournalTarget.of("item", "A").inShell("RDi").inScope("workbench()").withLocator("tree()").withPath(Arrays.asList("A"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+
+        SwtBotCode.Code code = SwtBotCode.of(journal.getEntries(), null);
+        assertEquals(
+            Arrays.asList( //
+                "// not in SWTBot: a drag and drop - SWTBot's dragAndDrop() drops only on a widget with its own DropTarget, with fixed operations: " //$NON-NLS-1$
+                    + "{\"tool\":\"ui_drop\",\"scope\":\"workbench()\",\"locator\":\"tree()\",\"item\":[\"A\"],\"target\":{\"scope\":\"workbench()\"," //$NON-NLS-1$
+                    + "\"locator\":\"label(\\\"Text A\\\")\"}}"), //$NON-NLS-1$
+            statements(code));
+        assertEquals(Arrays.asList("#1 ui_drop: not in SWTBot - the code has a comment instead."), code.getNotes()); //$NON-NLS-1$
+    }
+
+    /**
      * The scope of the workbench is the helper workbench(); a locator withId()
      * becomes the method of the type of the widget, e.g. textWithId().
      */

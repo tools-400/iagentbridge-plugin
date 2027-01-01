@@ -28,6 +28,10 @@
             class="de.tools400.iagentbridge.ui.tools.UiClickTool">
       </tool>
       <tool
+            id="de.tools400.iagentbridge.ui.drop"
+            class="de.tools400.iagentbridge.ui.tools.UiDropTool">
+      </tool>
+      <tool
             id="de.tools400.iagentbridge.ui.type"
             class="de.tools400.iagentbridge.ui.tools.UiTypeTool">
       </tool>

@@ -291,6 +291,41 @@ public class JournalExportTest {
         assertTrue(export.getNotes().isEmpty());
     }
 
+    /**
+     * A drop of ui_drop: the step names its source like ui_click and its target
+     * as an object with scope, locator and item or row, which ui_journal takes
+     * over, like the marks of an image; a target without locator, which the
+     * journal names with its reference, leaves the step out. The text shows the
+     * target object with the other arguments.
+     */
+    @Test
+    public void testScript_drop() {
+        Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
+        String onLabel = "{\"ref\":\"w31\",\"target\":{\"scope\":\"editorByTitle(\\\"DSG001\\\").bot()\",\"locator\":\"label(\\\"Text A\\\")\"}," //$NON-NLS-1$
+            + "\"operation\":\"copy\"}"; //$NON-NLS-1$
+        ok(journal.add("ui_drop", onLabel, inWindow("item", "DSG001 *DTAARA", VIEW).withLocator("tree()") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            .withPath(Arrays.asList("gfd400", "DSG001 *DTAARA")))); //$NON-NLS-1$ //$NON-NLS-2$
+        String onRow = "{\"ref\":\"w32\",\"target\":{\"scope\":\"" + DIALOG.replace("\"", "\\\"") + "\",\"locator\":\"table()\",\"row\":\"Zeile 2\"}," //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            + "\"x\":5,\"y\":3}"; //$NON-NLS-1$
+        ok(journal.add("ui_drop", onRow, inWindow("item", "Lokal", VIEW).withLocator("tree()").withPath(Arrays.asList("Lokal")))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        ok(journal.add("ui_drop", "{\"ref\":\"w33\",\"target\":{\"ref\":\"w44\",\"target\":\"composite\"}}", //$NON-NLS-1$ //$NON-NLS-2$
+            inWindow("item", "Lokal", VIEW).withLocator("tree()").withPath(Arrays.asList("Lokal")))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+
+        JournalExport.Script export = JournalExport.toScript(journal.getEntries(), null, "de"); //$NON-NLS-1$
+
+        assertEquals(Arrays.asList( //
+            "{\"tool\":\"ui_drop\",\"scope\":\"viewById(\\\"org.eclipse.rse.ui.view.systemView\\\").bot()\",\"locator\":\"tree()\"," //$NON-NLS-1$
+                + "\"item\":[\"gfd400\",\"DSG001 *DTAARA\"],\"target\":{\"scope\":\"editorByTitle(\\\"DSG001\\\").bot()\"," //$NON-NLS-1$
+                + "\"locator\":\"label(\\\"Text A\\\")\"},\"operation\":\"copy\"}", //$NON-NLS-1$
+            "{\"tool\":\"ui_drop\",\"scope\":\"viewById(\\\"org.eclipse.rse.ui.view.systemView\\\").bot()\",\"locator\":\"tree()\"," //$NON-NLS-1$
+                + "\"item\":[\"Lokal\"],\"target\":{\"scope\":\"shell(\\\"Benutzervorgaben\\\").bot()\",\"locator\":\"table()\",\"row\":\"Zeile 2\"}," //$NON-NLS-1$
+                + "\"x\":5,\"y\":3}"), //$NON-NLS-1$
+            steps(export));
+        assertEquals(Arrays.asList("#3 ui_drop: its target composite [w44] has no locator - left out."), export.getNotes()); //$NON-NLS-1$
+        assertEquals("#3 ok ui_drop " + VIEW + " tree() item [\"Lokal\"] {\"target\":{\"ref\":\"w44\",\"target\":\"composite\"}}\n", //$NON-NLS-1$ //$NON-NLS-2$
+            JournalExport.toText(journal.getEntries().subList(2, 3)));
+    }
+
     private static Journal journal() {
         Journal journal = new Journal(Journal.DEFAULT_CAPACITY);
         ok(journal.add("ui_command", "{\"id\":\"org.eclipse.ui.window.preferences\"}",

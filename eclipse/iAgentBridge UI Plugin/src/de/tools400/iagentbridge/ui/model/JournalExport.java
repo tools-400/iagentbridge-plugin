@@ -29,7 +29,9 @@ import com.google.gson.JsonPrimitive;
  * ui_journal. A step has the arguments of its tool, with 'scope' and 'locator'
  * instead of 'ref'; for an action on a tree item or a row, whose locator means
  * its tree or table, also 'item' (the texts from the root) or 'row' (the text
- * of the first column). Only actions, that ended without an error, become
+ * of the first column). The target of ui_drop and the marks of ui_screenshot
+ * are objects with the same fields; a step, whose target or mark has no
+ * locator, is left out. Only actions, that ended without an error, become
  * steps; a pending one comes with a note.
  */
 public final class JournalExport {
@@ -53,6 +55,7 @@ public final class JournalExport {
     private static final String ARGUMENT_PATH = "path"; //$NON-NLS-1$
     private static final String ARGUMENT_PATHS = "paths"; //$NON-NLS-1$
     private static final String ARGUMENT_MARK = "mark"; //$NON-NLS-1$
+    private static final String ARGUMENT_TARGET = "target"; //$NON-NLS-1$
     private static final String MARK_TARGET = "target"; //$NON-NLS-1$
 
     private static final String TYPE_ITEM = "item"; //$NON-NLS-1$
@@ -151,6 +154,11 @@ public final class JournalExport {
             String markWithoutLocator = markWithoutLocator(arguments);
             if (markWithoutLocator != null) {
                 notes.add(number + ": its mark of " + markWithoutLocator + " has no locator - left out; ui_replay cannot renew this image."); //$NON-NLS-1$ //$NON-NLS-2$
+                continue;
+            }
+            String targetWithoutLocator = UiToolNames.DROP.equals(entry.getTool()) ? withoutLocator(arguments.get(ARGUMENT_TARGET)) : null;
+            if (targetWithoutLocator != null) {
+                notes.add(number + ": its target " + targetWithoutLocator + " has no locator - left out."); //$NON-NLS-1$ //$NON-NLS-2$
                 continue;
             }
 
@@ -296,12 +304,28 @@ public final class JournalExport {
             return null;
         }
         for (JsonElement mark : marks.getAsJsonArray()) {
-            if (mark.isJsonObject() && mark.getAsJsonObject().has(ARGUMENT_REF)) {
-                JsonElement target = mark.getAsJsonObject().get(MARK_TARGET);
-                return (target == null ? "" : target.getAsString() + " ") + "[" + mark.getAsJsonObject().get(ARGUMENT_REF).getAsString() + "]"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            String withoutLocator = withoutLocator(mark);
+            if (withoutLocator != null) {
+                return withoutLocator;
             }
         }
         return null;
+    }
+
+    /**
+     * Describes a widget of a step, that the journal names with its reference,
+     * because it has no locator: a mark of ui_screenshot or the target of
+     * ui_drop.
+     *
+     * @param aLocation - the mark or the target, or <code>null</code>
+     * @return e.g. 'composite [w17]', or <code>null</code>, if it has a locator
+     */
+    private static String withoutLocator(JsonElement aLocation) {
+        if (aLocation == null || !aLocation.isJsonObject() || !aLocation.getAsJsonObject().has(ARGUMENT_REF)) {
+            return null;
+        }
+        JsonElement target = aLocation.getAsJsonObject().get(MARK_TARGET);
+        return (target == null ? "" : target.getAsString() + " ") + "[" + aLocation.getAsJsonObject().get(ARGUMENT_REF).getAsString() + "]"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 
     private static boolean isFailed(String aResult) {
