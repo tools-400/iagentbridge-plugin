@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_message_box</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_message_box<span class="env env-dev env-off" title="Läuft nicht im Entwicklungs-RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Läuft in der Testinstanz"><span class="env-long">Testinstanz,</span></span><span class="feat feat-ui" title="Gehört zum Feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Bereitet die Antwort für das nächste Meldungsfenster von Windows vor, das dann
+nicht öffnet.</p>
+
+<p>Ein Meldungsfenster von Windows (SWT <code>MessageBox</code>), z. B. eine Fehlermeldung mit dem
+einzigen Knopf <i>OK</i> oder eine Frage mit <i>Ja</i> und <i>Nein</i>, ist kein Widget: Die anderen
+UI-Tools können es nicht bedienen, und bisher blockierte es einen Test, bis Sie es von Hand
+geschlossen haben. Mit <code>ui_message_box</code> bereitet der Agent die Antwort vor der Aktion
+vor, die das Fenster öffnet. Das Fenster liefert dann sofort diesen Knopf, ohne zu erscheinen. Ohne
+vorbereitete Antwort öffnet das echte Meldungsfenster wie bisher.</p>
+
+<p><code>ui_message_box</code> steht bei den <a href="actions.html">Aktionen</a>, bedient selbst aber
+nichts: Es hat kein <code>ref</code> und kein <code>snapshot</code>.</p>
+
+<h2>Meldungsfenster oder JFace-Dialog?</h2>
+
+<p>Viele Fragen von Eclipse sind keine Meldungsfenster von Windows, sondern JFace-Dialoge
+(<code>MessageDialog</code>, <code>ErrorDialog</code>). Das sind Shells: Der Snapshot zeigt sie mit
+ihren Knöpfen, und <a href="ui_click.html"><code>ui_click</code></a> bedient sie. Ein Meldungsfenster
+von Windows erscheint im Snapshot als Zeile <code>native dialog open: message box ...</code> und
+nicht als Shell. Eine Antwort von <code>ui_message_box</code>, die ein JFace-Dialog nicht nimmt,
+bleibt vorbereitet; in einem Skript lässt sie das Skript am Ende scheitern.</p>
+
+<h2>Argumente</h2>
+
+<p>Geben Sie <code>button</code> an, wahlweise mit <code>text</code>, oder <code>clear</code>
+allein.</p>
+
+<table>
+   <tr><th>Name</th><th>Standard</th><th>Inhalt</th></tr>
+   <tr><td><code>button</code></td><td>–</td><td>der Knopf, den das nächste Meldungsfenster liefert:
+      <code>OK</code>, <code>CANCEL</code>, <code>YES</code>, <code>NO</code>, <code>ABORT</code>,
+      <code>RETRY</code> oder <code>IGNORE</code>; Groß- und Kleinschreibung zählt nicht</td></tr>
+   <tr><td><code>text</code></td><td>–</td><td>ein Teil des Titels oder der Meldung, den das Fenster
+      zeigen muss, mit Groß- und Kleinschreibung. So prüft ein Test, dass das erwartete Fenster
+      kam.</td></tr>
+   <tr><td><code>clear</code></td><td>–</td><td><code>true</code>: vergisst alle vorbereiteten
+      Antworten der Meldungsfenster</td></tr>
+</table>
+
+<p>Mehrere Aufrufe beantworten die nächsten Meldungsfenster in ihrer Reihenfolge. Die
+Meldungsfenster haben eine eigene Warteschlange: Eine Antwort von
+<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> nimmt nie ein Meldungsfenster, und eine
+unerwartete Fehlermeldung verbraucht keine Antwort für einen Dateidialog.</p>
+
+<h2>Knöpfe eines Meldungsfensters</h2>
+
+<p>Ein Meldungsfenster zeigt einen dieser Sätze von Knöpfen; bei jedem anderen Stil zeigt SWT einen
+einzelnen Knopf <i>OK</i>, z. B. für <code>CANCEL</code>, <code>YES</code> oder <code>NO</code>
+allein.</p>
+
+<table>
+   <tr><th>Knöpfe</th><th>Knopf, der nichts auslöst</th></tr>
+   <tr><td><code>OK</code></td><td><code>OK</code></td></tr>
+   <tr><td><code>OK</code>, <code>CANCEL</code></td><td><code>CANCEL</code></td></tr>
+   <tr><td><code>YES</code>, <code>NO</code></td><td><code>NO</code></td></tr>
+   <tr><td><code>YES</code>, <code>NO</code>, <code>CANCEL</code></td><td><code>CANCEL</code></td></tr>
+   <tr><td><code>RETRY</code>, <code>CANCEL</code></td><td><code>CANCEL</code></td></tr>
+   <tr><td><code>ABORT</code>, <code>RETRY</code>, <code>IGNORE</code></td><td><code>ABORT</code></td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+
+<p>Das Tool nennt die Antwort und alle Antworten, die noch vorbereitet sind:</p>
+
+<pre><code>Prepared the answer for the next message box: NO, if it shows "Aktionsset".
+prepared message box answer: NO, if it shows "Aktionsset"</code></pre>
+
+<p>Das Ergebnis der Aktion, die das Fenster geöffnet hat, nennt seinen Titel, sein Symbol, seine
+Knöpfe, seine Meldung (bis 1000 Zeichen) und die Antwort, z. B.</p>
+
+<pre><code>Set item "Typ öffnen..." [w392] to checked.
+Message box "Element sichtbar machen" (ICON_WARNING; YES, NO): "'Typ öffnen...' kann nicht sichtbar
+gemacht werden, da es sich im Aktionsset nicht verfügbaren 'Java-Navigation' befindet.\n\nMöchten
+Sie zu der Registerkarte 'Aktionssetverfügbarkeit' wechseln?" answered with NO</code></pre>
+
+<p>Solange Antworten vorbereitet sind, nennen der Snapshot und die Ergebnisse der Aktionen ohne
+Snapshot sie in Zeilen <code>prepared message box answer: ...</code>.
+<a href="ui_close.html"><code>ui_close</code></a> vergisst sie.</p>
+
+<h2>Eine Antwort, die nicht passt</h2>
+
+<p>Hat das nächste Meldungsfenster den Knopf der Antwort nicht, oder zeigen weder sein Titel noch
+seine Meldung den <code>text</code>, liefert das Fenster den Knopf, der nichts auslöst (siehe Tabelle
+oben), und die Antwort ist verbraucht. So sieht das getestete Plug-in nur Werte, die das Fenster
+selbst liefern kann. Die Aktion, die das Fenster geöffnet hat, scheitert dann mit dem Grund:</p>
+
+<pre><code>ui_message_box prepared the answer 'YES' for the next message box, but message box "Fehler"
+(ICON_ERROR; OK): "..." came, which has no button YES. The box returned OK, and the answer is used
+up. Check the result of the action, that opened the box, in a snapshot, and prepare an answer, that
+fits the box, before you repeat that action.</code></pre>
+
+<p>Öffnet das Fenster erst nach dem Ende der Aktion, nennt das nächste UI-Tool denselben Text oben in
+seinem Ergebnis; in einem Skript scheitert der nächste Schritt.</p>
+
+<h2>Ein Meldungsfenster, das offen ist</h2>
+
+<p><code>ui_message_box</code> beantwortet nur das nächste Fenster; eines, das schon offen ist,
+schließen Sie von Hand. Der Snapshot liest es trotzdem, mit Titel, Symbol, Knöpfen und Meldung:</p>
+
+<pre><code>native dialog open: message box "E R R O R" (ICON_ERROR; OK): "..." - close it by hand; prepare
+the answer with ui_message_box before the action, that opens it</code></pre>
+
+<p>Die nächste Aktion wird mit derselben Beschreibung abgelehnt, und eine Aktion, die das Fenster
+geöffnet hat und noch nicht zurückgekehrt ist, nennt es in ihrem Ergebnis.</p>
+
+<h2>Skript und SWTBot</h2>
+
+<p>Ein Schritt von <code>ui_message_box</code> hat weder <code>scope</code> noch
+<code>locator</code>: Er beantwortet das nächste Meldungsfenster, wo immer es öffnet.</p>
+
+<pre><code>{"tool":"ui_message_box","button":"NO","text":"Aktionsset"}
+{"tool":"ui_check","scope":"shell(\"Perspektive anpassen - Ressource\").bot()",
+ "locator":"treeWithLabel(\"Menüstruktur:\")","item":["Navigieren","Typ öffnen..."],"checked":true}</code></pre>
+
+<p><a href="ui_replay.html"><code>ui_replay</code></a> und der JUnit-Runner der Skripte vergessen die
+vorbereiteten Antworten vor und nach jedem Skript. Ein Skript, in dem kein Schritt gescheitert ist,
+scheitert, wenn eine Antwort übrig ist, die kein Meldungsfenster genommen hat: Das Fenster, das das
+Skript erwartet, ist nicht geöffnet worden. Der SWTBot-Code hat statt des Schritts einen Kommentar,
+weil SWTBot ein natives Meldungsfenster nicht beantworten kann.</p>
+
+<h2>Grenzen</h2>
+
+<ul>
+   <li>Die Antwort ersetzt das echte Meldungsfenster von Windows; das Fenster selbst wird nicht
+      getestet. Das Ergebnis nennt, was es gezeigt hat.</li>
+   <li>Eigene Beschriftungen der Knöpfe (<code>setButtonLabels()</code>, nur in RDi 9.9) werden nicht
+      gelesen: Die Knöpfe heißen nach ihren Konstanten, z. B. <code>YES</code>.</li>
+   <li>Ein primär modales Meldungsfenster, z. B. eines mit <code>SWT.SHEET</code>, liest der Snapshot
+      nur in einer Testinstanz, in der iAgentBridge die Klasse <code>MessageBox</code> geändert hat;
+      ein anwendungsmodales immer.</li>
+   <li>Nur die Testinstanz und der JUnit-Runner der Skripte beantworten Meldungsfenster, nie das RDi,
+      in dem Sie arbeiten. Das Tool braucht das Bundle <code>org.objectweb.asm</code> in der
+      Testinstanz, wie <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>.</li>
+   <li>JFace-Dialoge bedient <a href="ui_click.html"><code>ui_click</code></a>; die Dialoge für Farbe,
+      Schrift und Drucken von Windows werden nicht beantwortet.</li>
+</ul>
+
+<h2>Fehlermeldungen</h2>
+
+<table>
+   <tr><th>Meldung</th><th>Ursache und Abhilfe</th></tr>
+   <tr><td><code>Give 'button', or 'clear': true alone.</code></td><td>kein Knopf</td></tr>
+   <tr><td><code>Argument 'button' must be one of OK, CANCEL, YES, NO, ABORT, RETRY, IGNORE, not
+      '...'.</code></td><td>Geben Sie den Namen des Knopfs auf Englisch an, wie SWT ihn
+      nennt.</td></tr>
+   <tr><td><code>ui_message_box cannot answer a message box here: MessageBox was loaded, before
+      iAgentBridge could change it. ...</code></td><td>Ein Plug-in hat beim Start von RDi ein
+      Meldungsfenster gezeigt, bevor iAgentBridge die Klasse ändern konnte. Starten Sie die
+      Testinstanz neu. Vorbereitet wurde nichts; das echte Fenster öffnet.</td></tr>
+   <tr><td><code>ui_message_box cannot answer a message box here: the bundle org.objectweb.asm is
+      missing in the test instance. ...</code></td><td>Nehmen Sie <code>org.objectweb.asm</code> in
+      die Plug-ins der Startkonfiguration auf und starten Sie die Testinstanz neu.</td></tr>
+   <tr><td><code>ui_message_box cannot answer a message box here: changing MessageBox failed:
+      ...</code> oder <code>... could not be loaded and linked: ...</code></td><td>Die Klasse konnte
+      nicht geändert werden. Sie bleibt bis zum Neustart der Testinstanz unbrauchbar; melden Sie den
+      Grund.</td></tr>
+   <tr><td><code>ui_message_box prepared the answer '...' for the next message box, but ...
+      came, ...</code></td><td>Das Fenster hat den Knopf nicht, oder es zeigt den Text nicht; siehe
+      <i>Eine Antwort, die nicht passt</i>.</td></tr>
+   <tr><td><code>failed ...: no step failed, but no dialog took the answers of ui_file_dialog or
+      ui_message_box, that the script prepared</code></td><td>(<code>ui_replay</code>, JUnit-Runner)
+      Das Fenster, das das Skript erwartet, ist nicht geöffnet worden, oder es war ein
+      JFace-Dialog.</td></tr>
+</table>
+
+<p>Fehler, die alle UI-Tools melden können, z. B. dass keine Testinstanz läuft, stehen unter
+<a href="../troubleshooting/ui_errors.html">Fehlermeldungen der UI-Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

@@ -33,11 +33,12 @@ Ergebnis.</p>
 <ul>
    <li>Ein Skript, dessen Schritte bestanden, scheitert trotzdem, wenn das Fehlerprotokoll neue
       Fehler hat oder wenn eine Antwort von <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>
-      übrig ist, die kein Dialog genommen hat: Der Dialog, den das Skript erwartet, ist nicht geöffnet
-      worden.</li>
-   <li><code>ui_replay</code> vergisst die Antworten von <code>ui_file_dialog</code> vor und nach
-      jedem Skript, auch nach einem gescheiterten, so dass ein Skript nie einen Dialog mit der Antwort
-      eines anderen Aufrufs beantwortet. Ihre Pfade sind relativ zum Ordner des Skripts.</li>
+      oder <a href="ui_message_box.html"><code>ui_message_box</code></a> übrig ist, die kein Dialog
+      genommen hat: Der Dialog, den das Skript erwartet, ist nicht geöffnet worden.</li>
+   <li><code>ui_replay</code> vergisst die Antworten von <code>ui_file_dialog</code> und
+      <code>ui_message_box</code> vor und nach jedem Skript, auch nach einem gescheiterten, so dass ein
+      Skript nie einen Dialog mit der Antwort eines anderen Aufrufs beantwortet. Die Pfade von
+      <code>ui_file_dialog</code> sind relativ zum Ordner des Skripts.</li>
    <li>Ein Skript wird übersprungen, wenn es in einer anderen Sprache aufgenommen wurde als der der
       Testinstanz. Es zählt die Sprache, nicht das Land: <code>de</code> passt zu
       <code>de_DE</code>.</li>
@@ -97,7 +98,7 @@ skipped C:\...\ui-scripts\c-english.json: written in the language 'en', the test
    <tr><td><code>failed</code></td><td>ein Schritt ist gescheitert, mit Schritt, Grund und
       Snapshot, z. B. weil er sein Ziel nicht innerhalb von <code>waitSeconds</code> fand; oder alle
       Schritte bestanden, aber das Fehlerprotokoll hat neue Fehler oder eine Antwort von
-      <code>ui_file_dialog</code> ist übrig</td></tr>
+      <code>ui_file_dialog</code> oder <code>ui_message_box</code> ist übrig</td></tr>
    <tr><td><code>stopped</code></td><td>die Zeit aller Skripte (<code>timeoutSeconds</code>) war
       um, bevor ein Schritt sein Ziel fand oder <a href="ui_wait.html"><code>ui_wait</code></a>
       seine Bedingung sah, oder der Lauf wurde abgebrochen; nach Ablauf der Zeit mit den neuen

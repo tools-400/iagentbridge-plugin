@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+   <title>ui_message_box</title>
+   <link rel="stylesheet" type="text/css" href="../stylesheet.css" />
+</head>
+<body>
+
+<h1>ui_message_box<span class="env env-dev env-off" title="Does not run in the development RDi"><!-- text from CSS --></span><span class="env env-test env-on" title="Runs in the test instance"><span class="env-long">Test instance,</span></span><span class="feat feat-ui" title="Belongs to the feature iAgentBridge UI"><span class="env-long">Feature iAgentBridge UI:</span></span></h1>
+
+<p class="shortdesc">Prepares the answer for the next message box of Windows, which then does not
+open.</p>
+
+<p>A message box of Windows (SWT <code>MessageBox</code>), e.g. an error message with the single
+button <i>OK</i> or a question with <i>Yes</i> and <i>No</i>, is no widget: the other UI tools cannot
+operate it, and until now it blocked a test until you closed it by hand. With
+<code>ui_message_box</code> the agent prepares the answer before the action that opens the box. The
+box then returns this button at once, without a window. Without a prepared answer the real box
+opens as before.</p>
+
+<p><code>ui_message_box</code> is listed with the <a href="actions.html">actions</a>, but operates
+nothing itself: it has no <code>ref</code> and no <code>snapshot</code>.</p>
+
+<h2>Message Box or JFace Dialog?</h2>
+
+<p>Many questions of Eclipse are no message boxes of Windows, but JFace dialogs
+(<code>MessageDialog</code>, <code>ErrorDialog</code>). They are shells: the snapshot shows them
+with their buttons, and <a href="ui_click.html"><code>ui_click</code></a> operates them. A message
+box of Windows appears in the snapshot as a line
+<code>native dialog open: message box ...</code> and not as a shell. An answer of
+<code>ui_message_box</code>, that a JFace dialog does not take, stays prepared; in a script it fails
+the script at its end.</p>
+
+<h2>Arguments</h2>
+
+<p>Give <code>button</code>, optionally with <code>text</code>, or <code>clear</code> alone.</p>
+
+<table>
+   <tr><th>Name</th><th>Default</th><th>Content</th></tr>
+   <tr><td><code>button</code></td><td>–</td><td>the button that the next message box returns:
+      <code>OK</code>, <code>CANCEL</code>, <code>YES</code>, <code>NO</code>, <code>ABORT</code>,
+      <code>RETRY</code> or <code>IGNORE</code>; the case of the letters does not count</td></tr>
+   <tr><td><code>text</code></td><td>–</td><td>a part of the title or the message that the box
+      must show, with the case of its letters. So a test checks that the expected box came.</td></tr>
+   <tr><td><code>clear</code></td><td>–</td><td><code>true</code>: forgets all prepared answers of
+      the message boxes</td></tr>
+</table>
+
+<p>Several calls answer the next message boxes in their order. The message boxes have their own
+queue: an answer of <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> is never taken by
+a message box, and an unexpected error message does not use up an answer for a file dialog.</p>
+
+<h2>Buttons of a Message Box</h2>
+
+<p>A message box shows one of these sets of buttons; with any other style SWT shows a single
+<i>OK</i>, e.g. for <code>CANCEL</code>, <code>YES</code> or <code>NO</code> alone.</p>
+
+<table>
+   <tr><th>Buttons</th><th>Button that does nothing</th></tr>
+   <tr><td><code>OK</code></td><td><code>OK</code></td></tr>
+   <tr><td><code>OK</code>, <code>CANCEL</code></td><td><code>CANCEL</code></td></tr>
+   <tr><td><code>YES</code>, <code>NO</code></td><td><code>NO</code></td></tr>
+   <tr><td><code>YES</code>, <code>NO</code>, <code>CANCEL</code></td><td><code>CANCEL</code></td></tr>
+   <tr><td><code>RETRY</code>, <code>CANCEL</code></td><td><code>CANCEL</code></td></tr>
+   <tr><td><code>ABORT</code>, <code>RETRY</code>, <code>IGNORE</code></td><td><code>ABORT</code></td></tr>
+</table>
+
+<h2>Result</h2>
+
+<p>The tool names the answer and all answers that are still prepared:</p>
+
+<pre><code>Prepared the answer for the next message box: NO, if it shows "action set".
+prepared message box answer: NO, if it shows "action set"</code></pre>
+
+<p>The result of the action that opened the box names its title, its icon, its buttons, its
+message (up to 1000 characters) and the answer, e.g.</p>
+
+<pre><code>Set item "Open Type..." [w163] to checked.
+Message box "Make Item Visible" (ICON_WARNING; YES, NO): "'Open Type...' cannot be made visible
+because it is in the unavailable 'Java Navigation' action set.\n\nWould you like to switch to the
+Action Set Availability tab?" answered with NO</code></pre>
+
+<p>As long as answers are prepared, the snapshot and the results of the actions without snapshot
+name them in lines <code>prepared message box answer: ...</code>.
+<a href="ui_close.html"><code>ui_close</code></a> forgets them.</p>
+
+<h2>An Answer That Does Not Fit</h2>
+
+<p>If the next message box does not have the button of the answer, or if neither its title nor its
+message shows <code>text</code>, the box returns the button that does nothing (see the table above)
+and the answer is used up. So the plug-in under test only sees values that the box itself can
+return. The action that opened the box then fails with the reason:</p>
+
+<pre><code>ui_message_box prepared the answer 'YES' for the next message box, but message box "Error"
+(ICON_ERROR; OK): "..." came, which has no button YES. The box returned OK, and the answer is used
+up. Check the result of the action, that opened the box, in a snapshot, and prepare an answer, that
+fits the box, before you repeat that action.</code></pre>
+
+<p>If the box opens only after the end of the action, the next UI tool reports the same text at
+the top of its result; in a script the next step fails.</p>
+
+<h2>A Message Box That Is Open</h2>
+
+<p><code>ui_message_box</code> answers only the next box; one that is open already you close by
+hand. The snapshot reads it all the same, with title, icon, buttons and message:</p>
+
+<pre><code>native dialog open: message box "E R R O R" (ICON_ERROR; OK): "..." - close it by hand; prepare
+the answer with ui_message_box before the action, that opens it</code></pre>
+
+<p>The next action is refused with the same description, and an action that opened the box and
+has not returned yet names it in its result.</p>
+
+<h2>Script and SWTBot</h2>
+
+<p>A step of <code>ui_message_box</code> has neither <code>scope</code> nor <code>locator</code>:
+It answers the next message box, wherever it opens.</p>
+
+<pre><code>{"tool":"ui_message_box","button":"NO","text":"action set"}
+{"tool":"ui_check","scope":"shell(\"Customize Perspective - Resource\").bot()",
+ "locator":"treeWithLabel(\"Menu Structure:\")","item":["Navigate","Open Type..."],"checked":true}</code></pre>
+
+<p><a href="ui_replay.html"><code>ui_replay</code></a> and the JUnit runner of the scripts forget
+the prepared answers before and after every script. A script, in which no step failed, fails, if
+an answer is left that no message box took: the box that the script expects did not open. The
+SWTBot code has a comment instead of the step, because SWTBot cannot answer a native message
+box.</p>
+
+<h2>Limits</h2>
+
+<ul>
+   <li>The answer replaces the real message box of Windows; the box itself is not tested. The
+      result names what it showed.</li>
+   <li>Own labels of the buttons (<code>setButtonLabels()</code>, only in RDi 9.9) are not read:
+      the buttons are named by their constants, e.g. <code>YES</code>.</li>
+   <li>A message box that is primary modal, e.g. one with <code>SWT.SHEET</code>, the snapshot
+      reads only in a test instance, in which iAgentBridge changed the class
+      <code>MessageBox</code>; an application modal one always.</li>
+   <li>Only the test instance and the JUnit runner of the scripts answer message boxes, never the
+      RDi you work in. The tool needs the bundle <code>org.objectweb.asm</code> in the test
+      instance, like <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>.</li>
+   <li>JFace dialogs are operated with <a href="ui_click.html"><code>ui_click</code></a>; the color,
+      font and print dialogs of Windows are not answered.</li>
+</ul>
+
+<h2>Error Messages</h2>
+
+<table>
+   <tr><th>Message</th><th>Cause and remedy</th></tr>
+   <tr><td><code>Give 'button', or 'clear': true alone.</code></td><td>no button</td></tr>
+   <tr><td><code>Argument 'button' must be one of OK, CANCEL, YES, NO, ABORT, RETRY, IGNORE, not
+      '...'.</code></td><td>give the name of the button in English, as SWT names it</td></tr>
+   <tr><td><code>ui_message_box cannot answer a message box here: MessageBox was loaded, before
+      iAgentBridge could change it. ...</code></td><td>a plug-in showed a message box at the start
+      of RDi, before iAgentBridge could change the class. Restart the test instance. Nothing was
+      prepared; the real box opens.</td></tr>
+   <tr><td><code>ui_message_box cannot answer a message box here: the bundle org.objectweb.asm is
+      missing in the test instance. ...</code></td><td>add <code>org.objectweb.asm</code> to the
+      plug-ins of the launch configuration and restart the test instance</td></tr>
+   <tr><td><code>ui_message_box cannot answer a message box here: changing MessageBox failed:
+      ...</code> or <code>... could not be loaded and linked: ...</code></td><td>the class could not
+      be changed. It stays unusable until the test instance restarts; report the reason.</td></tr>
+   <tr><td><code>ui_message_box prepared the answer '...' for the next message box, but ...
+      came, ...</code></td><td>the box does not have the button, or it does not show the text; see
+      <i>An Answer That Does Not Fit</i></td></tr>
+   <tr><td><code>failed ...: no step failed, but no dialog took the answers of ui_file_dialog or
+      ui_message_box, that the script prepared</code></td><td>(<code>ui_replay</code>, JUnit
+      runner) the box, that the script expects, did not open, or it was a JFace dialog</td></tr>
+</table>
+
+<p>Errors that all UI tools can report, e.g. that no test instance runs, are listed under
+<a href="../troubleshooting/ui_errors.html">Error Messages of the UI Tools</a>.</p>
+
+<include path="de.tools400.iagentbridge.help/html/copyright.html/copyright" />
+
+</body>
+</html>

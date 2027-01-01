@@ -8,6 +8,7 @@ Topics: test, scripts, images, lpex (before you open a local source in the LPEX 
 Rules, also without the guide:
 - The developer handles sign-on, passwords and native dialogs: say what to do and wait.
   File and directory dialogs: ui_file_dialog answers them before the action.
+  Message boxes: ui_message_box answers them before the action.
 - Never confirm "New Token"/"Neues Token" (no Yes, no ENTER).
 - Ask before you delete or change data on the IBM i.
 - SWTBot tests take the focus: run them only when the developer says so.

@@ -20,7 +20,8 @@
 (<a href="ui_wait.html"><code>ui_wait</code></a>), Prüfungen
 (<a href="ui_expect.html"><code>ui_expect</code></a>) und Bilder
 (<a href="ui_screenshot.html"><code>ui_screenshot</code></a> mit <code>file</code>) und Antworten
-für Datei- und Ordnerdialoge (<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>) seit ihrem
+für Datei- und Ordnerdialoge (<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>) und
+Meldungsfenster (<a href="ui_message_box.html"><code>ui_message_box</code></a>) seit ihrem
 Start, jeweils mit dem Scope und dem Locator ihres Widgets. Das Ergebnis jedes aufgenommenen
 Aufrufs nennt seine Nummer, z. B. <code>journal #12</code>, in der Zeile nach dem Namen der
 Testinstanz.</p>
@@ -161,7 +162,8 @@ Scope. Der Code verwendet keine Tastatur und aktiviert nie eine Shell:</p>
       <code>assertArrayEquals()</code> der Gewichte; <code>shell</code> und
       <code>gone</code> <code>waitForShell()</code> mit 10 s, so lange, wie der JUnit-Runner auf ein
       Ziel wartet</td></tr>
-   <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code>, <code>ui_file_dialog</code></td><td>ein Kommentar</td></tr>
+   <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code>, <code>ui_file_dialog</code>,
+      <code>ui_message_box</code></td><td>ein Kommentar</td></tr>
 </table>
 
 <p>Der Code hat nur die Hilfsmethoden, die er aufruft:</p>

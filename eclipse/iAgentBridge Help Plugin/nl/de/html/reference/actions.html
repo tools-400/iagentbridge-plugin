@@ -38,6 +38,8 @@ was für alle Aktionen gilt.</p>
    <tr><td><a href="ui_lpex.html"><code>ui_lpex</code></a></td><td>liest Zeilen des LPEX-Editors oder fügt Text ein</td></tr>
    <tr><td><a href="ui_file_dialog.html"><code>ui_file_dialog</code></a></td><td>bereitet die Antwort für den nächsten
       Datei- oder Ordnerdialog von Windows vor, der dann nicht öffnet</td></tr>
+   <tr><td><a href="ui_message_box.html"><code>ui_message_box</code></a></td><td>bereitet die Antwort für das nächste
+      Meldungsfenster von Windows vor, das dann nicht öffnet</td></tr>
 </table>
 
 <h2>Vor der Aktion</h2>
@@ -78,7 +80,13 @@ nennt eine Nummer im Journal nur, wenn es die Schreibmarke setzt oder Text einf�
 <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> genommen hat, nennt eine Zeile nach dem
 Text der Aktion, was der Dialog gefragt hat, und die Antwort. Ohne Snapshot nennen Zeilen
 <code>prepared dialog answer: ...</code> die Antworten, die noch vorbereitet sind. Ein Dialog der
-anderen Art wird abgebrochen, und die Aktion scheitert.</p>
+anderen Art wird abgebrochen, und die Aktion scheitert. Dasselbe gilt für ein Meldungsfenster und
+<a href="ui_message_box.html"><code>ui_message_box</code></a>: Eine Zeile nennt seinen Titel, sein
+Symbol, seine Knöpfe, seine Meldung und die Antwort, Zeilen
+<code>prepared message box answer: ...</code> die Antworten, die noch vorbereitet sind; ein Fenster
+ohne den Knopf oder den Text der Antwort liefert den Knopf, der nichts auslöst, und die Aktion
+scheitert. Hat die Aktion einen nativen Dialog geöffnet und ist noch nicht zurückgekehrt, nennt das
+Ergebnis ihn, ein Meldungsfenster mit seinem Text.</p>
 
 <p><a href="ui_wait.html"><code>ui_wait</code></a> steht hier, weil es wie die Aktionen im Journal
 und in Skripten vorkommt. Es bedient aber nichts, sondern wartet auf eine Bedingung: Es hat kein
@@ -141,6 +149,11 @@ Fehlerprotokoll mit <a href="ui_error_log.html"><code>ui_error_log</code></a>.</
       bedienen; schließen Sie ihn von Hand. Bereiten Sie die Antwort des nächsten Datei- oder
       Ordnerdialogs vor der Aktion mit <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>
       vor.</td></tr>
+   <tr><td><code>The native message box "..." (...): "..." is open. It blocks the test instance,
+      ...</code></td><td>ein Meldungsfenster von Windows ist offen, z. B. eine Fehlermeldung; der
+      Text nennt seinen Titel, sein Symbol, seine Knöpfe und seine Meldung. Schließen Sie es von
+      Hand. Bereiten Sie die Antwort des nächsten Fensters vor der Aktion mit
+      <a href="ui_message_box.html"><code>ui_message_box</code></a> vor.</td></tr>
    <tr><td><code>A native menu is open: ... Select an item with ui_menu and 'nativeMenu': true, or
       close it with ui_key ESC and 'nativeMenu': true.</code></td><td>eine Aktion hat ein natives
       Menü geöffnet, z. B. das Menü einer Registerkarte. Wählen Sie erst einen Eintrag, oder
@@ -161,6 +174,11 @@ Fehlerprotokoll mit <a href="ui_error_log.html"><code>ui_error_log</code></a>.</
       oder zu viele Dateien bekommen, siehe <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>;
       die Aktion, die ihn geöffnet hat, scheitert, oder, wenn er erst nach ihr geöffnet wurde, nennt das
       nächste UI-Tool ihn</td></tr>
+   <tr><td><code>ui_message_box prepared the answer '...' for the next message box, but ... came,
+      ...</code></td><td>ein Meldungsfenster hat den Knopf der Antwort nicht oder zeigt ihren Text
+      nicht, siehe <a href="ui_message_box.html"><code>ui_message_box</code></a>; es hat den Knopf
+      geliefert, der nichts auslöst, und die Aktion, die es geöffnet hat, scheitert, oder, wenn es
+      erst nach ihr geöffnet wurde, nennt das nächste UI-Tool es</td></tr>
    <tr><td><code>A listener of the action failed: ...</code></td><td>Code der Testinstanz hat
       während der Aktion eine Ausnahme ausgelöst</td></tr>
    <tr><td><code>The command of the action did not run: ...</code></td><td>der Menüeintrag oder das

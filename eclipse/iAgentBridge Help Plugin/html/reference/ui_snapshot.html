@@ -19,9 +19,11 @@ reads and sends no events.</p>
 <h2>Content</h2>
 
 <p><b>Workbench:</b> active shell, focus, perspective, views, editors (with <i>dirty</i>), shells,
-an open native dialog, an open native menu with its entries and the answers that
-<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> prepared for the next dialogs
-(<code>prepared dialog answer: ...</code>).</p>
+an open native dialog, a message box with its title, icon, buttons and message, an open native
+menu with its entries and the answers that
+<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> and
+<a href="ui_message_box.html"><code>ui_message_box</code></a> prepared for the next dialogs
+(<code>prepared dialog answer: ...</code>, <code>prepared message box answer: ...</code>).</p>
 
 <p><b>Widget tree:</b> per widget type, text, reference like <code>[w17]</code>, label, value,
 state (<code>disabled</code>, <code>selected</code>, <code>focus</code>, <code>default</code>, ...),
@@ -80,12 +82,15 @@ shell "Preferences" [w59] modal active
 <h2>Limits</h2>
 
 <p>Native dialogs of Windows, e.g. <i>Open File</i>, are no widgets: The snapshot reports
-only <code>native dialog open</code>. <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>
-answers a file or directory dialog before the action, so that it does not open. The snapshot also
-recognizes a file or directory dialog that a plug-in opens over its own window only
-(<code>SWT.SHEET</code>), e.g. behind <i>Browse...</i> of the import and export wizards, where
-<code>ui_file_dialog</code> can answer dialogs; a message box (<code>MessageBox</code>) or a dialog
-for color, font or printing of this kind it does not recognize. A native menu, that an action opened, e.g. the menu of a tab,
+only <code>native dialog open</code>, a message box with its text:
+<code>native dialog open: message box "..." (ICON_ERROR; OK): "..." - close it by hand; ...</code>.
+<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> answers a file or directory dialog,
+<a href="ui_message_box.html"><code>ui_message_box</code></a> a message box before the action, so
+that it does not open. The snapshot also recognizes a file or directory dialog or a message box
+that a plug-in opens over its own window only (primary modal, e.g. with <code>SWT.SHEET</code>),
+e.g. behind <i>Browse...</i> of the import and export wizards, where <code>ui_file_dialog</code> and
+<code>ui_message_box</code> can answer dialogs; a dialog for color, font or printing of this kind it
+does not recognize. A native menu, that an action opened, e.g. the menu of a tab,
 is no widget either: The snapshot names it with its entries (<code>native menu open: ...</code>),
 and <a href="ui_menu.html"><code>ui_menu</code></a> and <a href="ui_key.html"><code>ui_key</code></a>
 operate it with <code>nativeMenu</code>; one that opened before the first UI tool of the test

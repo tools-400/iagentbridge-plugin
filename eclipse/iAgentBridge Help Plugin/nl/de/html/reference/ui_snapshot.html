@@ -19,9 +19,11 @@ nur und schickt keine Ereignisse.</p>
 <h2>Inhalt</h2>
 
 <p><b>Workbench:</b> aktive Shell, Fokus, Perspektive, Ansichten, Editoren (mit <i>dirty</i>), Shells,
-ein offener nativer Dialog, ein offenes natives Menü mit seinen Einträgen und die Antworten, die
-<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> für die nächsten Dialoge vorbereitet hat
-(<code>prepared dialog answer: ...</code>).</p>
+ein offener nativer Dialog, ein Meldungsfenster mit Titel, Symbol, Knöpfen und Meldung, ein offenes
+natives Menü mit seinen Einträgen und die Antworten, die
+<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> und
+<a href="ui_message_box.html"><code>ui_message_box</code></a> für die nächsten Dialoge vorbereitet
+haben (<code>prepared dialog answer: ...</code>, <code>prepared message box answer: ...</code>).</p>
 
 <p><b>Widget-Baum:</b> je Widget Typ, Text, Referenz wie <code>[w17]</code>, Beschriftung, Wert,
 Zustand (<code>disabled</code>, <code>selected</code>, <code>focus</code>, <code>default</code>, ...),
@@ -80,12 +82,15 @@ shell "Benutzervorgaben" [w59] modal active
 <h2>Grenzen</h2>
 
 <p>Native Dialoge von Windows, z. B. <i>Datei öffnen</i>, sind keine Widgets: Der Snapshot meldet
-nur <code>native dialog open</code>. <a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>
-beantwortet einen Datei- oder Ordnerdialog vor der Aktion, so dass er nicht öffnet. Der Snapshot
-erkennt auch einen Datei- oder Ordnerdialog, den ein Plug-in nur über seinem eigenen Fenster öffnet
-(<code>SWT.SHEET</code>), z. B. hinter <i>Durchsuchen...</i> der Import- und Export-Assistenten, wo
-<code>ui_file_dialog</code> Dialoge beantworten kann; ein Meldungsfenster (<code>MessageBox</code>)
-oder einen Dialog für Farbe, Schrift oder Drucken dieser Art erkennt er nicht. Auch ein natives
+nur <code>native dialog open</code>, ein Meldungsfenster mit seinem Text:
+<code>native dialog open: message box "..." (ICON_ERROR; OK): "..." - close it by hand; ...</code>.
+<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a> beantwortet einen Datei- oder
+Ordnerdialog, <a href="ui_message_box.html"><code>ui_message_box</code></a> ein Meldungsfenster vor
+der Aktion, so dass es nicht öffnet. Der Snapshot erkennt auch einen Datei- oder Ordnerdialog oder
+ein Meldungsfenster, das ein Plug-in nur über seinem eigenen Fenster öffnet (primär modal, z. B. mit
+<code>SWT.SHEET</code>), z. B. hinter <i>Durchsuchen...</i> der Import- und Export-Assistenten, wo
+<code>ui_file_dialog</code> und <code>ui_message_box</code> Dialoge beantworten können; einen Dialog
+für Farbe, Schrift oder Drucken dieser Art erkennt er nicht. Auch ein natives
 Menü, das eine Aktion geöffnet hat, z. B. das
 Menü einer Registerkarte, ist kein Widget: Der Snapshot nennt es mit seinen Einträgen
 (<code>native menu open: ...</code>), und <a href="ui_menu.html"><code>ui_menu</code></a> und

@@ -110,8 +110,10 @@ the step, because SWTBot cannot answer a native dialog.</p>
    <li>Only the test instance and the JUnit runner of the scripts answer dialogs, never the RDi you
       work in. The tool needs the bundle <code>org.objectweb.asm</code> in the test instance. RDi
       has it; a launch configuration that starts only selected plug-ins must contain it.</li>
-   <li>The message boxes of Windows (<code>MessageBox</code>) and the color, font and print dialogs
-      are not answered.</li>
+   <li>The message boxes of Windows (<code>MessageBox</code>) answers
+      <a href="ui_message_box.html"><code>ui_message_box</code></a>, with a queue of its own: a
+      message box never takes an answer of <code>ui_file_dialog</code>. The color, font and print
+      dialogs are not answered.</li>
 </ul>
 
 <h2>Error Messages</h2>
@@ -135,8 +137,8 @@ the step, because SWTBot cannot answer a native dialog.</p>
    <tr><td><code>ui_file_dialog cannot answer a file dialog here: changing ... failed: ...</code> or
       <code>... could not be loaded and linked: ...</code></td><td>the dialog class could not be
       changed. It stays unusable until the test instance restarts; report the reason.</td></tr>
-   <tr><td><code>failed ...: no step failed, but no dialog took the answers of ui_file_dialog, that
-      the script prepared</code></td><td>(<code>ui_replay</code>, JUnit runner) the dialog, that the
+   <tr><td><code>failed ...: no step failed, but no dialog took the answers of ui_file_dialog or
+      ui_message_box, that the script prepared</code></td><td>(<code>ui_replay</code>, JUnit runner) the dialog, that the
       script expects, did not open</td></tr>
 </table>
 

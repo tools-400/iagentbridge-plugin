@@ -20,7 +20,8 @@
 (<a href="ui_wait.html"><code>ui_wait</code></a>), checks
 (<a href="ui_expect.html"><code>ui_expect</code></a>) and images
 (<a href="ui_screenshot.html"><code>ui_screenshot</code></a> with <code>file</code>) and the answers
-for file and directory dialogs (<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>) since its
+for file and directory dialogs (<a href="ui_file_dialog.html"><code>ui_file_dialog</code></a>) and
+message boxes (<a href="ui_message_box.html"><code>ui_message_box</code></a>) since its
 start, each with the scope and the locator of its widget. The result of every recorded
 call names its number, e.g. <code>journal #12</code>, in the line after the name of the
 test instance.</p>
@@ -158,7 +159,8 @@ The code uses no keyboard and never activates a shell:</p>
       <code>assertArrayEquals()</code> of the weights; <code>shell</code> and
       <code>gone</code> <code>waitForShell()</code> with 10 s, as long as the JUnit runner waits for
       a target</td></tr>
-   <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code>, <code>ui_file_dialog</code></td><td>a comment</td></tr>
+   <tr><td><code>ui_lpex</code>, <code>ui_screenshot</code>, <code>ui_file_dialog</code>,
+      <code>ui_message_box</code></td><td>a comment</td></tr>
 </table>
 
 <p>The code has only the helper methods that it calls:</p>

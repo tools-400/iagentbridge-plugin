@@ -116,8 +116,9 @@ because SWTBot takes the focus.</p>
       test instance. The first line names the reason.</td></tr>
 </table>
 
-<p>The runner answers file and directory dialogs like a test instance: a step of
-<a href="../reference/ui_file_dialog.html"><code>ui_file_dialog</code></a> prepares the answer, and
+<p>The runner answers file and directory dialogs and message boxes like a test instance: a step of
+<a href="../reference/ui_file_dialog.html"><code>ui_file_dialog</code></a> or
+<a href="../reference/ui_message_box.html"><code>ui_message_box</code></a> prepares the answer, and
 the dialog does not open. An answer that no dialog took fails the script.</p>
 
 <p>Every script has up to 600 seconds, every step waits up to 10 seconds for its target.

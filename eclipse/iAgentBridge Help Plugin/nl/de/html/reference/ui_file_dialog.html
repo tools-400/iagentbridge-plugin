@@ -114,8 +114,10 @@ beantworten kann.</p>
       Sie arbeiten. Das Tool braucht das Bundle <code>org.objectweb.asm</code> in der Testinstanz.
       RDi hat es; eine Startkonfiguration, die nur ausgewählte Plug-ins startet, muss es
       enthalten.</li>
-   <li>Die Meldungsfenster von Windows (<code>MessageBox</code>) und die Dialoge für Farbe, Schrift und
-      Drucken werden nicht beantwortet.</li>
+   <li>Die Meldungsfenster von Windows (<code>MessageBox</code>) beantwortet
+      <a href="ui_message_box.html"><code>ui_message_box</code></a>, mit einer eigenen
+      Warteschlange: Ein Meldungsfenster nimmt nie eine Antwort von <code>ui_file_dialog</code>. Die
+      Dialoge für Farbe, Schrift und Drucken werden nicht beantwortet.</li>
 </ul>
 
 <h2>Fehlermeldungen</h2>
@@ -141,8 +143,8 @@ beantworten kann.</p>
       <code>... could not be loaded and linked: ...</code></td><td>Die Klasse des Dialogs konnte nicht
       geändert werden. Sie bleibt bis zum Neustart der Testinstanz unbrauchbar; melden Sie den
       Grund.</td></tr>
-   <tr><td><code>failed ...: no step failed, but no dialog took the answers of ui_file_dialog, that
-      the script prepared</code></td><td>(<code>ui_replay</code>, JUnit-Runner) Der Dialog, den das
+   <tr><td><code>failed ...: no step failed, but no dialog took the answers of ui_file_dialog or
+      ui_message_box, that the script prepared</code></td><td>(<code>ui_replay</code>, JUnit-Runner) Der Dialog, den das
       Skript erwartet, ist nicht geöffnet worden.</td></tr>
 </table>
 
